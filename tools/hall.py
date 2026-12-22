@@ -8,8 +8,10 @@ HALL = NAMESPACE + ':training_hall'
 ELEMENT_TYPE = NAMESPACE + ':resident_element'   # the pool element that spawns residents (registered by the mod)
 WIDTH, HEIGHT, DEPTH = 13, 6, 11     # x, y, z of the template; the door is in the wall at z = 0, in the middle of x
 DATA_VERSION = 3955                  # Minecraft 1.21.1
-SPACING, SEPARATION, SALT = 36, 14, 718_364_201   # chunks between halls, and the least apart
-BIOMES = ('plains', 'sunflower_plains', 'meadow', 'forest', 'birch_forest', 'taiga', 'savanna')
+SPACING, SEPARATION, SALT = 24, 8, 718_364_201    # chunks between halls, and the least apart: a compass must find one within 100 chunks
+BIOMES = ('plains', 'sunflower_plains', 'snowy_plains', 'meadow', 'cherry_grove', 'forest', 'flower_forest', 'birch_forest',
+          'old_growth_birch_forest', 'dark_forest', 'taiga', 'snowy_taiga', 'old_growth_pine_taiga', 'old_growth_spruce_taiga', 'savanna',
+          'savanna_plateau', 'desert')
 
 FLOOR, WALL, POST, ROOF = 'minecraft:stone_bricks', 'minecraft:stone_bricks', 'minecraft:oak_log', 'minecraft:oak_planks'
 DOOR_X = WIDTH // 2

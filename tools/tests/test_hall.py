@@ -95,13 +95,18 @@ class WorldGenerationTest(unittest.TestCase):
         self.assertEqual(structure['start_pool'], hall.NAMESPACE + ':training_hall/start')
         self.assertEqual(self.gen['worldgen/structure_set/training_hall.json']['structures'][0]['structure'], hall.HALL)
 
-    def test_halls_are_rare_but_the_separation_fits_the_spacing(self):
+    def test_halls_are_common_enough_to_find_within_a_compass_search(self):
+        placement = self.gen['worldgen/structure_set/training_hall.json']['placement']
+        self.assertLessEqual(placement['spacing'], 24)
+
+    def test_the_separation_fits_the_spacing(self):
         placement = self.gen['worldgen/structure_set/training_hall.json']['placement']
         self.assertLess(placement['separation'], placement['spacing'])
 
     def test_it_stands_only_on_open_ground(self):
         biomes = self.gen['worldgen/structure/training_hall.json']['biomes']
-        self.assertTrue(all(b.startswith('minecraft:') and 'ocean' not in b and 'river' not in b for b in biomes))
+        self.assertTrue(all(b.startswith('minecraft:') and 'ocean' not in b and 'river' not in b and 'beach' not in b for b in biomes))
+        self.assertGreaterEqual(len(biomes), 15, 'many biomes, or the hall is hard to find')
 
     def test_the_committed_files_are_what_the_generator_writes(self):
         for path, data in files().items():
