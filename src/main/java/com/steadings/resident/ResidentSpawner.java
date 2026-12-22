@@ -20,9 +20,9 @@ final class ResidentSpawner {
 
     private ResidentSpawner() {}
 
-    static void spawn(ServerLevelAccessor level, BlockPos pos, Rotation rotation, String slot) {
+    static void spawn(ServerLevelAccessor level, BlockPos pos, Rotation rotation, String landmark, String slot) {
         ResidentsConfig config = ResidentsFile.current();
-        switch (SpawnDecision.decide(slot, config)) {
+        switch (SpawnDecision.decide(landmark, slot, config)) {
             case SpawnDecision.NotConfigured ignored -> Steadings.LOG.debug("Resident slot '{}' has nobody configured", slot);
             case SpawnDecision.BadEntity bad -> Steadings.LOG.warn("Resident slot '{}': '{}' is not an entity id", bad.slot(), bad.entity());
             case SpawnDecision.Spawn spawn -> place(level, pos, rotation, slot, spawn.resident());

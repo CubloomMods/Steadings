@@ -62,7 +62,8 @@ public class ResidentElement extends SinglePoolElement {
                                  RandomSource random, BoundingBox box) {
         // A structure is placed chunk by chunk and every chunk sees every marker: only the chunk that holds the marker handles it.
         if (!(level instanceof ServerLevelAccessor server) || marker.nbt() == null || !box.isInside(marker.pos())) return;
-        Markers.slotOf(marker.nbt().getString("metadata")).ifPresent(slot -> ResidentSpawner.spawn(server, marker.pos(), rotation, slot));
+        String landmark = this.template.left().map(id -> Markers.landmarkOf(id.getPath())).orElse("");
+        Markers.slotOf(marker.nbt().getString("metadata")).ifPresent(slot -> ResidentSpawner.spawn(server, marker.pos(), rotation, landmark, slot));
     }
 
     @Override

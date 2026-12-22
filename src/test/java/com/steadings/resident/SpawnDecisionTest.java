@@ -58,4 +58,19 @@ class SpawnDecisionTest {
         var spawn = assertInstanceOf(SpawnDecision.Spawn.class, SpawnDecision.decide("t", cfg));
         assertEquals(5, spawn.resident().nbt().get("Age").getAsInt());
     }
+
+    @Test
+    void aLandmarkKeyWinsOverThePlainSlotInThatLandmarkOnly() {
+        var cfg = new ResidentsConfig(Map.of("trainer", new Resident("m:plain", new JsonObject()),
+                "ruin/trainer", new Resident("m:ghost", new JsonObject())), List.of());
+        assertEquals("m:ghost", assertInstanceOf(SpawnDecision.Spawn.class, SpawnDecision.decide("ruin", "trainer", cfg)).resident().entity());
+        assertEquals("m:plain", assertInstanceOf(SpawnDecision.Spawn.class, SpawnDecision.decide("hall", "trainer", cfg)).resident().entity());
+        assertEquals("m:plain", assertInstanceOf(SpawnDecision.Spawn.class, SpawnDecision.decide("trainer", cfg)).resident().entity());
+    }
+
+    @Test
+    void aLandmarkWithoutAnEntryAndNoPlainSlotHasNobody() {
+        var cfg = new ResidentsConfig(Map.of("ruin/trainer", new Resident("m:ghost", new JsonObject())), List.of());
+        assertEquals(new SpawnDecision.NotConfigured("trainer"), SpawnDecision.decide("hall", "trainer", cfg));
+    }
 }

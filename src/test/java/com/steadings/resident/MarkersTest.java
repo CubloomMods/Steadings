@@ -43,4 +43,23 @@ class MarkersTest {
         assertEquals(Optional.empty(), Markers.slotOf("STEADINGS:trainer"));
         assertEquals(Optional.empty(), Markers.slotOf("steadings:trainer:x"));
     }
+
+    @Test
+    void aKeyIsASlotOrALandmarkAndASlot() {
+        assertTrue(Markers.validKey("trainer"));
+        assertTrue(Markers.validKey("training_hall/trainer"));
+        assertFalse(Markers.validKey("a/b/c"));
+        assertFalse(Markers.validKey("/trainer"));
+        assertFalse(Markers.validKey("hall/"));
+        assertFalse(Markers.validKey("Hall/trainer"));
+        assertFalse(Markers.validKey(null));
+    }
+
+    @Test
+    void theLandmarkIsTheFolderOfTheTemplate() {
+        assertEquals("training_hall", Markers.landmarkOf("training_hall/hall"));
+        assertEquals("a/b", Markers.landmarkOf("a/b/c"));
+        assertEquals("hall", Markers.landmarkOf("hall"));
+        assertEquals("", Markers.landmarkOf(null));
+    }
 }

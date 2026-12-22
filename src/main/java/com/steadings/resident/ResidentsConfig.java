@@ -11,7 +11,8 @@ import java.util.Map;
 /**
  * config/steadings/residents.json: which entity stands in each resident slot of a structure.
  * <pre>{"residents": {"trainer": {"entity": "mod:some_npc", "nbt": {"CustomName": "..."}}}}</pre>
- * A slot that is not listed has nobody. A malformed entry is skipped and reported in `problems`, so one typo never loses the others.
+ * A key may also name one landmark ("training_hall/trainer"): that resident wins over the plain slot in that landmark only, so two buildings
+ * that share a slot name can have different residents. A slot that is not listed has nobody. A malformed entry is skipped and reported in `problems`, so one typo never loses the others.
  */
 public record ResidentsConfig(Map<String, Resident> residents, List<String> problems) {
     public static final String SAMPLE = """
@@ -26,8 +27,8 @@ public record ResidentsConfig(Map<String, Resident> residents, List<String> prob
         if (root != null && root.has("residents") && root.get("residents").isJsonObject()) {
             for (Map.Entry<String, JsonElement> slot : root.getAsJsonObject("residents").entrySet()) {
                 String name = slot.getKey();
-                if (!Markers.validSlot(name)) {
-                    problems.add("slot '" + name + "': names use lower case letters, digits and underscores");
+                if (!Markers.validKey(name)) {
+                    problems.add("slot '" + name + "': names use lower case letters, digits and underscores, optionally as landmark/slot");
                 } else if (!slot.getValue().isJsonObject()) {
                     problems.add("slot '" + name + "': needs an object with an \"entity\" id");
                 } else {

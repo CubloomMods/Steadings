@@ -79,4 +79,11 @@ class ResidentsConfigTest {
         var c = parse("{\"residents\": {\"BAD\": {\"entity\": \"a:b\"}}}");
         assertTrue(c.problems().get(0).startsWith("slot 'BAD'"));
     }
+
+    @Test
+    void aKeyMayNameALandmarkAndASlot() {
+        var c = parse("{\"residents\": {\"ruin/trainer\": {\"entity\": \"a:b\"}, \"a/b/c\": {\"entity\": \"a:b\"}}}");
+        assertEquals(java.util.Set.of("ruin/trainer"), c.residents().keySet());
+        assertEquals(1, c.problems().size());
+    }
 }
