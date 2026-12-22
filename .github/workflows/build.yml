@@ -1,0 +1,55 @@
+name: build
+
+# Every push and pull request is built and tested. Pushing a version tag (`vX.Y.Z`, for the first release) also publishes a release with the jar and its checksum.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write   # only used to attach files to a release when a tag is pushed
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build
+
+      - name: Tag matches the mod version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME does not match mod_version $version"; exit 1; }
+
+      - name: Checksum
+        run: |
+          cd build/libs
+          sha256sum steadings-*.jar | tee SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steadings
+          path: |
+            build/libs/steadings-*.jar
+            build/libs/SHA256SUMS
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/libs/steadings-*.jar build/libs/SHA256SUMS \
+            --title "Steadings ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md

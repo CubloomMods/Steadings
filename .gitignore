@@ -1,0 +1,17 @@
+# Gradle / ModDevGradle
+.gradle/
+build/
+run/
+runs/
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+out/
+# OS
+.DS_Store
+Thumbs.db
