@@ -1,0 +1,14 @@
+{
+ "fallback": "minecraft:empty",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "element_type": "steadings:resident_element",
+    "projection": "rigid",
+    "location": "steadings:training_hall/hall",
+    "processors": "minecraft:empty"
+   }
+  }
+ ]
+}
