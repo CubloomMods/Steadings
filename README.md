@@ -18,7 +18,9 @@ A slot that is not listed has nobody. A key may also name one landmark, `"traini
 Steadings does not reinvent this: its structures are ordinary world generation, so a pack that has [Cristel Lib](https://modrinth.com/mod/cristel-lib) gets `config/cristellib/steadings/structure_placement_config.json5` (spacing, separation, salt per landmark) and `structure_toggle_config.json5` (on/off), written with the defaults on the first start. Edit them to make a landmark common or rare, or remove it. Cristel Lib writes them once and keeps them: they win over the defaults in the jar, so delete a file to get new defaults after an update.
 
 ## Releasing
-The jar is reproducible. Nothing has been released, so `mod_version` is the placeholder `0.0.0-dev`. To release, set the real number in `gradle.properties`, rename the "Unreleased" changelog heading, commit, and push a tag with the same number (`vX.Y.Z`). The workflow builds, tests, checks the tag, and publishes the jar with a `SHA256SUMS` file.
+The jar is reproducible. To release, set the number in `gradle.properties` and add a `## X.Y.Z` section to the changelog, merge that into `main`, then tag the merged commit `vX.Y.Z` and push the tag. The workflow builds, tests, checks the tag, and publishes the jar with a `SHA256SUMS` file and that changelog section as the release notes.
+
+Each changelog section groups its bullets under `### Added`, `### Changed`, `### Fixed` or `### Removed`, using only the headings that have entries.
 
 ## For developers
 `python tools/make_steadings.py` writes the structure data under `src/main/resources/data/steadings/`; `python -m unittest discover tools/tests` checks that the committed files equal its output. `./gradlew build` builds and tests the mod.
