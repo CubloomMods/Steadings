@@ -10,14 +10,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 import java.util.Optional;
 
@@ -32,6 +37,24 @@ public class ResidentElement extends SinglePoolElement {
     protected ResidentElement(Either<ResourceLocation, StructureTemplate> template, Holder<StructureProcessorList> processors,
                               StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquids) {
         super(template, processors, projection, liquids);
+    }
+
+    /**
+     * Vanilla places the template and then hands the DATA markers to handleDataMarker, but it filters them through the placement
+     * processors first, and one of those (the one that keeps structure blocks out of the world) removes every marker. So the markers are
+     * found again here, with a plain placement that has no processors, and handled the same way.
+     */
+    @Override
+    public boolean place(StructureTemplateManager manager, WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
+                         BlockPos pos, BlockPos pivot, Rotation rotation, BoundingBox box, RandomSource random, LiquidSettings liquids,
+                         boolean keepJigsaws) {
+        if (!super.place(manager, level, structures, generator, pos, pivot, rotation, box, random, liquids, keepJigsaws)) return false;
+        StructurePlaceSettings plain = new StructurePlaceSettings().setRotation(rotation);
+        for (StructureTemplate.StructureBlockInfo marker : StructureTemplate.processBlockInfos(level, pos, pivot, plain,
+                getDataMarkers(manager, pos, rotation, false))) {
+            handleDataMarker(level, marker, pos, rotation, random, box);
+        }
+        return true;
     }
 
     @Override
