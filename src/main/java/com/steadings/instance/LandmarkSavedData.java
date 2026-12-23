@@ -119,6 +119,7 @@ public final class LandmarkSavedData extends SavedData {
         slot.occupant().ifPresent(occupant -> tag.putUUID("occupant", occupant));
         tag.putBoolean("alive", slot.alive());
         tag.putLong("due", slot.due());
+        if (slot.departed()) tag.putBoolean("departed", true);
         if (!slot.grudges().isEmpty()) {
             ListTag grudges = new ListTag();
             slot.grudges().forEach(grudge -> {
@@ -144,6 +145,7 @@ public final class LandmarkSavedData extends SavedData {
             slot.hold(new Grudge(grudge.getUUID("player"), Grudge.Stance.valueOf(grudge.getString("stance")), grudge.getLong("until"),
                     grudge.getBoolean("ignoreHome")));
         });
+        if (tag.getBoolean("departed")) slot.depart();
         return slot;
     }
 

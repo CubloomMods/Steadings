@@ -180,4 +180,33 @@ class ResidentSlotTest {
 
         assertEquals(java.util.List.of(), slot.grudges());
     }
+
+    @Test
+    void aSlotWhoseResidentLeftStaysEmptyWhateverHappensToThatOne() {
+        java.util.UUID who = java.util.UUID.randomUUID();
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.of(5), ResidentPolicy.NATIVE));
+        slot.spawned(who);
+
+        slot.depart();
+
+        assertFalse(slot.open());
+        assertFalse(slot.died(who, 10, true));
+        assertFalse(slot.converted(who, java.util.UUID.randomUUID(), true));
+        assertFalse(slot.pending());
+    }
+
+    @Test
+    void leavingCanBeTakenBackWhenItCouldNotBeSaved() {
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.of(5), ResidentPolicy.NATIVE));
+        slot.spawned(java.util.UUID.randomUUID());
+        Runnable restore = slot.restorePoint();
+        slot.depart();
+
+        restore.run();
+
+        assertTrue(slot.alive());
+        assertFalse(slot.departed());
+    }
 }

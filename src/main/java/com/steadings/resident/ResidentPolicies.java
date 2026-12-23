@@ -96,8 +96,15 @@ final class ResidentPolicies {
 
     private static void joined(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
-        ResidentLifecycle.held(event.getEntity())
-                .ifPresent(ref -> setUp(event.getEntity(), ref));
+        ResidentLifecycle.held(event.getEntity()).ifPresent(ref -> {
+            if (!ref.slot().departed()) {
+                setUp(event.getEntity(), ref);
+                return;
+            }
+            // It was not loaded when it was made to leave.
+            Departure.release(event.getEntity());
+            event.setCanceled(true);
+        });
     }
 
     private static void targeting(LivingChangeTargetEvent event) {

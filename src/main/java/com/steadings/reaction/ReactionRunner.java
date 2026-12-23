@@ -7,6 +7,7 @@ import com.steadings.event.LandmarkEvent;
 import com.steadings.instance.LandmarkRecord;
 import com.steadings.instance.LandmarkSavedData;
 import com.steadings.instance.Point;
+import com.steadings.resident.Departure;
 import com.steadings.resident.Grudge;
 import com.steadings.resident.ResidentSlot;
 import net.minecraft.commands.CommandSourceStack;
@@ -75,6 +76,7 @@ public final class ReactionRunner {
         public Optional<Step> prepare(Action action) {
             if (action instanceof Action.Say say) return say(say);
             if (action instanceof Action.Command command) return Optional.of(command(command));
+            if (action instanceof Action.Leave leave) return leave(leave);
             if (action instanceof Action.Attack attack) {
                 return grudge(attack.who(), Grudge.Stance.ATTACK, attack.seconds(), attack.ignoreHome());
             }
@@ -116,6 +118,15 @@ public final class ReactionRunner {
             }
             Component said = message;
             return Optional.of(new Step(Step.NOTHING, () -> to.sendSystemMessage(said), false));
+        }
+
+        /** The slots close now; whoever is loaded goes now, the others when they are next loaded. */
+        private Optional<Step> leave(Action.Leave leave) {
+            List<ResidentSlot> chosen = chosen(leave.who()).stream().filter(ResidentSlot::open).toList();
+            if (chosen.isEmpty()) return Optional.empty();
+            // Found before the slots close, while they still count as standing in them.
+            List<Entity> there = chosen.stream().map(this::loaded).flatMap(Optional::stream).toList();
+            return Optional.of(new Step(() -> chosen.forEach(ResidentSlot::depart), () -> there.forEach(Departure::remove), true));
         }
 
         /** Kept by the slot, where the residents' own goals read it, now or when they are next loaded. */
