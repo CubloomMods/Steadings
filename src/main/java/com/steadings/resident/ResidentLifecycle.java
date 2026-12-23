@@ -58,7 +58,7 @@ public final class ResidentLifecycle {
         ResidentSlot slot = waiting.slot();
         ServerLevel level = server.getLevel(waiting.dimension());
         // A later due time or a destroyed landmark makes this entry stale.
-        if (level == null || waiting.record().destroyed() || !slot.pending() || slot.due() > now) return;
+        if (level == null || waiting.record().destroyed() || !slot.readyAt(now)) return;
         long chunk = slot.marker().chunk();
         if (level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) == null) return;
         if (!level.areEntitiesLoaded(chunk)) {
@@ -68,7 +68,13 @@ public final class ResidentLifecycle {
         ResidentSpawner.spawn(level, slot, tag(level, waiting.record(), slot))
                 .ifPresentOrElse(entity -> slot.spawned(entity.getUUID()), () -> slot.refused(now));
         LandmarkSavedData.of(level).setDirty();
-        if (slot.pending()) queue.add(slot.due(), waiting);
+        if (slot.pending()) {
+            queue.add(slot.due(), waiting);
+        } else if (!slot.alive()) {
+            Steadings.LOG.warn("Landmark '{}', slot '{}' at {}: '{}' could not spawn, so this slot stays empty for good. A resident "
+                            + "with \"respawnSeconds\" is tried again, in landmarks generated after you add it.", waiting.record().type(),
+                    slot.name(), LandmarkSavedData.blockPos(slot.marker()).toShortString(), slot.resident().entity());
+        }
     }
 
     /** What a resident carries to find its slot again, wherever it has gone since. */

@@ -73,6 +73,11 @@ public final class ResidentSlot {
         return due != NOTHING_DUE;
     }
 
+    /** Whether a resident may spawn now. */
+    public boolean readyAt(long now) {
+        return pending() && due <= now;
+    }
+
     public void spawned(UUID resident) {
         occupant = resident;
         alive = true;

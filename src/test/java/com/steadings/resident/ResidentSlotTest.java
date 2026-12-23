@@ -80,6 +80,40 @@ class ResidentSlotTest {
     }
 
     @Test
+    void aSlotIsReadyFromItsDueTimeOn() {
+        ResidentSlot slot = slot(10);
+        slot.spawned(first);
+        slot.died(first, 1000, true);
+
+        assertFalse(slot.readyAt(1199));
+        assertTrue(slot.readyAt(1200));
+    }
+
+    @Test
+    void aConvertedResidentIsNotReplacedWhenTheOldDeadlinePasses() {
+        ResidentSlot slot = slot(10);
+        slot.spawned(first);
+        slot.died(first, 1000, true);
+
+        slot.converted(first, other);
+
+        assertFalse(slot.readyAt(1200));
+        assertFalse(slot.readyAt(Long.MAX_VALUE));
+    }
+
+    @Test
+    void aGivenUpSlotIsNeverReadyWhileOneWithADelayIsAgain() {
+        ResidentSlot once = slot(null);
+        ResidentSlot returning = slot(10);
+
+        once.refused(1000);
+        returning.refused(1000);
+
+        assertFalse(once.readyAt(Long.MAX_VALUE));
+        assertTrue(returning.readyAt(1200));
+    }
+
+    @Test
     void aConversionKeepsTheSlotEvenWhenItFollowsTheDeath() {
         ResidentSlot slot = slot(10);
         slot.spawned(first);

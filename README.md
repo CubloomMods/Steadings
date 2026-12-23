@@ -55,7 +55,7 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 - Without `respawnSeconds`, a dead resident is not replaced. With it (1 or more), a new one comes that long after the death, the next time the marker's chunk is loaded. The time is game time, so it does not run while the server is off.
 - Only a death counts. Unloading, changing dimension or wandering off do not, and a resident that turns into something else (a villager struck by lightning) keeps its place.
 - A resident that disappears without dying is not replaced: captured by an item, removed by another mod, or a hostile mob removed by Peaceful difficulty. Entities that cannot die, such as boats, are never replaced.
-- If the game or another mod refuses a spawn, it is tried again after `respawnSeconds`, or not at all without it.
+- Without `respawnSeconds`, a slot gets **one spawn attempt**. If the game or another mod refuses it, or the entity's mod is missing, the slot stays empty for good in that landmark, even after you fix the cause, and the log warns. With `respawnSeconds` the spawn is tried again after that long.
 - A landmark keeps the residents it generated with: editing the file changes only landmarks generated afterwards.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
