@@ -9,6 +9,15 @@ One release, delivered as four PRs ([Issue #7](https://github.com/CubloomMods/St
 | 3. Events | Event detection, attribution and persistence | Planned |
 | 4. Reactions | Reactions, standing, commands and gameplay behaviour | Planned |
 
+## Checks still open before the release
+Not covered by the automated tests or by any run so far:
+
+- A template near the 240-block width limit, in game, across chunk borders.
+- Generation time with dense settings, such as `spacing: 1` with `minDistance: 16` and several landmarks.
+- A villager resident restocking its trades.
+- The water rule seen in a client, on coasts and rivers.
+- Superflat and modded terrain generators.
+
 # v0.2.0 roadmap
 
 One release, delivered as three PRs. PRs do not bump the version; the release happens after the third.
