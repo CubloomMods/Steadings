@@ -25,7 +25,8 @@ import java.util.regex.Pattern;
  */
 public final class LandmarkParser {
     private static final Set<String> FIELDS = Set.of("enabled", "template", "variants", "biomes", "spacing", "separation", "salt",
-            "frequency", "terrainAdaptation", "heightmap", "yOffset", "maxHeightDifference", "minDistance", "residents", "exclusionZone");
+            "frequency", "terrainAdaptation", "heightmap", "yOffset", "maxHeightDifference", "allowWater",
+            "minDistance", "residents", "exclusionZone");
     private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt", "respawnSeconds", "combat", "homeRadius",
@@ -73,6 +74,7 @@ public final class LandmarkParser {
                     integer(root, "salt", id.hashCode() & Integer.MAX_VALUE, 0, Integer.MAX_VALUE), frequency(root),
                     option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN), heightmap,
                     integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET), maxHeightDifference(root, heightmap, problems),
+                    allowWater(root, heightmap, problems),
                     integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE), residents(root, problems),
                     exclusionZone(root, problems));
             return new ParsedLandmark(Optional.of(landmark), problems);
@@ -183,6 +185,15 @@ public final class LandmarkParser {
             problems.add("\"maxHeightDifference\" is ignored: with \"heightmap\": \"none\" the height does not follow the ground");
         }
         return Landmark.ANY_TERRAIN;
+    }
+
+    private static boolean allowWater(JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
+        boolean allowed = bool(root, "allowWater", false);
+        if (heightmap == SurfaceHeightmap.WORLD_SURFACE_WG) return allowed;
+        if (root.has("allowWater")) {
+            problems.add("\"allowWater\" is ignored: it only applies with \"heightmap\": \"world_surface_wg\"");
+        }
+        return true;
     }
 
     private static List<String> biomes(JsonObject root) {

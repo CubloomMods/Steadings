@@ -104,6 +104,7 @@ public final class LandmarkDatapack {
         if (landmark.heightmap() != SurfaceHeightmap.NONE) structure.addProperty("heightmap", landmark.heightmap().name());
         structure.addProperty("y_offset", landmark.yOffset());
         structure.addProperty("max_height_difference", landmark.maxHeightDifference());
+        structure.addProperty("allow_water", landmark.allowWater());
         structure.addProperty("min_distance", landmark.minDistance());
         return structure;
     }

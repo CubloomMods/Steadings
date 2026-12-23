@@ -1,5 +1,6 @@
 package com.steadings.generation;
 
+import java.util.function.BiPredicate;
 import java.util.function.IntBinaryOperator;
 import java.util.stream.IntStream;
 
@@ -19,18 +20,30 @@ public record Footprint(int minX, int minZ, int maxX, int maxZ) {
     }
 
     /**
-     * Whether the ground differs by no more than allowed between the sampled columns: a grid with both edges, about every
-     * {@value #SAMPLE_STEP} blocks and at most {@value #MAX_SAMPLES_PER_SIDE} to a side. A narrow gap between samples goes unseen.
-     * Stops at the first column that settles the answer.
+     * Whether the ground differs by no more than allowed between the sampled columns. Stops at the first column that settles the
+     * answer.
      */
     public boolean level(int allowedDifference, IntBinaryOperator height) {
         int[] range = {Integer.MAX_VALUE, Integer.MIN_VALUE};
-        return samples(minX, maxX).allMatch(x -> samples(minZ, maxZ).allMatch(z -> {
+        return everySample((x, z) -> {
             int ground = height.applyAsInt(x, z);
             range[0] = Math.min(range[0], ground);
             range[1] = Math.max(range[1], ground);
             return range[1] - range[0] <= allowedDifference;
-        }));
+        });
+    }
+
+    /** Whether no sampled column has anything above its solid ground: the surface and the floor under fluids are the same height. */
+    public boolean dry(IntBinaryOperator surface, IntBinaryOperator floor) {
+        return everySample((x, z) -> surface.applyAsInt(x, z) == floor.applyAsInt(x, z));
+    }
+
+    /**
+     * A grid with both edges, about every {@value #SAMPLE_STEP} blocks and at most {@value #MAX_SAMPLES_PER_SIDE} to a side. A narrow
+     * gap between samples goes unseen.
+     */
+    private boolean everySample(BiPredicate<Integer, Integer> column) {
+        return samples(minX, maxX).allMatch(x -> samples(minZ, maxZ).allMatch(z -> column.test(x, z)));
     }
 
     private static IntStream samples(int min, int max) {

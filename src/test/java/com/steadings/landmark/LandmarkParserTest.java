@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LandmarkParserTest {
@@ -43,6 +44,7 @@ class LandmarkParserTest {
         assertEquals(List.of(new Variant("a.nbt", 1)), landmark.variants());
         assertEquals(10, landmark.maxHeightDifference());
         assertEquals(4, landmark.minDistance());
+        assertFalse(landmark.allowWater());
         assertTrue(landmark.residents().isEmpty());
     }
 
@@ -182,6 +184,18 @@ class LandmarkParserTest {
 
         assertEquals(Landmark.ANY_TERRAIN, asked.landmark().orElseThrow().maxHeightDifference());
         assertEquals(1, asked.problems().size());
+    }
+
+    @Test
+    void waterIsSkippedUnlessAllowedAndOnlyTheSurfaceHeightmapAsks() {
+        assertTrue(parse("hut", MINIMAL + ", \"allowWater\": true").landmark().orElseThrow().allowWater());
+        assertTrue(parse("hut", MINIMAL + ", \"allowWater\": 1").landmark().isEmpty());
+        for (String heightmap : new String[] {"ocean_floor_wg", "none"}) {
+            ParsedLandmark asked = parse("hut", MINIMAL + ", \"heightmap\": \"" + heightmap + "\", \"allowWater\": false");
+
+            assertTrue(asked.landmark().orElseThrow().allowWater(), heightmap);
+            assertEquals(1, asked.problems().size(), heightmap);
+        }
     }
 
     @Test

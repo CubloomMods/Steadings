@@ -41,6 +41,7 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 | `heightmap` | `world_surface_wg` | `world_surface_wg`, `ocean_floor_wg`, or `none` |
 | `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground under its middle. With `none` the bottom layer is at height `yOffset - 1` |
 | `maxHeightDifference` | `10` | How uneven, in blocks, the ground under it may be (0 to 384). `-1` allows anything, see below |
+| `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see below |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
 
@@ -85,7 +86,8 @@ One landmark can look different from place to place:
 A landmark is centred on its chunk. A spot Minecraft offers is left empty when:
 
 - the biome under its middle is not in `biomes`;
-- the ground is too uneven: the highest and lowest ground sampled under the building, after rotation, differ by more than `maxHeightDifference`. Samples are about 8 blocks apart, at most 5 to a side, so a narrow ravine between them goes unnoticed. Water counts as ground with `world_surface_wg`; with `ocean_floor_wg` the sea floor is measured. Raise the number or use `-1` for buildings meant to stand on cliffs;
+- there is water or lava where it would stand, unless `allowWater` is `true`. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
+- the ground is too uneven: the highest and lowest ground sampled under the building, after rotation, differ by more than `maxHeightDifference`. Samples are about 8 blocks apart, at most 5 to a side, so a narrow ravine between them goes unnoticed. Raise the number or use `-1` for buildings meant to stand on cliffs;
 - the building would not fit between the bottom and the top of the world;
 - another Steadings landmark has the better claim to it, see [Other structures and density](#other-structures-and-density).
 

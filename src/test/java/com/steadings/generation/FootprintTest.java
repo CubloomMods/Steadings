@@ -71,4 +71,12 @@ class FootprintTest {
         });
         assertEquals(2, sampled.size());
     }
+
+    @Test
+    void oneSampledColumnWithFluidAboveItsGroundMakesTheFootprintWet() {
+        Footprint footprint = Footprint.centred(0, 0, 16, 16, 0);
+
+        assertTrue(footprint.dry((x, z) -> 63, (x, z) -> 63));
+        assertFalse(footprint.dry((x, z) -> 63, (x, z) -> x == footprint.maxX() && z == footprint.maxZ() ? 60 : 63));
+    }
 }

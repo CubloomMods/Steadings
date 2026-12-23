@@ -54,6 +54,7 @@ public final class LandmarkStructure extends Structure {
             Heightmap.Types.CODEC.optionalFieldOf("heightmap").forGetter(structure -> structure.heightmap),
             Codec.INT.fieldOf("y_offset").forGetter(structure -> structure.yOffset),
             Codec.INT.fieldOf("max_height_difference").forGetter(structure -> structure.maxHeightDifference),
+            Codec.BOOL.fieldOf("allow_water").forGetter(structure -> structure.allowWater),
             ExtraCodecs.NON_NEGATIVE_INT.fieldOf("min_distance").forGetter(structure -> structure.minDistance))
             .apply(i, LandmarkStructure::new));
 
@@ -62,16 +63,19 @@ public final class LandmarkStructure extends Structure {
     private final Optional<Heightmap.Types> heightmap;
     private final int yOffset;
     private final int maxHeightDifference;
+    private final boolean allowWater;
     private final int minDistance;
 
     private LandmarkStructure(StructureSettings settings, List<Variant> variants, Map<String, Resident> residents,
-                              Optional<Heightmap.Types> heightmap, int yOffset, int maxHeightDifference, int minDistance) {
+                              Optional<Heightmap.Types> heightmap, int yOffset, int maxHeightDifference,
+                              boolean allowWater, int minDistance) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
         this.heightmap = heightmap;
         this.yOffset = yOffset;
         this.maxHeightDifference = maxHeightDifference;
+        this.allowWater = allowWater;
         this.minDistance = minDistance;
     }
 
@@ -113,6 +117,11 @@ public final class LandmarkStructure extends Structure {
         }
         if (maxHeightDifference >= 0 && heightmap.isPresent()
                 && !footprint.level(maxHeightDifference, (column, row) -> ground(context, heightmap.get(), column, row))) {
+            return Optional.empty();
+        }
+        // The two heightmaps differ exactly where there is fluid above the ground.
+        if (!allowWater && !footprint.dry((column, row) -> ground(context, Heightmap.Types.WORLD_SURFACE_WG, column, row),
+                (column, row) -> ground(context, Heightmap.Types.OCEAN_FLOOR_WG, column, row))) {
             return Optional.empty();
         }
         // A rotated template does not extend from its origin towards positive x and z, so move the origin until it covers the footprint.

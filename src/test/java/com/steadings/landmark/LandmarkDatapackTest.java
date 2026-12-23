@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class LandmarkDatapackTest {
     private static Map<String, byte[]> files(SurfaceHeightmap heightmap, Map<String, Resident> residents) {
         Landmark landmark = new Landmark("hut", true, List.of(new Variant("old/ruin.nbt", 1), new Variant("any.nbt", 3)),
-                List.of("minecraft:plains", "#minecraft:is_forest"), 20, 4, 7, 0.5F, TerrainAdaptation.NONE, heightmap, 3, 6, 5,
+                List.of("minecraft:plains", "#minecraft:is_forest"), 20, 4, 7, 0.5F, TerrainAdaptation.NONE, heightmap, 3, 6, false, 5,
                 residents, Optional.empty());
         return LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,
                 Map.of("any.nbt", new byte[] {1, 2}, "old/ruin.nbt", new byte[] {3}))), List.of()));
@@ -48,6 +48,7 @@ class LandmarkDatapackTest {
         assertEquals("WORLD_SURFACE_WG", structure.get("heightmap").getAsString());
         assertEquals(3, structure.get("y_offset").getAsInt());
         assertEquals(6, structure.get("max_height_difference").getAsInt());
+        assertFalse(structure.get("allow_water").getAsBoolean());
         assertEquals(5, structure.get("min_distance").getAsInt());
         JsonObject placement = json(files, "worldgen/structure_set/hut.json").getAsJsonObject("placement");
         assertEquals(20, placement.get("spacing").getAsInt());
@@ -92,9 +93,9 @@ class LandmarkDatapackTest {
     @Test
     void everyLandmarkGetsItsOwnFiles() {
         Landmark first = new Landmark("a", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 1, 1.0F,
-                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, 10, 4, Map.of(), Optional.empty());
+                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, 10, true, 4, Map.of(), Optional.empty());
         Landmark second = new Landmark("b", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:desert"), 30, 4, 2, 1.0F,
-                TerrainAdaptation.BURY, SurfaceHeightmap.NONE, 0, Landmark.ANY_TERRAIN, 0, Map.of(),
+                TerrainAdaptation.BURY, SurfaceHeightmap.NONE, 0, Landmark.ANY_TERRAIN, true, 0, Map.of(),
                 Optional.of(new ExclusionZone("minecraft:villages", 6)));
 
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(

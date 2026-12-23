@@ -5,6 +5,7 @@
 ### Added
 - Landmarks can have several templates with weights (`variants`).
 - Landmarks are left out on uneven ground (`maxHeightDifference`, default 10).
+- Landmarks no longer generate on water or lava unless `allowWater` is set.
 - Different Steadings landmarks keep their starting points apart (`minDistance`, default 4 chunks).
 
 ### Changed
