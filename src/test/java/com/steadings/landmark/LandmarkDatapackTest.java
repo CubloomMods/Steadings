@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class LandmarkDatapackTest {
     private static Map<String, byte[]> files(SurfaceHeightmap heightmap, Map<String, Resident> residents) {
         Landmark landmark = new Landmark("hut", true, "any.nbt", List.of("minecraft:plains", "#minecraft:is_forest"), 20, 4, 7, 0.5F,
-                TerrainAdaptation.NONE, heightmap, 3, residents);
+                TerrainAdaptation.NONE, heightmap, 3, residents, Optional.empty());
         return LandmarkDatapack.files("steadings",
                 new LandmarkSnapshot(List.of(new LoadedLandmark(landmark, new byte[] {1, 2})), List.of()));
     }
@@ -74,9 +74,10 @@ class LandmarkDatapackTest {
     @Test
     void everyLandmarkGetsItsOwnFiles() {
         Landmark first = new Landmark("a", true, "any.nbt", List.of("minecraft:plains"), 20, 4, 1, 1.0F,
-                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, Map.of());
+                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, Map.of(), Optional.empty());
         Landmark second = new Landmark("b", true, "any.nbt", List.of("minecraft:desert"), 30, 4, 2, 1.0F,
-                TerrainAdaptation.BURY, SurfaceHeightmap.NONE, 0, Map.of());
+                TerrainAdaptation.BURY, SurfaceHeightmap.NONE, 0, Map.of(),
+                Optional.of(new ExclusionZone("minecraft:villages", 6)));
 
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(
                 List.of(new LoadedLandmark(first, new byte[] {1}), new LoadedLandmark(second, new byte[] {2})), List.of()));
@@ -86,5 +87,9 @@ class LandmarkDatapackTest {
         assertEquals("bury", json(files, "worldgen/structure/b.json").get("terrain_adaptation").getAsString());
         assertEquals("steadings:b/start", json(files, "worldgen/structure/b.json").get("start_pool").getAsString());
         assertArrayEquals(new byte[] {2}, files.get("structure/b.nbt"));
+        assertFalse(json(files, "worldgen/structure_set/a.json").getAsJsonObject("placement").has("exclusion_zone"));
+        JsonObject zone = json(files, "worldgen/structure_set/b.json").getAsJsonObject("placement").getAsJsonObject("exclusion_zone");
+        assertEquals("minecraft:villages", zone.get("other_set").getAsString());
+        assertEquals(6, zone.get("chunk_count").getAsInt());
     }
 }

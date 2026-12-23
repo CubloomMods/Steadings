@@ -26,7 +26,7 @@ class LandmarkLoaderTest {
     /** A template whose first byte is 'x' is broken; every other one marks the slot "trainer". */
     private LandmarkSnapshot load() {
         return new LandmarkLoader(directory, parser, bytes -> bytes.length > 0 && bytes[0] == 'x'
-                ? TemplateCheck.unusable("broken") : TemplateCheck.usable(Set.of("trainer"))).load();
+                ? TemplateCheck.unusable("broken") : TemplateCheck.usable(Set.of("trainer")), "minecraft:villages"::equals).load();
     }
 
     private void write(String file, String content) throws IOException {
@@ -141,5 +141,21 @@ class LandmarkLoaderTest {
 
         assertEquals(List.of(), snapshot.landmarks());
         assertEquals(1, snapshot.problems().size());
+    }
+
+    @Test
+    void anExclusionZoneStaysOnlyWhenItsStructureSetIsCertainToExist() throws IOException {
+        write("templates/a.nbt", "ok");
+        String zone = "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"exclusionZone\": {\"chunkCount\": 8, \"otherSet\": ";
+        write("landmarks/known.json", zone + "\"minecraft:villages\"}}");
+        write("landmarks/unknown.json", zone + "\"nomod:towns\"}}");
+
+        LandmarkSnapshot snapshot = load();
+
+        assertEquals(List.of("known", "unknown"), ids(snapshot));
+        assertTrue(snapshot.landmarks().get(0).landmark().exclusionZone().isPresent());
+        assertTrue(snapshot.landmarks().get(1).landmark().exclusionZone().isEmpty());
+        assertEquals(1, snapshot.problems().size());
+        assertTrue(snapshot.problems().get(0).contains("nomod:towns"));
     }
 }

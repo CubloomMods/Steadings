@@ -5,6 +5,7 @@ import com.steadings.landmark.LandmarkPackSource;
 import com.steadings.landmark.LandmarkParser;
 import com.steadings.landmark.LandmarkStartupCheck;
 import com.steadings.landmark.SnbtKeys;
+import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
 import com.steadings.resident.ResidentElement;
 import net.minecraft.core.registries.Registries;
@@ -46,7 +47,7 @@ public final class Steadings {
         // A trusted repository lists what a client may skip downloading; these files exist only where the config is.
         if (event.getPackType() != PackType.SERVER_DATA || event.isTrusted()) return;
         LandmarkLoader loader = new LandmarkLoader(FMLPaths.CONFIGDIR.get().resolve(MOD_ID), new LandmarkParser(SnbtKeys::of),
-                TemplateInspector::inspect);
+                TemplateInspector::inspect, StructureSets::isShipped);
         event.addRepositorySource(new LandmarkPackSource(MOD_ID, version, loader::load));
     }
 }

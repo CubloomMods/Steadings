@@ -21,7 +21,8 @@ import java.util.regex.Pattern;
  */
 public final class LandmarkParser {
     private static final Set<String> FIELDS = Set.of("enabled", "template", "biomes", "spacing", "separation", "salt", "frequency",
-            "terrainAdaptation", "heightmap", "yOffset", "residents");
+            "terrainAdaptation", "heightmap", "yOffset", "residents", "exclusionZone");
+    private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt");
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -30,6 +31,7 @@ public final class LandmarkParser {
     private static final int DEFAULT_SEPARATION = 8;
     private static final int MAX_SPACING = 4096;
     private static final int MAX_Y_OFFSET = 2000;
+    private static final int MAX_EXCLUSION_CHUNKS = 16;   // Minecraft's limit
 
     private final Function<String, Set<String>> snbtKeys;
 
@@ -54,7 +56,7 @@ public final class LandmarkParser {
                     integer(root, "salt", id.hashCode() & Integer.MAX_VALUE, 0, Integer.MAX_VALUE), frequency(root),
                     option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN),
                     option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG),
-                    integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET), residents(root, problems));
+                    integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET), residents(root, problems), exclusionZone(root, problems));
             return new ParsedLandmark(Optional.of(landmark), problems);
         } catch (IllegalArgumentException invalid) {
             problems.add(invalid.getMessage());
@@ -139,6 +141,20 @@ public final class LandmarkParser {
             biomes.add(biome);
         }
         return biomes;
+    }
+
+    private static Optional<ExclusionZone> exclusionZone(JsonObject root, List<String> problems) {
+        JsonElement value = root.get("exclusionZone");
+        if (value == null) return Optional.empty();
+        String message = "\"exclusionZone\" must be {\"otherSet\": \"minecraft:villages\", \"chunkCount\": 1 to " + MAX_EXCLUSION_CHUNKS + "}";
+        if (!value.isJsonObject()) throw new IllegalArgumentException(message);
+        JsonObject zone = value.getAsJsonObject();
+        unknownFields("exclusionZone: ", zone, EXCLUSION_ZONE_FIELDS, problems);
+        JsonElement otherSet = zone.get("otherSet");
+        if (!isString(otherSet) || !RESOURCE_ID.matcher(otherSet.getAsString()).matches() || !zone.has("chunkCount")) {
+            throw new IllegalArgumentException(message);
+        }
+        return Optional.of(new ExclusionZone(otherSet.getAsString(), integer(zone, "chunkCount", 0, 1, MAX_EXCLUSION_CHUNKS)));
     }
 
     private Map<String, Resident> residents(JsonObject root, List<String> problems) {

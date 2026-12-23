@@ -16,6 +16,8 @@ import java.util.Set;
 public final class TemplateInspector {
     private static final long MAX_NBT_BYTES = 256L * 1024 * 1024;
 
+    private static final int MAX_REACH = 128;
+
     private TemplateInspector() {}
 
     public static TemplateCheck inspect(byte[] file) {
@@ -40,7 +42,9 @@ public final class TemplateInspector {
                 CompoundTag data = block.getCompound("nbt");
                 if (data.getString("mode").equals("DATA")) Markers.slotOf(data.getString("metadata")).ifPresent(slots::add);
             }
-            return TemplateCheck.usable(slots);
+            if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_REACH) return TemplateCheck.usable(slots);
+            return TemplateCheck.oversized(slots,
+                    "it is more than " + MAX_REACH + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start");
         } catch (IOException | RuntimeException unreadable) {
             return TemplateCheck.unusable("it is not a structure template (" + unreadable.getMessage() + ")");
         }

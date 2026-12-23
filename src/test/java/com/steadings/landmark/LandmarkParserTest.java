@@ -119,4 +119,17 @@ class LandmarkParserTest {
         assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": [1]").landmark().isEmpty());
         assertTrue(parse("", MINIMAL).landmark().isEmpty());
     }
+
+    @Test
+    void anExclusionZoneNeedsASetAndAChunkCountMinecraftAccepts() {
+        String set = "\"exclusionZone\": {\"otherSet\": \"minecraft:villages\"";
+
+        assertEquals(Optional.of(new ExclusionZone("minecraft:villages", 16)),
+                parse("hut", MINIMAL + ", " + set + ", \"chunkCount\": 16}").landmark().orElseThrow().exclusionZone());
+        assertEquals(Optional.empty(), parse("hut", MINIMAL).landmark().orElseThrow().exclusionZone());
+        for (String bad : new String[] {set + "}", set + ", \"chunkCount\": 0}", set + ", \"chunkCount\": 17}",
+                "\"exclusionZone\": {\"chunkCount\": 4}", "\"exclusionZone\": \"minecraft:villages\""}) {
+            assertTrue(parse("hut", MINIMAL + ", " + bad).landmark().isEmpty(), bad);
+        }
+    }
 }

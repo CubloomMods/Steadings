@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /** Reads landmarks/*.json and their templates from the config folder. A broken landmark is left out and reported; the others load. */
@@ -23,10 +24,15 @@ public final class LandmarkLoader {
     private final LandmarkParser parser;
     private final Function<byte[], TemplateCheck> inspector;
 
-    public LandmarkLoader(Path directory, LandmarkParser parser, Function<byte[], TemplateCheck> inspector) {
+    private final Predicate<String> structureSets;
+
+    /** @param structureSets whether a structure set is certain to exist in any world */
+    public LandmarkLoader(Path directory, LandmarkParser parser, Function<byte[], TemplateCheck> inspector,
+                          Predicate<String> structureSets) {
         this.directory = directory;
         this.parser = parser;
         this.inspector = inspector;
+        this.structureSets = structureSets;
     }
 
     public LandmarkSnapshot load() {
@@ -62,8 +68,15 @@ public final class LandmarkLoader {
         if (parsed.landmark().isEmpty()) {
             problems.add(where + "landmark skipped");
         } else if (parsed.landmark().get().enabled()) {
-            template(parsed.landmark().get(), where, problems).ifPresent(landmarks::add);
+            template(exclusion(parsed.landmark().get(), where, problems), where, problems).ifPresent(landmarks::add);
         }
+    }
+
+    private Landmark exclusion(Landmark landmark, String where, List<String> problems) {
+        Optional<ExclusionZone> zone = landmark.exclusionZone();
+        if (zone.isEmpty() || structureSets.test(zone.get().otherSet())) return landmark;
+        problems.add(where + "exclusion zone ignored: no installed mod or Minecraft ships the structure set '" + zone.get().otherSet() + "'");
+        return landmark.withoutExclusionZone();
     }
 
     private Optional<LoadedLandmark> template(Landmark landmark, String where, List<String> problems) {
@@ -82,6 +95,7 @@ public final class LandmarkLoader {
             problems.add(where + "template '" + landmark.template() + "' cannot be used, landmark skipped: " + check.problem().get());
             return Optional.empty();
         }
+        check.warning().ifPresent(warning -> problems.add(where + "template '" + landmark.template() + "': " + warning));
         landmark.residents().keySet().stream().filter(slot -> !check.slots().contains(slot)).sorted()
                 .forEach(slot -> problems.add(where + "the template has no marker for resident slot '" + slot + "'"));
         return Optional.of(new LoadedLandmark(landmark, bytes));

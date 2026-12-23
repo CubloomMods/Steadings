@@ -35,20 +35,36 @@ On the first start a **Training Hall** example is written there, switched off. S
 | `frequency` | `1.0` | Chance (0 to 1) that a possible spot is used |
 | `terrainAdaptation` | `beard_thin` | `none`, `beard_thin`, `beard_box`, `bury` or `encapsulate` |
 | `heightmap` | `world_surface_wg` | `world_surface_wg`, `ocean_floor_wg`, or `none` |
-| `yOffset` | `0` | Height above the heightmap; with `none`, the absolute height |
+| `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the ground. With `none` the bottom layer is at height `yOffset - 1` |
 | `residents` | none | Slot name to `entity` and optional `nbt` |
+| `exclusionZone` | none | Keep away from one other structure set, see below |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
 
-A resident keeps its normal behaviour, never despawns, and is placed once, when its landmark generates. A slot with no entry stays empty.
+A resident keeps its normal behaviour, never despawns, and is placed once, when its landmark generates. A slot with no entry stays empty. If the game or another mod refuses the spawn, nobody is placed.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
+
+## Other structures and density
+Every landmark is spread on its own. `spacing` and `separation` only space copies of **the same** landmark: they do not keep it away from other landmarks, villages or other mods' structures, so buildings can overlap.
+
+The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes and `frequency`), so ten such landmarks are ten times as many buildings. Two landmarks with the same `spacing`, `separation` and `salt` pick the very same spots.
+
+Minecraft's exclusion zone can keep a landmark away from **one** structure set:
+
+```json
+"exclusionZone": { "otherSet": "minecraft:villages", "chunkCount": 10 }
+```
+
+- No landmark starts within `chunkCount` chunks (1 to 16, in a square) of a spot where that set could start, even if nothing generated there.
+- It compares starting chunks only, not the size of either building, and makes the landmark rarer.
+- The set must come from Minecraft or from an installed mod, under that mod's id. Anything else, including other Steadings landmarks and datapack-only sets, is ignored with a warning, because a missing set would stop the world from loading.
 
 ## Good to know
 - The template's **north side is its front**: residents face that way, however the landmark is rotated.
 - Changes need a restart or reopening the world. `/reload` does not apply them.
 - Chunks that already exist do not change. A removed or disabled landmark stays where it was built, but `/locate` no longer finds it.
-- Use templates saved by a structure block (up to 48 blocks a side). Minecraft limits how far a structure may reach, so much larger ones can be cut off.
+- A structure block saves up to 48 blocks a side. Templates from other tools generate whole up to 128 blocks wide; wider ones can lose parts, and the log warns.
 - Put the same files on the server; clients need no configuration.
 
 ## Releasing

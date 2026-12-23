@@ -109,6 +109,12 @@ public final class LandmarkDatapack {
         placement.addProperty("separation", landmark.separation());
         placement.addProperty("salt", landmark.salt());
         placement.addProperty("frequency", landmark.frequency());
+        landmark.exclusionZone().ifPresent(zone -> {
+            JsonObject exclusion = new JsonObject();
+            exclusion.addProperty("other_set", zone.otherSet());
+            exclusion.addProperty("chunk_count", zone.chunkCount());
+            placement.add("exclusion_zone", exclusion);
+        });
         JsonObject set = new JsonObject();
         set.add("structures", structures);
         set.add("placement", placement);
