@@ -2,7 +2,10 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steadings.resident.CombatMode;
+import com.steadings.resident.Protection;
 import com.steadings.resident.Resident;
+import com.steadings.resident.ResidentPolicy;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -61,8 +64,9 @@ class LandmarkDatapackTest {
 
     @Test
     void theResidentsTravelWithThePoolElement() {
-        var files = files(SurfaceHeightmap.NONE, Map.of("a", new Resident("m:n", Optional.of("{Age:1}"), Optional.of(30)),
-                "b", new Resident("m:o", Optional.empty(), Optional.empty())));
+        var files = files(SurfaceHeightmap.NONE, Map.of("a", new Resident("m:n", Optional.of("{Age:1}"), Optional.of(30), new ResidentPolicy(CombatMode.PASSIVE, Optional.of(8),
+                        Set.of(Protection.ENVIRONMENT, Protection.PLAYERS), false)),
+                "b", new Resident("m:o", Optional.empty(), Optional.empty(), ResidentPolicy.NATIVE)));
 
         JsonObject element = json(files, "worldgen/template_pool/hut/start.json").getAsJsonArray("elements").get(0)
                 .getAsJsonObject().getAsJsonObject("element");
@@ -71,6 +75,13 @@ class LandmarkDatapackTest {
         assertFalse(element.getAsJsonObject("residents").getAsJsonObject("b").has("nbt"));
         assertEquals(30, element.getAsJsonObject("residents").getAsJsonObject("a").get("respawnSeconds").getAsInt());
         assertFalse(element.getAsJsonObject("residents").getAsJsonObject("b").has("respawnSeconds"));
+        JsonObject written = element.getAsJsonObject("residents").getAsJsonObject("a");
+        assertEquals("passive", written.get("combat").getAsString());
+        assertEquals(8, written.get("homeRadius").getAsInt());
+        assertEquals("[\"players\",\"environment\"]", written.getAsJsonArray("protectFrom").toString());
+        assertFalse(written.get("dropLoot").getAsBoolean());
+        // A native resident carries no policy field at all.
+        assertEquals(Set.of("entity"), element.getAsJsonObject("residents").getAsJsonObject("b").keySet());
     }
 
     @Test

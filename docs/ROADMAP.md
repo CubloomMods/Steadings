@@ -10,4 +10,6 @@ One release, delivered as three PRs. PRs do not bump the version; the release ha
 
 Release v0.2.0 needs disposable-world tests, examples, user documentation, the changelog and owner approval.
 
+All three PRs are implemented; the release itself is still pending.
+
 Do not treat this roadmap as implemented behaviour. Validate technical unknowns before each dependent PR; do not introduce speculative architecture. Equivalent Access integration is optional and requires separate repository authorization.

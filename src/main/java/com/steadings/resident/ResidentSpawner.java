@@ -13,6 +13,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -81,8 +84,19 @@ final class ResidentSpawner {
             CompoundTag tag = entity.saveWithoutId(new CompoundTag());
             tag.merge(extra);
             entity.load(tag);
+            if (!extra.contains("Offers") && entity instanceof Villager villager) forgetOffers(villager);
         } catch (CommandSyntaxException invalid) {
             Steadings.LOG.warn("Resident slot '{}': bad nbt ({})", slot, invalid.getMessage());
         }
+    }
+
+    /**
+     * Saving a villager above builds its trades for the profession it had before the nbt, usually none, and loading
+     * keeps that empty list. A change of profession is the game's way to drop it, so the next look builds it again.
+     */
+    private static void forgetOffers(Villager villager) {
+        VillagerData data = villager.getVillagerData();
+        villager.setVillagerData(data.setProfession(VillagerProfession.NONE));
+        villager.setVillagerData(data);
     }
 }

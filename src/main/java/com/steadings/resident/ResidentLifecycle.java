@@ -20,24 +20,27 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-import java.util.function.BiConsumer;
+import java.util.Optional;
 
 /**
- * Fills resident slots and hears of deaths. A slot waiting for a resident is queued when the chunk of its marker loads or when its
+ * Fills resident slots and hears of deaths. A slot ref for a resident is queued when the chunk of its marker loads or when its
  * resident dies; if the chunk is gone by the time it is due, the next load queues it again. Nothing is loaded and nothing is polled.
  */
 public final class ResidentLifecycle {
     private static final String TAG = Steadings.MOD_ID;
     private static final int ENTITIES_LOADING_RETRY_TICKS = 20;
 
-    private record Waiting(ResourceKey<Level> dimension, LandmarkRecord record, ResidentSlot slot) {}
+    record SlotRef(ResourceKey<Level> dimension, LandmarkRecord record, ResidentSlot slot) {}
 
-    private final DueQueue<Waiting> queue = new DueQueue<>();
+    private record Carried(SlotRef ref, LandmarkSavedData data) {}
+
+    private final DueQueue<SlotRef> queue = new DueQueue<>();
 
     public void register(IEventBus bus) {
         // Last, so that a death another mod cancels is never counted.
         bus.addListener(EventPriority.LOWEST, this::died);
         bus.addListener(this::converted);
+        ResidentPolicies.register(bus);
         bus.addListener(this::tick);
         bus.addListener((ServerStoppedEvent event) -> queue.clear());
     }
@@ -45,7 +48,7 @@ public final class ResidentLifecycle {
     /** Queues the slots of a landmark that wait for a resident and have their marker in this chunk. */
     public void chunkLoaded(ServerLevel level, LandmarkRecord record, long chunk) {
         record.slots().stream().filter(slot -> slot.pending() && slot.marker().chunk() == chunk)
-                .forEach(slot -> queue.add(slot.due(), new Waiting(level.dimension(), record, slot)));
+                .forEach(slot -> queue.add(slot.due(), new SlotRef(level.dimension(), record, slot)));
     }
 
     private void tick(ServerTickEvent.Post event) {
@@ -54,25 +57,29 @@ public final class ResidentLifecycle {
         for (var next = queue.poll(now); next.isPresent(); next = queue.poll(now)) fill(server, next.get(), now);
     }
 
-    private void fill(MinecraftServer server, Waiting waiting, long now) {
-        ResidentSlot slot = waiting.slot();
-        ServerLevel level = server.getLevel(waiting.dimension());
+    private void fill(MinecraftServer server, SlotRef ref, long now) {
+        ResidentSlot slot = ref.slot();
+        ServerLevel level = server.getLevel(ref.dimension());
         // A later due time or a destroyed landmark makes this entry stale.
-        if (level == null || waiting.record().destroyed() || !slot.readyAt(now)) return;
+        if (level == null || ref.record().destroyed() || !slot.readyAt(now)) return;
         long chunk = slot.marker().chunk();
         if (level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) == null) return;
         if (!level.areEntitiesLoaded(chunk)) {
-            queue.add(now + ENTITIES_LOADING_RETRY_TICKS, waiting);
+            queue.add(now + ENTITIES_LOADING_RETRY_TICKS, ref);
             return;
         }
-        ResidentSpawner.spawn(level, slot, tag(level, waiting.record(), slot))
-                .ifPresentOrElse(entity -> slot.spawned(entity.getUUID()), () -> slot.refused(now));
+        ResidentSpawner.spawn(level, slot, tag(level, ref.record(), slot)).ifPresentOrElse(entity -> {
+            slot.spawned(entity.getUUID());
+            // Only now does the entity hold the slot, so its joining the level set nothing up.
+            ResidentPolicies.warnUnsupported(entity, slot);
+            ResidentPolicies.setUp(entity, slot, ref.dimension());
+        }, () -> slot.refused(now));
         LandmarkSavedData.of(level).setDirty();
         if (slot.pending()) {
-            queue.add(slot.due(), waiting);
+            queue.add(slot.due(), ref);
         } else if (!slot.alive()) {
             Steadings.LOG.warn("Landmark '{}', slot '{}' at {}: '{}' could not spawn, so this slot stays empty for good. A resident "
-                            + "with \"respawnSeconds\" is tried again, in landmarks generated after you add it.", waiting.record().type(),
+                            + "with \"respawnSeconds\" is tried again, in landmarks generated after you add it.", ref.record().type(),
                     slot.name(), LandmarkSavedData.blockPos(slot.marker()).toShortString(), slot.resident().entity());
         }
     }
@@ -93,12 +100,13 @@ public final class ResidentLifecycle {
 
     private void died(LivingDeathEvent event) {
         Entity entity = event.getEntity();
-        slotOf(entity, (waiting, data) -> {
+        slotOf(entity).ifPresent(carried -> {
+            SlotRef ref = carried.ref();
             long now = entity.getServer().overworld().getGameTime();
-            if (!waiting.slot().died(entity.getUUID(), now, !waiting.record().destroyed())) return;
-            data.setDirty();
-            if (waiting.slot().pending()) queue.add(waiting.slot().due(), waiting);
-            Steadings.LOG.info("Resident of '{}', slot '{}', died", waiting.record().type(), waiting.slot().name());
+            if (!ref.slot().died(entity.getUUID(), now, !ref.record().destroyed())) return;
+            carried.data().setDirty();
+            if (ref.slot().pending()) queue.add(ref.slot().due(), ref);
+            Steadings.LOG.info("Resident of '{}', slot '{}', died", ref.record().type(), ref.slot().name());
         });
     }
 
@@ -106,25 +114,34 @@ public final class ResidentLifecycle {
     private void converted(LivingConversionEvent.Post event) {
         Entity from = event.getEntity();
         Entity to = event.getOutcome();
-        slotOf(from, (waiting, data) -> {
-            if (!waiting.slot().converted(from.getUUID(), to.getUUID())) return;
+        slotOf(from).ifPresent(carried -> {
+            SlotRef ref = carried.ref();
+            if (!ref.slot().converted(from.getUUID(), to.getUUID())) return;
             mark(to, from.getPersistentData().getCompound(TAG).copy());
-            data.setDirty();
+            ResidentPolicies.setUp(to, ref.slot(), ref.dimension());
+            carried.data().setDirty();
         });
     }
 
-    private static void slotOf(Entity entity, BiConsumer<Waiting, LandmarkSavedData> action) {
+    /** The slot an entity holds right now: carrying the data of one is not enough. */
+    static Optional<SlotRef> held(Entity entity) {
+        return slotOf(entity).map(Carried::ref)
+                .filter(ref -> ref.slot().occupant().filter(entity.getUUID()::equals).isPresent());
+    }
+
+    /** The slot an entity's data names, whether or not it still holds it. */
+    private static Optional<Carried> slotOf(Entity entity) {
         MinecraftServer server = entity.getServer();
-        if (server == null || !entity.getPersistentData().contains(TAG)) return;
+        if (server == null || !entity.getPersistentData().contains(TAG)) return Optional.empty();
         CompoundTag tag = entity.getPersistentData().getCompound(TAG);
         ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
         int[] marker = tag.getIntArray("marker");
-        if (dimension == null || marker.length != 3) return;
+        if (dimension == null || marker.length != 3) return Optional.empty();
         ServerLevel home = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
-        if (home == null) return;
+        if (home == null) return Optional.empty();
         LandmarkSavedData data = LandmarkSavedData.of(home);
-        data.index().get(tag.getString("type"), tag.getLong("start")).ifPresent(record ->
+        return data.index().get(tag.getString("type"), tag.getLong("start")).flatMap(record ->
                 record.slot(new Point(marker[0], marker[1], marker[2]))
-                        .ifPresent(slot -> action.accept(new Waiting(home.dimension(), record, slot), data)));
+                        .map(slot -> new Carried(new SlotRef(home.dimension(), record, slot), data)));
     }
 }

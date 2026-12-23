@@ -3,7 +3,9 @@ package com.steadings.landmark;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.steadings.resident.CombatMode;
 import com.steadings.resident.Resident;
+import com.steadings.resident.ResidentPolicy;
 
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -75,7 +77,24 @@ public final class LandmarkDatapack {
         object.addProperty("entity", resident.entity());
         resident.nbt().ifPresent(nbt -> object.addProperty("nbt", nbt));
         resident.respawnSeconds().ifPresent(seconds -> object.addProperty("respawnSeconds", seconds));
+        policy(resident.policy(), object);
         return object;
+    }
+
+    /** Only what differs from native behaviour. */
+    private static void policy(ResidentPolicy policy, JsonObject resident) {
+        if (policy.combat() != CombatMode.NATIVE) resident.addProperty("combat", name(policy.combat()));
+        policy.homeRadius().ifPresent(radius -> resident.addProperty("homeRadius", radius));
+        if (!policy.protectFrom().isEmpty()) {
+            JsonArray protections = new JsonArray();
+            policy.protectFrom().stream().sorted().forEach(protection -> protections.add(name(protection)));
+            resident.add("protectFrom", protections);
+        }
+        if (!policy.dropLoot()) resident.addProperty("dropLoot", false);
+    }
+
+    private static String name(Enum<?> value) {
+        return value.name().toLowerCase(Locale.ROOT);
     }
 
     private static JsonObject structure(String namespace, Landmark landmark) {
@@ -86,7 +105,7 @@ public final class LandmarkDatapack {
         structure.addProperty("biomes", "#" + namespace + ":landmark/" + landmark.id());
         structure.addProperty("step", "surface_structures");
         structure.add("spawn_overrides", new JsonObject());
-        structure.addProperty("terrain_adaptation", landmark.terrainAdaptation().name().toLowerCase(Locale.ROOT));
+        structure.addProperty("terrain_adaptation", name(landmark.terrainAdaptation()));
         structure.addProperty("start_pool", namespace + ":" + landmark.id() + "/start");
         structure.addProperty("size", 1);
         structure.add("start_height", height);

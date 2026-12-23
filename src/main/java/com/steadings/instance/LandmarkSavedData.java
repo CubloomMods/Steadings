@@ -2,11 +2,13 @@ package com.steadings.instance;
 
 import com.steadings.Steadings;
 import com.steadings.resident.Resident;
+import com.steadings.resident.ResidentCodec;
 import com.steadings.resident.ResidentSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -57,9 +59,7 @@ public final class LandmarkSavedData extends SavedData {
         tag.putString("name", slot.name());
         tag.putIntArray("marker", array(slot.marker()));
         tag.putInt("rotation", slot.rotation());
-        tag.putString("entity", slot.resident().entity());
-        slot.resident().nbt().ifPresent(nbt -> tag.putString("nbt", nbt));
-        slot.resident().respawnSeconds().ifPresent(seconds -> tag.putInt("respawnSeconds", seconds));
+        tag.put("resident", ResidentCodec.CODEC.encodeStart(NbtOps.INSTANCE, slot.resident()).getOrThrow());
         slot.occupant().ifPresent(occupant -> tag.putUUID("occupant", occupant));
         tag.putBoolean("alive", slot.alive());
         tag.putLong("due", slot.due());
@@ -67,9 +67,7 @@ public final class LandmarkSavedData extends SavedData {
     }
 
     private static ResidentSlot slot(CompoundTag tag) {
-        Resident resident = new Resident(tag.getString("entity"),
-                tag.contains("nbt") ? Optional.of(tag.getString("nbt")) : Optional.empty(),
-                tag.contains("respawnSeconds") ? Optional.of(tag.getInt("respawnSeconds")) : Optional.empty());
+        Resident resident = ResidentCodec.CODEC.parse(NbtOps.INSTANCE, tag.getCompound("resident")).getOrThrow();
         return new ResidentSlot(tag.getString("name"), point(tag.getIntArray("marker")), tag.getInt("rotation"), resident,
                 tag.hasUUID("occupant") ? Optional.of(tag.getUUID("occupant")) : Optional.empty(), tag.getBoolean("alive"),
                 tag.getLong("due"));

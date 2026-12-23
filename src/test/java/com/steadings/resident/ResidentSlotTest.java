@@ -16,7 +16,7 @@ class ResidentSlotTest {
 
     private static ResidentSlot slot(Integer respawnSeconds) {
         return new ResidentSlot("guard", new Point(0, 0, 0), 0,
-                new Resident("a:b", Optional.empty(), Optional.ofNullable(respawnSeconds)));
+                new Resident("a:b", Optional.empty(), Optional.ofNullable(respawnSeconds), ResidentPolicy.NATIVE));
     }
 
     @Test

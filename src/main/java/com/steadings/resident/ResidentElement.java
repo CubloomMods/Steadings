@@ -9,7 +9,6 @@ import com.steadings.instance.LandmarkSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -33,15 +32,9 @@ import java.util.Optional;
  * the server thread (see ResidentLifecycle). Vanilla's placement leaves the markers out of the world.
  */
 public class ResidentElement extends SinglePoolElement {
-    private static final Codec<Resident> RESIDENT_CODEC = RecordCodecBuilder.create(i -> i.group(
-            ResourceLocation.CODEC.fieldOf("entity").forGetter((Resident resident) -> ResourceLocation.parse(resident.entity())),
-            Codec.STRING.optionalFieldOf("nbt").forGetter(Resident::nbt),
-            ExtraCodecs.POSITIVE_INT.optionalFieldOf("respawnSeconds").forGetter(Resident::respawnSeconds))
-            .apply(i, (entity, nbt, respawn) -> new Resident(entity.toString(), nbt, respawn)));
-
     public static final MapCodec<ResidentElement> CODEC = RecordCodecBuilder.mapCodec(
             i -> i.group(templateCodec(), processorsCodec(), projectionCodec(), overrideLiquidSettingsCodec(),
-                    Codec.unboundedMap(Codec.STRING, RESIDENT_CODEC).optionalFieldOf("residents", Map.of())
+                    Codec.unboundedMap(Codec.STRING, ResidentCodec.CODEC).optionalFieldOf("residents", Map.of())
                             .forGetter((ResidentElement element) -> element.residents)).apply(i, ResidentElement::new));
 
     private final Map<String, Resident> residents;
