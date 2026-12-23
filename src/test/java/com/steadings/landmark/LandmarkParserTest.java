@@ -46,6 +46,7 @@ class LandmarkParserTest {
         assertEquals(4, landmark.minDistance());
         assertFalse(landmark.allowWater());
         assertTrue(landmark.residents().isEmpty());
+        assertTrue(landmark.loot().isEmpty());
     }
 
     @Test
@@ -293,5 +294,34 @@ class LandmarkParserTest {
             assertTrue(parsed.landmark().isEmpty(), field);
             assertTrue(parsed.problems().getFirst().startsWith("resident 'guard': \"" + name + "\""), field);
         });
+    }
+
+    @Test
+    void theLootMappingIsRead() {
+        ParsedLandmark parsed = parse("hut", MINIMAL
+                + ", \"loot\": {\"supplies\": \"steadings:camp/supplies\", \"treasure_2\": \"some_mod:chests/a.b-c\"}");
+
+        assertEquals(List.of(), parsed.problems());
+        assertEquals(Map.of("supplies", "steadings:camp/supplies", "treasure_2", "some_mod:chests/a.b-c"),
+                parsed.landmark().orElseThrow().loot());
+    }
+
+    @Test
+    void malformedLootRejectsTheLandmarkAndSaysWhy() {
+        for (String loot : List.of("[]", "\"minecraft:chests/simple_dungeon\"", "{\"Supplies\": \"a:b\"}", "{\"a:b\": \"a:b\"}",
+                "{\"supplies\": 3}", "{\"supplies\": \"no_namespace\"}", "{\"supplies\": \"a:B\"}", "{\"supplies\": {}}")) {
+            ParsedLandmark parsed = parse("hut", MINIMAL + ", \"loot\": " + loot);
+
+            assertTrue(parsed.landmark().isEmpty(), loot);
+            assertTrue(parsed.problems().get(0).contains("loot"), loot);
+        }
+    }
+
+    @Test
+    void anEmptyLootMappingIsTheSameAsNone() {
+        ParsedLandmark parsed = parse("hut", MINIMAL + ", \"loot\": {}");
+
+        assertEquals(List.of(), parsed.problems());
+        assertTrue(parsed.landmark().orElseThrow().loot().isEmpty());
     }
 }

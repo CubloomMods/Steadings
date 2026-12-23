@@ -2,6 +2,7 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steadings.loot.LootTableIds;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +19,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-/** Reads landmarks/*.json and their templates from the config folder. A broken landmark is left out and reported; the others load. */
+/** Reads landmarks/*.json, their templates and the loot tables from the config folder. A broken landmark is left out and reported; the others load. */
 public final class LandmarkLoader {
     static final String LANDMARKS = "landmarks";
     static final String TEMPLATES = "templates";
@@ -52,11 +53,12 @@ public final class LandmarkLoader {
         } catch (IOException failed) {
             problems.add("could not use the config folder " + directory + " (" + failed + ")");
         }
-        files.forEach(file -> load(file, landmarks, problems));
-        return new LandmarkSnapshot(landmarks, problems);
+        Map<String, byte[]> lootTables = LootTableFiles.read(directory, problems);
+        files.forEach(file -> load(file, lootTables.keySet(), landmarks, problems));
+        return new LandmarkSnapshot(landmarks, lootTables, problems);
     }
 
-    private void load(Path file, List<LoadedLandmark> landmarks, List<String> problems) {
+    private void load(Path file, Set<String> lootTables, List<LoadedLandmark> landmarks, List<String> problems) {
         String name = file.getFileName().toString();
         String where = LANDMARKS + "/" + name + ": ";
         JsonObject root;
@@ -70,9 +72,19 @@ public final class LandmarkLoader {
         parsed.problems().forEach(problem -> problems.add(where + problem));
         if (parsed.landmark().isEmpty()) {
             problems.add(where + "landmark skipped");
-        } else if (parsed.landmark().get().enabled()) {
+        } else if (parsed.landmark().get().enabled() && ownTablesExist(parsed.landmark().get(), lootTables, where, problems)) {
             templates(exclusion(parsed.landmark().get(), where, problems), where, problems).ifPresent(landmarks::add);
         }
+    }
+
+    /** A table of the creator's own that cannot be used would leave a reward empty, so the landmark does not generate without it. */
+    private static boolean ownTablesExist(Landmark landmark, Set<String> lootTables, String where, List<String> problems) {
+        List<String> missing = landmark.loot().values().stream()
+                .filter(table -> LootTableIds.localPath(table).filter(path -> !lootTables.contains(path)).isPresent())
+                .distinct().sorted().toList();
+        missing.forEach(table -> problems.add(where + "there is no usable file for the loot table '" + table + "' in "
+                + LootTableFiles.FOLDER + "/, landmark skipped"));
+        return missing.isEmpty();
     }
 
     private Landmark exclusion(Landmark landmark, String where, List<String> problems) {
