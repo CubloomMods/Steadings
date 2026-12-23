@@ -1,6 +1,7 @@
 package com.steadings.instance;
 
 import com.steadings.resident.Resident;
+import com.steadings.resident.ResidentPolicy;
 import com.steadings.resident.ResidentSlot;
 import org.junit.jupiter.api.Test;
 
@@ -92,7 +93,7 @@ class LandmarkIndexTest {
 
     @Test
     void destructionCancelsWaitingResidentsAndKeepsTheLivingOnes() {
-        Resident returning = new Resident("a:b", Optional.empty(), Optional.of(10));
+        Resident returning = new Resident("a:b", Optional.empty(), Optional.of(10), ResidentPolicy.NATIVE);
         ResidentSlot waiting = new ResidentSlot("guard", new Point(20, 64, 0), 0, returning);
         ResidentSlot living = new ResidentSlot("cook", new Point(21, 64, 0), 0, returning);
         living.spawned(java.util.UUID.randomUUID());

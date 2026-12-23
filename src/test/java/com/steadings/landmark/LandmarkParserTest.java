@@ -1,9 +1,13 @@
 package com.steadings.landmark;
 
 import com.google.gson.JsonParser;
+import com.steadings.resident.CombatMode;
+import com.steadings.resident.Protection;
+import com.steadings.resident.ResidentPolicy;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -151,5 +155,56 @@ class LandmarkParserTest {
                 "\"exclusionZone\": {\"chunkCount\": 4}", "\"exclusionZone\": \"minecraft:villages\""}) {
             assertTrue(parse("hut", MINIMAL + ", " + bad).landmark().isEmpty(), bad);
         }
+    }
+
+    private ParsedLandmark resident(String fields) {
+        return parse("hut", MINIMAL + ", \"residents\": {\"guard\": {\"entity\": \"minecraft:iron_golem\"" + fields + "}}");
+    }
+
+    private ResidentPolicy policyOf(ParsedLandmark parsed) {
+        return parsed.landmark().orElseThrow().residents().get("guard").policy();
+    }
+
+    @Test
+    void aResidentWithoutPolicyFieldsStaysNative() {
+        ParsedLandmark parsed = resident("");
+
+        assertEquals(ResidentPolicy.NATIVE, policyOf(parsed));
+        assertEquals(List.of(), parsed.problems());
+    }
+
+    @Test
+    void everyPolicyFieldIsRead() {
+        ParsedLandmark parsed = resident(", \"combat\": \"defensive\", \"homeRadius\": 24, "
+                + "\"protectFrom\": [\"hostile_mobs\", \"players\", \"environment\"], \"dropLoot\": false");
+
+        assertEquals(new ResidentPolicy(CombatMode.DEFENSIVE, Optional.of(24),
+                Set.of(Protection.HOSTILE_MOBS, Protection.PLAYERS, Protection.ENVIRONMENT), false), policyOf(parsed));
+        assertEquals(List.of(), parsed.problems());
+    }
+
+    @Test
+    void theNativeDefaultsCanBeWrittenOutAndRepeatedProtectionsCountOnce() {
+        assertEquals(ResidentPolicy.NATIVE, policyOf(resident(", \"combat\": \"native\", \"protectFrom\": [], \"dropLoot\": true")));
+        assertEquals(Set.of(Protection.PLAYERS),
+                policyOf(resident(", \"protectFrom\": [\"players\", \"players\"]")).protectFrom());
+    }
+
+    @Test
+    void theHomeRadiusBoundsAreAccepted() {
+        assertEquals(Optional.of(4), policyOf(resident(", \"homeRadius\": 4")).homeRadius());
+        assertEquals(Optional.of(128), policyOf(resident(", \"homeRadius\": 128")).homeRadius());
+    }
+
+    @Test
+    void aWrongPolicyValueSkipsTheLandmarkAndNamesTheResidentAndField() {
+        Map.of("\"combat\": \"aggressive\"", "combat", "\"homeRadius\": 3", "homeRadius", "\"homeRadius\": 129", "homeRadius",
+                "\"protectFrom\": \"players\"", "protectFrom", "\"protectFrom\": [\"wolves\"]", "protectFrom",
+                "\"dropLoot\": \"no\"", "dropLoot").forEach((field, name) -> {
+            ParsedLandmark parsed = resident(", " + field);
+
+            assertTrue(parsed.landmark().isEmpty(), field);
+            assertTrue(parsed.problems().getFirst().startsWith("resident 'guard': \"" + name + "\""), field);
+        });
     }
 }

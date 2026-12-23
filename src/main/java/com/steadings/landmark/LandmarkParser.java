@@ -2,10 +2,14 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.steadings.resident.CombatMode;
 import com.steadings.resident.Markers;
+import com.steadings.resident.Protection;
 import com.steadings.resident.Resident;
+import com.steadings.resident.ResidentPolicy;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +27,8 @@ public final class LandmarkParser {
     private static final Set<String> FIELDS = Set.of("enabled", "template", "biomes", "spacing", "separation", "salt", "frequency",
             "terrainAdaptation", "heightmap", "yOffset", "residents", "exclusionZone");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
-    private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt", "respawnSeconds");
+    private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt", "respawnSeconds", "combat", "homeRadius",
+            "protectFrom", "dropLoot");
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
@@ -32,6 +37,8 @@ public final class LandmarkParser {
     private static final int MAX_SPACING = 4096;
     private static final int MAX_Y_OFFSET = 2000;
     private static final int MAX_RESPAWN_SECONDS = 31_536_000;   // a year
+    private static final int MIN_HOME_RADIUS = 4;
+    private static final int MAX_HOME_RADIUS = 128;
     private static final int MAX_EXCLUSION_CHUNKS = 16;   // Minecraft's limit
 
     private final Function<String, Set<String>> snbtKeys;
@@ -175,7 +182,7 @@ public final class LandmarkParser {
                 throw new IllegalArgumentException(where + "\"entity\" must be an id such as \"minecraft:villager\"");
             }
             residents.put(slot, new Resident(entity.getAsString(), nbt(where, resident.get("nbt"), problems),
-                    respawnSeconds(where, resident)));
+                    respawnSeconds(where, resident), policy(where, resident)));
         }
         return residents;
     }
@@ -187,6 +194,33 @@ public final class LandmarkParser {
         } catch (IllegalArgumentException invalid) {
             throw new IllegalArgumentException(where + invalid.getMessage());
         }
+    }
+
+    private static ResidentPolicy policy(String where, JsonObject resident) {
+        try {
+            Optional<Integer> homeRadius = resident.has("homeRadius")
+                    ? Optional.of(integer(resident, "homeRadius", 0, MIN_HOME_RADIUS, MAX_HOME_RADIUS))
+                    : Optional.empty();
+            return new ResidentPolicy(option(resident, "combat", CombatMode.NATIVE), homeRadius, protections(resident),
+                    bool(resident, "dropLoot", true));
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(where + invalid.getMessage());
+        }
+    }
+
+    private static Set<Protection> protections(JsonObject resident) {
+        JsonElement value = resident.get("protectFrom");
+        if (value == null) return Set.of();
+        Map<String, Protection> names = new LinkedHashMap<>();
+        for (Protection protection : Protection.values()) names.put(protection.name().toLowerCase(Locale.ROOT), protection);
+        String message = "\"protectFrom\" must be a list of " + String.join(", ", names.keySet());
+        if (!value.isJsonArray()) throw new IllegalArgumentException(message);
+        Set<Protection> protections = new HashSet<>();
+        for (JsonElement entry : value.getAsJsonArray()) {
+            if (!isString(entry) || !names.containsKey(entry.getAsString())) throw new IllegalArgumentException(message);
+            protections.add(names.get(entry.getAsString()));
+        }
+        return protections;
     }
 
     private Optional<String> nbt(String where, JsonElement value, List<String> problems) {
