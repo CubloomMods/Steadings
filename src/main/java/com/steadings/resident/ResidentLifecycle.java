@@ -116,7 +116,7 @@ public final class ResidentLifecycle {
         Entity culprit = event.getSource().getEntity();
         if (LandmarkEvents.player(culprit).isEmpty() || !AttackRule.counts(event.getNewDamage(),
                 event.getReduction(DamageContainer.Reduction.ABSORPTION), event.getSource().is(DamageTypes.THORNS))) return;
-        held(entity).filter(ref -> ref.slot().alive() && !ref.record().destroyed())
+        held(entity).filter(ref -> ref.slot().alive())
                 .ifPresent(ref -> publish(LandmarkEvent.Kind.ATTACKED, ref, entity, culprit));
     }
 
@@ -129,10 +129,8 @@ public final class ResidentLifecycle {
             carried.data().setDirty();
             if (ref.slot().pending()) queue.add(ref.slot().due(), ref);
             Steadings.LOG.info("Resident of '{}', slot '{}', died", ref.record().type(), ref.slot().name());
-            // Nothing happens to a destroyed landmark any more, though its slots still know who is gone.
-            if (!ref.record().destroyed()) {
-                publish(LandmarkEvent.Kind.DIED, ref, entity, event.getSource().getEntity());
-            }
+            // A destroyed landmark reports too: what its residents go through after that may still matter.
+            publish(LandmarkEvent.Kind.DIED, ref, entity, event.getSource().getEntity());
         });
     }
 

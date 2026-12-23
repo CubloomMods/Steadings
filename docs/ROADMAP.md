@@ -7,7 +7,7 @@ One release, delivered as four PRs ([Issue #7](https://github.com/CubloomMods/St
 | 1. World generation | Weighted variants, deterministic placement, terrain suitability, spacing between landmarks | Implemented |
 | 2. Loot and definitions | Loot tables, loot markers, landmark definition improvements | Implemented |
 | 3. Events | Event detection, attribution and persistence | Implemented |
-| 4. Reactions | Reactions, standing, commands and gameplay behaviour | Planned |
+| 4. Reactions | Reactions, standing, commands and gameplay behaviour, including what a creator chooses for a destroyed landmark (such as residents turning permanently hostile or friendly) | Planned |
 
 ## Checks still open before the release
 Not covered by the automated tests or by any run so far:
