@@ -150,6 +150,8 @@ public final class LandmarkStructure extends Structure {
                     int reach = Math.max(minDistance, other.minDistance) - 1;
                     if (reach < 0) return Stream.empty();
                     String id = structures.getKey(other).toString();
+                    // Spacing would drop them all; working out where they are is wasted.
+                    if (id.equals(self.landmark())) return Stream.empty();
                     return Spacing.cells(self.chunkX(), reach, spread.spacing()).boxed()
                             .flatMap(cellX -> Spacing.cells(self.chunkZ(), reach, spread.spacing()).mapToObj(cellZ ->
                                     spread.getPotentialStructureChunk(context.seed(), cellX * spread.spacing(), cellZ * spread.spacing())))
