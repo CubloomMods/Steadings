@@ -8,6 +8,8 @@
 
 Resident slots are part of a landmark's record; `resident` owns their rules (ResidentSlot) and ResidentLifecycle. A slot is one marker. Residents spawn on the server thread, never during generation, so the first spawn and every respawn share one path. A slot waiting for a resident enters a time-ordered queue when its marker's chunk loads or its resident dies; an idle tick looks only at the head. The entity carries its landmark and marker in persistent data, and a death counts only when its UUID is the slot's occupant.
 
+Resident policies (ResidentPolicy) are part of the slot's Resident and are saved with the slot and the structure by one codec (ResidentCodec). ResidentPolicies applies them with events only: target changes, incoming damage, death drops and experience. It acts only on the entity that is the slot's current occupant, so copied entity data grants nothing. The home area (`Mob.restrictTo` and vanilla's walk-back goal) is not saved by Minecraft, so it is set up again on every join of a level, after a spawn and after a conversion. Protection applies only while the entity has the configured type.
+
 - One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
 - Resident settings are fields of the pool element, so they load with the world generation that uses them and are saved with generated structure starts.
 - The pack declares a known-pack identity, as mod datapacks do, so it does not mark the world's settings experimental. Loose datapacks still do.
@@ -22,7 +24,7 @@ Organize by feature ownership, not mandatory layers. Keep the mod entry point as
 - Landmark/worldgen: validated definitions, native template and placement integration, generation-to-instance handoff.
 - Landmark state/location: persistent identity and anchor, active/destroyed state, location queries.
 - Resident: slot identity, spawn and respawn lifecycle, entity initialization.
-- Policies: movement, targeting, damage and loot; keep within resident ownership until separation is useful.
+- Policies: home area, targeting, damage and loot, owned by resident.
 
 Use native worldgen and persistence; do not create a second generation engine. Distinguish landmark definitions from generated instances and resident slots from entity UUIDs. Unloaded entities are not dead. Avoid duplicate residents, forced loading and global scans. Persist state on the correct lifecycle/thread boundary.
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Optional resident settings: `combat` (`passive` or `defensive`), `homeRadius`, `protectFrom` (players, hostile mobs, environment) and `dropLoot`. Residents behave natively without them.
 - Residents can respawn: `respawnSeconds` on a resident, off by default.
 - Generated landmarks are remembered in the world save. Removing a landmark's `steadings:anchor` block destroys it for good.
 - A public API (`com.steadings.api`) to find active landmarks and check whether one was destroyed.
