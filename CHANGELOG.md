@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Generated landmarks are remembered in the world save. Removing a landmark's `steadings:anchor` block destroys it for good.
+- A public API (`com.steadings.api`) to find active landmarks and check whether one was destroyed.
+- Clients now need Steadings installed, because it adds a block.
 - Landmarks are defined by files: `config/steadings/landmarks/<id>.json` with a structure template in `config/steadings/templates/`. Each sets its biomes, spacing, separation, frequency, terrain handling and resident slots, and can be switched off.
 - Resident `nbt` is SNBT text and is applied after the game's own spawn setup.
 - Broken definitions and templates are skipped and reported; the rest load.

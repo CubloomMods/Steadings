@@ -17,6 +17,7 @@ public final class TemplateInspector {
     private static final long MAX_NBT_BYTES = 256L * 1024 * 1024;
 
     private static final int MAX_REACH = 128;
+    private static final String ANCHOR = "steadings:anchor";
 
     private TemplateInspector() {}
 
@@ -33,15 +34,18 @@ public final class TemplateInspector {
             ListTag blocks = root.getList("blocks", Tag.TAG_COMPOUND);
             if (palette.isEmpty() || blocks.isEmpty()) return TemplateCheck.unusable("it has no blocks");
             Set<String> slots = new HashSet<>();
+            int anchors = 0;
             for (int i = 0; i < blocks.size(); i++) {
                 CompoundTag block = blocks.getCompound(i);
                 int state = block.getInt("state");
                 if (block.getList("pos", Tag.TAG_INT).size() != 3 || state < 0 || state >= palette.size()) {
                     return TemplateCheck.unusable("block " + i + " has no valid position or state");
                 }
+                if (palette.getCompound(state).getString("Name").equals(ANCHOR)) anchors++;
                 CompoundTag data = block.getCompound("nbt");
                 if (data.getString("mode").equals("DATA")) Markers.slotOf(data.getString("metadata")).ifPresent(slots::add);
             }
+            if (anchors > 1) return TemplateCheck.unusable("it has " + anchors + " " + ANCHOR + " blocks; a landmark has one anchor");
             if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_REACH) return TemplateCheck.usable(slots);
             return TemplateCheck.oversized(slots,
                     "it is more than " + MAX_REACH + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start");

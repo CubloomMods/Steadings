@@ -5,7 +5,7 @@ Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creato
 Steadings generates **nothing** until you configure a landmark.
 
 ## Make a landmark
-1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`.
+1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`. Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see below.
 2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
 3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`.
 4. Restart the server, or reopen the world.
@@ -47,6 +47,27 @@ A resident keeps its normal behaviour, never despawns, and is placed once, when 
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
+## The anchor and destroying a landmark
+Every generated landmark is remembered in the world's save. Removing its anchor, whether a player breaks it, an explosion takes it or a command replaces it, **destroys** the landmark for good:
+
+- Steadings no longer reports it to mods that look for landmarks, such as a compass using the API below.
+- Residents already there stay alive and behave as before.
+- The building stays. Nothing is removed or rebuilt, and placing a new anchor does not restore it.
+
+Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. It drops nothing and pistons cannot move it.
+
+Minecraft's `/locate` and compasses from other mods still find a destroyed landmark, because Steadings leaves the game's structure records alone.
+
+## For mod developers
+`com.steadings.api.Landmarks` answers on the server thread, from saved state, without loading chunks:
+
+```java
+Optional<LandmarkInfo> nearest = Landmarks.findNearest(level, ResourceLocation.parse("steadings:watchtower"), pos, 2000);
+LandmarkStatus status = Landmarks.status(server, nearest.orElseThrow().ref());   // ACTIVE, DESTROYED or UNKNOWN
+```
+
+A landmark is known once the chunk it starts in has been loaded. To search unexplored land, use Minecraft's structure search (`ChunkGenerator.findNearestMapStructure`), build a `LandmarkRef` from the dimension, the type and the chunk of the result, and skip it if its status is `DESTROYED`. `UNKNOWN` does not mean destroyed.
+
 ## Other structures and density
 Every landmark is spread on its own. `spacing` and `separation` only space copies of **the same** landmark: they do not keep it away from other landmarks, villages or other mods' structures, so buildings can overlap.
 
@@ -67,7 +88,8 @@ Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 - Changes need a restart or reopening the world. `/reload` does not apply them.
 - Chunks that already exist do not change. A removed or disabled landmark stays where it was built, but `/locate` no longer finds it.
 - A structure block saves up to 48 blocks a side. Templates from other tools generate whole up to 128 blocks wide; wider ones can lose parts, and the log warns.
-- Put the same files on the server; clients need no configuration.
+- Clients and servers both need Steadings installed. Only the server needs the config files.
+- A landmark whose anchor was removed by a tool that bypasses normal block changes is noticed when its chunk next loads.
 
 ## Releasing
 The jar is reproducible. To release, set the number in `gradle.properties` and add a `## X.Y.Z` section to the changelog, merge that into `main`, then tag the merged commit `vX.Y.Z` and push the tag. The workflow builds, tests, checks the tag, and publishes the jar with a `SHA256SUMS` file and that changelog section as the release notes.

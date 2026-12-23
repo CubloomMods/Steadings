@@ -13,6 +13,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -69,6 +71,13 @@ public class ResidentElement extends SinglePoolElement {
             handleDataMarker(level, marker, pos, rotation, random, box);
         }
         return true;
+    }
+
+    /** Where this template has a block once placed at a position and rotation. */
+    public List<BlockPos> positions(StructureTemplateManager manager, BlockPos origin, Rotation rotation, Block block) {
+        StructureTemplate placed = this.template.map(manager::getOrCreate, direct -> direct);
+        return placed.filterBlocks(origin, new StructurePlaceSettings().setRotation(rotation), block).stream()
+                .map(StructureTemplate.StructureBlockInfo::pos).toList();
     }
 
     @Override
