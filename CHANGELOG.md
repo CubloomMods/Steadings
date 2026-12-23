@@ -10,6 +10,7 @@
 ### Changed
 - Landmarks generate as their own structure type, `steadings:landmark`, instead of `minecraft:jigsaw`. For the same seed, places, rotations and buildings differ from 0.2.0.
 - A building is now centred on its chunk.
+- A world made with 0.2.0 loads, and what was built stays. A landmark only partly generated there can stay unfinished, because its template is now stored under another name.
 - Template file names must be lower case resource paths.
 - Templates up to 240 blocks wide generate whole (was 128).
 
