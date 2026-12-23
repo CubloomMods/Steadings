@@ -5,7 +5,7 @@
 ### Added
 - Landmarks can have several templates with weights (`variants`).
 - Landmarks are left out on uneven ground (`maxHeightDifference`, default 10).
-- Steadings landmarks keep their starting points apart from each other (`minDistance`, default 4 chunks).
+- Different Steadings landmarks keep their starting points apart (`minDistance`, default 4 chunks).
 
 ### Changed
 - Landmarks generate as their own structure type, `steadings:landmark`, instead of `minecraft:jigsaw`. For the same seed, places, rotations and buildings differ from 0.2.0.

@@ -3,7 +3,7 @@ package com.steadings.generation;
 /**
  * A chunk where a landmark could start.
  *
- * @param minDistance how many chunks this landmark wants between itself and the start of any other Steadings landmark
+ * @param minDistance how many chunks this landmark wants between itself and the start of a different Steadings landmark
  */
 public record Candidate(String landmark, int chunkX, int chunkZ, int minDistance, long priority) {
     /** Measured as a square, as Minecraft's exclusion zones are. The larger of the two distances counts. */

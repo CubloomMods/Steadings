@@ -40,6 +40,15 @@ class SpacingTest {
     }
 
     @Test
+    void copiesOfOneLandmarkNeverCompeteAndAreNotEvaluated() {
+        Candidate self = at("a", 0, 0, 4, 1);
+        List<Candidate> asked = new ArrayList<>();
+
+        assertFalse(Spacing.yields(self, List.of(at("a", 1, 0, 4, 2), at("a", 0, 0, 4, 3)).stream(), asked::add));
+        assertEquals(List.of(), asked);
+    }
+
+    @Test
     void aCandidateDoesNotYieldToItselfOrToOneThatCannotGenerate() {
         Candidate self = at("a", 0, 0, 4, 1);
         Candidate stronger = at("b", 1, 0, 4, 2);
@@ -79,7 +88,7 @@ class SpacingTest {
     }
 
     @Test
-    void theWinnersAreTheSameInAnyOrderAndAreNeverTooClose() {
+    void theWinnersAreTheSameInAnyOrderAndDifferentLandmarksAreNeverTooClose() {
         Random random = new Random(7);
         List<Candidate> field = new ArrayList<>();
         for (int i = 0; i < 300; i++) {
@@ -92,7 +101,7 @@ class SpacingTest {
         assertEquals(winners, winners(field, field.reversed()));
         assertFalse(winners.isEmpty());
         for (Candidate one : winners) {
-            for (Candidate other : winners) assertTrue(one == other || !one.tooClose(other), one + " " + other);
+            for (Candidate other : winners) assertTrue(one.landmark().equals(other.landmark()) || !one.tooClose(other), one + " " + other);
         }
     }
 

@@ -34,7 +34,7 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 | `enabled` | `true` | `false` stops it generating |
 | `spacing` | `32` | Average distance between landmarks, in chunks (1 to 4096) |
 | `separation` | `8` | Least distance between copies of this landmark, in chunks; smaller than `spacing` |
-| `minDistance` | `4` | Least distance to any other Steadings landmark, in chunks (0 to 16), see below |
+| `minDistance` | `4` | Least distance to a different Steadings landmark, in chunks (0 to 16), see below |
 | `salt` | from the id | Number that shuffles positions, `0` or more |
 | `frequency` | `1.0` | Chance (0 to 1) that a possible spot is used |
 | `terrainAdaptation` | `beard_thin` | `none`, `beard_thin`, `beard_box`, `bury` or `encapsulate` |
@@ -163,9 +163,9 @@ LandmarkStatus status = Landmarks.status(server, nearest.orElseThrow().ref());  
 A landmark is known once the chunk it starts in has been loaded. To search unexplored land, use Minecraft's structure search (`ChunkGenerator.findNearestMapStructure`), build a `LandmarkRef` from the dimension, the type and the chunk of the result, and skip it if its status is `DESTROYED`. `UNKNOWN` does not mean destroyed.
 
 ## Other structures and density
-`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart:
+`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one:
 
-- Two landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
+- Two different landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
 - When two could, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.
 - The loser does not generate, even in the rare case where the winner itself then loses to a third, or is kept out by its own `exclusionZone`. A few spots stay empty.
 - It compares starting chunks, **not the size of the buildings**. At the default of `4`, two templates up to 48 blocks wide cannot touch; larger ones need a larger number.

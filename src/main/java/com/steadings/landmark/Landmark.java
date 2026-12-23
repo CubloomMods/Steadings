@@ -12,7 +12,7 @@ import java.util.Optional;
  * @param variants            the buildings it can generate as, at least one, each template once
  * @param biomes              biome ids, or tags starting with '#'
  * @param maxHeightDifference how uneven, in blocks, the ground under it may be; {@link #ANY_TERRAIN} skips the check
- * @param minDistance         least distance, in chunks, to the start of any other Steadings landmark
+ * @param minDistance         least distance, in chunks, to the start of a different Steadings landmark
  */
 public record Landmark(String id, boolean enabled, List<Variant> variants, List<String> biomes, int spacing, int separation, int salt,
                        float frequency, TerrainAdaptation terrainAdaptation, SurfaceHeightmap heightmap, int yOffset,
