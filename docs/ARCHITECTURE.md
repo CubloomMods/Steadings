@@ -14,6 +14,22 @@ Resident slots are part of a landmark's record; `resident` owns their rules (Res
 
 Resident policies (ResidentPolicy) are part of the slot's Resident and are saved with the slot and the structure by one codec (ResidentCodec). ResidentPolicies applies them with events only: target changes, incoming damage, death drops and experience. It acts only on the entity that is the slot's current occupant, so copied entity data grants nothing. The home area (`Mob.restrictTo` and vanilla's walk-back goal) is not saved by Minecraft, so it is set up again on every join of a level, after a spawn and after a conversion. Protection applies only while the entity has the configured type.
 
+`event` owns what happens to landmarks. A LandmarkEvent is values only: `attacked`, `died` or `destroyed`, the landmark (dimension, type, start chunk), for a resident its slot name, marker and entity UUID, and the player responsible when that is certain. LandmarkEvents queues events and hands them to one consumer at the end of the server tick, outside block removal and damage code. Nothing reacts yet; the consumer logs at debug level. There is no public event API.
+
+| Event | Source | Once per |
+| --- | --- | --- |
+| `attacked` | `LivingDamageEvent.Post`: the living occupant of a standing landmark lost health or absorption to a real player, not by thorns | damaging hit |
+| `died` | the death listener that also frees the slot, for a standing landmark | entity that held the slot |
+| `destroyed` | `AnchorBlock.onRemove`, or the anchor check at chunk load | landmark |
+
+- Attribution is the damage source's responsible entity, and only a real `ServerPlayer`: never a fake player, never earlier damage. An arrow or potion whose owner cannot be found names nobody, and TNT keeps its owner only until reload. A removed anchor names a player only when broken by hand or by a player's explosion; `onRemove` itself cannot tell.
+- A villager killed by a zombie dies first and converts afterwards, so the pending `died` is taken back. After a death the slot follows a conversion only if the converted mob joined the world. Living conversions are not asked this, because Minecraft announces several before adding the mob.
+- Events are judged when they are noticed: a hit or death in the blast that also takes the anchor is delivered, before `destroyed`.
+- A `died` or `destroyed` mark (the slot no longer alive, the landmark destroyed) is written to `steadings_landmarks.dat` synchronously, and the event is delivered only if that succeeded. Minecraft's own save writes later and only logs a failure. No event is saved, and no field was added.
+- Guarantee: a saved mark does not produce its event again. Not guaranteed: delivery (a crash, stop or failed write loses it), one transaction with inventories or the world, durability against power loss or faulty disks, or anything after the data file is corrupted, deleted or restored on its own. A consumer must treat delivery as at-most-once on that basis.
+- A save can lag behind the world in either direction, so after a crash a destroyed landmark's anchor block may be back, or a dead resident may return and later be joined by its replacement.
+- Undelivered events are discarded when the server stops. An anchor removed by a tool is unnoticed, and its landmark still reports events, until its chunk next loads. A resident that takes no health, such as a wolf behind its armor, is not `attacked`.
+
 - One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
 - Generation is a pure function of seed, registries, biome source and terrain noise. It reads no chunk, keeps no state and caches nothing, so chunk order, threads and restarts cannot matter. Vanilla's per-chunk structure random is not used, because every structure starting in a chunk shares it.
 - Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival of a different landmark within range that is eligible by biome, height and terrain. Eligibility never asks about the rival's own neighbours, so there is no recursion. A rival's `exclusionZone` is not evaluated, because a structure cannot reach the generator state it needs.
