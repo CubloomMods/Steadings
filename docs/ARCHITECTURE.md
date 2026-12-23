@@ -1,6 +1,6 @@
 # Architecture
 
-## Current (main, unreleased)
+## Current (0.2.0)
 
 `landmark` turns config files into world generation. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as ordinary jigsaw structure, structure set, template pool and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. `resident` holds the pool element that spawns residents.
 
@@ -17,7 +17,7 @@ Resident policies (ResidentPolicy) are part of the slot's Resident and are saved
 - A reference to a missing structure set stops the world from loading and cyclic exclusion zones overflow the stack, so an exclusion zone may only name a set shipped by Minecraft or an installed mod.
 - Biome entries are optional tag entries, because an unknown biome in a structure would stop the world from loading.
 
-## Target (v0.2.0)
+## Design goals (v0.2.0)
 
 Organize by feature ownership, not mandatory layers. Keep the mod entry point as composition/registration. Introduce packages only when actual responsibilities justify them:
 
