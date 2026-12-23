@@ -1,3 +1,14 @@
+# v0.3.0 roadmap
+
+One release, delivered as four PRs ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)). PRs do not bump the version.
+
+| PR | Scope | Status |
+| --- | --- | --- |
+| 1. World generation | Weighted variants, deterministic placement, terrain suitability, spacing between landmarks | Implemented |
+| 2. Loot and definitions | Loot tables, loot markers, landmark definition improvements | Planned |
+| 3. Events | Event detection, attribution and persistence | Planned |
+| 4. Reactions | Reactions, standing, commands and gameplay behaviour | Planned |
+
 # v0.2.0 roadmap
 
 One release, delivered as three PRs. PRs do not bump the version; the release happens after the third.

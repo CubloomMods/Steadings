@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Landmarks can have several templates with weights (`variants`).
+- Landmarks are left out on uneven ground (`maxHeightDifference`, default 10).
+- Steadings landmarks keep their starting points apart from each other (`minDistance`, default 4 chunks).
+
+### Changed
+- Landmarks generate as their own structure type, `steadings:landmark`, instead of `minecraft:jigsaw`. For the same seed, places, rotations and buildings differ from 0.2.0.
+- A building is now centred on its chunk.
+- Template file names must be lower case resource paths.
+- Templates up to 240 blocks wide generate whole (was 128).
+
+### Removed
+- Jigsaw expansion: jigsaw blocks in a template no longer attach further pieces.
+
 ## 0.2.0
 
 ### Added

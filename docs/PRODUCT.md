@@ -4,6 +4,10 @@
 
 Version 0.2.0 generates only the landmarks a creator configures; no structure ships with the mod. Landmarks are remembered, can be destroyed through their anchor and are queryable; residents can respawn and have optional combat, home, protection and loot settings. See the root README.
 
+## v0.3.0 (in progress)
+
+Planned in [Issue #7](https://github.com/CubloomMods/Steadings/issues/7). Done so far, unreleased: weighted variants, terrain suitability and spacing between landmarks. Loot, events, reactions and standing are not implemented. v0.3.0 may break v0.2.0 configuration and world generation; no migration is provided.
+
 ## Scope: v0.2.0
 
 Steadings is a lightweight, data-driven framework for inhabited landmarks for modpack creators. No built-in structures. Creators supply templates, native generation settings (including rarity and biomes), resident entity IDs and optional NBT.
