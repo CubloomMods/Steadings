@@ -1,0 +1,90 @@
+package com.steadings.generation;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SpacingTest {
+    private static Candidate at(String landmark, int x, int z, int minDistance, long priority) {
+        return new Candidate(landmark, x, z, minDistance, priority);
+    }
+
+    private static boolean yields(Candidate self, Candidate... rivals) {
+        return Spacing.yields(self, List.of(rivals).stream(), rival -> true);
+    }
+
+    @Test
+    void theLowerPriorityOfTwoCloseCandidatesYields() {
+        Candidate low = at("a", 0, 0, 4, 1);
+        Candidate high = at("b", 3, -3, 4, 2);
+
+        assertTrue(yields(low, high));
+        assertFalse(yields(high, low));
+    }
+
+    @Test
+    void theDistanceItselfIsFarEnoughAndTheLargerWishCounts() {
+        assertFalse(yields(at("a", 0, 0, 4, 1), at("b", 4, 0, 4, 2)));
+        assertTrue(yields(at("a", 0, 0, 0, 1), at("b", 5, 5, 6, 2)));
+        assertTrue(yields(at("a", 0, 0, 6, 1), at("b", 5, 5, 0, 2)));
+        assertFalse(yields(at("a", 0, 0, 0, 1), at("b", 0, 0, 0, 2)));
+    }
+
+    @Test
+    void aCandidateDoesNotYieldToItselfOrToOneThatCannotGenerate() {
+        Candidate self = at("a", 0, 0, 4, 1);
+        Candidate stronger = at("b", 1, 0, 4, 2);
+
+        assertFalse(yields(self, self));
+        assertFalse(Spacing.yields(self, List.of(stronger).stream(), rival -> false));
+    }
+
+    @Test
+    void equalPrioritiesStillHaveOneWinner() {
+        Candidate first = at("a", 0, 0, 4, 5);
+
+        for (Candidate other : List.of(at("b", 0, 0, 4, 5), at("a", 1, 0, 4, 5), at("a", 0, 1, 4, 5))) {
+            assertTrue(first.outranks(other));
+            assertFalse(other.outranks(first));
+        }
+    }
+
+    @Test
+    void theWinnersAreTheSameInAnyOrderAndAreNeverTooClose() {
+        Random random = new Random(7);
+        List<Candidate> field = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            field.add(at("landmark" + i % 5, random.nextInt(80), random.nextInt(80), i % 5 + 2, random.nextLong()));
+        }
+        Set<Candidate> winners = winners(field, field);
+
+        Collections.shuffle(field, random);
+
+        assertEquals(winners, winners(field, field.reversed()));
+        assertFalse(winners.isEmpty());
+        for (Candidate one : winners) {
+            for (Candidate other : winners) assertTrue(one == other || !one.tooClose(other), one + " " + other);
+        }
+    }
+
+    private static Set<Candidate> winners(List<Candidate> asked, List<Candidate> rivals) {
+        return asked.stream().filter(self -> !Spacing.yields(self, rivals.stream(), rival -> true)).collect(Collectors.toSet());
+    }
+
+    @Test
+    void theCellsCoverEveryChunkWithinReach() {
+        assertEquals(List.of(-1, 0), Spacing.cells(0, 3, 8).boxed().toList());
+        assertEquals(List.of(1), Spacing.cells(12, 3, 8).boxed().toList());
+        assertEquals(List.of(-3, -2, -1), Spacing.cells(-4, 3, 3).boxed().toList());
+        assertEquals(List.of(5), Spacing.cells(5, 0, 1).boxed().toList());
+    }
+}
