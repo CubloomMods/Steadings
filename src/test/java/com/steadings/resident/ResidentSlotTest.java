@@ -151,4 +151,33 @@ class ResidentSlotTest {
         assertEquals(Optional.of(other), slot.occupant());
         assertTrue(slot.alive());
     }
+
+    @Test
+    void theNewestGrudgeForAPlayerWinsAndPastOnesAreForgotten() {
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.empty(), ResidentPolicy.NATIVE));
+        java.util.UUID player = java.util.UUID.randomUUID();
+        Grudge flee = new Grudge(player, Grudge.Stance.FLEE, 100, false);
+
+        slot.hold(new Grudge(player, Grudge.Stance.ATTACK, Grudge.FOREVER, true));
+        slot.hold(flee);
+
+        assertEquals(java.util.List.of(flee), slot.grudges());
+        slot.forgetPastGrudges(99);
+        assertEquals(java.util.List.of(flee), slot.grudges());
+        slot.forgetPastGrudges(100);
+        assertEquals(java.util.List.of(), slot.grudges());
+    }
+
+    @Test
+    void aRestorePointPutsGrudgesBack() {
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.empty(), ResidentPolicy.NATIVE));
+        Runnable restore = slot.restorePoint();
+        slot.hold(new Grudge(java.util.UUID.randomUUID(), Grudge.Stance.ATTACK, Grudge.FOREVER, false));
+
+        restore.run();
+
+        assertEquals(java.util.List.of(), slot.grudges());
+    }
 }

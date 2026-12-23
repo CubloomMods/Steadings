@@ -84,7 +84,7 @@ public final class ResidentLifecycle {
             slot.spawned(entity.getUUID());
             // Only now does the entity hold the slot, so its joining the level set nothing up.
             ResidentPolicies.warnUnsupported(entity, slot);
-            ResidentPolicies.setUp(entity, slot, ref.dimension());
+            ResidentPolicies.setUp(entity, ref);
         }, () -> slot.refused(now));
         LandmarkSavedData.of(level).setDirty();
         if (slot.pending()) {
@@ -150,7 +150,7 @@ public final class ResidentLifecycle {
             if (!ref.slot().converted(from.getUUID(), to.getUUID(), to.isAddedToLevel())) return;
             events.withdrawDeath(from.getUUID());
             mark(to, from.getPersistentData().getCompound(TAG).copy());
-            ResidentPolicies.setUp(to, ref.slot(), ref.dimension());
+            ResidentPolicies.setUp(to, ref);
             carried.data().setDirty();
         });
     }

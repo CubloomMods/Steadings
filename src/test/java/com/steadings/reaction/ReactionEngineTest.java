@@ -30,6 +30,7 @@ class ReactionEngineTest {
         /** Stands for state outside the memory that recording changes, such as a closed slot. */
         final List<String> recorded = new ArrayList<>();
         boolean saves = true;
+        boolean saveThrows;
         String breaks = "";
         String impossible = "";
 
@@ -59,6 +60,7 @@ class ReactionEngineTest {
         @Override
         public boolean save() {
             log.add("save");
+            if (saveThrows) throw new IllegalStateException();
             return saves;
         }
     }
@@ -196,6 +198,46 @@ class ReactionEngineTest {
 
         assertTrue(memory.used().isEmpty());
         assertTrue(memory.coolingDown().isEmpty());
+    }
+
+    @Test
+    void aSaveThatThrowsLeavesNothingUsedUp() {
+        stage.saveThrows = true;
+
+        assertThrows(IllegalStateException.class, () -> run(died(REWARD)));
+
+        assertEquals(List.of("save"), stage.log);
+        assertEquals(List.of(), stage.recorded);
+        assertEquals(0, memory.standing(player));
+        assertTrue(memory.used().isEmpty());
+    }
+
+    @Test
+    void nothingIsSavedAtOnceForWhatMayRepeat() {
+        run(died(say("hello")));
+
+        assertEquals(List.of("hello"), stage.log);
+    }
+
+    @Test
+    void onceForTheLandmarkIsOnceForEverybody() {
+        Reactions reactions = died("{'once': 'landmark', 'then': [{'do': 'say', 'text': 'first'}]}");
+
+        run(reactions);
+        run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 2000);
+
+        assertEquals(List.of("save", "first"), stage.log);
+    }
+
+    @Test
+    void aRuleForASurvivorOfTheDestructionSeesThatItHappened() {
+        Reactions reactions = died("{'if': {'destroyed': true}, 'then': [{'do': 'say', 'text': 'ruins'}]}",
+                "{'if': {'destroyed': false}, 'then': [{'do': 'say', 'text': 'standing'}]}");
+
+        ReactionEngine.run(reactions, memory, new Trigger(LandmarkEvent.Kind.DIED, Optional.of("bully"), Optional.of(player),
+                Optional.of("Alex"), true, 0), stage, (action, failed) -> failures.add(action));
+
+        assertEquals(List.of("ruins"), stage.log);
     }
 
     @Test

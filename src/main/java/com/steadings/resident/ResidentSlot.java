@@ -2,6 +2,9 @@ package com.steadings.resident;
 
 import com.steadings.instance.Point;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +25,8 @@ public final class ResidentSlot {
     private UUID occupant;
     private boolean alive;
     private long due;
+    /** One per player: the newest wins. */
+    private final Map<UUID, Grudge> grudges = new LinkedHashMap<>();
 
     /** A new slot, due at once. */
     public ResidentSlot(String name, Point marker, int rotation, Resident resident) {
@@ -107,6 +112,37 @@ public final class ResidentSlot {
         if (!from.equals(occupant) || (!alive && !outcomeInWorld)) return false;
         spawned(to);
         return true;
+    }
+
+    public List<Grudge> grudges() {
+        return grudges.isEmpty() ? List.of() : List.copyOf(grudges.values());
+    }
+
+    public Optional<Grudge> grudge(UUID player) {
+        return Optional.ofNullable(grudges.get(player));
+    }
+
+    public void hold(Grudge grudge) {
+        grudges.put(grudge.player(), grudge);
+    }
+
+    /** Drops what has run out, so that it does not pile up in the save. */
+    public void forgetPastGrudges(long now) {
+        grudges.values().removeIf(grudge -> !grudge.active(now));
+    }
+
+    /** Whether someone stands here or is still to come. */
+    public boolean open() {
+        return alive || pending();
+    }
+
+    /** @return puts back what reactions can change, for when it could not be saved */
+    public Runnable restorePoint() {
+        Map<UUID, Grudge> grudgesNow = new LinkedHashMap<>(grudges);
+        return () -> {
+            grudges.clear();
+            grudges.putAll(grudgesNow);
+        };
     }
 
     public void cancel() {

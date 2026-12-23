@@ -62,12 +62,17 @@ public final class ReactionEngine {
         }
         if (!recorded) return;
         stage.changed();
-        if (durable && !stage.save()) {
-            // Nothing has happened outside, so nothing stays used up.
-            restoreMemory.run();
-            restoreStage.run();
-            return;
+        boolean saved = false;
+        try {
+            saved = !durable || stage.save();
+        } finally {
+            // Also when saving threw. Nothing has happened outside, so nothing stays used up.
+            if (!saved) {
+                restoreMemory.run();
+                restoreStage.run();
+            }
         }
+        if (!saved) return;
         for (Planned next : planned) {
             try {
                 next.step().perform().run();

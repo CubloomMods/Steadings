@@ -4,6 +4,7 @@ import com.steadings.Steadings;
 import com.steadings.reaction.LandmarkMemory;
 import com.steadings.reaction.ReactionParser;
 import com.steadings.reaction.Reactions;
+import com.steadings.resident.Grudge;
 import com.steadings.resident.Resident;
 import com.steadings.resident.ResidentCodec;
 import com.steadings.resident.ResidentSlot;
@@ -118,14 +119,32 @@ public final class LandmarkSavedData extends SavedData {
         slot.occupant().ifPresent(occupant -> tag.putUUID("occupant", occupant));
         tag.putBoolean("alive", slot.alive());
         tag.putLong("due", slot.due());
+        if (!slot.grudges().isEmpty()) {
+            ListTag grudges = new ListTag();
+            slot.grudges().forEach(grudge -> {
+                CompoundTag entry = new CompoundTag();
+                entry.putUUID("player", grudge.player());
+                entry.putString("stance", grudge.stance().name());
+                entry.putLong("until", grudge.until());
+                entry.putBoolean("ignoreHome", grudge.ignoreHome());
+                grudges.add(entry);
+            });
+            tag.put("grudges", grudges);
+        }
         return tag;
     }
 
     private static ResidentSlot slot(CompoundTag tag) {
         Resident resident = ResidentCodec.CODEC.parse(NbtOps.INSTANCE, tag.getCompound("resident")).getOrThrow();
-        return new ResidentSlot(tag.getString("name"), point(tag.getIntArray("marker")), tag.getInt("rotation"), resident,
-                tag.hasUUID("occupant") ? Optional.of(tag.getUUID("occupant")) : Optional.empty(), tag.getBoolean("alive"),
+        ResidentSlot slot = new ResidentSlot(tag.getString("name"), point(tag.getIntArray("marker")), tag.getInt("rotation"),
+                resident, tag.hasUUID("occupant") ? Optional.of(tag.getUUID("occupant")) : Optional.empty(), tag.getBoolean("alive"),
                 tag.getLong("due"));
+        tag.getList("grudges", Tag.TAG_COMPOUND).forEach(element -> {
+            CompoundTag grudge = (CompoundTag) element;
+            slot.hold(new Grudge(grudge.getUUID("player"), Grudge.Stance.valueOf(grudge.getString("stance")), grudge.getLong("until"),
+                    grudge.getBoolean("ignoreHome")));
+        });
+        return slot;
     }
 
     /** A landmark whose saved reactions this version cannot read goes on without them; the world still loads. */

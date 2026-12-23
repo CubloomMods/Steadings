@@ -6,6 +6,8 @@ import com.steadings.Steadings;
 import com.steadings.event.LandmarkEvent;
 import com.steadings.instance.LandmarkRecord;
 import com.steadings.instance.LandmarkSavedData;
+import com.steadings.instance.Point;
+import com.steadings.resident.Grudge;
 import com.steadings.resident.ResidentSlot;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -18,9 +20,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -68,12 +75,17 @@ public final class ReactionRunner {
         public Optional<Step> prepare(Action action) {
             if (action instanceof Action.Say say) return say(say);
             if (action instanceof Action.Command command) return Optional.of(command(command));
+            if (action instanceof Action.Attack attack) {
+                return grudge(attack.who(), Grudge.Stance.ATTACK, attack.seconds(), attack.ignoreHome());
+            }
+            if (action instanceof Action.Flee flee) return grudge(flee.who(), Grudge.Stance.FLEE, flee.seconds(), false);
             return Optional.empty();
         }
 
         @Override
         public Runnable restorePoint() {
-            return Step.NOTHING;
+            List<Runnable> slots = record.slots().stream().map(ResidentSlot::restorePoint).toList();
+            return () -> slots.forEach(Runnable::run);
         }
 
         @Override
@@ -106,16 +118,52 @@ public final class ReactionRunner {
             return Optional.of(new Step(Step.NOTHING, () -> to.sendSystemMessage(said), false));
         }
 
-        /** A loaded, living resident of a slot, in whatever dimension it has got to. */
-        private Optional<Entity> living(String slot) {
-            for (ResidentSlot candidate : record.slots()) {
-                if (!candidate.name().equals(slot) || !candidate.alive()) continue;
-                for (ServerLevel where : server.getAllLevels()) {
-                    Entity entity = candidate.occupant().map(where::getEntity).orElse(null);
-                    if (entity != null && entity.isAlive()) return Optional.of(entity);
+        /** Kept by the slot, where the residents' own goals read it, now or when they are next loaded. */
+        private Optional<Step> grudge(Targets who, Grudge.Stance stance, Optional<Integer> seconds, boolean ignoreHome) {
+            List<ResidentSlot> chosen = chosen(who).stream().filter(ResidentSlot::open).toList();
+            if (event.player().isEmpty() || chosen.isEmpty()) return Optional.empty();
+            long now = server.overworld().getGameTime();
+            Grudge grudge = new Grudge(event.player().get(), stance, seconds.map(time -> now + time * 20L).orElse(Grudge.FOREVER),
+                    ignoreHome);
+            return Optional.of(new Step(() -> chosen.forEach(slot -> {
+                slot.forgetPastGrudges(now);
+                slot.hold(grudge);
+            }), () -> chosen.forEach(slot -> warnIfUnable(slot, stance)), false));
+        }
+
+        /** The slots an action names, in the landmark's order. */
+        private List<ResidentSlot> chosen(Targets who) {
+            Optional<Point> self = event.resident().map(LandmarkEvent.ResidentRef::marker);
+            return record.slots().stream().filter(slot -> who.all() || who.slots().contains(slot.name())
+                    || who.self() && self.filter(slot.marker()::equals).isPresent()).toList();
+        }
+
+        private void warnIfUnable(ResidentSlot slot, Grudge.Stance stance) {
+            loaded(slot).ifPresent(entity -> {
+                boolean unable = stance == Grudge.Stance.FLEE ? !(entity instanceof PathfinderMob)
+                        : !(entity instanceof Mob mob) || !mob.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)
+                        && !(mob instanceof RangedAttackMob);
+                if (unable) {
+                    Steadings.LOG.warn("Landmark '{}', slot '{}': '{}' cannot {}", record.type(), slot.name(),
+                            slot.resident().entity(), stance == Grudge.Stance.FLEE ? "flee" : "attack, so it may do nothing");
                 }
+            });
+        }
+
+        /** The one standing in a slot, if alive and loaded, in whatever dimension it has got to. */
+        private Optional<Entity> loaded(ResidentSlot slot) {
+            if (!slot.alive()) return Optional.empty();
+            for (ServerLevel where : server.getAllLevels()) {
+                Entity entity = slot.occupant().map(where::getEntity).orElse(null);
+                if (entity != null && entity.isAlive()) return Optional.of(entity);
             }
             return Optional.empty();
+        }
+
+        /** A loaded, living resident of a slot name. */
+        private Optional<Entity> living(String slot) {
+            return record.slots().stream().filter(candidate -> candidate.name().equals(slot)).map(this::loaded)
+                    .flatMap(Optional::stream).findFirst();
         }
 
         /**
