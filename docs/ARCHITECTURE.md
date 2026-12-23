@@ -6,6 +6,8 @@
 
 `loot` owns loot markers. A template's container named `steadings:<name>` gets the table the landmark maps to that name: LootContainerProcessor, in the piece's processor list, removes the name and sets `LootTable` as the template is placed. Seeding, chunk-by-chunk placement, filling and saving are Minecraft's, so Steadings keeps no loot state. The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`.
 
+`locate` owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearch over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does. No mixin, no change to structure records and no new state.
+
 `generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against different landmarks (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
 `instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. The `steadings:anchor` block reports its own removal from `onRemove`, which covers every block change of a loaded chunk, including ones no NeoForge event announces. `api` is the public read contract over that state.

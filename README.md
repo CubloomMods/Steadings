@@ -220,7 +220,13 @@ Every generated landmark is remembered in the world's save. Removing its anchor,
 
 Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. It drops nothing and pistons cannot move it.
 
-Minecraft's `/locate` and compasses from other mods still find a destroyed landmark, because Steadings leaves the game's structure records alone.
+Minecraft's `/locate` and compasses from other mods still find a destroyed landmark, because Steadings leaves the game's structure records alone. To find one that still stands, use:
+
+```
+/steadings locate watchtower
+```
+
+It answers like `/locate`, explored or not, and passes over destroyed landmarks; `steadings:watchtower` works too. Like `/locate`, it needs operator or cheat permission, and it cannot find a landmark you have since disabled or removed. With several destroyed ones close by it can take longer.
 
 ## For mod developers
 `com.steadings.api.Landmarks` answers on the server thread, from saved state, without loading chunks:
