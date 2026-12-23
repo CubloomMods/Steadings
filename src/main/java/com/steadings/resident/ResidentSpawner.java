@@ -49,8 +49,13 @@ final class ResidentSpawner {
         resident.nbt().ifPresent(snbt -> apply(entity, slot, snbt));
         stand(entity, pos, yaw);
         if (entity instanceof Mob mob) mob.setPersistenceRequired();
-        level.addFreshEntityWithPassengers(entity);
-        Steadings.LOG.info("Resident '{}' placed in slot '{}' at {}", resident.entity(), slot, pos.toShortString());
+        // Added one by one: addFreshEntityWithPassengers hides that the game or another mod refused the entity.
+        if (!level.addFreshEntity(entity)) {
+            Steadings.LOG.info("Resident slot '{}': '{}' was not allowed to spawn at {}", slot, resident.entity(), pos.toShortString());
+            return;
+        }
+        entity.getPassengers().forEach(passenger -> passenger.getSelfAndPassengers().forEach(level::addFreshEntity));
+        Steadings.LOG.info("Resident '{}' added in slot '{}' at {}", resident.entity(), slot, pos.toShortString());
     }
 
     private static void stand(Entity entity, BlockPos pos, float yaw) {
