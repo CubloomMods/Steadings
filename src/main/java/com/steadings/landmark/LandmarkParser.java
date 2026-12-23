@@ -3,6 +3,8 @@ package com.steadings.landmark;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.steadings.loot.LootMarkers;
+import com.steadings.reaction.ReactionParser;
+import com.steadings.reaction.Reactions;
 import com.steadings.resident.CombatMode;
 import com.steadings.resident.Markers;
 import com.steadings.resident.Protection;
@@ -27,7 +29,7 @@ import java.util.regex.Pattern;
 public final class LandmarkParser {
     private static final Set<String> FIELDS = Set.of("enabled", "template", "variants", "biomes", "spacing", "separation", "salt",
             "frequency", "terrainAdaptation", "heightmap", "yOffset", "maxHeightDifference", "allowWater",
-            "minDistance", "residents", "loot", "exclusionZone");
+            "minDistance", "residents", "loot", "exclusionZone", "reactions");
     private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt", "respawnSeconds", "combat", "homeRadius",
@@ -71,13 +73,14 @@ public final class LandmarkParser {
                 throw new IllegalArgumentException("\"separation\" (" + separation + ") must be smaller than \"spacing\" (" + spacing + ")");
             }
             SurfaceHeightmap heightmap = option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG);
+            Map<String, Resident> residents = residents(root, problems);
             Landmark landmark = new Landmark(id, bool(root, "enabled", true), variants(root, problems), biomes(root), spacing, separation,
                     integer(root, "salt", id.hashCode() & Integer.MAX_VALUE, 0, Integer.MAX_VALUE), frequency(root),
                     option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN), heightmap,
                     integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET), maxHeightDifference(root, heightmap, problems),
                     allowWater(root, heightmap, problems),
-                    integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE), residents(root, problems), loot(root),
-                    exclusionZone(root, problems));
+                    integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE), residents, loot(root),
+                    exclusionZone(root, problems), reactions(root, residents.keySet(), problems));
             return new ParsedLandmark(Optional.of(landmark), problems);
         } catch (IllegalArgumentException invalid) {
             problems.add(invalid.getMessage());
@@ -225,6 +228,11 @@ public final class LandmarkParser {
             throw new IllegalArgumentException(message);
         }
         return Optional.of(new ExclusionZone(otherSet.getAsString(), integer(zone, "chunkCount", 0, 1, MAX_EXCLUSION_CHUNKS)));
+    }
+
+    private Reactions reactions(JsonObject root, Set<String> slots, List<String> problems) {
+        JsonElement value = root.get("reactions");
+        return value == null ? Reactions.NONE : new ReactionParser(slots, snbtKeys, problems).parse(value);
     }
 
     private Map<String, Resident> residents(JsonObject root, List<String> problems) {

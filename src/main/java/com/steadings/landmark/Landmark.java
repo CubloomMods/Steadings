@@ -1,5 +1,6 @@
 package com.steadings.landmark;
 
+import com.steadings.reaction.Reactions;
 import com.steadings.resident.Resident;
 
 import java.util.List;
@@ -16,11 +17,12 @@ import java.util.Optional;
  *                            heightmap that would put it on top
  * @param minDistance         least distance, in chunks, to the start of a different Steadings landmark
  * @param loot                loot table ids by the name of the containers that get them
+ * @param reactions           what it does about what happens to it
  */
 public record Landmark(String id, boolean enabled, List<Variant> variants, List<String> biomes, int spacing, int separation, int salt,
                        float frequency, TerrainAdaptation terrainAdaptation, SurfaceHeightmap heightmap, int yOffset,
                        int maxHeightDifference, boolean allowWater, int minDistance, Map<String, Resident> residents,
-                       Map<String, String> loot, Optional<ExclusionZone> exclusionZone) {
+                       Map<String, String> loot, Optional<ExclusionZone> exclusionZone, Reactions reactions) {
     public static final int ANY_TERRAIN = -1;
 
     public Landmark {
@@ -33,6 +35,6 @@ public record Landmark(String id, boolean enabled, List<Variant> variants, List<
     Landmark withoutExclusionZone() {
         return new Landmark(id, enabled, variants, biomes, spacing, separation, salt, frequency, terrainAdaptation, heightmap, yOffset,
                 maxHeightDifference, allowWater, minDistance, residents, loot,
-                Optional.empty());
+                Optional.empty(), reactions);
     }
 }
