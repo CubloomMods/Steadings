@@ -1,5 +1,7 @@
 package com.steadings;
 
+import com.steadings.instance.AnchorBlock;
+import com.steadings.instance.LandmarkLifecycle;
 import com.steadings.landmark.LandmarkLoader;
 import com.steadings.landmark.LandmarkPackSource;
 import com.steadings.landmark.LandmarkParser;
@@ -8,8 +10,13 @@ import com.steadings.landmark.SnbtKeys;
 import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
 import com.steadings.resident.ResidentElement;
+import com.steadings.resident.ResidentLifecycle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -17,13 +24,16 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Mod entry point: registers the resident pool element and offers the configured landmarks as a datapack. */
+/** Mod entry point: registers the pool element and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
 @Mod(Steadings.MOD_ID)
 public final class Steadings {
     public static final String MOD_ID = "steadings";
@@ -36,8 +46,25 @@ public final class Steadings {
     public static final DeferredHolder<StructurePoolElementType<?>, StructurePoolElementType<ResidentElement>> RESIDENT_ELEMENT =
             POOL_ELEMENTS.register("resident_element", () -> () -> ResidentElement.CODEC);
 
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+
+    /** `steadings:anchor`: losing it destroys its landmark. It drops nothing and pistons cannot move it. */
+    public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", AnchorBlock::new,
+            BlockBehaviour.Properties.of().strength(5.0F, 6.0F).pushReaction(PushReaction.BLOCK).noLootTable());
+    private static final DeferredItem<BlockItem> ANCHOR_ITEM = ITEMS.registerSimpleBlockItem(ANCHOR);
+
     public Steadings(IEventBus modBus, ModContainer mod) {
         POOL_ELEMENTS.register(modBus);
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(ANCHOR_ITEM.get());
+        });
+        ResidentLifecycle residents = new ResidentLifecycle();
+        new LandmarkLifecycle(residents).register(NeoForge.EVENT_BUS);
+        // After the landmarks, so that a tick confirms anchors before anyone spawns.
+        residents.register(NeoForge.EVENT_BUS);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> LandmarkStartupCheck.check(event.getServer()));

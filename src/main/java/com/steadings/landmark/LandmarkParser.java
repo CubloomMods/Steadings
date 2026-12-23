@@ -23,7 +23,7 @@ public final class LandmarkParser {
     private static final Set<String> FIELDS = Set.of("enabled", "template", "biomes", "spacing", "separation", "salt", "frequency",
             "terrainAdaptation", "heightmap", "yOffset", "residents", "exclusionZone");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
-    private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt");
+    private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt", "respawnSeconds");
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
@@ -31,6 +31,7 @@ public final class LandmarkParser {
     private static final int DEFAULT_SEPARATION = 8;
     private static final int MAX_SPACING = 4096;
     private static final int MAX_Y_OFFSET = 2000;
+    private static final int MAX_RESPAWN_SECONDS = 31_536_000;   // a year
     private static final int MAX_EXCLUSION_CHUNKS = 16;   // Minecraft's limit
 
     private final Function<String, Set<String>> snbtKeys;
@@ -173,9 +174,19 @@ public final class LandmarkParser {
             if (!isString(entity) || !RESOURCE_ID.matcher(entity.getAsString()).matches()) {
                 throw new IllegalArgumentException(where + "\"entity\" must be an id such as \"minecraft:villager\"");
             }
-            residents.put(slot, new Resident(entity.getAsString(), nbt(where, resident.get("nbt"), problems)));
+            residents.put(slot, new Resident(entity.getAsString(), nbt(where, resident.get("nbt"), problems),
+                    respawnSeconds(where, resident)));
         }
         return residents;
+    }
+
+    private static Optional<Integer> respawnSeconds(String where, JsonObject resident) {
+        if (!resident.has("respawnSeconds")) return Optional.empty();
+        try {
+            return Optional.of(integer(resident, "respawnSeconds", 0, 1, MAX_RESPAWN_SECONDS));
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(where + invalid.getMessage());
+        }
     }
 
     private Optional<String> nbt(String where, JsonElement value, List<String> problems) {

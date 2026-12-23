@@ -5,17 +5,14 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
+import com.steadings.instance.LandmarkSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.StructureManager;
-import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -25,19 +22,22 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * A single template like vanilla's, whose structure blocks in DATA mode with metadata "steadings:<slot>" mark resident slots. After the
- * template is placed, each marker spawns the resident of that slot (see ResidentSpawner), once. The residents are part of the element, so they are
- * loaded and saved together with the world generation that uses them.
+ * A single template like vanilla's that also carries the residents of its slots, which structure blocks in DATA mode with metadata
+ * "steadings:<slot>" mark. The residents are part of the element, so they are saved with the generated structure; they spawn later, on
+ * the server thread (see ResidentLifecycle). Vanilla's placement leaves the markers out of the world.
  */
 public class ResidentElement extends SinglePoolElement {
     private static final Codec<Resident> RESIDENT_CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.fieldOf("entity").forGetter((Resident resident) -> ResourceLocation.parse(resident.entity())),
-            Codec.STRING.optionalFieldOf("nbt").forGetter(Resident::nbt))
-            .apply(i, (entity, nbt) -> new Resident(entity.toString(), nbt)));
+            Codec.STRING.optionalFieldOf("nbt").forGetter(Resident::nbt),
+            ExtraCodecs.POSITIVE_INT.optionalFieldOf("respawnSeconds").forGetter(Resident::respawnSeconds))
+            .apply(i, (entity, nbt, respawn) -> new Resident(entity.toString(), nbt, respawn)));
 
     public static final MapCodec<ResidentElement> CODEC = RecordCodecBuilder.mapCodec(
             i -> i.group(templateCodec(), processorsCodec(), projectionCodec(), overrideLiquidSettingsCodec(),
@@ -53,33 +53,26 @@ public class ResidentElement extends SinglePoolElement {
         this.residents = Map.copyOf(residents);
     }
 
-    /**
-     * Vanilla places the template and then hands the DATA markers to handleDataMarker, but it filters them through the placement
-     * processors first, and one of those (the one that keeps structure blocks out of the world) removes every marker. So the markers are
-     * found again here, with a plain placement that has no processors, and handled the same way.
-     */
-    @Override
-    public boolean place(StructureTemplateManager manager, WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
-                         BlockPos pos, BlockPos pivot, Rotation rotation, BoundingBox box, RandomSource random, LiquidSettings liquids,
-                         boolean keepJigsaws) {
-        if (!super.place(manager, level, structures, generator, pos, pivot, rotation, box, random, liquids, keepJigsaws)) return false;
-        StructurePlaceSettings plain = new StructurePlaceSettings().setRotation(rotation);
-        for (StructureTemplate.StructureBlockInfo marker : StructureTemplate.processBlockInfos(level, pos, pivot, plain,
-                getDataMarkers(manager, pos, rotation, false))) {
-            handleDataMarker(level, marker, pos, rotation, random, box);
+    /** A slot for every marker that has a resident, once the template is placed at a position and rotation. */
+    public List<ResidentSlot> slots(StructureTemplateManager manager, BlockPos origin, Rotation rotation) {
+        List<ResidentSlot> slots = new ArrayList<>();
+        for (StructureTemplate.StructureBlockInfo marker : blocks(manager, origin, rotation, Blocks.STRUCTURE_BLOCK)) {
+            if (marker.nbt() == null || !marker.nbt().getString("mode").equals("DATA")) continue;
+            Markers.slotOf(marker.nbt().getString("metadata")).filter(residents::containsKey).ifPresent(name ->
+                    slots.add(new ResidentSlot(name, LandmarkSavedData.point(marker.pos()), rotation.ordinal(), residents.get(name))));
         }
-        return true;
+        return slots;
     }
 
-    @Override
-    public void handleDataMarker(LevelAccessor level, StructureTemplate.StructureBlockInfo marker, BlockPos origin, Rotation rotation,
-                                 RandomSource random, BoundingBox box) {
-        // A structure is placed chunk by chunk and every chunk sees every marker: only the chunk that holds the marker handles it.
-        if (!(level instanceof ServerLevelAccessor server) || marker.nbt() == null || !box.isInside(marker.pos())) return;
-        Markers.slotOf(marker.nbt().getString("metadata")).ifPresent(slot -> {
-            Resident resident = residents.get(slot);
-            if (resident != null) ResidentSpawner.spawn(server, marker.pos(), rotation, slot, resident);
-        });
+    /** Where this template has a block once placed at a position and rotation. */
+    public List<BlockPos> positions(StructureTemplateManager manager, BlockPos origin, Rotation rotation, Block block) {
+        return blocks(manager, origin, rotation, block).stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
+    }
+
+    private List<StructureTemplate.StructureBlockInfo> blocks(StructureTemplateManager manager, BlockPos origin, Rotation rotation,
+                                                              Block block) {
+        StructureTemplate placed = this.template.map(manager::getOrCreate, direct -> direct);
+        return placed.filterBlocks(origin, new StructurePlaceSettings().setRotation(rotation), block);
     }
 
     @Override

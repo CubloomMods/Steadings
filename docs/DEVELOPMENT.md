@@ -5,8 +5,6 @@ Java 21, Minecraft 1.21.1, NeoForge; exact versions in gradle.properties. Use th
 - ./gradlew build — compile, test and build.
 - ./gradlew runClient — development client (configured in build.gradle).
 - ./gradlew runServer — development dedicated server in run/; it needs run/eula.txt.
-- python tools/make_steadings.py — regenerate the example template.
-- python -m unittest discover tools/tests — verify the committed template.
 
 Use disposable worlds for runtime verification. Check dedicated-server compatibility when adding common/server code.
 

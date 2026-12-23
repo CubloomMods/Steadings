@@ -78,6 +78,26 @@ class LandmarkParserTest {
     }
 
     @Test
+    void residentsDoNotComeBackUnlessADelayIsSet() {
+        String residents = ", \"residents\": {\"a\": {\"entity\": \"a:b\"}, \"b\": {\"entity\": \"a:b\", \"respawnSeconds\": 1}}";
+
+        Landmark landmark = parse("hut", MINIMAL + residents).landmark().orElseThrow();
+
+        assertEquals(Optional.empty(), landmark.residents().get("a").respawnSeconds());
+        assertEquals(Optional.of(1), landmark.residents().get("b").respawnSeconds());
+    }
+
+    @Test
+    void aRespawnDelayIsAWholeNumberOfSecondsAboveZero() {
+        for (String bad : new String[] {"0", "-5", "1.5", "\"10\"", "null", "31536001"}) {
+            ParsedLandmark parsed = parse("hut", MINIMAL + ", \"residents\": {\"a\": {\"entity\": \"a:b\", \"respawnSeconds\": " + bad + "}}");
+
+            assertTrue(parsed.landmark().isEmpty(), bad);
+            assertTrue(parsed.problems().get(0).contains("resident 'a': \"respawnSeconds\""), parsed.problems().toString());
+        }
+    }
+
+    @Test
     void templateAndBiomesAreRequired() {
         assertTrue(parse("hut", "\"biomes\": [\"minecraft:plains\"]").landmark().isEmpty());
         assertTrue(parse("hut", "\"template\": \"a.schem\", \"biomes\": [\"minecraft:plains\"]").landmark().isEmpty());

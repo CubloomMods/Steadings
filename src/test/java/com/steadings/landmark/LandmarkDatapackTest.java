@@ -61,14 +61,16 @@ class LandmarkDatapackTest {
 
     @Test
     void theResidentsTravelWithThePoolElement() {
-        var files = files(SurfaceHeightmap.NONE, Map.of("a", new Resident("m:n", Optional.of("{Age:1}")),
-                "b", new Resident("m:o", Optional.empty())));
+        var files = files(SurfaceHeightmap.NONE, Map.of("a", new Resident("m:n", Optional.of("{Age:1}"), Optional.of(30)),
+                "b", new Resident("m:o", Optional.empty(), Optional.empty())));
 
         JsonObject element = json(files, "worldgen/template_pool/hut/start.json").getAsJsonArray("elements").get(0)
                 .getAsJsonObject().getAsJsonObject("element");
         assertEquals("steadings:hut", element.get("location").getAsString());
         assertEquals("{Age:1}", element.getAsJsonObject("residents").getAsJsonObject("a").get("nbt").getAsString());
         assertFalse(element.getAsJsonObject("residents").getAsJsonObject("b").has("nbt"));
+        assertEquals(30, element.getAsJsonObject("residents").getAsJsonObject("a").get("respawnSeconds").getAsInt());
+        assertFalse(element.getAsJsonObject("residents").getAsJsonObject("b").has("respawnSeconds"));
     }
 
     @Test

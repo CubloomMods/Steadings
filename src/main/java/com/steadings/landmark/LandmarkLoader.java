@@ -38,16 +38,15 @@ public final class LandmarkLoader {
     public LandmarkSnapshot load() {
         List<LoadedLandmark> landmarks = new ArrayList<>();
         List<String> problems = new ArrayList<>();
-        try {
-            ExampleLandmark.writeIfAbsent(directory);
-        } catch (IOException failed) {
-            problems.add("could not write the example landmark into " + directory + " (" + failed + ")");
-        }
         List<Path> files = List.of();
-        try (Stream<Path> listed = Files.list(directory.resolve(LANDMARKS))) {
-            files = listed.filter(file -> file.getFileName().toString().endsWith(EXTENSION)).sorted().toList();
+        try {
+            // Both folders exist after the first start, so a creator knows where the files go.
+            Files.createDirectories(directory.resolve(TEMPLATES));
+            try (Stream<Path> listed = Files.list(Files.createDirectories(directory.resolve(LANDMARKS)))) {
+                files = listed.filter(file -> file.getFileName().toString().endsWith(EXTENSION)).sorted().toList();
+            }
         } catch (IOException failed) {
-            problems.add("could not list " + directory.resolve(LANDMARKS) + " (" + failed + ")");
+            problems.add("could not use the config folder " + directory + " (" + failed + ")");
         }
         files.forEach(file -> load(file, landmarks, problems));
         return new LandmarkSnapshot(landmarks, problems);

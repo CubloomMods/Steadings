@@ -4,8 +4,8 @@ One release, delivered as three PRs. PRs do not bump the version; the release ha
 
 | PR | Scope | Acceptance |
 | --- | --- | --- |
-| 1. Configurable landmarks | User templates and validated definitions; native generation with configurable rarity and biomes; named resident slots with entity ids and NBT; no mandatory structures | A landmark added only through config generates with its resident; invalid entries are isolated and reported; disposable-world check |
-| 2. Landmark and resident lifecycle | Persistent landmark instances and resident slot identities; anchor destruction; active-location API and compass integration; respawning | Instances and slots survive restart without duplication; destroyed landmarks leave location results and stop respawning; unloaded is never treated as dead; no forced loading |
+| 1. Configurable landmarks | User templates and validated definitions; native generation with configurable rarity and biomes; named resident slots with entity ids and NBT; no built-in structures | A landmark added only through config generates with its resident; invalid entries are isolated and reported; disposable-world check |
+| 2. Landmark and resident lifecycle | Persistent landmark instances and resident slot identities; anchor destruction; active-location API for compass integration; respawning | Instances and slots survive restart without duplication; destroyed landmarks leave location results and stop respawning; unloaded is never treated as dead; no forced loading |
 | 3. Resident policies | Optional movement, targeting, damage, protection and loot policies on native mechanisms | Native behaviour stays the default; unsupported custom AI is documented |
 
 Release v0.2.0 needs disposable-world tests, examples, user documentation, the changelog and owner approval.

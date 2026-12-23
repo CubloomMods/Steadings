@@ -74,6 +74,7 @@ public final class LandmarkDatapack {
         JsonObject object = new JsonObject();
         object.addProperty("entity", resident.entity());
         resident.nbt().ifPresent(nbt -> object.addProperty("nbt", nbt));
+        resident.respawnSeconds().ifPresent(seconds -> object.addProperty("respawnSeconds", seconds));
         return object;
     }
 
