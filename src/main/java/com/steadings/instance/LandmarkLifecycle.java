@@ -1,6 +1,7 @@
 package com.steadings.instance;
 
 import com.steadings.Steadings;
+import com.steadings.event.LandmarkEvents;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
@@ -34,8 +35,11 @@ public final class LandmarkLifecycle {
 
     private final ResidentLifecycle residents;
 
-    public LandmarkLifecycle(ResidentLifecycle residents) {
+    private final LandmarkEvents events;
+
+    public LandmarkLifecycle(ResidentLifecycle residents, LandmarkEvents events) {
         this.residents = residents;
+        this.events = events;
     }
 
     public void register(IEventBus bus) {
@@ -69,15 +73,15 @@ public final class LandmarkLifecycle {
     private void handle(ServerLevel level, LevelChunk chunk) {
         chunk.getAllStarts().values().forEach(start -> register(level, start));
         LandmarkSavedData data = LandmarkSavedData.of(level);
-        data.index().anchoredIn(chunk.getPos().toLong()).forEach(record -> confirm(data, chunk, record));
+        data.index().anchoredIn(chunk.getPos().toLong()).forEach(record -> confirm(level, chunk, record));
         data.index().markedIn(chunk.getPos().toLong())
                 .forEach(record -> residents.chunkLoaded(level, record, chunk.getPos().toLong()));
     }
 
     /** An anchor that is gone without Minecraft having said so (edited by a tool, or removed before the landmark was known). */
-    private void confirm(LandmarkSavedData data, LevelChunk chunk, LandmarkRecord record) {
+    private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecord record) {
         BlockPos anchor = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
-        if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get())) data.anchorLost(anchor);
+        if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get())) events.anchorLost(level, anchor);
     }
 
     private void register(ServerLevel level, StructureStart start) {
@@ -110,7 +114,7 @@ public final class LandmarkLifecycle {
         // Its anchor may be in a chunk that was loaded and handled earlier.
         anchor.ifPresent(pos -> {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk != null) confirm(data, chunk, record);
+            if (chunk != null) confirm(level, chunk, record);
         });
         // Likewise its markers.
         record.slots().stream().mapToLong(slot -> slot.marker().chunk()).distinct()

@@ -1,0 +1,86 @@
+package com.steadings.event;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class PendingEventsTest {
+    private final PendingEvents pending = new PendingEvents();
+    private final List<String> committed = new ArrayList<>();
+
+    private LandmarkEvent add(LandmarkEvent.Kind kind, String dimension) {
+        LandmarkEvent event = new LandmarkEvent(kind, dimension, "steadings:camp", 0, Optional.empty(), Optional.empty());
+        pending.add(event);
+        return event;
+    }
+
+    private List<LandmarkEvent> take() {
+        return pending.take(dimension -> committed.add(dimension));
+    }
+
+    @Test
+    void eventsLeaveOnceInTheOrderTheyHappened() {
+        LandmarkEvent first = add(LandmarkEvent.Kind.ATTACKED, "a");
+        LandmarkEvent second = add(LandmarkEvent.Kind.DESTROYED, "a");
+
+        assertEquals(List.of(first, second), take());
+        assertEquals(List.of(), take());
+    }
+
+    @Test
+    void aDimensionIsSavedOnceAndOnlyForLastingChanges() {
+        add(LandmarkEvent.Kind.ATTACKED, "a");
+        add(LandmarkEvent.Kind.DIED, "b");
+        add(LandmarkEvent.Kind.DESTROYED, "b");
+
+        take();
+
+        assertEquals(List.of("b"), committed);
+    }
+
+    @Test
+    void anAttackAloneSavesNothing() {
+        add(LandmarkEvent.Kind.ATTACKED, "a");
+
+        take();
+
+        assertEquals(List.of(), committed);
+    }
+
+    @Test
+    void aFailedSaveDropsOnlyThatDimensionsLastingChangesForGood() {
+        LandmarkEvent hit = add(LandmarkEvent.Kind.ATTACKED, "a");
+        add(LandmarkEvent.Kind.DESTROYED, "a");
+        LandmarkEvent elsewhere = add(LandmarkEvent.Kind.DESTROYED, "b");
+
+        List<LandmarkEvent> delivered = pending.take(dimension -> !dimension.equals("a"));
+
+        assertEquals(List.of(hit, elsewhere), delivered);
+        assertEquals(List.of(), take());
+    }
+
+    @Test
+    void whatHappensDuringDeliveryWaitsForTheNextTime() {
+        LandmarkEvent first = add(LandmarkEvent.Kind.DESTROYED, "a");
+
+        List<LandmarkEvent> delivered = take();
+        LandmarkEvent later = add(LandmarkEvent.Kind.DIED, "a");
+
+        assertEquals(List.of(first), delivered);
+        assertEquals(List.of(later), take());
+    }
+
+    @Test
+    void stoppingDropsWhatWasNotDelivered() {
+        add(LandmarkEvent.Kind.DIED, "a");
+        add(LandmarkEvent.Kind.ATTACKED, "a");
+
+        assertEquals(2, pending.discard());
+        assertEquals(List.of(), take());
+        assertEquals(0, pending.discard());
+    }
+}
