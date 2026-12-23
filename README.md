@@ -1,11 +1,11 @@
 # Steadings
 
-Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world and puts your residents in it: any entity from any mod. No Java, no datapack and no rebuilding. The mod depends only on NeoForge.
+Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world, puts your residents in it (any entity from any mod) and fills its chests from your loot tables. No Java, no datapack and no rebuilding. The mod depends only on NeoForge.
 
 Steadings generates **nothing** until you configure a landmark.
 
 ## Make a landmark
-1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`. Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see below.
+1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`. Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see below. To give a chest loot, rename it, see [Loot](#loot).
 2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
 3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`. Template paths use lower case letters, digits, `_`, `-`, `.` and `/`.
 4. Restart the server, or reopen the world.
@@ -22,7 +22,7 @@ Steadings generates **nothing** until you configure a landmark.
 }
 ```
 
-The first start creates both `config/steadings/` folders. Steadings ships no structure of its own: every landmark is one you make.
+The first start creates the `config/steadings/` folders. Steadings ships no structure of its own: every landmark is one you make.
 
 To check it, create a new world (or travel somewhere new) and run `/locate structure steadings:watchtower`. The log names every file it skipped and why.
 
@@ -43,6 +43,7 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 | `maxHeightDifference` | `10` | How uneven, in blocks, the ground under it may be (0 to 384). `-1` allows anything, see below |
 | `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see below |
+| `loot` | none | Container name to loot table id, see [Loot](#loot) |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
@@ -143,12 +144,79 @@ Examples:
 }
 ```
 
+## Loot
+The template says **which container**, the landmark file says **which loot table**. Minecraft's own loot tables do the rest.
+
+**1. Mark a chest.** Rename it `steadings:<name>` in an anvil before placing it, or take one already named:
+
+```
+/give @s minecraft:chest[minecraft:custom_name='"steadings:supplies"']
+```
+
+Place it in your build and save the template with the structure block as usual. `<name>` uses lower case letters, digits and `_`. The name is removed when the landmark generates, so players see an ordinary chest.
+
+**2. Write a loot table**, or skip this and use one from Minecraft or a mod. `config/steadings/loot_tables/camp/supplies.json` is the table `steadings:camp/supplies`, in [Minecraft's format](https://minecraft.wiki/w/Loot_table):
+
+```json
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": { "type": "minecraft:uniform", "min": 3, "max": 6 },
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:bread", "weight": 5,
+          "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 4 } }] },
+        { "type": "minecraft:item", "name": "minecraft:emerald", "weight": 1 }
+      ]
+    }
+  ]
+}
+```
+
+**3. Name it in the landmark file**, `config/steadings/landmarks/camp.json`:
+
+```json
+{
+  "template": "camp.nbt",
+  "biomes": ["minecraft:plains"],
+  "loot": {
+    "supplies": "steadings:camp/supplies",
+    "treasure": "minecraft:chests/simple_dungeon"
+  }
+}
+```
+
+**4. Test it.** Restart the server, or reopen the world, and read the log. In new land, run `/locate structure steadings:camp`, go there and open the chest. Before opening it, `/data get block <x> <y> <z>` shows `LootTable`; afterwards it shows the items. `/loot give @s loot steadings:camp/supplies` tries a table without a landmark.
+
+### How containers behave
+- Chests, trapped chests, barrels, shulker boxes, dispensers, droppers and decorated pots can be marked. A pot holds one stack.
+- **Hoppers and crafters cannot**: a hopper would fill itself with nobody there and move the loot on, and a crafter broken before use would lose it. Containers from other mods work if they are ordinary Minecraft loot containers and keep their names; none has been tested.
+- Every marked container rolls on its own. Two chests both named `steadings:supplies` each get the table. A **double chest** is two chests: name one half for one roll, both halves for two. An unnamed half keeps what you put in it.
+- Anything you left in a marked container is replaced by the loot. Unmarked containers are left as built.
+- The loot is rolled once, the first time the container is used or broken. It never refills.
+- A variant gives loot only where it has that container, as with residents.
+- A landmark keeps the table **names** it generated with. A table's **contents** are read when the container is first used, so editing your file changes unopened chests too, and deleting it leaves them empty.
+
+### When something is wrong
+A mistake in your own files stops that landmark from generating; something another mod might provide does not. Other landmarks load as usual, and the log says why.
+
+| Problem | Result |
+| --- | --- |
+| `loot` is malformed | The landmark is skipped |
+| A `steadings:` table has no file, or the file is not one JSON object | The landmark is skipped |
+| Minecraft rejects your table (an unknown item, a bad function) or its conditions switch it off | The landmark does not generate |
+| A table of Minecraft or another mod does not exist | A warning; the landmark generates and the container is empty |
+| A marked container has no `loot` entry, or the block cannot take loot | A warning; the block is left as built |
+| `loot` names a container no template has | A warning |
+
+A table that only refers to a missing table inside it is not caught: Minecraft logs a warning and that entry gives nothing.
+
 ## The anchor and destroying a landmark
 Every generated landmark is remembered in the world's save. Removing its anchor, whether a player breaks it, an explosion takes it or a command replaces it, **destroys** the landmark for good:
 
 - Steadings no longer reports it to mods that look for landmarks, such as a compass using the API below.
 - Residents already there stay alive and keep their settings. Nobody respawns.
-- The building stays. Nothing is removed or rebuilt, and placing a new anchor does not restore it.
+- The building stays. Nothing is removed, rebuilt or refilled, and placing a new anchor does not restore it.
 
 Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. It drops nothing and pistons cannot move it.
 
@@ -176,7 +244,7 @@ A landmark is known once the chunk it starts in has been loaded. To search unexp
 The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes, terrain and `frequency`), so ten such landmarks are up to ten times as many buildings.
 
 ### Same seed, same places
-With the same world seed, landmark files, templates, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.
+With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.
 
 Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 
@@ -190,7 +258,7 @@ Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 
 ## Good to know
 - The template's **north side is its front**: residents face that way, however the landmark is rotated.
-- Changes need a restart or reopening the world. `/reload` does not apply them.
+- Changes to landmark files, templates and your loot tables need a restart or reopening the world. `/reload` does not apply them.
 - A crash between two saves can lose or double a resident, as it can any entity.
 - Chunks that already exist do not change. A removed or disabled landmark stays where it was built, but `/locate` no longer finds it.
 - A structure block saves up to 48 blocks a side. Templates from other tools generate whole up to 240 blocks wide; wider ones can lose parts, and the log warns.
