@@ -49,6 +49,26 @@ class SpacingTest {
     }
 
     @Test
+    void aWinnerThatItselfYieldsStillKeepsItsNeighbourOut() {
+        Candidate low = at("a", 0, 0, 4, 1);
+        Candidate middle = at("b", 3, 0, 4, 2);
+        Candidate high = at("c", 6, 0, 4, 3);
+
+        assertTrue(yields(middle, low, high));
+        assertTrue(yields(low, middle, high));
+    }
+
+    @Test
+    void onlyRivalsThatWouldWinAreAskedWhetherTheyCouldGenerate() {
+        Candidate self = at("b", 0, 0, 4, 5);
+        List<Candidate> asked = new ArrayList<>();
+
+        Spacing.yields(self, List.of(self, at("c", 1, 0, 4, 1), at("d", 40, 0, 4, 9), at("e", 2, 0, 4, 9)).stream(), asked::add);
+
+        assertEquals(List.of(at("e", 2, 0, 4, 9)), asked);
+    }
+
+    @Test
     void equalPrioritiesStillHaveOneWinner() {
         Candidate first = at("a", 0, 0, 4, 5);
 

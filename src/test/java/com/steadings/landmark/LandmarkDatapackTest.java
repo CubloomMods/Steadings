@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class LandmarkDatapackTest {
     private static Map<String, byte[]> files(SurfaceHeightmap heightmap, Map<String, Resident> residents) {
-        Landmark landmark = new Landmark("hut", true, List.of(new Variant("any.nbt", 3), new Variant("old/ruin.nbt", 1)),
+        Landmark landmark = new Landmark("hut", true, List.of(new Variant("old/ruin.nbt", 1), new Variant("any.nbt", 3)),
                 List.of("minecraft:plains", "#minecraft:is_forest"), 20, 4, 7, 0.5F, TerrainAdaptation.NONE, heightmap, 3, 6, 5,
                 residents, Optional.empty());
         return LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,

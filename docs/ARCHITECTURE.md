@@ -15,7 +15,7 @@ Resident policies (ResidentPolicy) are part of the slot's Resident and are saved
 - One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
 - Generation is a pure function of seed, registries, biome source and terrain noise. It reads no chunk, keeps no state and caches nothing, so chunk order, threads and restarts cannot matter. Vanilla's per-chunk structure random is not used, because every structure starting in a chunk shares it.
 - Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival within range that is eligible by biome, height and terrain. Eligibility never asks about the rival's own neighbours, so there is no recursion. A rival's `exclusionZone` is not evaluated, because a structure cannot reach the generator state it needs.
-- The chosen variant is saved in the structure piece (its template id), named after the template file so reordering variants changes nothing already saved.
+- The chosen variant is saved in the structure piece (its template id), named after the template file. Variants are written sorted by that name, so reordering them in the file changes nothing.
 - Resident settings are fields of the pool element, so they load with the world generation that uses them and are saved with generated structure starts.
 - The pack declares a known-pack identity, as mod datapacks do, so it does not mark the world's settings experimental. Loose datapacks still do.
 - Clients do not have the pack. Known-pack syncing is per pack on NeoForge and this pack holds no synced registry entries, so joining is unaffected.
