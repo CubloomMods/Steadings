@@ -12,12 +12,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -48,6 +51,7 @@ public final class ResidentLifecycle {
         // Last, so that a death another mod cancels is never counted.
         bus.addListener(EventPriority.LOWEST, this::died);
         bus.addListener(this::converted);
+        bus.addListener(this::damaged);
         ResidentPolicies.register(bus);
         bus.addListener(this::tick);
         bus.addListener((ServerStoppedEvent event) -> queue.clear());
@@ -104,6 +108,16 @@ public final class ResidentLifecycle {
 
     static void mark(Entity entity, CompoundTag tag) {
         entity.getPersistentData().put(TAG, tag);
+    }
+
+    /** After the health is gone and before any death: a hit that was cancelled, blocked or too soon after another never gets here. */
+    private void damaged(LivingDamageEvent.Post event) {
+        Entity entity = event.getEntity();
+        Entity culprit = event.getSource().getEntity();
+        if (LandmarkEvents.player(culprit).isEmpty() || !AttackRule.counts(event.getNewDamage(),
+                event.getReduction(DamageContainer.Reduction.ABSORPTION), event.getSource().is(DamageTypes.THORNS))) return;
+        held(entity).filter(ref -> ref.slot().alive() && !ref.record().destroyed())
+                .ifPresent(ref -> publish(LandmarkEvent.Kind.ATTACKED, ref, entity, culprit));
     }
 
     private void died(LivingDeathEvent event) {
