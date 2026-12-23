@@ -9,10 +9,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.common.IOUtilities;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 
 /** The only owner of a dimension's landmark state, saved with that dimension. Server thread only. */
@@ -21,6 +26,8 @@ public final class LandmarkSavedData extends SavedData {
     private static final Factory<LandmarkSavedData> FACTORY = new Factory<>(LandmarkSavedData::new, LandmarkSavedData::load);
 
     private final LandmarkIndex index = new LandmarkIndex();
+    private boolean committing;
+    private boolean committed;
 
     public static LandmarkSavedData of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -30,11 +37,55 @@ public final class LandmarkSavedData extends SavedData {
         return index;
     }
 
-    /** Destroys whatever is anchored at a block that no longer holds its anchor. */
-    public void anchorLost(BlockPos pos) {
-        for (LandmarkRecord record : index.destroyAt(point(pos))) {
+    /**
+     * Destroys whatever is anchored at a block that no longer holds its anchor.
+     *
+     * @return the landmarks destroyed just now
+     */
+    public List<LandmarkRecord> anchorLost(BlockPos pos) {
+        List<LandmarkRecord> lost = index.destroyAt(point(pos));
+        for (LandmarkRecord record : lost) {
             Steadings.LOG.info("Landmark '{}' at {} was destroyed", record.type(), pos.toShortString());
             setDirty();
+        }
+        return lost;
+    }
+
+    /**
+     * Writes this state to disk now and waits for it. Minecraft's own save writes later and only logs a failure.
+     *
+     * @return whether the state is on disk
+     */
+    public boolean commit(ServerLevel level) {
+        committing = true;
+        committed = false;
+        try {
+            level.getDataStorage().save();
+        } finally {
+            committing = false;
+        }
+        return committed;
+    }
+
+    /** Minecraft's save, except during a commit: then the file is written here, whether or not anything changed since a save. */
+    @Override
+    public void save(File file, HolderLookup.Provider registries) {
+        if (!committing) {
+            super.save(file, registries);
+            return;
+        }
+        try {
+            // An earlier save still on its way must not land on top of this one.
+            IOUtilities.waitUntilIOWorkerComplete();
+            CompoundTag root = new CompoundTag();
+            root.put("data", save(new CompoundTag(), registries));
+            NbtUtils.addCurrentDataVersion(root);
+            IOUtilities.writeNbtCompressed(root, file.toPath());
+            setDirty(false);
+            committed = true;
+        } catch (IOException | RuntimeException failed) {
+            setDirty();
+            Steadings.LOG.error("Could not save {}", file, failed);
         }
     }
 

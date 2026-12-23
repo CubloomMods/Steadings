@@ -1,5 +1,6 @@
 package com.steadings;
 
+import com.steadings.event.LandmarkEvents;
 import com.steadings.generation.LandmarkStructure;
 import com.steadings.instance.AnchorBlock;
 import com.steadings.instance.LandmarkLifecycle;
@@ -10,6 +11,7 @@ import com.steadings.landmark.LandmarkStartupCheck;
 import com.steadings.landmark.SnbtKeys;
 import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
+import com.steadings.locate.LocateLandmarkCommand;
 import com.steadings.loot.LootContainerProcessor;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
@@ -67,8 +69,11 @@ public final class Steadings {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
+    /** What happens to landmarks. Nothing reacts yet, so events are only logged. */
+    private static final LandmarkEvents EVENTS = new LandmarkEvents(event -> Steadings.LOG.debug("{}", event));
+
     /** `steadings:anchor`: losing it destroys its landmark. It drops nothing and pistons cannot move it. */
-    public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", AnchorBlock::new,
+    public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", properties -> new AnchorBlock(properties, EVENTS),
             BlockBehaviour.Properties.of().strength(5.0F, 6.0F).pushReaction(PushReaction.BLOCK).noLootTable());
     private static final DeferredItem<BlockItem> ANCHOR_ITEM = ITEMS.registerSimpleBlockItem(ANCHOR);
 
@@ -81,10 +86,13 @@ public final class Steadings {
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(ANCHOR_ITEM.get());
         });
-        ResidentLifecycle residents = new ResidentLifecycle();
-        new LandmarkLifecycle(residents).register(NeoForge.EVENT_BUS);
+        ResidentLifecycle residents = new ResidentLifecycle(EVENTS);
+        new LandmarkLifecycle(residents, EVENTS).register(NeoForge.EVENT_BUS);
         // After the landmarks, so that a tick confirms anchors before anyone spawns.
         residents.register(NeoForge.EVENT_BUS);
+        // Last, so that what a tick noticed is delivered in that tick.
+        EVENTS.register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> LandmarkStartupCheck.check(event.getServer()));

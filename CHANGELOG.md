@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `/steadings locate <landmark>` finds the nearest landmark that has not been destroyed.
 - Loot: a container renamed `steadings:<name>` in a template is filled from the loot table that `loot` in the landmark file gives that name.
 - Your own loot tables in `config/steadings/loot_tables/`, loaded without a datapack as `steadings:<path>`.
 - Landmarks can have several templates with weights (`variants`).

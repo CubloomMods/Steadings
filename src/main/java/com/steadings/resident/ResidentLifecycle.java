@@ -1,6 +1,8 @@
 package com.steadings.resident;
 
 import com.steadings.Steadings;
+import com.steadings.event.LandmarkEvent;
+import com.steadings.event.LandmarkEvents;
 import com.steadings.instance.LandmarkRecord;
 import com.steadings.instance.LandmarkSavedData;
 import com.steadings.instance.Point;
@@ -10,12 +12,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -36,10 +41,17 @@ public final class ResidentLifecycle {
 
     private final DueQueue<SlotRef> queue = new DueQueue<>();
 
+    private final LandmarkEvents events;
+
+    public ResidentLifecycle(LandmarkEvents events) {
+        this.events = events;
+    }
+
     public void register(IEventBus bus) {
         // Last, so that a death another mod cancels is never counted.
         bus.addListener(EventPriority.LOWEST, this::died);
         bus.addListener(this::converted);
+        bus.addListener(this::damaged);
         ResidentPolicies.register(bus);
         bus.addListener(this::tick);
         bus.addListener((ServerStoppedEvent event) -> queue.clear());
@@ -98,6 +110,16 @@ public final class ResidentLifecycle {
         entity.getPersistentData().put(TAG, tag);
     }
 
+    /** After the health is gone and before any death: a hit that was cancelled, blocked or too soon after another never gets here. */
+    private void damaged(LivingDamageEvent.Post event) {
+        Entity entity = event.getEntity();
+        Entity culprit = event.getSource().getEntity();
+        if (LandmarkEvents.player(culprit).isEmpty() || !AttackRule.counts(event.getNewDamage(),
+                event.getReduction(DamageContainer.Reduction.ABSORPTION), event.getSource().is(DamageTypes.THORNS))) return;
+        held(entity).filter(ref -> ref.slot().alive())
+                .ifPresent(ref -> publish(LandmarkEvent.Kind.ATTACKED, ref, entity, culprit));
+    }
+
     private void died(LivingDeathEvent event) {
         Entity entity = event.getEntity();
         slotOf(entity).ifPresent(carried -> {
@@ -107,7 +129,16 @@ public final class ResidentLifecycle {
             carried.data().setDirty();
             if (ref.slot().pending()) queue.add(ref.slot().due(), ref);
             Steadings.LOG.info("Resident of '{}', slot '{}', died", ref.record().type(), ref.slot().name());
+            // A destroyed landmark reports too: what its residents go through after that may still matter.
+            publish(LandmarkEvent.Kind.DIED, ref, entity, event.getSource().getEntity());
         });
+    }
+
+    private void publish(LandmarkEvent.Kind kind, SlotRef ref, Entity resident, Entity culprit) {
+        ResidentSlot slot = ref.slot();
+        events.publish(resident.getServer(), new LandmarkEvent(kind, ref.dimension().location().toString(), ref.record().type(),
+                ref.record().startChunk(), Optional.of(new LandmarkEvent.ResidentRef(slot.name(), slot.marker(), resident.getUUID())),
+                LandmarkEvents.player(culprit)));
     }
 
     /** A villager that becomes a witch or a zombie villager is still the same resident. */
@@ -116,7 +147,8 @@ public final class ResidentLifecycle {
         Entity to = event.getOutcome();
         slotOf(from).ifPresent(carried -> {
             SlotRef ref = carried.ref();
-            if (!ref.slot().converted(from.getUUID(), to.getUUID())) return;
+            if (!ref.slot().converted(from.getUUID(), to.getUUID(), to.isAddedToLevel())) return;
+            events.withdrawDeath(from.getUUID());
             mark(to, from.getPersistentData().getCompound(TAG).copy());
             ResidentPolicies.setUp(to, ref.slot(), ref.dimension());
             carried.data().setDirty();
