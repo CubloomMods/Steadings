@@ -1,6 +1,7 @@
 package com.steadings.resident;
 
 import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
@@ -24,19 +25,32 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
  * A single template like vanilla's, whose structure blocks in DATA mode with metadata "steadings:<slot>" mark resident slots. After the
- * template is placed, each marker spawns the resident the pack configured for that slot (see ResidentSpawner), once.
+ * template is placed, each marker spawns the resident of that slot (see ResidentSpawner), once. The residents are part of the element, so they are
+ * loaded and saved together with the world generation that uses them.
  */
 public class ResidentElement extends SinglePoolElement {
+    private static final Codec<Resident> RESIDENT_CODEC = RecordCodecBuilder.create(i -> i.group(
+            ResourceLocation.CODEC.fieldOf("entity").forGetter((Resident resident) -> ResourceLocation.parse(resident.entity())),
+            Codec.STRING.optionalFieldOf("nbt").forGetter(Resident::nbt))
+            .apply(i, (entity, nbt) -> new Resident(entity.toString(), nbt)));
+
     public static final MapCodec<ResidentElement> CODEC = RecordCodecBuilder.mapCodec(
-            i -> i.group(templateCodec(), processorsCodec(), projectionCodec(), overrideLiquidSettingsCodec()).apply(i, ResidentElement::new));
+            i -> i.group(templateCodec(), processorsCodec(), projectionCodec(), overrideLiquidSettingsCodec(),
+                    Codec.unboundedMap(Codec.STRING, RESIDENT_CODEC).optionalFieldOf("residents", Map.of())
+                            .forGetter((ResidentElement element) -> element.residents)).apply(i, ResidentElement::new));
+
+    private final Map<String, Resident> residents;
 
     protected ResidentElement(Either<ResourceLocation, StructureTemplate> template, Holder<StructureProcessorList> processors,
-                              StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquids) {
+                              StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquids,
+                              Map<String, Resident> residents) {
         super(template, processors, projection, liquids);
+        this.residents = Map.copyOf(residents);
     }
 
     /**
@@ -62,8 +76,10 @@ public class ResidentElement extends SinglePoolElement {
                                  RandomSource random, BoundingBox box) {
         // A structure is placed chunk by chunk and every chunk sees every marker: only the chunk that holds the marker handles it.
         if (!(level instanceof ServerLevelAccessor server) || marker.nbt() == null || !box.isInside(marker.pos())) return;
-        String landmark = this.template.left().map(id -> Markers.landmarkOf(id.getPath())).orElse("");
-        Markers.slotOf(marker.nbt().getString("metadata")).ifPresent(slot -> ResidentSpawner.spawn(server, marker.pos(), rotation, landmark, slot));
+        Markers.slotOf(marker.nbt().getString("metadata")).ifPresent(slot -> {
+            Resident resident = residents.get(slot);
+            if (resident != null) ResidentSpawner.spawn(server, marker.pos(), rotation, slot, resident);
+        });
     }
 
     @Override

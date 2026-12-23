@@ -1,17 +1,11 @@
 """The Training Hall: a small stone hall on open ground with one resident slot, `trainer`.
 
-Everything about it is placeholder art made of vanilla blocks; a model made in an editor can replace `blocks()` later. The generator
-(`make_steadings.py`) turns it into the structure template and the world generation that places it.
+It is the optional example landmark, placeholder art made of vanilla blocks. The generator (`make_steadings.py`) turns it into the
+structure template; `training_hall.json` beside it is written by hand.
 """
 NAMESPACE = 'steadings'
-HALL = NAMESPACE + ':training_hall'
-ELEMENT_TYPE = NAMESPACE + ':resident_element'   # the pool element that spawns residents (registered by the mod)
 WIDTH, HEIGHT, DEPTH = 13, 6, 11     # x, y, z of the template; the door is in the wall at z = 0, in the middle of x
 DATA_VERSION = 3955                  # Minecraft 1.21.1
-SPACING, SEPARATION, SALT = 24, 8, 718_364_201    # chunks between halls, and the least apart: a compass must find one within 100 chunks
-BIOMES = ('plains', 'sunflower_plains', 'snowy_plains', 'meadow', 'cherry_grove', 'forest', 'flower_forest', 'birch_forest',
-          'old_growth_birch_forest', 'dark_forest', 'taiga', 'snowy_taiga', 'old_growth_pine_taiga', 'old_growth_spruce_taiga', 'savanna',
-          'savanna_plateau', 'desert')
 
 FLOOR, WALL, POST, ROOF = 'minecraft:stone_bricks', 'minecraft:stone_bricks', 'minecraft:oak_log', 'minecraft:oak_planks'
 DOOR_X = WIDTH // 2
@@ -78,21 +72,3 @@ def template():
             'palette': nbt.List(nbt.COMPOUND, palette),
             'blocks': nbt.List(nbt.COMPOUND, listed),
             'entities': nbt.List(nbt.END)}
-
-
-def world_generation():
-    """{path under the data folder: JSON} for the structure, its pool and the set that spreads it over the world."""
-    return {
-        'worldgen/structure/training_hall.json': {
-            'type': 'minecraft:jigsaw', 'biomes': ['minecraft:' + b for b in BIOMES], 'step': 'surface_structures',
-            'spawn_overrides': {}, 'terrain_adaptation': 'beard_thin', 'start_pool': NAMESPACE + ':training_hall/start', 'size': 1,
-            'start_height': {'absolute': 0}, 'project_start_to_heightmap': 'WORLD_SURFACE_WG', 'max_distance_from_center': 80,
-            'use_expansion_hack': False},
-        'worldgen/template_pool/training_hall/start.json': {
-            'fallback': 'minecraft:empty',
-            'elements': [{'weight': 1, 'element': {'element_type': ELEMENT_TYPE, 'projection': 'rigid',
-                                                   'location': NAMESPACE + ':training_hall/hall', 'processors': 'minecraft:empty'}}]},
-        'worldgen/structure_set/training_hall.json': {
-            'structures': [{'structure': HALL, 'weight': 1}],
-            'placement': {'type': 'minecraft:random_spread', 'spacing': SPACING, 'separation': SEPARATION, 'salt': SALT}},
-    }

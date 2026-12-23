@@ -1,0 +1,122 @@
+package com.steadings.landmark;
+
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class LandmarkParserTest {
+    private static final String MINIMAL = "\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"]";
+
+    private final LandmarkParser parser = new LandmarkParser(snbt -> {
+        if (!snbt.startsWith("{")) throw new IllegalArgumentException("expected a compound");
+        return snbt.contains("UUID") ? Set.of("UUID", "Age") : Set.of("Age");
+    });
+
+    private ParsedLandmark parse(String id, String fields) {
+        return parser.parse(id, JsonParser.parseString("{" + fields + "}").getAsJsonObject());
+    }
+
+    @Test
+    void aMinimalLandmarkGetsTheDefaults() {
+        ParsedLandmark parsed = parse("hut", MINIMAL);
+
+        Landmark landmark = parsed.landmark().orElseThrow();
+        assertEquals(List.of(), parsed.problems());
+        assertTrue(landmark.enabled());
+        assertEquals(32, landmark.spacing());
+        assertEquals(8, landmark.separation());
+        assertEquals("hut".hashCode() & Integer.MAX_VALUE, landmark.salt());
+        assertEquals(1.0F, landmark.frequency());
+        assertEquals(TerrainAdaptation.BEARD_THIN, landmark.terrainAdaptation());
+        assertEquals(SurfaceHeightmap.WORLD_SURFACE_WG, landmark.heightmap());
+        assertEquals(0, landmark.yOffset());
+        assertTrue(landmark.residents().isEmpty());
+    }
+
+    @Test
+    void everySettingIsRead() {
+        Landmark landmark = parse("hut", MINIMAL + ", \"enabled\": false, \"spacing\": 10, \"separation\": 2, \"salt\": 5,"
+                + " \"frequency\": 0.5, \"terrainAdaptation\": \"bury\", \"heightmap\": \"none\", \"yOffset\": -20,"
+                + " \"residents\": {\"trainer\": {\"entity\": \"mod:npc\", \"nbt\": \"{Age:1}\"}}").landmark().orElseThrow();
+
+        assertEquals(false, landmark.enabled());
+        assertEquals(10, landmark.spacing());
+        assertEquals(2, landmark.separation());
+        assertEquals(5, landmark.salt());
+        assertEquals(0.5F, landmark.frequency());
+        assertEquals(TerrainAdaptation.BURY, landmark.terrainAdaptation());
+        assertEquals(SurfaceHeightmap.NONE, landmark.heightmap());
+        assertEquals(-20, landmark.yOffset());
+        assertEquals("mod:npc", landmark.residents().get("trainer").entity());
+        assertEquals(Optional.of("{Age:1}"), landmark.residents().get("trainer").nbt());
+    }
+
+    @Test
+    void aWrongValueRejectsTheLandmarkAndNamesTheField() {
+        String[][] cases = {
+                {"spacing", "\"spacing\": 0"}, {"spacing", "\"spacing\": 2.5"}, {"spacing", "\"spacing\": \"9\""},
+                {"spacing", "\"spacing\": 5000"}, {"separation", "\"spacing\": 4, \"separation\": 4"},
+                {"separation", "\"spacing\": 4"}, {"salt", "\"salt\": -1"}, {"frequency", "\"frequency\": 1.5"},
+                {"enabled", "\"enabled\": \"yes\""}, {"terrainAdaptation", "\"terrainAdaptation\": \"flat\""},
+                {"heightmap", "\"heightmap\": 3"}, {"yOffset", "\"yOffset\": 9000"}, {"residents", "\"residents\": []"},
+                {"Trainer", "\"residents\": {\"Trainer\": {\"entity\": \"a:b\"}}"},
+                {"entity", "\"residents\": {\"a\": {\"entity\": \"villager\"}}"},
+                {"nbt", "\"residents\": {\"a\": {\"entity\": \"a:b\", \"nbt\": {}}}"},
+                {"nbt", "\"residents\": {\"a\": {\"entity\": \"a:b\", \"nbt\": \"oops\"}}"}};
+        for (String[] bad : cases) {
+            ParsedLandmark parsed = parse("hut", MINIMAL + ", " + bad[1]);
+
+            assertTrue(parsed.landmark().isEmpty(), bad[1]);
+            assertTrue(parsed.problems().get(0).contains(bad[0]), bad[1] + " -> " + parsed.problems());
+        }
+    }
+
+    @Test
+    void templateAndBiomesAreRequired() {
+        assertTrue(parse("hut", "\"biomes\": [\"minecraft:plains\"]").landmark().isEmpty());
+        assertTrue(parse("hut", "\"template\": \"a.schem\", \"biomes\": [\"minecraft:plains\"]").landmark().isEmpty());
+        assertTrue(parse("hut", "\"template\": \"a.nbt\"").landmark().isEmpty());
+        assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": []").landmark().isEmpty());
+        assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": [\"plains\"]").landmark().isEmpty());
+        assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": [\"#minecraft:is_forest\"]").landmark().isPresent());
+    }
+
+    @Test
+    void anInvalidFileNameIsRefused() {
+        assertTrue(parse("My Hut", MINIMAL).landmark().isEmpty());
+    }
+
+    @Test
+    void unknownFieldsAndProtectedNbtKeysAreReportedButKeepTheLandmark() {
+        ParsedLandmark parsed = parse("hut", MINIMAL
+                + ", \"spacng\": 3, \"residents\": {\"a\": {\"entity\": \"a:b\", \"nbt\": \"{UUID:1}\", \"name\": 1}}");
+
+        assertTrue(parsed.landmark().isPresent());
+        assertEquals(3, parsed.problems().size(), parsed.problems().toString());
+    }
+
+    @Test
+    void theLimitsThemselvesAreAccepted() {
+        for (String fields : new String[] {"\"spacing\": 1, \"separation\": 0", "\"spacing\": 4096, \"separation\": 4095",
+                "\"salt\": 0", "\"frequency\": 0", "\"yOffset\": -2000", "\"yOffset\": 2000"}) {
+            assertTrue(parse("hut", MINIMAL + ", " + fields).landmark().isPresent(), fields);
+        }
+    }
+
+    @Test
+    void valuesJustOutsideTheLimitsAndNullsAreRefused() {
+        for (String fields : new String[] {"\"frequency\": -0.1", "\"yOffset\": -2001", "\"spacing\": 4097", "\"spacing\": null",
+                "\"residents\": {\"a\": null}",
+                "\"residents\": {\"good\": {\"entity\": \"a:b\"}, \"bad\": {}}"}) {
+            assertTrue(parse("hut", MINIMAL + ", " + fields).landmark().isEmpty(), fields);
+        }
+        assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": [1]").landmark().isEmpty());
+        assertTrue(parse("", MINIMAL).landmark().isEmpty());
+    }
+}

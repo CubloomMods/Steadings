@@ -1,21 +1,55 @@
 # Steadings
 
-Landmark structures with **residents** for Minecraft 1.21.1 (NeoForge). A structure has named resident slots, and every pack decides in one JSON file who stands in them: any entity from any mod, or nobody. The mod depends only on NeoForge; it knows nothing about any other mod.
+Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world and puts your residents in it: any entity from any mod. No Java, no datapack and no rebuilding. The mod depends only on NeoForge.
 
-Its structures come from the mod's own jar, so Minecraft treats them as stable world generation (no "experimental settings" warning at world creation, which a loose data pack with world generation triggers).
+Steadings generates **nothing** until you configure a landmark.
 
-## What it adds
-- **Training Hall** (`steadings:training_hall`): a small stone hall on open ground, with a slot `trainer`.
-- **Residents**: `config/steadings/residents.json` maps a slot to an entity.
+## Make a landmark
+1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`.
+2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
+3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`.
+4. Restart the server, or reopen the world.
 
 ```json
-{ "residents": { "trainer": { "entity": "some_mod:some_npc", "nbt": {} } } }
+{
+  "template": "watchtower.nbt",
+  "biomes": ["#minecraft:is_forest", "minecraft:plains"],
+  "spacing": 24,
+  "separation": 8,
+  "residents": {
+    "trainer": { "entity": "minecraft:villager", "nbt": "{CustomName:'\"Trainer\"'}" }
+  }
+}
 ```
 
-A slot that is not listed has nobody. A key may also name one landmark, `"training_hall/trainer"`, which wins over the plain slot in that landmark only: two buildings that share a slot name can have different residents. A resident is persistent (never despawns), faces the door, and is placed once when the structure is generated. An unknown entity id logs a warning and places nobody.
+On the first start a **Training Hall** example is written there, switched off. Set its `"enabled"` to `true` to try it, or delete it.
 
-## Rarity and switching landmarks off
-Steadings does not reinvent this: its structures are ordinary world generation, so a pack that has [Cristel Lib](https://modrinth.com/mod/cristel-lib) gets `config/cristellib/steadings/structure_placement_config.json5` (spacing, separation, salt per landmark) and `structure_toggle_config.json5` (on/off), written with the defaults on the first start. Edit them to make a landmark common or rare, or remove it. Cristel Lib writes them once and keeps them: they win over the defaults in the jar, so delete a file to get new defaults after an update.
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `template` | required | File in `config/steadings/templates/` |
+| `biomes` | required | Biome ids and `#tags`. Missing ones are skipped and named in the log |
+| `enabled` | `true` | `false` stops it generating |
+| `spacing` | `32` | Average distance between landmarks, in chunks (1 to 4096) |
+| `separation` | `8` | Least distance, in chunks; smaller than `spacing` |
+| `salt` | from the id | Number that shuffles positions, `0` or more |
+| `frequency` | `1.0` | Chance (0 to 1) that a possible spot is used |
+| `terrainAdaptation` | `beard_thin` | `none`, `beard_thin`, `beard_box`, `bury` or `encapsulate` |
+| `heightmap` | `world_surface_wg` | `world_surface_wg`, `ocean_floor_wg`, or `none` |
+| `yOffset` | `0` | Height above the heightmap; with `none`, the absolute height |
+| `residents` | none | Slot name to `entity` and optional `nbt` |
+
+`nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
+
+A resident keeps its normal behaviour, never despawns, and is placed once, when its landmark generates. A slot with no entry stays empty.
+
+A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
+
+## Good to know
+- The template's **north side is its front**: residents face that way, however the landmark is rotated.
+- Changes need a restart or reopening the world. `/reload` does not apply them.
+- Chunks that already exist do not change. A removed or disabled landmark stays where it was built, but `/locate` no longer finds it.
+- Use templates saved by a structure block (up to 48 blocks a side). Minecraft limits how far a structure may reach, so much larger ones can be cut off.
+- Put the same files on the server; clients need no configuration.
 
 ## Releasing
 The jar is reproducible. To release, set the number in `gradle.properties` and add a `## X.Y.Z` section to the changelog, merge that into `main`, then tag the merged commit `vX.Y.Z` and push the tag. The workflow builds, tests, checks the tag, and publishes the jar with a `SHA256SUMS` file and that changelog section as the release notes.
@@ -23,4 +57,4 @@ The jar is reproducible. To release, set the number in `gradle.properties` and a
 Each changelog section groups its bullets under `### Added`, `### Changed`, `### Fixed` or `### Removed`, using only the headings that have entries.
 
 ## For developers
-`python tools/make_steadings.py` writes the structure data under `src/main/resources/data/steadings/`; `python -m unittest discover tools/tests` checks that the committed files equal its output. `./gradlew build` builds and tests the mod.
+`python tools/make_steadings.py` writes the example template under `src/main/resources/examples/`; `python -m unittest discover tools/tests` checks that the committed file matches its output. `./gradlew build` builds and tests the mod.

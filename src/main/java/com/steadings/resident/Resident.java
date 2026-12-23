@@ -1,6 +1,11 @@
 package com.steadings.resident;
 
-import com.google.gson.JsonObject;
+import java.util.Optional;
+import java.util.Set;
 
-/** Who stands in a slot: an entity id (any mod) and optional extra entity data (NBT as JSON). */
-public record Resident(String entity, JsonObject nbt) {}
+/** Who stands in a slot: an entity id (any mod) and optional extra entity data as SNBT. */
+public record Resident(String entity, Optional<String> nbt) {
+    /** Entity data that decides identity, placement or lifetime: the landmark sets these, a resident's nbt never does. */
+    public static final Set<String> PROTECTED_NBT_KEYS = Set.of("id", "UUID", "Pos", "Motion", "Rotation", "OnGround", "Passengers",
+            "PersistenceRequired", "Leash", "leash");
+}
