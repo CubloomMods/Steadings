@@ -1,19 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 ### Added
 - Optional resident settings: `combat` (`passive` or `defensive`), `homeRadius`, `protectFrom` (players, hostile mobs, environment) and `dropLoot`. Residents behave natively without them.
 - Residents can respawn: `respawnSeconds` on a resident, off by default.
 - Generated landmarks are remembered in the world save. Removing a landmark's `steadings:anchor` block destroys it for good.
 - A public API (`com.steadings.api`) to find active landmarks and check whether one was destroyed.
-- Clients now need Steadings installed, because it adds a block.
 - Landmarks are defined by files: `config/steadings/landmarks/<id>.json` with a structure template in `config/steadings/templates/`. Each sets its biomes, spacing, separation, frequency, terrain handling and resident slots, and can be switched off.
 - Resident `nbt` is SNBT text and is applied after the game's own spawn setup.
 - Broken definitions and templates are skipped and reported; the rest load.
 - A landmark can keep away from one vanilla or mod structure set with `exclusionZone`.
 
 ### Changed
+- Clients now need Steadings installed, because it adds a block.
 - Residents are no longer tied to a small area around their marker.
 - Residents spawn when their marker is first loaded, not during world generation.
 

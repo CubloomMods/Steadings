@@ -2,9 +2,9 @@
 
 ## Current release
 
-Main (unreleased) generates only the landmarks a creator configures; no structure ships with the mod. Landmarks are remembered, can be destroyed through their anchor and are queryable; residents can respawn and have optional combat, home, protection and loot settings. See the root README.
+Version 0.2.0 generates only the landmarks a creator configures; no structure ships with the mod. Landmarks are remembered, can be destroyed through their anchor and are queryable; residents can respawn and have optional combat, home, protection and loot settings. See the root README.
 
-## Target: v0.2.0
+## Scope: v0.2.0
 
 Steadings is a lightweight, data-driven framework for inhabited landmarks for modpack creators. No built-in structures. Creators supply templates, native generation settings (including rarity and biomes), resident entity IDs and optional NBT.
 
