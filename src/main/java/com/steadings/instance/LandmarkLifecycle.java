@@ -2,6 +2,7 @@ package com.steadings.instance;
 
 import com.steadings.Steadings;
 import com.steadings.resident.ResidentElement;
+import com.steadings.resident.ResidentLifecycle;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -25,10 +26,17 @@ import java.util.Optional;
 
 /**
  * Hands generated structures over to the landmark state. A chunk load only queues the chunk, because the world must not be touched from
- * that event; the next server tick registers the landmarks that start in it and confirms the anchors that are in it.
+ * that event; the next server tick registers the landmarks that start in it, confirms the anchors that are in it and passes its waiting
+ * resident slots on.
  */
 public final class LandmarkLifecycle {
     private final Map<ResourceKey<Level>, LongLinkedOpenHashSet> loaded = new HashMap<>();
+
+    private final ResidentLifecycle residents;
+
+    public LandmarkLifecycle(ResidentLifecycle residents) {
+        this.residents = residents;
+    }
 
     public void register(IEventBus bus) {
         bus.addListener(this::chunkLoaded);
@@ -62,6 +70,8 @@ public final class LandmarkLifecycle {
         chunk.getAllStarts().values().forEach(start -> register(level, start));
         LandmarkSavedData data = LandmarkSavedData.of(level);
         data.index().anchoredIn(chunk.getPos().toLong()).forEach(record -> confirm(data, chunk, record));
+        data.index().markedIn(chunk.getPos().toLong())
+                .forEach(record -> residents.chunkLoaded(level, record, chunk.getPos().toLong()));
     }
 
     /** An anchor that is gone without Minecraft having said so (edited by a tool, or removed before the landmark was known). */
@@ -91,7 +101,8 @@ public final class LandmarkLifecycle {
                 Steadings.ANCHOR.get()).stream().findFirst();
         BlockPos position = anchor.orElseGet(() -> piece.getBoundingBox().getCenter());
         LandmarkRecord record = new LandmarkRecord(type, startChunk, LandmarkSavedData.point(position),
-                anchor.map(LandmarkSavedData::point), false);
+                anchor.map(LandmarkSavedData::point), false,
+                element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()));
         data.index().register(record);
         data.setDirty();
         Steadings.LOG.info("Landmark '{}' registered at {}", type, position.toShortString());
@@ -100,5 +111,9 @@ public final class LandmarkLifecycle {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk != null) confirm(data, chunk, record);
         });
+        // Likewise its markers.
+        record.slots().stream().mapToLong(slot -> slot.marker().chunk()).distinct()
+                .filter(chunk -> level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) != null)
+                .forEach(chunk -> residents.chunkLoaded(level, record, chunk));
     }
 }

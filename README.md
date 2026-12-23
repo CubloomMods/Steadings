@@ -38,12 +38,25 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 | `terrainAdaptation` | `beard_thin` | `none`, `beard_thin`, `beard_box`, `bury` or `encapsulate` |
 | `heightmap` | `world_surface_wg` | `world_surface_wg`, `ocean_floor_wg`, or `none` |
 | `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the ground. With `none` the bottom layer is at height `yOffset - 1` |
-| `residents` | none | Slot name to `entity` and optional `nbt` |
+| `residents` | none | Slot name to `entity`, optional `nbt` and optional `respawnSeconds`, see below |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
 
-A resident keeps its normal behaviour, never despawns, and is placed once, when its landmark generates. A slot with no entry stays empty. If the game or another mod refuses the spawn, nobody is placed.
+### Residents
+```json
+"residents": {
+  "guard": { "entity": "minecraft:iron_golem", "respawnSeconds": 600 }
+}
+```
+
+- Each marker is one resident: two `steadings:guard` markers give two guards. A marker whose name has no entry stays empty.
+- A resident keeps its normal behaviour and never despawns. It arrives when the area around its marker is first loaded.
+- Without `respawnSeconds`, a dead resident is not replaced. With it (1 or more), a new one comes that long after the death, the next time the marker's chunk is loaded. The time is game time, so it does not run while the server is off.
+- Only a death counts. Unloading, changing dimension or wandering off do not, and a resident that turns into something else (a villager struck by lightning) keeps its place.
+- A resident that disappears without dying is not replaced: captured by an item, removed by another mod, or a hostile mob removed by Peaceful difficulty. Entities that cannot die, such as boats, are never replaced.
+- If the game or another mod refuses a spawn, it is tried again after `respawnSeconds`, or not at all without it.
+- A landmark keeps the residents it generated with: editing the file changes only landmarks generated afterwards.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
@@ -51,7 +64,7 @@ A file with a mistake is skipped and the log says which field is wrong; the othe
 Every generated landmark is remembered in the world's save. Removing its anchor, whether a player breaks it, an explosion takes it or a command replaces it, **destroys** the landmark for good:
 
 - Steadings no longer reports it to mods that look for landmarks, such as a compass using the API below.
-- Residents already there stay alive and behave as before.
+- Residents already there stay alive and behave as before. Nobody respawns.
 - The building stays. Nothing is removed or rebuilt, and placing a new anchor does not restore it.
 
 Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. It drops nothing and pistons cannot move it.
@@ -86,6 +99,7 @@ Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 ## Good to know
 - The template's **north side is its front**: residents face that way, however the landmark is rotated.
 - Changes need a restart or reopening the world. `/reload` does not apply them.
+- A crash between two saves can lose or double a resident, as it can any entity.
 - Chunks that already exist do not change. A removed or disabled landmark stays where it was built, but `/locate` no longer finds it.
 - A structure block saves up to 48 blocks a side. Templates from other tools generate whole up to 128 blocks wide; wider ones can lose parts, and the log warns.
 - Clients and servers both need Steadings installed. Only the server needs the config files.

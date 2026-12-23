@@ -10,6 +10,7 @@ import com.steadings.landmark.SnbtKeys;
 import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
 import com.steadings.resident.ResidentElement;
+import com.steadings.resident.ResidentLifecycle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
@@ -60,7 +61,10 @@ public final class Steadings {
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(ANCHOR_ITEM.get());
         });
-        new LandmarkLifecycle().register(NeoForge.EVENT_BUS);
+        ResidentLifecycle residents = new ResidentLifecycle();
+        new LandmarkLifecycle(residents).register(NeoForge.EVENT_BUS);
+        // After the landmarks, so that a tick confirms anchors before anyone spawns.
+        residents.register(NeoForge.EVENT_BUS);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> LandmarkStartupCheck.check(event.getServer()));

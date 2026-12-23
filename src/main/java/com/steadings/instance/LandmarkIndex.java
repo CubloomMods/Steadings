@@ -8,10 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** The landmarks of one dimension, indexed by identity and by anchor. A query looks only at the landmarks of the type asked for. */
+/** The landmarks of one dimension, indexed by identity, anchor and marker. A query looks only at the landmarks of the type asked for. */
 public final class LandmarkIndex {
     private final Map<String, Map<Long, LandmarkRecord>> byType = new LinkedHashMap<>();
     private final Map<Long, List<LandmarkRecord>> byAnchorChunk = new HashMap<>();
+
+    private final Map<Long, List<LandmarkRecord>> byMarkerChunk = new HashMap<>();
 
     /** @return false when this landmark is already known; what is known about it is kept */
     public boolean register(LandmarkRecord record) {
@@ -19,6 +21,8 @@ public final class LandmarkIndex {
             return false;
         }
         record.anchor().ifPresent(anchor -> byAnchorChunk.computeIfAbsent(anchor.chunk(), chunk -> new ArrayList<>(1)).add(record));
+        record.slots().stream().map(slot -> slot.marker().chunk()).distinct()
+                .forEach(chunk -> byMarkerChunk.computeIfAbsent(chunk, key -> new ArrayList<>(1)).add(record));
         return true;
     }
 
@@ -33,8 +37,10 @@ public final class LandmarkIndex {
         for (LandmarkRecord record : byType.getOrDefault(type, Map.of()).values()) {
             long dx = record.position().x() - (long) x;
             long dz = record.position().z() - (long) z;
+            // Ruled out before squaring: the squares of two points further apart than any int would not fit a long.
+            if (record.destroyed() || Math.abs(dx) > maxDistance || Math.abs(dz) > maxDistance) continue;
             long distance = dx * dx + dz * dz;
-            if (!record.destroyed() && distance <= best) {
+            if (distance <= best) {
                 nearest = record;
                 best = distance;
             }
@@ -45,6 +51,11 @@ public final class LandmarkIndex {
     /** The active landmarks whose anchor is in a chunk. */
     public List<LandmarkRecord> anchoredIn(long chunk) {
         return byAnchorChunk.getOrDefault(chunk, List.of()).stream().filter(record -> !record.destroyed()).toList();
+    }
+
+    /** The landmarks with a resident marker in a chunk. */
+    public List<LandmarkRecord> markedIn(long chunk) {
+        return byMarkerChunk.getOrDefault(chunk, List.of());
     }
 
     /** @return the landmarks that the loss of this block destroyed just now */

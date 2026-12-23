@@ -1,5 +1,8 @@
 package com.steadings.instance;
 
+import com.steadings.resident.ResidentSlot;
+
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -11,14 +14,17 @@ public final class LandmarkRecord {
     private final long startChunk;
     private final Point position;
     private final Point anchor;
+    private final List<ResidentSlot> slots;
     private boolean destroyed;
 
-    public LandmarkRecord(String type, long startChunk, Point position, Optional<Point> anchor, boolean destroyed) {
+    public LandmarkRecord(String type, long startChunk, Point position, Optional<Point> anchor, boolean destroyed,
+                          List<ResidentSlot> slots) {
         this.type = type;
         this.startChunk = startChunk;
         this.position = position;
         this.anchor = anchor.orElse(null);
         this.destroyed = destroyed;
+        this.slots = List.copyOf(slots);
     }
 
     public String type() {
@@ -42,7 +48,17 @@ public final class LandmarkRecord {
         return destroyed;
     }
 
+    public List<ResidentSlot> slots() {
+        return slots;
+    }
+
+    public Optional<ResidentSlot> slot(Point marker) {
+        return slots.stream().filter(slot -> slot.marker().equals(marker)).findFirst();
+    }
+
+    /** Nobody comes to a destroyed landmark; whoever is there stays. */
     void destroy() {
         destroyed = true;
+        slots.forEach(ResidentSlot::cancel);
     }
 }

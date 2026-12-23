@@ -1,6 +1,8 @@
 package com.steadings.instance;
 
 import com.steadings.Steadings;
+import com.steadings.resident.Resident;
+import com.steadings.resident.ResidentSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -50,6 +52,29 @@ public final class LandmarkSavedData extends SavedData {
         return new Point(array[0], array[1], array[2]);
     }
 
+    private static CompoundTag save(ResidentSlot slot) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("name", slot.name());
+        tag.putIntArray("marker", array(slot.marker()));
+        tag.putInt("rotation", slot.rotation());
+        tag.putString("entity", slot.resident().entity());
+        slot.resident().nbt().ifPresent(nbt -> tag.putString("nbt", nbt));
+        slot.resident().respawnSeconds().ifPresent(seconds -> tag.putInt("respawnSeconds", seconds));
+        slot.occupant().ifPresent(occupant -> tag.putUUID("occupant", occupant));
+        tag.putBoolean("alive", slot.alive());
+        tag.putLong("due", slot.due());
+        return tag;
+    }
+
+    private static ResidentSlot slot(CompoundTag tag) {
+        Resident resident = new Resident(tag.getString("entity"),
+                tag.contains("nbt") ? Optional.of(tag.getString("nbt")) : Optional.empty(),
+                tag.contains("respawnSeconds") ? Optional.of(tag.getInt("respawnSeconds")) : Optional.empty());
+        return new ResidentSlot(tag.getString("name"), point(tag.getIntArray("marker")), tag.getInt("rotation"), resident,
+                tag.hasUUID("occupant") ? Optional.of(tag.getUUID("occupant")) : Optional.empty(), tag.getBoolean("alive"),
+                tag.getLong("due"));
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag landmarks = new ListTag();
@@ -60,6 +85,9 @@ public final class LandmarkSavedData extends SavedData {
             entry.putIntArray("pos", array(record.position()));
             record.anchor().ifPresent(anchor -> entry.putIntArray("anchor", array(anchor)));
             entry.putBoolean("destroyed", record.destroyed());
+            ListTag slots = new ListTag();
+            record.slots().forEach(slot -> slots.add(save(slot)));
+            entry.put("slots", slots);
             landmarks.add(entry);
         }
         tag.put("landmarks", landmarks);
@@ -72,7 +100,8 @@ public final class LandmarkSavedData extends SavedData {
             CompoundTag entry = (CompoundTag) element;
             Optional<Point> anchor = entry.contains("anchor") ? Optional.of(point(entry.getIntArray("anchor"))) : Optional.empty();
             data.index.register(new LandmarkRecord(entry.getString("type"), entry.getLong("start"), point(entry.getIntArray("pos")),
-                    anchor, entry.getBoolean("destroyed")));
+                    anchor, entry.getBoolean("destroyed"), entry.getList("slots", Tag.TAG_COMPOUND).stream()
+                    .map(slot -> slot((CompoundTag) slot)).toList()));
         }
         return data;
     }

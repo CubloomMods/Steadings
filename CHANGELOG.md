@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Residents can respawn: `respawnSeconds` on a resident, off by default.
 - Generated landmarks are remembered in the world save. Removing a landmark's `steadings:anchor` block destroys it for good.
 - A public API (`com.steadings.api`) to find active landmarks and check whether one was destroyed.
 - Clients now need Steadings installed, because it adds a block.
@@ -13,6 +14,7 @@
 
 ### Changed
 - Residents are no longer tied to a small area around their marker.
+- Residents spawn when their marker is first loaded, not during world generation.
 
 ### Removed
 - The built-in Training Hall. Steadings ships no structure.
