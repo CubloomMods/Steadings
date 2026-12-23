@@ -9,7 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 
-/** Names the biomes and entities that only the loaded world's registries can show to be missing. */
+/** Names the biomes, entities and loot that only the loaded world's registries can show to be missing or unusable. */
 public final class LandmarkStartupCheck {
     private LandmarkStartupCheck() {}
 
@@ -19,7 +19,10 @@ public final class LandmarkStartupCheck {
                 .filter(LandmarkPackResources.class::isInstance)
                 .flatMap(pack -> ((LandmarkPackResources) pack).snapshot().stream())
                 .flatMap(snapshot -> snapshot.landmarks().stream())
-                .forEach(loaded -> check(loaded.landmark(), biomes));
+                .forEach(loaded -> {
+                    check(loaded.landmark(), biomes);
+                    LootStartupCheck.check(server, loaded);
+                });
     }
 
     private static void check(Landmark landmark, Registry<Biome> biomes) {

@@ -2,12 +2,15 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steadings.loot.LootMarkers;
+import com.steadings.loot.LootTableIds;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +21,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-/** Reads landmarks/*.json and their templates from the config folder. A broken landmark is left out and reported; the others load. */
+/** Reads landmarks/*.json, their templates and the loot tables from the config folder. A broken landmark is left out and reported; the others load. */
 public final class LandmarkLoader {
     static final String LANDMARKS = "landmarks";
     static final String TEMPLATES = "templates";
@@ -52,11 +55,12 @@ public final class LandmarkLoader {
         } catch (IOException failed) {
             problems.add("could not use the config folder " + directory + " (" + failed + ")");
         }
-        files.forEach(file -> load(file, landmarks, problems));
-        return new LandmarkSnapshot(landmarks, problems);
+        Map<String, byte[]> lootTables = LootTableFiles.read(directory, problems);
+        files.forEach(file -> load(file, lootTables.keySet(), landmarks, problems));
+        return new LandmarkSnapshot(landmarks, lootTables, problems);
     }
 
-    private void load(Path file, List<LoadedLandmark> landmarks, List<String> problems) {
+    private void load(Path file, Set<String> lootTables, List<LoadedLandmark> landmarks, List<String> problems) {
         String name = file.getFileName().toString();
         String where = LANDMARKS + "/" + name + ": ";
         JsonObject root;
@@ -70,9 +74,19 @@ public final class LandmarkLoader {
         parsed.problems().forEach(problem -> problems.add(where + problem));
         if (parsed.landmark().isEmpty()) {
             problems.add(where + "landmark skipped");
-        } else if (parsed.landmark().get().enabled()) {
+        } else if (parsed.landmark().get().enabled() && ownTablesExist(parsed.landmark().get(), lootTables, where, problems)) {
             templates(exclusion(parsed.landmark().get(), where, problems), where, problems).ifPresent(landmarks::add);
         }
+    }
+
+    /** A table of the creator's own that cannot be used would leave a reward empty, so the landmark does not generate without it. */
+    private static boolean ownTablesExist(Landmark landmark, Set<String> lootTables, String where, List<String> problems) {
+        List<String> missing = landmark.loot().values().stream()
+                .filter(table -> LootTableIds.localPath(table).filter(path -> !lootTables.contains(path)).isPresent())
+                .distinct().sorted().toList();
+        missing.forEach(table -> problems.add(where + "there is no usable file for the loot table '" + table + "' in "
+                + LootTableFiles.FOLDER + "/, landmark skipped"));
+        return missing.isEmpty();
     }
 
     private Landmark exclusion(Landmark landmark, String where, List<String> problems) {
@@ -86,6 +100,7 @@ public final class LandmarkLoader {
     private Optional<LoadedLandmark> templates(Landmark landmark, String where, List<String> problems) {
         Map<String, byte[]> templates = new LinkedHashMap<>();
         Set<String> slots = new HashSet<>();
+        Map<String, Set<String>> containers = new HashMap<>();
         for (Variant variant : landmark.variants()) {
             String template = variant.template();
             byte[] bytes;
@@ -103,9 +118,14 @@ public final class LandmarkLoader {
             check.warning().ifPresent(warning -> problems.add(where + "template '" + template + "': " + warning));
             templates.put(template, bytes);
             slots.addAll(check.slots());
+            check.containers().forEach((name, blocks) -> containers.computeIfAbsent(name, key -> new HashSet<>()).addAll(blocks));
         }
         landmark.residents().keySet().stream().filter(slot -> !slots.contains(slot)).sorted()
                 .forEach(slot -> problems.add(where + "no template has a marker for resident slot '" + slot + "'"));
-        return Optional.of(new LoadedLandmark(landmark, templates));
+        landmark.loot().keySet().stream().filter(name -> !containers.containsKey(name)).sorted().forEach(name -> problems.add(
+                where + "no template has a container named '" + LootMarkers.PREFIX + name + "'"));
+        containers.keySet().stream().filter(name -> !LootMarkers.validName(name)).sorted().forEach(name -> problems.add(
+                where + "a container is named '" + LootMarkers.PREFIX + name + "', but names use lower case letters, digits and '_'"));
+        return Optional.of(new LoadedLandmark(landmark, templates, containers));
     }
 }

@@ -23,6 +23,8 @@ public final class LandmarkDatapack {
     /** @return file contents by their path under data/&lt;namespace&gt;/ */
     public static Map<String, byte[]> files(String namespace, LandmarkSnapshot snapshot) {
         Map<String, byte[]> files = new LinkedHashMap<>();
+        // Minecraft's folder is "loot_table", whatever the config folder is called.
+        snapshot.lootTables().forEach((path, bytes) -> files.put("loot_table/" + path + ".json", bytes));
         for (LoadedLandmark loaded : snapshot.landmarks()) {
             Landmark landmark = loaded.landmark();
             String id = landmark.id();
@@ -101,6 +103,11 @@ public final class LandmarkDatapack {
         JsonObject residents = new JsonObject();
         new TreeMap<>(landmark.residents()).forEach((slot, resident) -> residents.add(slot, resident(resident)));
         structure.add("residents", residents);
+        if (!landmark.loot().isEmpty()) {
+            JsonObject loot = new JsonObject();
+            new TreeMap<>(landmark.loot()).forEach(loot::addProperty);
+            structure.add("loot", loot);
+        }
         if (landmark.heightmap() != SurfaceHeightmap.NONE) structure.addProperty("heightmap", landmark.heightmap().name());
         structure.addProperty("y_offset", landmark.yOffset());
         structure.addProperty("max_height_difference", landmark.maxHeightDifference());

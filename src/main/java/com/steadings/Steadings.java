@@ -10,6 +10,7 @@ import com.steadings.landmark.LandmarkStartupCheck;
 import com.steadings.landmark.SnbtKeys;
 import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
+import com.steadings.loot.LootContainerProcessor;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -35,7 +37,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Mod entry point: registers the structure type, the pool element and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
+/** Mod entry point: registers the structure type, the pool element, the loot processor and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
 @Mod(Steadings.MOD_ID)
 public final class Steadings {
     public static final String MOD_ID = "steadings";
@@ -55,6 +57,13 @@ public final class Steadings {
     public static final DeferredHolder<StructurePoolElementType<?>, StructurePoolElementType<ResidentElement>> RESIDENT_ELEMENT =
             POOL_ELEMENTS.register("resident_element", () -> () -> ResidentElement.CODEC);
 
+    private static final DeferredRegister<StructureProcessorType<?>> PROCESSORS =
+            DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, MOD_ID);
+
+    /** `steadings:loot_containers`: gives the containers a template marks their loot tables as it is placed. */
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<LootContainerProcessor>> LOOT_CONTAINER_PROCESSOR =
+            PROCESSORS.register("loot_containers", () -> () -> LootContainerProcessor.CODEC);
+
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
@@ -66,6 +75,7 @@ public final class Steadings {
     public Steadings(IEventBus modBus, ModContainer mod) {
         STRUCTURE_TYPES.register(modBus);
         POOL_ELEMENTS.register(modBus);
+        PROCESSORS.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {

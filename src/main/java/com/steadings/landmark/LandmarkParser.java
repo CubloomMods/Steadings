@@ -2,6 +2,7 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.steadings.loot.LootMarkers;
 import com.steadings.resident.CombatMode;
 import com.steadings.resident.Markers;
 import com.steadings.resident.Protection;
@@ -26,7 +27,7 @@ import java.util.regex.Pattern;
 public final class LandmarkParser {
     private static final Set<String> FIELDS = Set.of("enabled", "template", "variants", "biomes", "spacing", "separation", "salt",
             "frequency", "terrainAdaptation", "heightmap", "yOffset", "maxHeightDifference", "allowWater",
-            "minDistance", "residents", "exclusionZone");
+            "minDistance", "residents", "loot", "exclusionZone");
     private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt", "respawnSeconds", "combat", "homeRadius",
@@ -75,7 +76,7 @@ public final class LandmarkParser {
                     option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN), heightmap,
                     integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET), maxHeightDifference(root, heightmap, problems),
                     allowWater(root, heightmap, problems),
-                    integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE), residents(root, problems),
+                    integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE), residents(root, problems), loot(root),
                     exclusionZone(root, problems));
             return new ParsedLandmark(Optional.of(landmark), problems);
         } catch (IllegalArgumentException invalid) {
@@ -246,6 +247,26 @@ public final class LandmarkParser {
                     respawnSeconds(where, resident), policy(where, resident)));
         }
         return residents;
+    }
+
+    private static Map<String, String> loot(JsonObject root) {
+        JsonElement value = root.get("loot");
+        if (value == null) return Map.of();
+        String message = "\"loot\" must be an object of container names and loot table ids, such as "
+                + "{\"supplies\": \"minecraft:chests/simple_dungeon\"}";
+        if (!value.isJsonObject()) throw new IllegalArgumentException(message);
+        Map<String, String> loot = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
+            String where = "loot '" + entry.getKey() + "': ";
+            if (!LootMarkers.validName(entry.getKey())) {
+                throw new IllegalArgumentException(where + "container names use lower case letters, digits and underscores");
+            }
+            if (!isString(entry.getValue()) || !RESOURCE_ID.matcher(entry.getValue().getAsString()).matches()) {
+                throw new IllegalArgumentException(where + "needs a loot table id such as \"minecraft:chests/simple_dungeon\"");
+            }
+            loot.put(entry.getKey(), entry.getValue().getAsString());
+        }
+        return loot;
     }
 
     private static Optional<Integer> respawnSeconds(String where, JsonObject resident) {

@@ -5,7 +5,7 @@ One release, delivered as four PRs ([Issue #7](https://github.com/CubloomMods/St
 | PR | Scope | Status |
 | --- | --- | --- |
 | 1. World generation | Weighted variants, deterministic placement, terrain suitability, spacing between landmarks | Implemented |
-| 2. Loot and definitions | Loot tables, loot markers, landmark definition improvements | Planned |
+| 2. Loot and definitions | Loot tables, loot markers, landmark definition improvements | Implemented |
 | 3. Events | Event detection, attribution and persistence | Planned |
 | 4. Reactions | Reactions, standing, commands and gameplay behaviour | Planned |
 
@@ -16,6 +16,8 @@ Not covered by the automated tests or by any run so far:
 - Generation time with dense settings, such as `spacing: 1` with `minDistance: 16` and several landmarks.
 - A villager resident restocking its trades.
 - The water rule seen in a client, on coasts and rivers.
+- Loot in a client: renaming in an anvil and saving the template, opening single and double chests, player luck.
+- Loot containers from other mods.
 - Superflat and modded terrain generators.
 
 # v0.2.0 roadmap

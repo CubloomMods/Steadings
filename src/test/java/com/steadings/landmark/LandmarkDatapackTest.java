@@ -22,9 +22,9 @@ class LandmarkDatapackTest {
     private static Map<String, byte[]> files(SurfaceHeightmap heightmap, Map<String, Resident> residents) {
         Landmark landmark = new Landmark("hut", true, List.of(new Variant("old/ruin.nbt", 1), new Variant("any.nbt", 3)),
                 List.of("minecraft:plains", "#minecraft:is_forest"), 20, 4, 7, 0.5F, TerrainAdaptation.NONE, heightmap, 3, 6, false, 5,
-                residents, Optional.empty());
+                residents, Map.of(), Optional.empty());
         return LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,
-                Map.of("any.nbt", new byte[] {1, 2}, "old/ruin.nbt", new byte[] {3}))), List.of()));
+                Map.of("any.nbt", new byte[] {1, 2}, "old/ruin.nbt", new byte[] {3}), Map.of())), Map.of(), List.of()));
     }
 
     private static JsonObject json(Map<String, byte[]> files, String path) {
@@ -93,14 +93,14 @@ class LandmarkDatapackTest {
     @Test
     void everyLandmarkGetsItsOwnFiles() {
         Landmark first = new Landmark("a", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 1, 1.0F,
-                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, 10, true, 4, Map.of(), Optional.empty());
+                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, 10, true, 4, Map.of(), Map.of(), Optional.empty());
         Landmark second = new Landmark("b", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:desert"), 30, 4, 2, 1.0F,
-                TerrainAdaptation.BURY, SurfaceHeightmap.NONE, 0, Landmark.ANY_TERRAIN, true, 0, Map.of(),
+                TerrainAdaptation.BURY, SurfaceHeightmap.NONE, 0, Landmark.ANY_TERRAIN, true, 0, Map.of(), Map.of(),
                 Optional.of(new ExclusionZone("minecraft:villages", 6)));
 
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(
-                List.of(new LoadedLandmark(first, Map.of("any.nbt", new byte[] {1})),
-                        new LoadedLandmark(second, Map.of("any.nbt", new byte[] {2}))), List.of()));
+                List.of(new LoadedLandmark(first, Map.of("any.nbt", new byte[] {1}), Map.of()),
+                        new LoadedLandmark(second, Map.of("any.nbt", new byte[] {2}), Map.of())), Map.of(), List.of()));
 
         assertEquals(8, files.size());
         assertEquals("beard_box", json(files, "worldgen/structure/a.json").get("terrain_adaptation").getAsString());
@@ -113,7 +113,30 @@ class LandmarkDatapackTest {
     }
 
     @Test
+    void theLootMappingTravelsWithTheStructureOnlyWhenThereIsOne() {
+        Landmark landmark = new Landmark("a", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 1, 1.0F,
+                TerrainAdaptation.NONE, SurfaceHeightmap.NONE, 0, Landmark.ANY_TERRAIN, true, 0, Map.of(),
+                Map.of("treasure", "minecraft:chests/simple_dungeon", "supplies", "steadings:camp/supplies"), Optional.empty());
+
+        var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(
+                List.of(new LoadedLandmark(landmark, Map.of("any.nbt", new byte[] {1}), Map.of())), Map.of(), List.of()));
+
+        assertEquals("{\"supplies\":\"steadings:camp/supplies\",\"treasure\":\"minecraft:chests/simple_dungeon\"}",
+                json(files, "worldgen/structure/a.json").getAsJsonObject("loot").toString());
+        assertFalse(json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json").has("loot"));
+    }
+
+    @Test
+    void lootTablesGoWhereMinecraftLooksForThemEvenWithoutALandmark() {
+        var files = LandmarkDatapack.files("steadings",
+                new LandmarkSnapshot(List.of(), Map.of("camp/supplies", new byte[] {7}), List.of()));
+
+        assertEquals(Set.of("loot_table/camp/supplies.json"), files.keySet());
+        assertArrayEquals(new byte[] {7}, files.get("loot_table/camp/supplies.json"));
+    }
+
+    @Test
     void noLandmarksMakeNoFiles() {
-        assertEquals(Map.of(), LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(), List.of())));
+        assertEquals(Map.of(), LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(), Map.of(), List.of())));
     }
 }
