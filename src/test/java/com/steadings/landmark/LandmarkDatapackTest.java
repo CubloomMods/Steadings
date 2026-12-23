@@ -24,7 +24,7 @@ class LandmarkDatapackTest {
                 List.of("minecraft:plains", "#minecraft:is_forest"), 20, 4, 7, 0.5F, TerrainAdaptation.NONE, heightmap, 3, 6, false, 5,
                 residents, Map.of(), Optional.empty());
         return LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,
-                Map.of("any.nbt", new byte[] {1, 2}, "old/ruin.nbt", new byte[] {3}))), Map.of(), List.of()));
+                Map.of("any.nbt", new byte[] {1, 2}, "old/ruin.nbt", new byte[] {3}), Map.of())), Map.of(), List.of()));
     }
 
     private static JsonObject json(Map<String, byte[]> files, String path) {
@@ -99,8 +99,8 @@ class LandmarkDatapackTest {
                 Optional.of(new ExclusionZone("minecraft:villages", 6)));
 
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(
-                List.of(new LoadedLandmark(first, Map.of("any.nbt", new byte[] {1})),
-                        new LoadedLandmark(second, Map.of("any.nbt", new byte[] {2}))), Map.of(), List.of()));
+                List.of(new LoadedLandmark(first, Map.of("any.nbt", new byte[] {1}), Map.of()),
+                        new LoadedLandmark(second, Map.of("any.nbt", new byte[] {2}), Map.of())), Map.of(), List.of()));
 
         assertEquals(8, files.size());
         assertEquals("beard_box", json(files, "worldgen/structure/a.json").get("terrain_adaptation").getAsString());
@@ -119,7 +119,7 @@ class LandmarkDatapackTest {
                 Map.of("treasure", "minecraft:chests/simple_dungeon", "supplies", "steadings:camp/supplies"), Optional.empty());
 
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(
-                List.of(new LoadedLandmark(landmark, Map.of("any.nbt", new byte[] {1}))), Map.of(), List.of()));
+                List.of(new LoadedLandmark(landmark, Map.of("any.nbt", new byte[] {1}), Map.of())), Map.of(), List.of()));
 
         assertEquals("{\"supplies\":\"steadings:camp/supplies\",\"treasure\":\"minecraft:chests/simple_dungeon\"}",
                 json(files, "worldgen/structure/a.json").getAsJsonObject("loot").toString());

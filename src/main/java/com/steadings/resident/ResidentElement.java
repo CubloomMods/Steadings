@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import com.steadings.instance.LandmarkSavedData;
+import com.steadings.loot.LootContainerProcessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementTy
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -47,9 +49,11 @@ public class ResidentElement extends SinglePoolElement {
         this.residents = Map.copyOf(residents);
     }
 
-    /** The piece of one variant: the template as it is, with no processors, resting rigidly on the ground. */
-    public static ResidentElement of(ResourceLocation template, Map<String, Resident> residents) {
-        return new ResidentElement(Either.left(template), Holder.direct(new StructureProcessorList(List.of())),
+    /** The piece of one variant: the template as it is, apart from its marked containers, resting rigidly on the ground. */
+    public static ResidentElement of(ResourceLocation template, Map<String, Resident> residents,
+                                     Map<String, ResourceLocation> loot) {
+        List<StructureProcessor> processors = loot.isEmpty() ? List.of() : List.of(new LootContainerProcessor(loot));
+        return new ResidentElement(Either.left(template), Holder.direct(new StructureProcessorList(processors)),
                 StructureTemplatePool.Projection.RIGID, Optional.empty(), residents);
     }
 

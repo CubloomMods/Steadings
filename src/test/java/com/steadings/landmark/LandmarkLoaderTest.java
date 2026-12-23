@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -23,7 +24,8 @@ class LandmarkLoaderTest {
     /** A template whose first byte is 'x' is broken; every other one marks the slot "trainer". */
     private LandmarkSnapshot load() {
         return new LandmarkLoader(directory, parser, bytes -> bytes.length > 0 && bytes[0] == 'x'
-                ? TemplateCheck.unusable("broken") : TemplateCheck.usable(Set.of("trainer")), "minecraft:villages"::equals).load();
+                ? TemplateCheck.unusable("broken")
+                : TemplateCheck.usable(Set.of("trainer"), Map.of("supplies", Set.of("minecraft:chest"))), "minecraft:villages"::equals).load();
     }
 
     private void write(String file, String content) throws IOException {
@@ -259,5 +261,40 @@ class LandmarkLoaderTest {
         assertEquals(List.of("a"), ids(snapshot));
         assertEquals(1, snapshot.problems().size());
         assertTrue(snapshot.problems().get(0).startsWith("could not read the loot tables"));
+    }
+
+    /** Every template marks a chest "supplies" and a barrel "Bad"; the second also marks a pot "rare". */
+    private LandmarkSnapshot loadMarked() {
+        return new LandmarkLoader(directory, parser, bytes -> TemplateCheck.usable(Set.of(), bytes[0] == 'o'
+                ? Map.of("supplies", Set.of("minecraft:chest"), "Bad", Set.of("minecraft:barrel"))
+                : Map.of("supplies", Set.of("minecraft:barrel"), "rare", Set.of("minecraft:decorated_pot"))), set -> false).load();
+    }
+
+    @Test
+    void theContainersOfEveryVariantAreKeptAndAMistypedNameIsReported() throws IOException {
+        write("templates/a.nbt", "ok");
+        write("templates/b.nbt", "second");
+        write("landmarks/a.json", variants("a.nbt", "b.nbt").replace("]}",
+                "], \"loot\": {\"supplies\": \"a:b\", \"rare\": \"a:b\"}}"));
+
+        LandmarkSnapshot snapshot = loadMarked();
+
+        assertEquals(Map.of("supplies", Set.of("minecraft:chest", "minecraft:barrel"), "Bad", Set.of("minecraft:barrel"),
+                "rare", Set.of("minecraft:decorated_pot")), snapshot.landmarks().get(0).containers());
+        assertEquals(1, snapshot.problems().size());
+        assertTrue(snapshot.problems().get(0).contains("'steadings:Bad'"));
+    }
+
+    @Test
+    void aLootNameThatNoTemplateHasIsReported() throws IOException {
+        write("templates/a.nbt", "second");
+        write("landmarks/a.json", "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
+                + " \"loot\": {\"supplies\": \"a:b\", \"treasure\": \"a:b\"}}");
+
+        LandmarkSnapshot snapshot = loadMarked();
+
+        assertEquals(List.of("a"), ids(snapshot));
+        assertEquals(1, snapshot.problems().size());
+        assertTrue(snapshot.problems().get(0).contains("'steadings:treasure'"));
     }
 }

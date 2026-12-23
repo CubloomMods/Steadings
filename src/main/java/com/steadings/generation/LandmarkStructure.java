@@ -55,7 +55,9 @@ public final class LandmarkStructure extends Structure {
             Codec.INT.fieldOf("y_offset").forGetter(structure -> structure.yOffset),
             Codec.INT.fieldOf("max_height_difference").forGetter(structure -> structure.maxHeightDifference),
             Codec.BOOL.fieldOf("allow_water").forGetter(structure -> structure.allowWater),
-            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("min_distance").forGetter(structure -> structure.minDistance))
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("min_distance").forGetter(structure -> structure.minDistance),
+            Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).optionalFieldOf("loot", Map.of())
+                    .forGetter(structure -> structure.loot))
             .apply(i, LandmarkStructure::new));
 
     private final List<Variant> variants;
@@ -65,10 +67,13 @@ public final class LandmarkStructure extends Structure {
     private final int maxHeightDifference;
     private final boolean allowWater;
     private final int minDistance;
+    private final Map<String, ResourceLocation> loot;
+    /** Set once, before any chunk generates, and not saved: see suspend. */
+    private volatile boolean suspended;
 
     private LandmarkStructure(StructureSettings settings, List<Variant> variants, Map<String, Resident> residents,
                               Optional<Heightmap.Types> heightmap, int yOffset, int maxHeightDifference,
-                              boolean allowWater, int minDistance) {
+                              boolean allowWater, int minDistance, Map<String, ResourceLocation> loot) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -77,6 +82,15 @@ public final class LandmarkStructure extends Structure {
         this.maxHeightDifference = maxHeightDifference;
         this.allowWater = allowWater;
         this.minDistance = minDistance;
+        this.loot = Map.copyOf(loot);
+    }
+
+    /**
+     * Keeps this world's landmark from generating, for a mistake in the creator's files that only shows once the game has read them.
+     * Like a landmark skipped at load, it then takes no space from others either.
+     */
+    public void suspend() {
+        suspended = true;
     }
 
     @Override
@@ -95,11 +109,12 @@ public final class LandmarkStructure extends Structure {
 
     /** What would generate in the context's chunk if there were no other landmarks: empty when the place does not suit. */
     private Optional<Site> site(GenerationContext context, String id) {
+        if (suspended) return Optional.empty();
         ChunkPos chunk = context.chunkPos();
         Variant variant = PlacementDraw.variant(context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
         int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
         Rotation rotation = Rotation.values()[turns];
-        ResidentElement element = ResidentElement.of(variant.template(), residents);
+        ResidentElement element = ResidentElement.of(variant.template(), residents, loot);
         Vec3i size = element.size(context.structureTemplateManager());
         Footprint footprint = Footprint.centred(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), size.getX(), size.getZ(), turns);
         int x = chunk.getMiddleBlockX();

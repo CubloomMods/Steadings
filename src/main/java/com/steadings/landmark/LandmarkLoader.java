@@ -2,6 +2,7 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steadings.loot.LootMarkers;
 import com.steadings.loot.LootTableIds;
 
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -98,6 +100,7 @@ public final class LandmarkLoader {
     private Optional<LoadedLandmark> templates(Landmark landmark, String where, List<String> problems) {
         Map<String, byte[]> templates = new LinkedHashMap<>();
         Set<String> slots = new HashSet<>();
+        Map<String, Set<String>> containers = new HashMap<>();
         for (Variant variant : landmark.variants()) {
             String template = variant.template();
             byte[] bytes;
@@ -115,9 +118,14 @@ public final class LandmarkLoader {
             check.warning().ifPresent(warning -> problems.add(where + "template '" + template + "': " + warning));
             templates.put(template, bytes);
             slots.addAll(check.slots());
+            check.containers().forEach((name, blocks) -> containers.computeIfAbsent(name, key -> new HashSet<>()).addAll(blocks));
         }
         landmark.residents().keySet().stream().filter(slot -> !slots.contains(slot)).sorted()
                 .forEach(slot -> problems.add(where + "no template has a marker for resident slot '" + slot + "'"));
-        return Optional.of(new LoadedLandmark(landmark, templates));
+        landmark.loot().keySet().stream().filter(name -> !containers.containsKey(name)).sorted().forEach(name -> problems.add(
+                where + "no template has a container named '" + LootMarkers.PREFIX + name + "'"));
+        containers.keySet().stream().filter(name -> !LootMarkers.validName(name)).sorted().forEach(name -> problems.add(
+                where + "a container is named '" + LootMarkers.PREFIX + name + "', but names use lower case letters, digits and '_'"));
+        return Optional.of(new LoadedLandmark(landmark, templates, containers));
     }
 }

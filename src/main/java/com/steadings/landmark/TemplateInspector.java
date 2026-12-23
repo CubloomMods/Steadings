@@ -1,5 +1,6 @@
 package com.steadings.landmark;
 
+import com.steadings.loot.ContainerName;
 import com.steadings.resident.Markers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -9,10 +10,12 @@ import net.minecraft.nbt.Tag;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
-/** Checks that a file is a structure template Minecraft can place, and collects its resident markers. */
+/** Checks that a file is a structure template Minecraft can place, and collects its resident markers and marked containers. */
 public final class TemplateInspector {
     private static final long MAX_NBT_BYTES = 256L * 1024 * 1024;
 
@@ -35,6 +38,7 @@ public final class TemplateInspector {
             ListTag blocks = root.getList("blocks", Tag.TAG_COMPOUND);
             if (palette.isEmpty() || blocks.isEmpty()) return TemplateCheck.unusable("it has no blocks");
             Set<String> slots = new HashSet<>();
+            Map<String, Set<String>> containers = new HashMap<>();
             int anchors = 0;
             for (int i = 0; i < blocks.size(); i++) {
                 CompoundTag block = blocks.getCompound(i);
@@ -42,13 +46,15 @@ public final class TemplateInspector {
                 if (block.getList("pos", Tag.TAG_INT).size() != 3 || state < 0 || state >= palette.size()) {
                     return TemplateCheck.unusable("block " + i + " has no valid position or state");
                 }
-                if (palette.getCompound(state).getString("Name").equals(ANCHOR)) anchors++;
+                String name = palette.getCompound(state).getString("Name");
+                if (name.equals(ANCHOR)) anchors++;
                 CompoundTag data = block.getCompound("nbt");
                 if (data.getString("mode").equals("DATA")) Markers.slotOf(data.getString("metadata")).ifPresent(slots::add);
+                ContainerName.marked(data).ifPresent(marker -> containers.computeIfAbsent(marker, key -> new HashSet<>()).add(name));
             }
             if (anchors > 1) return TemplateCheck.unusable("it has " + anchors + " " + ANCHOR + " blocks; a landmark has one anchor");
-            if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH) return TemplateCheck.usable(slots);
-            return TemplateCheck.oversized(slots,
+            if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH) return TemplateCheck.usable(slots, containers);
+            return TemplateCheck.oversized(slots, containers,
                     "it is more than " + MAX_WIDTH + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start");
         } catch (IOException | RuntimeException unreadable) {
             return TemplateCheck.unusable("it is not a structure template (" + unreadable.getMessage() + ")");
