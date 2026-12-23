@@ -1,12 +1,9 @@
 package com.steadings.landmark;
 
-import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,35 +41,13 @@ class LandmarkLoaderTest {
     }
 
     @Test
-    void aFirstStartWritesTheExampleDisabledAndGeneratesNothing() {
+    void aFirstStartCreatesEmptyFoldersAndGeneratesNothing() {
         LandmarkSnapshot snapshot = load();
 
-        assertTrue(Files.exists(directory.resolve("landmarks/training_hall.json")));
-        assertTrue(Files.exists(directory.resolve("templates/training_hall.nbt")));
+        assertTrue(Files.isDirectory(directory.resolve("landmarks")));
+        assertTrue(Files.isDirectory(directory.resolve("templates")));
         assertEquals(List.of(), snapshot.landmarks());
         assertEquals(List.of(), snapshot.problems());
-    }
-
-    @Test
-    void theShippedExampleIsAValidLandmarkWhenEnabled() throws IOException {
-        try (InputStream source = getClass().getResourceAsStream("/examples/training_hall.json")) {
-            var root = JsonParser.parseReader(new InputStreamReader(source, StandardCharsets.UTF_8)).getAsJsonObject();
-            root.addProperty("enabled", true);
-
-            ParsedLandmark parsed = parser.parse("training_hall", root);
-
-            assertTrue(parsed.landmark().isPresent());
-            assertEquals(List.of(), parsed.problems());
-        }
-    }
-
-    @Test
-    void aDeletedExampleIsNotWrittenAgain() throws IOException {
-        Files.createDirectories(directory.resolve("landmarks"));
-
-        load();
-
-        assertTrue(Files.notExists(directory.resolve("landmarks/training_hall.json")));
     }
 
     @Test

@@ -9,10 +9,10 @@
 - A landmark can keep away from one vanilla or mod structure set with `exclusionZone`.
 
 ### Changed
-- The Training Hall is an example, switched off, written to the config folder on the first start. It no longer generates by itself.
 - Residents are no longer tied to a small area around their marker.
 
 ### Removed
+- The built-in Training Hall. Steadings ships no structure.
 - `config/steadings/residents.json`; residents are now part of each landmark file.
 - Rarity and on/off settings through Cristel Lib; use the landmark file.
 

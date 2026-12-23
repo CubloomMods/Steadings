@@ -22,7 +22,9 @@ Steadings generates **nothing** until you configure a landmark.
 }
 ```
 
-On the first start a **Training Hall** example is written there, switched off. Set its `"enabled"` to `true` to try it, or delete it.
+The first start creates both `config/steadings/` folders. Steadings ships no structure of its own: every landmark is one you make.
+
+To check it, create a new world (or travel somewhere new) and run `/locate structure steadings:watchtower`. The log names every file it skipped and why.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
@@ -73,4 +75,4 @@ The jar is reproducible. To release, set the number in `gradle.properties` and a
 Each changelog section groups its bullets under `### Added`, `### Changed`, `### Fixed` or `### Removed`, using only the headings that have entries.
 
 ## For developers
-`python tools/make_steadings.py` writes the example template under `src/main/resources/examples/`; `python -m unittest discover tools/tests` checks that the committed file matches its output. `./gradlew build` builds and tests the mod.
+`./gradlew build` builds and tests the mod.
