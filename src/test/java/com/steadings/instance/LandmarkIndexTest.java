@@ -17,7 +17,7 @@ class LandmarkIndexTest {
 
     private LandmarkRecord add(String type, int x, int z) {
         LandmarkRecord record = new LandmarkRecord(type, Point.chunkKey(x >> 4, z >> 4), new Point(x, 64, z),
-                Optional.of(new Point(x, 64, z)), false, List.of());
+                Optional.of(new Point(x, 64, z)), false, List.of(), com.steadings.reaction.Reactions.NONE);
         assertTrue(index.register(record));
         return record;
     }
@@ -27,7 +27,7 @@ class LandmarkIndexTest {
         LandmarkRecord first = add("s:a", 0, 0);
         index.destroyAt(new Point(0, 64, 0));
 
-        boolean added = index.register(new LandmarkRecord("s:a", first.startChunk(), first.position(), first.anchor(), false, List.of()));
+        boolean added = index.register(new LandmarkRecord("s:a", first.startChunk(), first.position(), first.anchor(), false, List.of(), com.steadings.reaction.Reactions.NONE));
 
         assertFalse(added);
         assertTrue(index.get("s:a", first.startChunk()).orElseThrow().destroyed());
@@ -98,7 +98,7 @@ class LandmarkIndexTest {
         ResidentSlot living = new ResidentSlot("cook", new Point(21, 64, 0), 0, returning);
         living.spawned(java.util.UUID.randomUUID());
         LandmarkRecord record = new LandmarkRecord("s:a", 0, new Point(0, 64, 0), Optional.of(new Point(0, 64, 0)), false,
-                List.of(waiting, living));
+                List.of(waiting, living), com.steadings.reaction.Reactions.NONE);
         index.register(record);
 
         assertEquals(List.of(record), index.markedIn(Point.chunkKey(1, 0)));
@@ -120,7 +120,7 @@ class LandmarkIndexTest {
 
     @Test
     void aLandmarkWithoutAnAnchorIsListedButNeverAnchored() {
-        index.register(new LandmarkRecord("s:a", 0, new Point(3, 64, 3), Optional.empty(), false, List.of()));
+        index.register(new LandmarkRecord("s:a", 0, new Point(3, 64, 3), Optional.empty(), false, List.of(), com.steadings.reaction.Reactions.NONE));
 
         assertEquals(List.of(), index.destroyAt(new Point(3, 64, 3)));
         assertTrue(index.nearest("s:a", 0, 0, 10).isPresent());

@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReactionParserTest {
     private final List<String> warnings = new ArrayList<>();
-    private final ReactionParser parser = new ReactionParser(Set.of("guard", "captive"), snbt -> {
+    private final ReactionParser parser = new ReactionParser(Set.of("guard", "captive")::contains, snbt -> {
         if (!snbt.startsWith("{")) throw new IllegalArgumentException("expected a compound");
         return Set.of();
     }, warnings);
@@ -134,6 +134,16 @@ class ReactionParserTest {
         assertTrue(condition.holds(-5, false));
         assertTrue(condition.holds(5, false));
         assertTrue(!condition.holds(6, false) && !condition.holds(-6, false) && !condition.holds(0, true));
+    }
+
+    @Test
+    void whatWasSavedReadsTheSameAgain() {
+        Reactions read = parse("{'died': [{'of': 'guard', " + FAVOR + "}]}");
+
+        assertEquals(read, ReactionParser.stored(read.source()));
+        assertEquals(Reactions.NONE, ReactionParser.stored(""));
+        assertThrows(IllegalArgumentException.class, () -> ReactionParser.stored("{'healed': []}".replace('\'', '"')));
+        assertThrows(IllegalArgumentException.class, () -> ReactionParser.stored("{"));
     }
 
     @Test

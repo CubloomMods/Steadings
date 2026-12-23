@@ -2,6 +2,7 @@ package com.steadings.reaction;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.steadings.event.LandmarkEvent;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -35,7 +37,7 @@ public final class ReactionParser {
     private static final int ATTACKED_COOLDOWN = 10;
     private static final int SPAWN_COOLDOWN = 60;
 
-    private final Set<String> slots;
+    private final Predicate<String> slots;
     private final Function<String, Set<String>> snbtKeys;
     private final List<String> warnings;
 
@@ -44,7 +46,7 @@ public final class ReactionParser {
      * @param snbtKeys the top-level keys of an SNBT compound; throws IllegalArgumentException when the text is not one
      * @param warnings where to report what is allowed but probably not meant
      */
-    public ReactionParser(Set<String> slots, Function<String, Set<String>> snbtKeys, List<String> warnings) {
+    public ReactionParser(Predicate<String> slots, Function<String, Set<String>> snbtKeys, List<String> warnings) {
         this.slots = slots;
         this.snbtKeys = snbtKeys;
         this.warnings = warnings;
@@ -55,7 +57,21 @@ public final class ReactionParser {
         JsonObject root = object("reactions: ", value);
         known("reactions: ", root, Set.of("attacked", "died", "destroyed"));
         return new Reactions(rules(root, LandmarkEvent.Kind.ATTACKED), rules(root, LandmarkEvent.Kind.DIED),
-                rules(root, LandmarkEvent.Kind.DESTROYED));
+                rules(root, LandmarkEvent.Kind.DESTROYED), root.toString());
+    }
+
+    /**
+     * Reads what was saved with a generated landmark, which passed the full checks when its file was read.
+     *
+     * @throws IllegalArgumentException when this version cannot read it
+     */
+    public static Reactions stored(String source) {
+        if (source.isEmpty()) return Reactions.NONE;
+        try {
+            return new ReactionParser(slot -> true, snbt -> Set.of(), new ArrayList<>()).parse(JsonParser.parseString(source));
+        } catch (com.google.gson.JsonParseException unreadable) {
+            throw new IllegalArgumentException(unreadable.getMessage(), unreadable);
+        }
     }
 
     private List<Rule> rules(JsonObject root, LandmarkEvent.Kind kind) {
@@ -255,7 +271,7 @@ public final class ReactionParser {
     }
 
     private String slot(String where, String field, JsonElement value) {
-        if (!isString(value) || !slots.contains(value.getAsString())) {
+        if (!isString(value) || !slots.test(value.getAsString())) {
             throw new IllegalArgumentException(where + "\"" + field + "\" must name a slot under \"residents\", not " + value);
         }
         return value.getAsString();

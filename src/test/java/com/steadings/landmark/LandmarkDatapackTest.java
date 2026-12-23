@@ -139,4 +139,18 @@ class LandmarkDatapackTest {
     void noLandmarksMakeNoFiles() {
         assertEquals(Map.of(), LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(), Map.of(), List.of())));
     }
+
+    @Test
+    void reactionsTravelWithTheStructureAndOnlyWhenThereAreSome() {
+        assertFalse(json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json").has("reactions"));
+
+        var reactions = new com.steadings.reaction.ReactionParser(slot -> true, snbt -> Set.of(), new java.util.ArrayList<>())
+                .parse(JsonParser.parseString("{\"destroyed\": [{\"then\": [{\"do\": \"favor\", \"amount\": 1}]}]}"));
+        Landmark landmark = new Landmark("hut", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 7, 1.0F,
+                TerrainAdaptation.NONE, SurfaceHeightmap.NONE, 0, -1, true, 0, Map.of(), Map.of(), Optional.empty(), reactions);
+        var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,
+                Map.of("any.nbt", new byte[] {1}), Map.of())), Map.of(), List.of()));
+
+        assertEquals(reactions.source(), json(files, "worldgen/structure/hut.json").get("reactions").getAsString());
+    }
 }

@@ -1,5 +1,7 @@
 package com.steadings.instance;
 
+import com.steadings.reaction.LandmarkMemory;
+import com.steadings.reaction.Reactions;
 import com.steadings.resident.ResidentSlot;
 
 import java.util.List;
@@ -16,9 +18,12 @@ public final class LandmarkRecord {
     private final Point anchor;
     private final List<ResidentSlot> slots;
     private boolean destroyed;
+    private final Reactions reactions;
+    private final LandmarkMemory memory = new LandmarkMemory();
 
     public LandmarkRecord(String type, long startChunk, Point position, Optional<Point> anchor, boolean destroyed,
-                          List<ResidentSlot> slots) {
+                          List<ResidentSlot> slots, Reactions reactions) {
+        this.reactions = reactions;
         this.type = type;
         this.startChunk = startChunk;
         this.position = position;
@@ -54,6 +59,14 @@ public final class LandmarkRecord {
 
     public Optional<ResidentSlot> slot(Point marker) {
         return slots.stream().filter(slot -> slot.marker().equals(marker)).findFirst();
+    }
+
+    public Reactions reactions() {
+        return reactions;
+    }
+
+    public LandmarkMemory memory() {
+        return memory;
     }
 
     /** Nobody comes to a destroyed landmark; whoever is there stays. */

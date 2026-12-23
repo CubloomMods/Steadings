@@ -1,6 +1,9 @@
 package com.steadings.instance;
 
 import com.steadings.Steadings;
+import com.steadings.reaction.LandmarkMemory;
+import com.steadings.reaction.ReactionParser;
+import com.steadings.reaction.Reactions;
 import com.steadings.resident.Resident;
 import com.steadings.resident.ResidentCodec;
 import com.steadings.resident.ResidentSlot;
@@ -19,6 +22,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /** The only owner of a dimension's landmark state, saved with that dimension. Server thread only. */
 public final class LandmarkSavedData extends SavedData {
@@ -124,6 +128,61 @@ public final class LandmarkSavedData extends SavedData {
                 tag.getLong("due"));
     }
 
+    /** A landmark whose saved reactions this version cannot read goes on without them; the world still loads. */
+    static Reactions reactions(String type, String source) {
+        try {
+            return ReactionParser.stored(source);
+        } catch (IllegalArgumentException unreadable) {
+            Steadings.LOG.error("Landmark '{}' has reactions that cannot be read, so it has none: {}", type, unreadable.getMessage());
+            return Reactions.NONE;
+        }
+    }
+
+    private static void save(LandmarkMemory memory, CompoundTag entry) {
+        ListTag standings = new ListTag();
+        memory.standings().forEach((player, value) -> {
+            CompoundTag standing = new CompoundTag();
+            standing.putUUID("player", player);
+            standing.putInt("value", value);
+            standings.add(standing);
+        });
+        entry.put("standings", standings);
+        ListTag used = new ListTag();
+        memory.used().forEach(mark -> used.add(save(mark)));
+        entry.put("used", used);
+        ListTag cooling = new ListTag();
+        memory.coolingDown().forEach((mark, until) -> {
+            CompoundTag tag = save(mark);
+            tag.putLong("until", until);
+            cooling.add(tag);
+        });
+        entry.put("cooling", cooling);
+    }
+
+    private static CompoundTag save(LandmarkMemory.Mark mark) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("rule", mark.rule());
+        mark.player().ifPresent(player -> tag.putUUID("player", player));
+        return tag;
+    }
+
+    private static LandmarkMemory.Mark mark(CompoundTag tag) {
+        Optional<UUID> player = tag.hasUUID("player") ? Optional.of(tag.getUUID("player")) : Optional.empty();
+        return new LandmarkMemory.Mark(tag.getString("rule"), player);
+    }
+
+    private static void load(CompoundTag entry, LandmarkMemory memory) {
+        entry.getList("standings", Tag.TAG_COMPOUND).forEach(element -> {
+            CompoundTag standing = (CompoundTag) element;
+            memory.setStanding(standing.getUUID("player"), standing.getInt("value"));
+        });
+        entry.getList("used", Tag.TAG_COMPOUND).forEach(element -> memory.use(mark((CompoundTag) element)));
+        entry.getList("cooling", Tag.TAG_COMPOUND).forEach(element -> {
+            CompoundTag tag = (CompoundTag) element;
+            memory.cool(mark(tag), tag.getLong("until"));
+        });
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag landmarks = new ListTag();
@@ -137,6 +196,10 @@ public final class LandmarkSavedData extends SavedData {
             ListTag slots = new ListTag();
             record.slots().forEach(slot -> slots.add(save(slot)));
             entry.put("slots", slots);
+            if (!record.reactions().isEmpty()) {
+                entry.putString("reactions", record.reactions().source());
+                save(record.memory(), entry);
+            }
             landmarks.add(entry);
         }
         tag.put("landmarks", landmarks);
@@ -148,9 +211,12 @@ public final class LandmarkSavedData extends SavedData {
         for (Tag element : tag.getList("landmarks", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;
             Optional<Point> anchor = entry.contains("anchor") ? Optional.of(point(entry.getIntArray("anchor"))) : Optional.empty();
-            data.index.register(new LandmarkRecord(entry.getString("type"), entry.getLong("start"), point(entry.getIntArray("pos")),
-                    anchor, entry.getBoolean("destroyed"), entry.getList("slots", Tag.TAG_COMPOUND).stream()
-                    .map(slot -> slot((CompoundTag) slot)).toList()));
+            LandmarkRecord record = new LandmarkRecord(entry.getString("type"), entry.getLong("start"),
+                    point(entry.getIntArray("pos")), anchor, entry.getBoolean("destroyed"),
+                    entry.getList("slots", Tag.TAG_COMPOUND).stream().map(slot -> slot((CompoundTag) slot)).toList(),
+                    reactions(entry.getString("type"), entry.getString("reactions")));
+            load(entry, record.memory());
+            data.index.register(record);
         }
         return data;
     }

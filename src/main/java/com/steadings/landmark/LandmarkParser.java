@@ -232,7 +232,7 @@ public final class LandmarkParser {
 
     private Reactions reactions(JsonObject root, Set<String> slots, List<String> problems) {
         JsonElement value = root.get("reactions");
-        return value == null ? Reactions.NONE : new ReactionParser(slots, snbtKeys, problems).parse(value);
+        return value == null ? Reactions.NONE : new ReactionParser(slots::contains, snbtKeys, problems).parse(value);
     }
 
     private Map<String, Resident> residents(JsonObject root, List<String> problems) {
