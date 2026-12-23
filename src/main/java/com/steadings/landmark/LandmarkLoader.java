@@ -8,8 +8,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -67,7 +71,7 @@ public final class LandmarkLoader {
         if (parsed.landmark().isEmpty()) {
             problems.add(where + "landmark skipped");
         } else if (parsed.landmark().get().enabled()) {
-            template(exclusion(parsed.landmark().get(), where, problems), where, problems).ifPresent(landmarks::add);
+            templates(exclusion(parsed.landmark().get(), where, problems), where, problems).ifPresent(landmarks::add);
         }
     }
 
@@ -78,25 +82,30 @@ public final class LandmarkLoader {
         return landmark.withoutExclusionZone();
     }
 
-    private Optional<LoadedLandmark> template(Landmark landmark, String where, List<String> problems) {
-        Path templates = directory.resolve(TEMPLATES).toAbsolutePath().normalize();
-        byte[] bytes;
-        try {
-            Path file = templates.resolve(landmark.template()).normalize();
-            if (!file.startsWith(templates)) throw new IOException("it is outside the templates folder");
-            bytes = Files.readAllBytes(file);
-        } catch (IOException | RuntimeException unreadable) {
-            problems.add(where + "cannot read template '" + landmark.template() + "', landmark skipped (" + unreadable + ")");
-            return Optional.empty();
+    /** Every variant must be usable: leaving one out would change which buildings generate. */
+    private Optional<LoadedLandmark> templates(Landmark landmark, String where, List<String> problems) {
+        Map<String, byte[]> templates = new LinkedHashMap<>();
+        Set<String> slots = new HashSet<>();
+        for (Variant variant : landmark.variants()) {
+            String template = variant.template();
+            byte[] bytes;
+            try {
+                bytes = Files.readAllBytes(directory.resolve(TEMPLATES).resolve(template));
+            } catch (IOException | RuntimeException unreadable) {
+                problems.add(where + "cannot read template '" + template + "', landmark skipped (" + unreadable + ")");
+                return Optional.empty();
+            }
+            TemplateCheck check = inspector.apply(bytes);
+            if (check.problem().isPresent()) {
+                problems.add(where + "template '" + template + "' cannot be used, landmark skipped: " + check.problem().get());
+                return Optional.empty();
+            }
+            check.warning().ifPresent(warning -> problems.add(where + "template '" + template + "': " + warning));
+            templates.put(template, bytes);
+            slots.addAll(check.slots());
         }
-        TemplateCheck check = inspector.apply(bytes);
-        if (check.problem().isPresent()) {
-            problems.add(where + "template '" + landmark.template() + "' cannot be used, landmark skipped: " + check.problem().get());
-            return Optional.empty();
-        }
-        check.warning().ifPresent(warning -> problems.add(where + "template '" + landmark.template() + "': " + warning));
-        landmark.residents().keySet().stream().filter(slot -> !check.slots().contains(slot)).sorted()
-                .forEach(slot -> problems.add(where + "the template has no marker for resident slot '" + slot + "'"));
-        return Optional.of(new LoadedLandmark(landmark, bytes));
+        landmark.residents().keySet().stream().filter(slot -> !slots.contains(slot)).sorted()
+                .forEach(slot -> problems.add(where + "no template has a marker for resident slot '" + slot + "'"));
+        return Optional.of(new LoadedLandmark(landmark, templates));
     }
 }

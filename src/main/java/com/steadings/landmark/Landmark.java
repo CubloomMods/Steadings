@@ -9,18 +9,25 @@ import java.util.Optional;
 /**
  * One landmark as a pack creator defined it in landmarks/&lt;id&gt;.json. Already validated: every value is one Minecraft accepts.
  *
- * @param biomes biome ids, or tags starting with '#'
+ * @param variants            the buildings it can generate as, at least one, each template once
+ * @param biomes              biome ids, or tags starting with '#'
+ * @param maxHeightDifference how uneven, in blocks, the ground under it may be; {@link #ANY_TERRAIN} skips the check
+ * @param minDistance         least distance, in chunks, to the start of any other Steadings landmark
  */
-public record Landmark(String id, boolean enabled, String template, List<String> biomes, int spacing, int separation, int salt,
+public record Landmark(String id, boolean enabled, List<Variant> variants, List<String> biomes, int spacing, int separation, int salt,
                        float frequency, TerrainAdaptation terrainAdaptation, SurfaceHeightmap heightmap, int yOffset,
-                       Map<String, Resident> residents, Optional<ExclusionZone> exclusionZone) {
+                       int maxHeightDifference, int minDistance, Map<String, Resident> residents,
+                       Optional<ExclusionZone> exclusionZone) {
+    public static final int ANY_TERRAIN = -1;
+
     public Landmark {
+        variants = List.copyOf(variants);
         biomes = List.copyOf(biomes);
         residents = Map.copyOf(residents);
     }
 
     Landmark withoutExclusionZone() {
-        return new Landmark(id, enabled, template, biomes, spacing, separation, salt, frequency, terrainAdaptation, heightmap, yOffset,
-                residents, Optional.empty());
+        return new Landmark(id, enabled, variants, biomes, spacing, separation, salt, frequency, terrainAdaptation, heightmap, yOffset,
+                maxHeightDifference, minDistance, residents, Optional.empty());
     }
 }

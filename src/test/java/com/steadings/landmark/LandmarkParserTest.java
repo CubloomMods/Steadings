@@ -40,6 +40,9 @@ class LandmarkParserTest {
         assertEquals(TerrainAdaptation.BEARD_THIN, landmark.terrainAdaptation());
         assertEquals(SurfaceHeightmap.WORLD_SURFACE_WG, landmark.heightmap());
         assertEquals(0, landmark.yOffset());
+        assertEquals(List.of(new Variant("a.nbt", 1)), landmark.variants());
+        assertEquals(10, landmark.maxHeightDifference());
+        assertEquals(4, landmark.minDistance());
         assertTrue(landmark.residents().isEmpty());
     }
 
@@ -109,6 +112,76 @@ class LandmarkParserTest {
         assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": []").landmark().isEmpty());
         assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": [\"plains\"]").landmark().isEmpty());
         assertTrue(parse("hut", "\"template\": \"a.nbt\", \"biomes\": [\"#minecraft:is_forest\"]").landmark().isPresent());
+    }
+
+    private ParsedLandmark variants(String list) {
+        return parse("hut", "\"biomes\": [\"minecraft:plains\"], \"variants\": " + list);
+    }
+
+    @Test
+    void variantsAreReadInOrderWithAWeightOfOneByDefault() {
+        ParsedLandmark parsed = variants("[{\"template\": \"b.nbt\"}, {\"template\": \"old/a-1.v2.nbt\", \"weight\": 10000}]");
+
+        assertEquals(List.of(new Variant("b.nbt", 1), new Variant("old/a-1.v2.nbt", 10_000)),
+                parsed.landmark().orElseThrow().variants());
+        assertEquals("old/a-1.v2", parsed.landmark().orElseThrow().variants().get(1).name());
+        assertEquals(List.of(), parsed.problems());
+    }
+
+    @Test
+    void invalidVariantsAndWeightsSkipTheLandmarkAndSayWhich() {
+        String ok = "{\"template\": \"a.nbt\"}, ";
+        for (String weight : new String[] {"0", "-1", "1.5", "\"2\"", "10001", "null"}) {
+            ParsedLandmark parsed = variants("[" + ok + "{\"template\": \"b.nbt\", \"weight\": " + weight + "}]");
+
+            assertTrue(parsed.landmark().isEmpty(), weight);
+            assertTrue(parsed.problems().get(0).startsWith("variant 2: \"weight\""), parsed.problems().toString());
+        }
+        for (String list : new String[] {"[]", "{}", "\"a.nbt\"", "[\"a.nbt\"]", "[{}]", "[{\"template\": \"a\"}]",
+                "[" + ok + "{\"template\": \"a.nbt\", \"weight\": 2}]"}) {
+            assertTrue(variants(list).landmark().isEmpty(), list);
+        }
+    }
+
+    @Test
+    void exactlyOneOfTemplateAndVariantsIsSet() {
+        ParsedLandmark both = parse("hut", MINIMAL + ", \"variants\": [{\"template\": \"a.nbt\"}]");
+
+        assertTrue(both.landmark().isEmpty());
+        assertEquals("set either \"template\" or \"variants\"", both.problems().get(0));
+    }
+
+    @Test
+    void aTemplateIsARelativeResourcePathInsideTheFolder() {
+        for (String path : new String[] {"../a.nbt", "a/../b.nbt", "./a.nbt", "/a.nbt", "C:/a.nbt", "a\\\\b.nbt", "My Hut.nbt",
+                "Hut.nbt", "a//b.nbt"}) {
+            assertTrue(parse("hut", "\"biomes\": [\"minecraft:plains\"], \"template\": \"" + path + "\"").landmark().isEmpty(), path);
+        }
+        assertTrue(parse("hut", "\"biomes\": [\"minecraft:plains\"], \"template\": \"a/.b/..c.nbt\"").landmark().isPresent());
+    }
+
+    @Test
+    void theTerrainAndDistanceRulesAreReadAndBounded() {
+        Landmark landmark = parse("hut", MINIMAL + ", \"maxHeightDifference\": -1, \"minDistance\": 0").landmark().orElseThrow();
+
+        assertEquals(Landmark.ANY_TERRAIN, landmark.maxHeightDifference());
+        assertEquals(0, landmark.minDistance());
+        assertTrue(parse("hut", MINIMAL + ", \"maxHeightDifference\": 384, \"minDistance\": 16").landmark().isPresent());
+        for (String bad : new String[] {"\"maxHeightDifference\": -2", "\"maxHeightDifference\": 385", "\"minDistance\": -1",
+                "\"minDistance\": 17"}) {
+            assertTrue(parse("hut", MINIMAL + ", " + bad).landmark().isEmpty(), bad);
+        }
+    }
+
+    @Test
+    void withoutAHeightmapThereIsNoTerrainToCheck() {
+        assertEquals(Landmark.ANY_TERRAIN,
+                parse("hut", MINIMAL + ", \"heightmap\": \"none\"").landmark().orElseThrow().maxHeightDifference());
+
+        ParsedLandmark asked = parse("hut", MINIMAL + ", \"heightmap\": \"none\", \"maxHeightDifference\": 3");
+
+        assertEquals(Landmark.ANY_TERRAIN, asked.landmark().orElseThrow().maxHeightDifference());
+        assertEquals(1, asked.problems().size());
     }
 
     @Test

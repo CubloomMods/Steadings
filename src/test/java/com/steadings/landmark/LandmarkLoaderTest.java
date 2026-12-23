@@ -68,7 +68,7 @@ class LandmarkLoaderTest {
         LandmarkSnapshot snapshot = load();
 
         assertEquals(List.of("good"), ids(snapshot));
-        assertArrayEquals("ok".getBytes(StandardCharsets.UTF_8), snapshot.landmarks().get(0).template());
+        assertArrayEquals("ok".getBytes(StandardCharsets.UTF_8), snapshot.landmarks().get(0).templates().get("good.nbt"));
         for (String file : List.of("a_text", "b_list", "c_missing", "d_broken", "e_outside", "f_folder", "g_folder")) {
             assertTrue(snapshot.problems().stream().anyMatch(problem -> problem.contains(file)), file);
         }
@@ -97,15 +97,49 @@ class LandmarkLoaderTest {
         assertTrue(snapshot.problems().get(0).contains("'cook'"));
     }
 
+    private static String variants(String... templates) {
+        String list = java.util.Arrays.stream(templates).map(template -> "{\"template\": \"" + template + "\"}")
+                .collect(java.util.stream.Collectors.joining(","));
+        return "{\"variants\": [" + list + "], \"biomes\": [\"minecraft:plains\"]}";
+    }
+
     @Test
-    void anAbsoluteTemplatePathOutsideTheTemplatesFolderIsRefused() throws IOException {
-        write("secret.nbt", "ok");
-        write("landmarks/a.json", landmark(directory.resolve("secret.nbt").toAbsolutePath().toString().replace('\\', '/')));
+    void everyVariantIsReadFromItsOwnFile() throws IOException {
+        write("templates/a.nbt", "first");
+        write("templates/towers/b.nbt", "second");
+        write("landmarks/a.json", variants("a.nbt", "towers/b.nbt"));
+
+        var templates = load().landmarks().get(0).templates();
+
+        assertEquals(Set.of("a.nbt", "towers/b.nbt"), templates.keySet());
+        assertArrayEquals("second".getBytes(StandardCharsets.UTF_8), templates.get("towers/b.nbt"));
+    }
+
+    @Test
+    void oneMissingOrBrokenVariantSkipsTheLandmarkAndIsNamed() throws IOException {
+        write("templates/a.nbt", "ok");
+        write("templates/bad.nbt", "x");
+        write("landmarks/a_missing.json", variants("a.nbt", "gone.nbt"));
+        write("landmarks/b_broken.json", variants("a.nbt", "bad.nbt"));
 
         LandmarkSnapshot snapshot = load();
 
         assertEquals(List.of(), snapshot.landmarks());
-        assertTrue(snapshot.problems().get(0).contains("outside the templates folder"));
+        assertTrue(snapshot.problems().get(0).startsWith("landmarks/a_missing.json: cannot read template 'gone.nbt'"));
+        assertTrue(snapshot.problems().get(1).startsWith("landmarks/b_broken.json: template 'bad.nbt' cannot be used"));
+    }
+
+    @Test
+    void aSlotMarkedByOnlySomeVariantsIsNotReported() throws IOException {
+        write("templates/a.nbt", "ok");
+        write("templates/b.nbt", "bare");
+        write("landmarks/a.json", variants("a.nbt", "b.nbt").replace("]}", "], \"residents\": {\"trainer\": {\"entity\": \"a:b\"}}}"));
+
+        LandmarkSnapshot snapshot = new LandmarkLoader(directory, parser,
+                bytes -> TemplateCheck.usable(bytes[0] == 'o' ? Set.of("trainer") : Set.of()), set -> false).load();
+
+        assertEquals(List.of("a"), ids(snapshot));
+        assertEquals(List.of(), snapshot.problems());
     }
 
     @Test

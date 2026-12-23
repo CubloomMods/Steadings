@@ -8,6 +8,7 @@ import com.steadings.resident.Resident;
 import com.steadings.resident.ResidentPolicy;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -25,9 +26,8 @@ public final class LandmarkDatapack {
         for (LoadedLandmark loaded : snapshot.landmarks()) {
             Landmark landmark = loaded.landmark();
             String id = landmark.id();
-            files.put("structure/" + id + ".nbt", loaded.template());
+            loaded.templates().forEach((template, bytes) -> files.put("structure/" + id + "/" + template, bytes));
             files.put("tags/worldgen/biome/landmark/" + id + ".json", json(biomeTag(landmark)));
-            files.put("worldgen/template_pool/" + id + "/start.json", json(pool(namespace, landmark)));
             files.put("worldgen/structure/" + id + ".json", json(structure(namespace, landmark)));
             files.put("worldgen/structure_set/" + id + ".json", json(set(namespace, landmark)));
         }
@@ -52,24 +52,16 @@ public final class LandmarkDatapack {
         return tag;
     }
 
-    private static JsonObject pool(String namespace, Landmark landmark) {
-        JsonObject residents = new JsonObject();
-        new TreeMap<>(landmark.residents()).forEach((slot, resident) -> residents.add(slot, resident(resident)));
-        JsonObject element = new JsonObject();
-        element.addProperty("element_type", namespace + ":resident_element");
-        element.addProperty("location", namespace + ":" + landmark.id());
-        element.addProperty("processors", "minecraft:empty");
-        element.addProperty("projection", "rigid");
-        element.add("residents", residents);
-        JsonObject weighted = new JsonObject();
-        weighted.addProperty("weight", 1);
-        weighted.add("element", element);
-        JsonArray elements = new JsonArray();
-        elements.add(weighted);
-        JsonObject pool = new JsonObject();
-        pool.addProperty("fallback", "minecraft:empty");
-        pool.add("elements", elements);
-        return pool;
+    /** Sorted, so that reordering them in the file does not change which one a place draws. */
+    private static JsonArray variants(String namespace, Landmark landmark) {
+        JsonArray variants = new JsonArray();
+        for (Variant variant : landmark.variants().stream().sorted(Comparator.comparing(Variant::template)).toList()) {
+            JsonObject entry = new JsonObject();
+            entry.addProperty("template", namespace + ":" + landmark.id() + "/" + variant.name());
+            entry.addProperty("weight", variant.weight());
+            variants.add(entry);
+        }
+        return variants;
     }
 
     private static JsonObject resident(Resident resident) {
@@ -97,23 +89,22 @@ public final class LandmarkDatapack {
         return value.name().toLowerCase(Locale.ROOT);
     }
 
+    /** A steadings:landmark structure: see LandmarkStructure, which reads these fields. */
     private static JsonObject structure(String namespace, Landmark landmark) {
-        JsonObject height = new JsonObject();
-        height.addProperty("absolute", landmark.yOffset());
         JsonObject structure = new JsonObject();
-        structure.addProperty("type", "minecraft:jigsaw");
+        structure.addProperty("type", namespace + ":landmark");
         structure.addProperty("biomes", "#" + namespace + ":landmark/" + landmark.id());
         structure.addProperty("step", "surface_structures");
         structure.add("spawn_overrides", new JsonObject());
         structure.addProperty("terrain_adaptation", name(landmark.terrainAdaptation()));
-        structure.addProperty("start_pool", namespace + ":" + landmark.id() + "/start");
-        structure.addProperty("size", 1);
-        structure.add("start_height", height);
-        if (landmark.heightmap() != SurfaceHeightmap.NONE) {
-            structure.addProperty("project_start_to_heightmap", landmark.heightmap().name());
-        }
-        structure.addProperty("max_distance_from_center", 80);
-        structure.addProperty("use_expansion_hack", false);
+        structure.add("variants", variants(namespace, landmark));
+        JsonObject residents = new JsonObject();
+        new TreeMap<>(landmark.residents()).forEach((slot, resident) -> residents.add(slot, resident(resident)));
+        structure.add("residents", residents);
+        if (landmark.heightmap() != SurfaceHeightmap.NONE) structure.addProperty("heightmap", landmark.heightmap().name());
+        structure.addProperty("y_offset", landmark.yOffset());
+        structure.addProperty("max_height_difference", landmark.maxHeightDifference());
+        structure.addProperty("min_distance", landmark.minDistance());
         return structure;
     }
 

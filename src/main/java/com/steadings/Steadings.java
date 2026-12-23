@@ -1,5 +1,6 @@
 package com.steadings;
 
+import com.steadings.generation.LandmarkStructure;
 import com.steadings.instance.AnchorBlock;
 import com.steadings.instance.LandmarkLifecycle;
 import com.steadings.landmark.LandmarkLoader;
@@ -16,6 +17,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.neoforged.bus.api.IEventBus;
@@ -33,7 +35,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Mod entry point: registers the pool element and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
+/** Mod entry point: registers the structure type, the pool element and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
 @Mod(Steadings.MOD_ID)
 public final class Steadings {
     public static final String MOD_ID = "steadings";
@@ -41,6 +43,13 @@ public final class Steadings {
 
     private static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =
             DeferredRegister.create(Registries.STRUCTURE_POOL_ELEMENT, MOD_ID);
+
+    private static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES =
+            DeferredRegister.create(Registries.STRUCTURE_TYPE, MOD_ID);
+
+    /** `steadings:landmark`: the structure type every configured landmark generates as. */
+    public static final DeferredHolder<StructureType<?>, StructureType<LandmarkStructure>> LANDMARK_STRUCTURE =
+            STRUCTURE_TYPES.register("landmark", () -> () -> LandmarkStructure.CODEC);
 
     /** `steadings:resident_element`: a single template that spawns a resident at each configured resident marker. */
     public static final DeferredHolder<StructurePoolElementType<?>, StructurePoolElementType<ResidentElement>> RESIDENT_ELEMENT =
@@ -55,6 +64,7 @@ public final class Steadings {
     private static final DeferredItem<BlockItem> ANCHOR_ITEM = ITEMS.registerSimpleBlockItem(ANCHOR);
 
     public Steadings(IEventBus modBus, ModContainer mod) {
+        STRUCTURE_TYPES.register(modBus);
         POOL_ELEMENTS.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

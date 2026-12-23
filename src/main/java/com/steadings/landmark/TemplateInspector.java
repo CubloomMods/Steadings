@@ -16,7 +16,8 @@ import java.util.Set;
 public final class TemplateInspector {
     private static final long MAX_NBT_BYTES = 256L * 1024 * 1024;
 
-    private static final int MAX_REACH = 128;
+    /** A structure reaches the chunks within 8 of its start; a centred template this wide stays inside them. */
+    private static final int MAX_WIDTH = 240;
     private static final String ANCHOR = "steadings:anchor";
 
     private TemplateInspector() {}
@@ -46,9 +47,9 @@ public final class TemplateInspector {
                 if (data.getString("mode").equals("DATA")) Markers.slotOf(data.getString("metadata")).ifPresent(slots::add);
             }
             if (anchors > 1) return TemplateCheck.unusable("it has " + anchors + " " + ANCHOR + " blocks; a landmark has one anchor");
-            if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_REACH) return TemplateCheck.usable(slots);
+            if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH) return TemplateCheck.usable(slots);
             return TemplateCheck.oversized(slots,
-                    "it is more than " + MAX_REACH + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start");
+                    "it is more than " + MAX_WIDTH + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start");
         } catch (IOException | RuntimeException unreadable) {
             return TemplateCheck.unusable("it is not a structure template (" + unreadable.getMessage() + ")");
         }
