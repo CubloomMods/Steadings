@@ -1,6 +1,8 @@
 package com.steadings.resident;
 
 import com.steadings.Steadings;
+import com.steadings.event.LandmarkEvent;
+import com.steadings.event.LandmarkEvents;
 import com.steadings.instance.LandmarkRecord;
 import com.steadings.instance.LandmarkSavedData;
 import com.steadings.instance.Point;
@@ -35,6 +37,12 @@ public final class ResidentLifecycle {
     private record Carried(SlotRef ref, LandmarkSavedData data) {}
 
     private final DueQueue<SlotRef> queue = new DueQueue<>();
+
+    private final LandmarkEvents events;
+
+    public ResidentLifecycle(LandmarkEvents events) {
+        this.events = events;
+    }
 
     public void register(IEventBus bus) {
         // Last, so that a death another mod cancels is never counted.
@@ -107,7 +115,18 @@ public final class ResidentLifecycle {
             carried.data().setDirty();
             if (ref.slot().pending()) queue.add(ref.slot().due(), ref);
             Steadings.LOG.info("Resident of '{}', slot '{}', died", ref.record().type(), ref.slot().name());
+            // Nothing happens to a destroyed landmark any more, though its slots still know who is gone.
+            if (!ref.record().destroyed()) {
+                publish(LandmarkEvent.Kind.DIED, ref, entity, event.getSource().getEntity());
+            }
         });
+    }
+
+    private void publish(LandmarkEvent.Kind kind, SlotRef ref, Entity resident, Entity culprit) {
+        ResidentSlot slot = ref.slot();
+        events.publish(resident.getServer(), new LandmarkEvent(kind, ref.dimension().location().toString(), ref.record().type(),
+                ref.record().startChunk(), Optional.of(new LandmarkEvent.ResidentRef(slot.name(), slot.marker(), resident.getUUID())),
+                LandmarkEvents.player(culprit)));
     }
 
     /** A villager that becomes a witch or a zombie villager is still the same resident. */
@@ -116,7 +135,8 @@ public final class ResidentLifecycle {
         Entity to = event.getOutcome();
         slotOf(from).ifPresent(carried -> {
             SlotRef ref = carried.ref();
-            if (!ref.slot().converted(from.getUUID(), to.getUUID())) return;
+            if (!ref.slot().converted(from.getUUID(), to.getUUID(), to.isAddedToLevel())) return;
+            events.withdrawDeath(from.getUUID());
             mark(to, from.getPersistentData().getCompound(TAG).copy());
             ResidentPolicies.setUp(to, ref.slot(), ref.dimension());
             carried.data().setDirty();

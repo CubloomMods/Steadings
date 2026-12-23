@@ -95,7 +95,7 @@ class ResidentSlotTest {
         slot.spawned(first);
         slot.died(first, 1000, true);
 
-        slot.converted(first, other);
+        slot.converted(first, other, true);
 
         assertFalse(slot.readyAt(1200));
         assertFalse(slot.readyAt(Long.MAX_VALUE));
@@ -119,12 +119,36 @@ class ResidentSlotTest {
         slot.spawned(first);
         slot.died(first, 1000, true);
 
-        assertFalse(slot.converted(other, UUID.randomUUID()));
-        assertTrue(slot.converted(first, other));
+        assertFalse(slot.converted(other, UUID.randomUUID(), true));
+        assertTrue(slot.converted(first, other, true));
 
         assertTrue(slot.alive());
         assertFalse(slot.pending());
         assertEquals(Optional.of(other), slot.occupant());
         assertFalse(slot.died(first, 2000, true));
+    }
+
+    @Test
+    void aDeathStandsWhenWhatFollowedItNeverJoinedTheWorld() {
+        ResidentSlot slot = slot(10);
+        slot.spawned(first);
+        slot.died(first, 1000, true);
+
+        assertFalse(slot.converted(first, other, false));
+
+        assertFalse(slot.alive());
+        assertEquals(1200, slot.due());
+        assertEquals(Optional.of(first), slot.occupant());
+    }
+
+    @Test
+    void aLivingResidentsOutcomeMayBeAnnouncedBeforeItIsAdded() {
+        ResidentSlot slot = slot(10);
+        slot.spawned(first);
+
+        assertTrue(slot.converted(first, other, false));
+
+        assertEquals(Optional.of(other), slot.occupant());
+        assertTrue(slot.alive());
     }
 }

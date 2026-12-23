@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 /** Events waiting for the end of the tick, in the order they happened. Never saved. Server thread only. */
@@ -12,6 +13,12 @@ final class PendingEvents {
 
     void add(LandmarkEvent event) {
         events.add(event);
+    }
+
+    /** Takes back the death of one that turned out to live on as something else. */
+    void withdrawDeath(UUID entity) {
+        events.removeIf(event -> event.kind() == LandmarkEvent.Kind.DIED
+                && event.resident().map(LandmarkEvent.ResidentRef::entity).filter(entity::equals).isPresent());
     }
 
     /**

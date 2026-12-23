@@ -60,6 +60,11 @@ public final class LandmarkEvents {
         pending.add(event);
     }
 
+    /** Takes back a death that has not been delivered: the one who died turned into something else. */
+    public void withdrawDeath(UUID entity) {
+        pending.withdrawDeath(entity);
+    }
+
     /** Runs a removal of the block at a position, naming who is responsible should it turn out to be a landmark's anchor. */
     public <T> T removingAnchor(ServerLevel level, BlockPos pos, Entity culprit, Supplier<T> removal) {
         GlobalPos at = GlobalPos.of(level.dimension(), pos.immutable());

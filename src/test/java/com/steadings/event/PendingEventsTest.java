@@ -1,10 +1,12 @@
 package com.steadings.event;
 
+import com.steadings.instance.Point;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -14,6 +16,13 @@ class PendingEventsTest {
 
     private LandmarkEvent add(LandmarkEvent.Kind kind, String dimension) {
         LandmarkEvent event = new LandmarkEvent(kind, dimension, "steadings:camp", 0, Optional.empty(), Optional.empty());
+        pending.add(event);
+        return event;
+    }
+
+    private LandmarkEvent add(LandmarkEvent.Kind kind, UUID resident) {
+        LandmarkEvent event = new LandmarkEvent(kind, "a", "steadings:camp", 0,
+                Optional.of(new LandmarkEvent.ResidentRef("guard", new Point(0, 64, 0), resident)), Optional.empty());
         pending.add(event);
         return event;
     }
@@ -72,6 +81,19 @@ class PendingEventsTest {
 
         assertEquals(List.of(first), delivered);
         assertEquals(List.of(later), take());
+    }
+
+    @Test
+    void onlyTheDeathOfTheOneWhoLivesOnIsTakenBack() {
+        UUID converted = UUID.randomUUID();
+        LandmarkEvent hit = add(LandmarkEvent.Kind.ATTACKED, converted);
+        add(LandmarkEvent.Kind.DIED, converted);
+        LandmarkEvent other = add(LandmarkEvent.Kind.DIED, UUID.randomUUID());
+        LandmarkEvent destroyed = add(LandmarkEvent.Kind.DESTROYED, "a");
+
+        pending.withdrawDeath(converted);
+
+        assertEquals(List.of(hit, other, destroyed), take());
     }
 
     @Test

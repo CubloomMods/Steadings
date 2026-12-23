@@ -85,7 +85,7 @@ public final class Steadings {
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(ANCHOR_ITEM.get());
         });
-        ResidentLifecycle residents = new ResidentLifecycle();
+        ResidentLifecycle residents = new ResidentLifecycle(EVENTS);
         new LandmarkLifecycle(residents, EVENTS).register(NeoForge.EVENT_BUS);
         // After the landmarks, so that a tick confirms anchors before anyone spawns.
         residents.register(NeoForge.EVENT_BUS);
