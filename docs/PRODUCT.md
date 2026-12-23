@@ -2,7 +2,7 @@
 
 ## Current release
 
-v0.1.0 provides a built-in Training Hall and configurable resident slots. See the root README for shipped behavior.
+v0.1.0 provides a built-in Training Hall and configurable resident slots. Main (unreleased) replaces the built-in hall with configurable landmarks. See the root README.
 
 ## Target: v0.2.0
 

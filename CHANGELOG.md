@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Landmarks are defined by files: `config/steadings/landmarks/<id>.json` with a structure template in `config/steadings/templates/`. Each sets its biomes, spacing, separation, frequency, terrain handling and resident slots, and can be switched off.
+- Resident `nbt` is SNBT text and is applied after the game's own spawn setup.
+- Broken definitions and templates are skipped and reported; the rest load.
+- A landmark can keep away from one vanilla or mod structure set with `exclusionZone`.
+
+### Changed
+- The Training Hall is an example, switched off, written to the config folder on the first start. It no longer generates by itself.
+- Residents are no longer tied to a small area around their marker.
+
+### Removed
+- `config/steadings/residents.json`; residents are now part of each landmark file.
+- Rarity and on/off settings through Cristel Lib; use the landmark file.
+
 ## 0.1.0
 
 ### Added

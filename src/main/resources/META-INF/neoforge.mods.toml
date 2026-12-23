@@ -7,7 +7,7 @@ modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "Steadings contributors"
-description = '''Landmark structures with residents. Each structure has named resident slots, and every pack decides in a JSON file who stands in them: any entity from any mod, or nobody.'''
+description = '''Inhabited landmarks for modpack creators: structure templates, world generation and residents, all from config files.'''
 
 [[dependencies.${mod_id}]]
 modId = "neoforge"

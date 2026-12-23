@@ -1,8 +1,15 @@
 # Architecture
 
-## Current (v0.1.0)
+## Current (main, unreleased)
 
-Steadings registers a custom resident pool element. ResidentElement and Markers identify slots in native structure templates; ResidentsFile/ResidentsConfig load mappings; SpawnDecision resolves configured residents; ResidentSpawner creates entities. Native worldgen definitions and the Training Hall template ship in resources.
+`landmark` turns config files into world generation. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as ordinary jigsaw structure, structure set, template pool and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. `resident` holds the pool element that spawns residents.
+
+- One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
+- Resident settings are fields of the pool element, so they load with the world generation that uses them and are saved with generated structure starts.
+- The pack declares a known-pack identity, as mod datapacks do, so it does not mark the world's settings experimental. Loose datapacks still do.
+- Clients do not have the pack. Known-pack syncing is per pack on NeoForge and this pack holds no synced registry entries, so joining is unaffected.
+- A reference to a missing structure set stops the world from loading and cyclic exclusion zones overflow the stack, so an exclusion zone may only name a set shipped by Minecraft or an installed mod.
+- Biome entries are optional tag entries, because an unknown biome in a structure would stop the world from loading.
 
 ## Target (v0.2.0)
 

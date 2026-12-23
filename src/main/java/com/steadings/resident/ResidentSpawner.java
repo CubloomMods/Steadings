@@ -1,11 +1,12 @@
 package com.steadings.resident;
 
-import com.mojang.serialization.JsonOps;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.Steadings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -13,19 +14,18 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Rotation;
+import net.neoforged.neoforge.event.EventHooks;
 
-/** Puts the configured resident of a slot at its marker: persistent, close to home, facing the way the door of the template faces. */
+/** Puts a resident at its marker: persistent, facing the way the front of the template faces, otherwise as the game would spawn it. */
 final class ResidentSpawner {
-    private static final int HOME_RADIUS = 8;
-
     private ResidentSpawner() {}
 
-    static void spawn(ServerLevelAccessor level, BlockPos pos, Rotation rotation, String landmark, String slot) {
-        ResidentsConfig config = ResidentsFile.current();
-        switch (SpawnDecision.decide(landmark, slot, config)) {
-            case SpawnDecision.NotConfigured ignored -> Steadings.LOG.debug("Resident slot '{}' has nobody configured", slot);
-            case SpawnDecision.BadEntity bad -> Steadings.LOG.warn("Resident slot '{}': '{}' is not an entity id", bad.slot(), bad.entity());
-            case SpawnDecision.Spawn spawn -> place(level, pos, rotation, slot, spawn.resident());
+    static void spawn(ServerLevelAccessor level, BlockPos pos, Rotation rotation, String slot, Resident resident) {
+        try {
+            place(level, pos, rotation, slot, resident);
+        } catch (RuntimeException failed) {
+            // Another mod's entity or odd nbt must not break chunk generation.
+            Steadings.LOG.error("Resident slot '{}': could not place '{}' at {}", slot, resident.entity(), pos.toShortString(), failed);
         }
     }
 
@@ -40,22 +40,39 @@ final class ResidentSpawner {
             Steadings.LOG.warn("Resident slot '{}': could not create '{}'", slot, resident.entity());
             return;
         }
-        float yaw = rotation.rotate(Direction.NORTH).toYRot();   // the templates' doors are on their north side
-        entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
-        if (!resident.nbt().entrySet().isEmpty()) {
-            CompoundTag.CODEC.parse(JsonOps.INSTANCE, resident.nbt()).resultOrPartial(
-                    message -> Steadings.LOG.warn("Resident slot '{}': bad nbt ({})", slot, message)).ifPresent(extra -> {
-                CompoundTag tag = entity.saveWithoutId(new CompoundTag());
-                tag.merge(extra);
-                entity.load(tag);
-            });
-        }
+        float yaw = rotation.rotate(Direction.NORTH).toYRot();   // the front of a template is its north side
+        stand(entity, pos, yaw);
         if (entity instanceof Mob mob) {
-            mob.setPersistenceRequired();
-            mob.restrictTo(pos, HOME_RADIUS);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+            EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
         }
-        level.addFreshEntityWithPassengers(entity);
-        Steadings.LOG.info("Resident '{}' placed in slot '{}' at {}", resident.entity(), slot, pos.toShortString());
+        // After the game's own spawn setup, so that what the pack creator asked for wins over its random choices.
+        resident.nbt().ifPresent(snbt -> apply(entity, slot, snbt));
+        stand(entity, pos, yaw);
+        if (entity instanceof Mob mob) mob.setPersistenceRequired();
+        // Added one by one: addFreshEntityWithPassengers hides that the game or another mod refused the entity.
+        if (!level.addFreshEntity(entity)) {
+            Steadings.LOG.info("Resident slot '{}': '{}' was not allowed to spawn at {}", slot, resident.entity(), pos.toShortString());
+            return;
+        }
+        entity.getPassengers().forEach(passenger -> passenger.getSelfAndPassengers().forEach(level::addFreshEntity));
+        Steadings.LOG.info("Resident '{}' added in slot '{}' at {}", resident.entity(), slot, pos.toShortString());
+    }
+
+    private static void stand(Entity entity, BlockPos pos, float yaw) {
+        entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
+        entity.setYHeadRot(yaw);
+        entity.setYBodyRot(yaw);
+    }
+
+    private static void apply(Entity entity, String slot, String snbt) {
+        try {
+            CompoundTag extra = TagParser.parseTag(snbt);
+            Resident.PROTECTED_NBT_KEYS.forEach(extra::remove);
+            CompoundTag tag = entity.saveWithoutId(new CompoundTag());
+            tag.merge(extra);
+            entity.load(tag);
+        } catch (CommandSyntaxException invalid) {
+            Steadings.LOG.warn("Resident slot '{}': bad nbt ({})", slot, invalid.getMessage());
+        }
     }
 }

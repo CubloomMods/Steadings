@@ -13,6 +13,7 @@ neoForge {
     version = neo_version
     runs {
         client { client() }
+        server { server() }
     }
     mods {
         "${mod_id}" { sourceSet sourceSets.main }

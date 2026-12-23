@@ -1,17 +1,13 @@
 # v0.2.0 roadmap
 
-All steps target one release, not separate versions. PR boundaries are provisional and may be combined when that avoids unnecessary intermediate code. No issue creation is required.
+One release, delivered as three PRs. PRs do not bump the version; the release happens after the third.
 
-| Step | Scope | Acceptance |
+| PR | Scope | Acceptance |
 | --- | --- | --- |
-| 00 | Conventions and documentation | Agent entry point and authoritative rules; no production changes |
-| 01 | Configurable landmarks | User templates and validated definitions; no mandatory default structures |
-| 02 | Native generation | Configurable rarity/biomes; verify registry loading and generation |
-| 03 | Persistent locations | Unique generated instances survive restart without duplication |
-| 04 | Destruction and location API | Anchor removal invalidates location and compatible targets; verify unloaded/unexplored semantics |
-| 05 | Resident lifecycle | Configured entities/NBT; respawn only after confirmed death at active landmarks; no duplicates or forced loading |
-| 06 | Protection and loot | Optional native event-based policies with documented limits |
-| 07 | AI and movement | Native default and simple supported policies; document incompatible AI |
-| 08 | Release validation | Disposable-world tests, examples, user docs, changelog and approved v0.2.0 release |
+| 1. Configurable landmarks | User templates and validated definitions; native generation with configurable rarity and biomes; named resident slots with entity ids and NBT; no mandatory structures | A landmark added only through config generates with its resident; invalid entries are isolated and reported; disposable-world check |
+| 2. Landmark and resident lifecycle | Persistent landmark instances and resident slot identities; anchor destruction; active-location API and compass integration; respawning | Instances and slots survive restart without duplication; destroyed landmarks leave location results and stop respawning; unloaded is never treated as dead; no forced loading |
+| 3. Resident policies | Optional movement, targeting, damage, protection and loot policies on native mechanisms | Native behaviour stays the default; unsupported custom AI is documented |
 
-Do not treat this roadmap as implemented behavior. Validate technical unknowns before each dependent step; do not introduce speculative architecture. Equivalent Access integration is optional and requires separate repository authorization.
+Release v0.2.0 needs disposable-world tests, examples, user documentation, the changelog and owner approval.
+
+Do not treat this roadmap as implemented behaviour. Validate technical unknowns before each dependent PR; do not introduce speculative architecture. Equivalent Access integration is optional and requires separate repository authorization.

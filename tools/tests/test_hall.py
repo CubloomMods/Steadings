@@ -1,3 +1,4 @@
+import gzip
 import json
 import unittest
 
@@ -6,7 +7,7 @@ import hall
 import nbt
 from make_steadings import OUT, files
 
-TEMPLATE = nbt.loads(files()['structure/training_hall/hall.nbt'])
+TEMPLATE = nbt.loads(files()['training_hall.nbt'])
 
 
 class NbtTest(unittest.TestCase):
@@ -75,46 +76,10 @@ class TemplateTest(unittest.TestCase):
             self.assertEqual(self.at[hall.DOOR_X, 1, zz], 'minecraft:air', zz)
 
 
-class WorldGenerationTest(unittest.TestCase):
-    def setUp(self):
-        self.gen = hall.world_generation()
-
-    def test_the_pool_points_at_the_template_that_is_written(self):
-        pool = self.gen['worldgen/template_pool/training_hall/start.json']
-        location = pool['elements'][0]['element']['location']
-        namespace, path = location.split(':')
-        self.assertEqual(namespace, hall.NAMESPACE)
-        self.assertIn('structure/%s.nbt' % path, files())
-
-    def test_the_pool_element_is_the_one_that_spawns_residents(self):
-        element = self.gen['worldgen/template_pool/training_hall/start.json']['elements'][0]['element']
-        self.assertEqual(element['element_type'], 'steadings:resident_element')
-
-    def test_the_structure_starts_from_the_pool_and_the_set_places_the_structure(self):
-        structure = self.gen['worldgen/structure/training_hall.json']
-        self.assertEqual(structure['start_pool'], hall.NAMESPACE + ':training_hall/start')
-        self.assertEqual(self.gen['worldgen/structure_set/training_hall.json']['structures'][0]['structure'], hall.HALL)
-
-    def test_halls_are_common_enough_to_find_within_a_compass_search(self):
-        placement = self.gen['worldgen/structure_set/training_hall.json']['placement']
-        self.assertLessEqual(placement['spacing'], 24)
-
-    def test_the_separation_fits_the_spacing(self):
-        placement = self.gen['worldgen/structure_set/training_hall.json']['placement']
-        self.assertLess(placement['separation'], placement['spacing'])
-
-    def test_it_stands_only_on_open_ground(self):
-        biomes = self.gen['worldgen/structure/training_hall.json']['biomes']
-        self.assertTrue(all(b.startswith('minecraft:') and 'ocean' not in b and 'river' not in b and 'beach' not in b for b in biomes))
-        self.assertGreaterEqual(len(biomes), 15, 'many biomes, or the hall is hard to find')
-
-    def test_the_committed_files_are_what_the_generator_writes(self):
+class CommittedTest(unittest.TestCase):
+    def test_the_committed_template_is_what_the_generator_writes(self):
         for path, data in files().items():
-            self.assertEqual((OUT / path).read_bytes().replace(b'\r\n', b'\n'), data.replace(b'\r\n', b'\n'), path)
-
-    def test_no_stray_files_are_committed_beside_the_generated_ones(self):
-        on_disk = {p.relative_to(OUT).as_posix() for p in OUT.rglob('*') if p.is_file()}
-        self.assertEqual(on_disk, set(files()))
+            self.assertEqual(gzip.decompress((OUT / path).read_bytes()), gzip.decompress(data), path)
 
 
 if __name__ == '__main__':
