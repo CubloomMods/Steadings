@@ -8,6 +8,7 @@ import com.steadings.Steadings;
 import com.steadings.instance.LandmarkSavedData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -44,6 +45,22 @@ public class ResidentElement extends SinglePoolElement {
                               Map<String, Resident> residents) {
         super(template, processors, projection, liquids);
         this.residents = Map.copyOf(residents);
+    }
+
+    /** The piece of one variant: the template as it is, with no processors, resting rigidly on the ground. */
+    public static ResidentElement of(ResourceLocation template, Map<String, Resident> residents) {
+        return new ResidentElement(Either.left(template), Holder.direct(new StructureProcessorList(List.of())),
+                StructureTemplatePool.Projection.RIGID, Optional.empty(), residents);
+    }
+
+    /** The template's id, which names the variant this piece is. */
+    public Optional<ResourceLocation> templateId() {
+        return template.left();
+    }
+
+    /** The template's size before any rotation. */
+    public Vec3i size(StructureTemplateManager manager) {
+        return template.map(manager::getOrCreate, direct -> direct).getSize();
     }
 
     /** A slot for every marker that has a resident, once the template is placed at a position and rotation. */

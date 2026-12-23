@@ -105,7 +105,8 @@ public final class LandmarkLifecycle {
                 element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()));
         data.index().register(record);
         data.setDirty();
-        Steadings.LOG.info("Landmark '{}' registered at {}", type, position.toShortString());
+        Steadings.LOG.info("Landmark '{}' registered at {} from template '{}', rotation {}", type, position.toShortString(),
+                element.templateId().map(ResourceLocation::toString).orElse("?"), piece.getRotation());
         // Its anchor may be in a chunk that was loaded and handled earlier.
         anchor.ifPresent(pos -> {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);

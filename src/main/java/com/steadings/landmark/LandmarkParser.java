@@ -24,12 +24,16 @@ import java.util.regex.Pattern;
  * generation; an unknown field or a protected NBT key is only reported.
  */
 public final class LandmarkParser {
-    private static final Set<String> FIELDS = Set.of("enabled", "template", "biomes", "spacing", "separation", "salt", "frequency",
-            "terrainAdaptation", "heightmap", "yOffset", "residents", "exclusionZone");
+    private static final Set<String> FIELDS = Set.of("enabled", "template", "variants", "biomes", "spacing", "separation", "salt",
+            "frequency", "terrainAdaptation", "heightmap", "yOffset", "maxHeightDifference", "allowWater",
+            "minDistance", "residents", "exclusionZone");
+    private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS = Set.of("entity", "nbt", "respawnSeconds", "combat", "homeRadius",
             "protectFrom", "dropLoot");
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
+    /** A relative path of folders and an .nbt file that is also a resource path; no segment is "." or "..". */
+    private static final Pattern TEMPLATE = Pattern.compile("((?!\\.\\.?/)[a-z0-9_.-]+/)*[a-z0-9_.-]+\\.nbt");
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     private static final int DEFAULT_SPACING = 32;
@@ -40,6 +44,11 @@ public final class LandmarkParser {
     private static final int MIN_HOME_RADIUS = 4;
     private static final int MAX_HOME_RADIUS = 128;
     private static final int MAX_EXCLUSION_CHUNKS = 16;   // Minecraft's limit
+    private static final int MAX_WEIGHT = 10_000;
+    private static final int DEFAULT_MAX_HEIGHT_DIFFERENCE = 10;
+    private static final int MAX_HEIGHT_DIFFERENCE = 384;
+    private static final int DEFAULT_MIN_DISTANCE = 4;
+    private static final int MAX_MIN_DISTANCE = 16;   // each chunk more widens the search for neighbours
 
     private final Function<String, Set<String>> snbtKeys;
 
@@ -60,11 +69,14 @@ public final class LandmarkParser {
             if (separation >= spacing) {
                 throw new IllegalArgumentException("\"separation\" (" + separation + ") must be smaller than \"spacing\" (" + spacing + ")");
             }
-            Landmark landmark = new Landmark(id, bool(root, "enabled", true), template(root), biomes(root), spacing, separation,
+            SurfaceHeightmap heightmap = option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG);
+            Landmark landmark = new Landmark(id, bool(root, "enabled", true), variants(root, problems), biomes(root), spacing, separation,
                     integer(root, "salt", id.hashCode() & Integer.MAX_VALUE, 0, Integer.MAX_VALUE), frequency(root),
-                    option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN),
-                    option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG),
-                    integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET), residents(root, problems), exclusionZone(root, problems));
+                    option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN), heightmap,
+                    integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET), maxHeightDifference(root, heightmap, problems),
+                    allowWater(root, heightmap, problems),
+                    integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE), residents(root, problems),
+                    exclusionZone(root, problems));
             return new ParsedLandmark(Optional.of(landmark), problems);
         } catch (IllegalArgumentException invalid) {
             problems.add(invalid.getMessage());
@@ -127,12 +139,61 @@ public final class LandmarkParser {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
     }
 
-    private static String template(JsonObject root) {
-        JsonElement value = root.get("template");
-        if (!isString(value) || !value.getAsString().endsWith(".nbt")) {
-            throw new IllegalArgumentException("\"template\" must name an .nbt file in the templates folder");
+    /** "template" is the short form of one variant. */
+    private static List<Variant> variants(JsonObject root, List<String> problems) {
+        JsonElement single = root.get("template");
+        JsonElement list = root.get("variants");
+        if ((single == null) == (list == null)) {
+            throw new IllegalArgumentException("set either \"template\" or \"variants\"");
+        }
+        if (single != null) return List.of(new Variant(template("", single), 1));
+        String message = "\"variants\" must be a list such as [{\"template\": \"a.nbt\", \"weight\": 3}]";
+        if (!list.isJsonArray() || list.getAsJsonArray().isEmpty()) throw new IllegalArgumentException(message);
+        Map<String, Variant> variants = new LinkedHashMap<>();
+        for (JsonElement entry : list.getAsJsonArray()) {
+            if (!entry.isJsonObject()) throw new IllegalArgumentException(message);
+            String where = "variant " + (variants.size() + 1) + ": ";
+            JsonObject object = entry.getAsJsonObject();
+            unknownFields(where, object, VARIANT_FIELDS, problems);
+            String template = template(where, object.get("template"));
+            int weight;
+            try {
+                weight = integer(object, "weight", 1, 1, MAX_WEIGHT);
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException(where + invalid.getMessage());
+            }
+            if (variants.put(template, new Variant(template, weight)) != null) {
+                throw new IllegalArgumentException(where + "'" + template + "' is listed twice; give it one larger \"weight\"");
+            }
+        }
+        return List.copyOf(variants.values());
+    }
+
+    private static String template(String where, JsonElement value) {
+        if (!isString(value) || !TEMPLATE.matcher(value.getAsString()).matches()) {
+            throw new IllegalArgumentException(where + "\"template\" must name an .nbt file in the templates folder, with a relative "
+                    + "path of lower case letters, digits, '_', '-', '.' and '/'");
         }
         return value.getAsString();
+    }
+
+    private static int maxHeightDifference(JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
+        int difference = integer(root, "maxHeightDifference", DEFAULT_MAX_HEIGHT_DIFFERENCE, Landmark.ANY_TERRAIN,
+                MAX_HEIGHT_DIFFERENCE);
+        if (heightmap != SurfaceHeightmap.NONE) return difference;
+        if (root.has("maxHeightDifference")) {
+            problems.add("\"maxHeightDifference\" is ignored: with \"heightmap\": \"none\" the height does not follow the ground");
+        }
+        return Landmark.ANY_TERRAIN;
+    }
+
+    private static boolean allowWater(JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
+        boolean allowed = bool(root, "allowWater", false);
+        if (heightmap == SurfaceHeightmap.WORLD_SURFACE_WG) return allowed;
+        if (root.has("allowWater")) {
+            problems.add("\"allowWater\" is ignored: it only applies with \"heightmap\": \"world_surface_wg\"");
+        }
+        return true;
     }
 
     private static List<String> biomes(JsonObject root) {

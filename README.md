@@ -7,7 +7,7 @@ Steadings generates **nothing** until you configure a landmark.
 ## Make a landmark
 1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`. Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see below.
 2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
-3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`.
+3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`. Template paths use lower case letters, digits, `_`, `-`, `.` and `/`.
 4. Restart the server, or reopen the world.
 
 ```json
@@ -28,16 +28,20 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `template` | required | File in `config/steadings/templates/` |
+| `template` | one of the two | File in `config/steadings/templates/` |
+| `variants` | one of the two | Several templates with weights, see below |
 | `biomes` | required | Biome ids and `#tags`. Missing ones are skipped and named in the log |
 | `enabled` | `true` | `false` stops it generating |
 | `spacing` | `32` | Average distance between landmarks, in chunks (1 to 4096) |
-| `separation` | `8` | Least distance, in chunks; smaller than `spacing` |
+| `separation` | `8` | Least distance between copies of this landmark, in chunks; smaller than `spacing` |
+| `minDistance` | `4` | Least distance to a different Steadings landmark, in chunks (0 to 16), see below |
 | `salt` | from the id | Number that shuffles positions, `0` or more |
 | `frequency` | `1.0` | Chance (0 to 1) that a possible spot is used |
 | `terrainAdaptation` | `beard_thin` | `none`, `beard_thin`, `beard_box`, `bury` or `encapsulate` |
 | `heightmap` | `world_surface_wg` | `world_surface_wg`, `ocean_floor_wg`, or `none` |
-| `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the ground. With `none` the bottom layer is at height `yOffset - 1` |
+| `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground under its middle. With `none` the bottom layer is at height `yOffset - 1` |
+| `maxHeightDifference` | `10` | How uneven, in blocks, the ground under it may be (0 to 384). `-1` allows anything, see below |
+| `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see below |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
 
@@ -57,6 +61,37 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 - A resident that disappears without dying is not replaced: captured by an item, removed by another mod, or a hostile mob removed by Peaceful difficulty. Entities that cannot die, such as boats, are never replaced.
 - Without `respawnSeconds`, a slot gets **one spawn attempt**. If the game or another mod refuses it, or the entity's mod is missing, the slot stays empty for good in that landmark, even after you fix the cause, and the log warns. With `respawnSeconds` the spawn is tried again after that long.
 - A landmark keeps the residents it generated with: editing the file changes only landmarks generated afterwards.
+
+### Variants
+One landmark can look different from place to place:
+
+```json
+{
+  "variants": [
+    { "template": "camp/tents.nbt", "weight": 6 },
+    { "template": "camp/palisade.nbt", "weight": 3 },
+    { "template": "camp/ruined.nbt" }
+  ],
+  "biomes": ["#minecraft:is_taiga"],
+  "residents": { "trader": { "entity": "minecraft:villager" } }
+}
+```
+
+- `weight` is a whole number from 1 to 10000, `1` by default. Above, the tents are 6 places in 10.
+- Every variant is the same landmark: one id, one `/locate` name, the same residents and rules. A variant gives a resident only where it has that marker.
+- Which variant and which of the four rotations a place gets comes from the world seed, the landmark id and the chunk, so it is the same every time.
+- Each template may be listed once. If any one is missing or broken, the whole landmark is skipped, so the mix is never changed behind your back.
+
+### Where it generates
+A landmark is centred on its chunk. A spot Minecraft offers is left empty when:
+
+- the biome under its middle is not in `biomes`;
+- there is water or lava where it would stand, unless `allowWater` is `true`. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
+- the ground is too uneven: the highest and lowest ground sampled under the building, after rotation, differ by more than `maxHeightDifference`. Samples are about 8 blocks apart, at most 5 to a side, so a narrow ravine between them goes unnoticed. Raise the number or use `-1` for buildings meant to stand on cliffs;
+- the building would not fit between the bottom and the top of the world;
+- another Steadings landmark has the better claim to it, see [Other structures and density](#other-structures-and-density).
+
+Nothing is flattened to make room; `terrainAdaptation` shapes the edges as for any structure. `maxHeightDifference` does not apply with `"heightmap": "none"`. In the Nether the surface heightmaps measure the roof, so use `"heightmap": "none"` there.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
@@ -130,9 +165,18 @@ LandmarkStatus status = Landmarks.status(server, nearest.orElseThrow().ref());  
 A landmark is known once the chunk it starts in has been loaded. To search unexplored land, use Minecraft's structure search (`ChunkGenerator.findNearestMapStructure`), build a `LandmarkRef` from the dimension, the type and the chunk of the result, and skip it if its status is `DESTROYED`. `UNKNOWN` does not mean destroyed.
 
 ## Other structures and density
-Every landmark is spread on its own. `spacing` and `separation` only space copies of **the same** landmark: they do not keep it away from other landmarks, villages or other mods' structures, so buildings can overlap.
+`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one:
 
-The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes and `frequency`), so ten such landmarks are ten times as many buildings. Two landmarks with the same `spacing`, `separation` and `salt` pick the very same spots.
+- Two different landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
+- When two could, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.
+- The loser does not generate, even in the rare case where the winner itself then loses to a third, or is kept out by its own `exclusionZone`. A few spots stay empty.
+- It compares starting chunks, **not the size of the buildings**. At the default of `4`, two templates up to 48 blocks wide cannot touch; larger ones need a larger number.
+- It does not look at villages or other mods' structures.
+
+The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes, terrain and `frequency`), so ten such landmarks are up to ten times as many buildings.
+
+### Same seed, same places
+With the same world seed, landmark files, templates, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.
 
 Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 
@@ -142,14 +186,15 @@ Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 
 - No landmark starts within `chunkCount` chunks (1 to 16, in a square) of a spot where that set could start, even if nothing generated there.
 - It compares starting chunks only, not the size of either building, and makes the landmark rarer.
-- The set must come from Minecraft or from an installed mod, under that mod's id. Anything else, including other Steadings landmarks and datapack-only sets, is ignored with a warning, because a missing set would stop the world from loading.
+- The set must come from Minecraft or from an installed mod, under that mod's id. Anything else, including other Steadings landmarks (use `minDistance`) and datapack-only sets, is ignored with a warning, because a missing set would stop the world from loading.
 
 ## Good to know
 - The template's **north side is its front**: residents face that way, however the landmark is rotated.
 - Changes need a restart or reopening the world. `/reload` does not apply them.
 - A crash between two saves can lose or double a resident, as it can any entity.
 - Chunks that already exist do not change. A removed or disabled landmark stays where it was built, but `/locate` no longer finds it.
-- A structure block saves up to 48 blocks a side. Templates from other tools generate whole up to 128 blocks wide; wider ones can lose parts, and the log warns.
+- A structure block saves up to 48 blocks a side. Templates from other tools generate whole up to 240 blocks wide; wider ones can lose parts, and the log warns.
+- A template is placed as it is. Jigsaw blocks in it become their "turns into" block; no further pieces are attached.
 - Clients and servers both need Steadings installed. Only the server needs the config files.
 - A landmark whose anchor was removed by a tool that bypasses normal block changes is noticed when its chunk next loads.
 
