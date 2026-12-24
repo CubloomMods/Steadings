@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,6 +34,14 @@ class AnchorSettingsTest {
     @ValueSource(ints = {0, 5, 60})
     void fireFollowsTheDisguiseWithoutASetting(int disguise) {
         assertEquals(disguise, AnchorSettings.NONE.fire(disguise, 20));
+    }
+
+    @Test
+    void aRealBlocksOwnNumberStandsUnlessTheLandmarkSaysOtherwise() {
+        assertEquals(5, AnchorSettings.fire(Optional.empty(), 5, 20));
+        assertEquals(0, AnchorSettings.fire(Optional.of(false), 5, 20));
+        assertEquals(5, AnchorSettings.fire(Optional.of(true), 5, 20));
+        assertEquals(20, AnchorSettings.fire(Optional.of(true), 0, 20));
     }
 
     @Test

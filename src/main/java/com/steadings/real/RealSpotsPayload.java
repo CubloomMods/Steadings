@@ -23,13 +23,15 @@ public record RealSpotsPayload(ResourceKey<Level> dimension, Map<Long, RealSpot>
                 buffer.writeMap(payload.spots, (out, pos) -> out.writeLong(pos), (out, spot) -> {
                     out.writeBoolean(spot.quicksand());
                     out.writeByte(spot.light().orElse(NO_LIGHT));
+                    out.writeOptional(spot.flammable(), (to, flammable) -> to.writeBoolean(flammable));
                 });
             },
             buffer -> new RealSpotsPayload(buffer.readResourceKey(Registries.DIMENSION),
                     buffer.readMap(HashMap::new, in -> in.readLong(), in -> {
                         boolean quicksand = in.readBoolean();
                         int light = in.readByte();
-                        return new RealSpot(quicksand, light == NO_LIGHT ? OptionalInt.empty() : OptionalInt.of(light));
+                        return new RealSpot(quicksand, light == NO_LIGHT ? OptionalInt.empty() : OptionalInt.of(light),
+                                in.readOptional(from -> from.readBoolean()));
                     })));
 
     @Override

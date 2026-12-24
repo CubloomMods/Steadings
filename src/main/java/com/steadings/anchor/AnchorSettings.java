@@ -31,6 +31,10 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
                              Optional<Integer> sink, Optional<String> drops, Optional<Boolean> flammable,
                              Optional<Boolean> quicksand,
                              Optional<Boolean> real, Optional<ContactType> contactType) {
+    /** Planks', for an anchor told to burn whose block would not. */
+    public static final int PLANK_FLAMMABILITY = 20;
+    public static final int PLANK_SPREAD_SPEED = 5;
+
     public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty());
@@ -57,7 +61,6 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         ambientSound.ifPresent(value -> needs.add("ambientSound"));
         particle.ifPresent(value -> needs.add("particle"));
         sink.ifPresent(value -> needs.add("sink"));
-        flammable.ifPresent(value -> needs.add("flammable"));
         return needs;
     }
 
@@ -93,9 +96,14 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
      * @param burnable the number for {@code "flammable": true} on a disguise that would not burn
      */
     public int fire(int disguise, int burnable) {
-        if (flammable.isEmpty()) return disguise;
+        return fire(flammable, disguise, burnable);
+    }
+
+    /** The same, for a real block, whose own number takes the disguise's place. */
+    public static int fire(Optional<Boolean> flammable, int own, int burnable) {
+        if (flammable.isEmpty()) return own;
         if (!flammable.get()) return 0;
-        return disguise > 0 ? disguise : burnable;
+        return own > 0 ? own : burnable;
     }
 
     /** The landmark file's form of these settings, holding only what is set. */

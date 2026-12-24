@@ -70,9 +70,6 @@ public final class AnchorBlock extends Block implements EntityBlock {
     /** As a magma block's and a hay bale's. */
     private static final float BURN_DAMAGE = 1.0F;
     private static final float HAY_FALL_DAMAGE = 0.2F;
-    /** Planks', for an anchor told to burn whose disguise would not. */
-    private static final int PLANK_FLAMMABILITY = 20;
-    private static final int PLANK_SPREAD_SPEED = 5;
     /** Sand's. */
     private static final int FALL_DELAY = 2;
     /** What Minecraft gives a full block. */
@@ -434,14 +431,14 @@ public final class AnchorBlock extends Block implements EntityBlock {
     public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.getFlammability(state, level, pos, side);
         return anchor.settings().fire(anchor.disguise().map(disguise -> disguise.getFlammability(level, pos, side)).orElse(0),
-                PLANK_FLAMMABILITY);
+                AnchorSettings.PLANK_FLAMMABILITY);
     }
 
     @Override
     public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.getFireSpreadSpeed(state, level, pos, side);
         return anchor.settings().fire(anchor.disguise().map(disguise -> disguise.getFireSpreadSpeed(level, pos, side)).orElse(0),
-                PLANK_SPREAD_SPEED);
+                AnchorSettings.PLANK_SPREAD_SPEED);
     }
 
     /** Whether fire on it burns for ever, as on netherrack. */

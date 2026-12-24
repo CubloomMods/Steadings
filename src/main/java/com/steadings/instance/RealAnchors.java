@@ -119,9 +119,9 @@ public final class RealAnchors {
         Map<Long, RealSpot> spots = new HashMap<>();
         for (LandmarkRecord record : LandmarkSavedData.of(level).index().realAnchored()) {
             AnchorSettings settings = record.real().orElseThrow().settings();
-            if (!settings.isQuicksand() && settings.light().isEmpty()) continue;
+            if (!settings.isQuicksand() && settings.light().isEmpty() && settings.flammable().isEmpty()) continue;
             OptionalInt light = settings.light().map(OptionalInt::of).orElseGet(OptionalInt::empty);
-            spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), new RealSpot(settings.isQuicksand(), light));
+            spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), new RealSpot(settings.isQuicksand(), light, settings.flammable()));
         }
         for (long pos : RealSpots.SERVER.set(level.dimension(), spots)) {
             if (level.isLoaded(BlockPos.of(pos))) RealSpotsSync.relight(level, pos);

@@ -3,6 +3,7 @@ package com.steadings.real;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
@@ -12,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealSpotsTest {
-    private static final RealSpot SWALLOWS = new RealSpot(true, OptionalInt.empty());
-    private static final RealSpot GLOWS = new RealSpot(false, OptionalInt.of(12));
-    private static final RealSpot DARK = new RealSpot(false, OptionalInt.of(0));
+    private static final RealSpot SWALLOWS = new RealSpot(true, OptionalInt.empty(), Optional.empty());
+    private static final RealSpot GLOWS = new RealSpot(false, OptionalInt.of(12), Optional.empty());
+    private static final RealSpot DARK = new RealSpot(false, OptionalInt.of(0), Optional.of(false));
 
     private final RealSpots spots = new RealSpots();
 

@@ -1,5 +1,6 @@
 package com.steadings.quicksand;
 
+import com.steadings.real.RealAnchorLookup;
 import com.steadings.real.RealSpot;
 import com.steadings.real.RealSpots;
 import net.minecraft.core.BlockPos;
@@ -25,9 +26,7 @@ public final class Quicksand {
 
     /** Whether a real anchor that is quicksand stands here. */
     public static boolean at(Level level, BlockPos pos) {
-        RealSpots spots = level.isClientSide ? RealSpots.CLIENT : RealSpots.SERVER;
-        if (spots.none()) return false;
-        RealSpot spot = spots.at(level.dimension(), pos.asLong());
+        RealSpot spot = RealAnchorLookup.at(level, pos);
         return spot != null && spot.quicksand();
     }
 

@@ -1,5 +1,6 @@
 package com.steadings.real;
 
+import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
@@ -7,5 +8,6 @@ import java.util.OptionalInt;
  *
  * @param quicksand whether one sinks through it
  * @param light     the light it gives off instead of its own, 0 to 15
+ * @param flammable whether fire and lava take it, instead of what the block itself says
  */
-public record RealSpot(boolean quicksand, OptionalInt light) {}
+public record RealSpot(boolean quicksand, OptionalInt light, Optional<Boolean> flammable) {}
