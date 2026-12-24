@@ -37,7 +37,7 @@ jobs:
       - name: Release notes from the changelog
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          awk -v heading="## ${GITHUB_REF_NAME#v}" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > build/release-notes.md
+          awk -v version="${GITHUB_REF_NAME#v}" '/^## / { found = ($2 == version); next } found' CHANGELOG.md > build/release-notes.md
           grep -q '[^[:space:]]' build/release-notes.md || { echo "CHANGELOG.md has no section for $GITHUB_REF_NAME"; exit 1; }
 
       - name: Checksum
