@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  */
 public final class AnchorSettingsParser {
     private static final Set<String> FIELDS = Set.of("block", "hardness", "blastResistance", "tool", "light", "soundsLike",
-            "ambientSound", "particle", "contactDamage", "sink", "drops", "flammable", "quicksand");
+            "ambientSound", "particle", "contactDamage", "sink", "drops", "flammable", "quicksand", "real", "contactType");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STATE = Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
@@ -46,7 +46,7 @@ public final class AnchorSettingsParser {
         return new AnchorSettings(text(anchor, "block", STATE, "a block such as \"minecraft:oak_log[axis=x]\""),
                 hardness(anchor),
                 number(anchor, "blastResistance", 0.0F, MAX_BLAST_RESISTANCE),
-                tool(anchor),
+                choice(anchor, "tool", AnchorTool.values()),
                 whole(anchor, "light", MAX_LIGHT),
                 text(anchor, "soundsLike", ID, "a block id such as \"minecraft:white_wool\""),
                 text(anchor, "ambientSound", ID, "a sound id such as \"minecraft:block.beacon.ambient\""),
@@ -55,7 +55,9 @@ public final class AnchorSettingsParser {
                 whole(anchor, "sink", MAX_SINK),
                 text(anchor, "drops", ID, "a loot table id such as \"minecraft:chests/simple_dungeon\""),
                 flag(anchor, "flammable"),
-                flag(anchor, "quicksand"));
+                flag(anchor, "quicksand"),
+                flag(anchor, "real"),
+                choice(anchor, "contactType", ContactType.values()));
     }
 
     /** Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world data, means a plain anchor. */
@@ -120,15 +122,15 @@ public final class AnchorSettingsParser {
         return value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber();
     }
 
-    private static Optional<AnchorTool> tool(JsonObject anchor) {
-        JsonElement value = anchor.get("tool");
+    private static <E extends Enum<E>> Optional<E> choice(JsonObject anchor, String field, E[] choices) {
+        JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
         List<String> allowed = new ArrayList<>();
-        for (AnchorTool tool : AnchorTool.values()) {
-            String name = tool.name().toLowerCase(Locale.ROOT);
-            if (value.isJsonPrimitive() && value.getAsString().equals(name)) return Optional.of(tool);
+        for (E choice : choices) {
+            String name = choice.name().toLowerCase(Locale.ROOT);
+            if (value.isJsonPrimitive() && value.getAsString().equals(name)) return Optional.of(choice);
             allowed.add(name);
         }
-        throw new IllegalArgumentException("anchor: \"tool\" must be one of " + String.join(", ", allowed));
+        throw new IllegalArgumentException("anchor: \"" + field + "\" must be one of " + String.join(", ", allowed));
     }
 }

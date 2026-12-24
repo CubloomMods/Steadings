@@ -18,7 +18,8 @@ class AnchorSettingsParserTest {
     private static final String EVERYTHING = "{\"block\":\"minecraft:oak_log[axis=x]\",\"hardness\":10.0,\"blastResistance\":6.0,"
             + "\"tool\":\"axe\",\"light\":7,\"soundsLike\":\"minecraft:white_wool\",\"ambientSound\":\"minecraft:block.beacon.ambient\","
             + "\"particle\":\"minecraft:end_rod\",\"contactDamage\":2.0,\"sink\":2,\"drops\":\"steadings:camp/spoils\","
-            + "\"flammable\":false,\"quicksand\":true}";
+            + "\"flammable\":false,\"quicksand\":true,"
+            + "\"real\":true,\"contactType\":\"fire\"}";
 
     private final List<String> problems = new ArrayList<>();
 
@@ -37,6 +38,8 @@ class AnchorSettingsParserTest {
         assertEquals(Optional.of("steadings:camp/spoils"), settings.drops());
         assertEquals(Optional.of(false), settings.flammable());
         assertEquals(Optional.of(true), settings.quicksand());
+        assertEquals(Optional.of(true), settings.real());
+        assertEquals(Optional.of(ContactType.FIRE), settings.contactType());
         assertEquals(EVERYTHING, settings.json());
         assertEquals(List.of(), problems);
     }
@@ -78,7 +81,7 @@ class AnchorSettingsParserTest {
             "{\"light\":16}", "{\"light\":-1}", "{\"light\":1.5}",
             "{\"soundsLike\":\"wool\"}", "{\"ambientSound\":true}", "{\"particle\":\"End Rod\"}",
             "{\"contactDamage\":101}", "{\"contactDamage\":-1}", "{\"sink\":17}", "{\"sink\":0.5}",
-            "{\"drops\":\"no_namespace\"}", "{\"drops\":true}", "{\"flammable\":\"no\"}", "{\"quicksand\":1}", "{\"flammable\":null}"})
+            "{\"drops\":\"no_namespace\"}", "{\"drops\":true}", "{\"flammable\":\"no\"}", "{\"quicksand\":1}", "{\"flammable\":null}", "{\"real\":\"yes\"}", "{\"contactType\":\"lava\"}"})
     void aValueThatCannotBeMeantIsRefused(String json) {
         assertThrows(IllegalArgumentException.class, () -> parse(json));
     }

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,6 +53,25 @@ class AnchorSettingsTest {
         assertFalse(AnchorSettings.NONE.isQuicksand());
         assertFalse(AnchorSettingsParser.saved("{\"quicksand\":false}").isQuicksand());
         assertTrue(AnchorSettingsParser.saved("{\"quicksand\":true}").isQuicksand());
+    }
+
+    @Test
+    void aRealAnchorCanBeGivenOnlyWhatTheGameCanBeToldAboutARealBlock() {
+        AnchorSettings fine = AnchorSettingsParser.saved(
+                "{\"block\":\"minecraft:sand\",\"real\":true,\"drops\":\"a:b\",\"contactDamage\":1,\"contactType\":\"wither\"}");
+        AnchorSettings not = AnchorSettingsParser.saved("{\"real\":true,\"quicksand\":true,\"light\":3}");
+
+        assertTrue(fine.isReal());
+        assertEquals(List.of(), fine.needsCopy());
+        assertEquals(List.of("light", "quicksand"), not.needsCopy());
+        assertFalse(not.asCopy().isReal());
+        assertEquals(not.quicksand(), not.asCopy().quicksand());
+    }
+
+    @Test
+    void contactDamagePricksUnlessAnotherWayIsWritten() {
+        assertEquals(ContactType.PRICK, AnchorSettings.NONE.contact());
+        assertEquals(ContactType.FIRE, AnchorSettingsParser.saved("{\"contactType\":\"fire\"}").contact());
     }
 
     @ParameterizedTest

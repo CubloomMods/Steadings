@@ -14,6 +14,7 @@ public final class LandmarkIndex {
     private final Map<Long, List<LandmarkRecord>> byAnchorChunk = new HashMap<>();
 
     private final Map<Long, List<LandmarkRecord>> byMarkerChunk = new HashMap<>();
+    private final List<LandmarkRecord> real = new ArrayList<>();
 
     /** @return false when this landmark is already known; what is known about it is kept */
     public boolean register(LandmarkRecord record) {
@@ -21,6 +22,7 @@ public final class LandmarkIndex {
             return false;
         }
         record.anchor().ifPresent(anchor -> byAnchorChunk.computeIfAbsent(anchor.chunk(), chunk -> new ArrayList<>(1)).add(record));
+        if (record.real().isPresent()) real.add(record);
         record.slots().stream().map(slot -> slot.marker().chunk()).distinct()
                 .forEach(chunk -> byMarkerChunk.computeIfAbsent(chunk, key -> new ArrayList<>(1)).add(record));
         return true;
@@ -77,6 +79,20 @@ public final class LandmarkIndex {
                 .filter(record -> record.anchor().orElseThrow().equals(from)).toList();
         moved.forEach(record -> record.moveAnchor(to));
         return !moved.isEmpty();
+    }
+
+    /** The standing landmarks whose anchor is an ordinary block, which have to be looked after. */
+    public List<LandmarkRecord> realAnchored() {
+        return real.stream().filter(record -> !record.destroyed()).toList();
+    }
+
+    /** Follows a real anchor that landed, which something may have pushed aside on the way down. */
+    public void relocate(LandmarkRecord record, Point to) {
+        Point from = record.anchor().orElseThrow();
+        List<LandmarkRecord> there = byAnchorChunk.get(from.chunk());
+        if (there != null) there.remove(record);
+        record.moveAnchor(to);
+        byAnchorChunk.computeIfAbsent(to.chunk(), chunk -> new ArrayList<>(1)).add(record);
     }
 
     public Collection<LandmarkRecord> all() {

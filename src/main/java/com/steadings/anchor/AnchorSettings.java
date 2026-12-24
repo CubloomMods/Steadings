@@ -2,6 +2,8 @@ package com.steadings.anchor;
 
 import com.google.gson.JsonObject;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -20,18 +22,51 @@ import java.util.Optional;
  * @param drops           loot table that says what it drops, in place of what {@code block} drops
  * @param flammable       whether fire takes it, in place of what {@code block} does
  * @param quicksand       whether one sinks through it, as through powder snow
+ * @param real            whether the anchor is {@code block} itself rather than a copy of it
+ * @param contactType     how {@code contactDamage} hurts
  */
 public record AnchorSettings(Optional<String> block, Optional<Float> hardness, Optional<Float> blastResistance,
                              Optional<AnchorTool> tool, Optional<Integer> light, Optional<String> soundsLike,
                              Optional<String> ambientSound, Optional<String> particle, Optional<Float> contactDamage,
                              Optional<Integer> sink, Optional<String> drops, Optional<Boolean> flammable,
-                             Optional<Boolean> quicksand) {
+                             Optional<Boolean> quicksand,
+                             Optional<Boolean> real, Optional<ContactType> contactType) {
     public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty());
+            Optional.empty(), Optional.empty(), Optional.empty());
 
     public boolean isEmpty() {
         return equals(NONE);
+    }
+
+    public boolean isReal() {
+        return real.orElse(false);
+    }
+
+    public ContactType contact() {
+        return contactType.orElse(ContactType.PRICK);
+    }
+
+    /** The settings that only a copy can give: a real block cannot be told them. */
+    public List<String> needsCopy() {
+        List<String> needs = new ArrayList<>();
+        hardness.ifPresent(value -> needs.add("hardness"));
+        blastResistance.ifPresent(value -> needs.add("blastResistance"));
+        tool.ifPresent(value -> needs.add("tool"));
+        light.ifPresent(value -> needs.add("light"));
+        soundsLike.ifPresent(value -> needs.add("soundsLike"));
+        ambientSound.ifPresent(value -> needs.add("ambientSound"));
+        particle.ifPresent(value -> needs.add("particle"));
+        sink.ifPresent(value -> needs.add("sink"));
+        flammable.ifPresent(value -> needs.add("flammable"));
+        if (isQuicksand()) needs.add("quicksand");
+        return needs;
+    }
+
+    /** The same settings for an anchor that is a copy after all. */
+    public AnchorSettings asCopy() {
+        return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
+                contactDamage, sink, drops, flammable, quicksand, Optional.empty(), contactType);
     }
 
     public boolean isQuicksand() {
@@ -81,6 +116,8 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         drops.ifPresent(value -> json.addProperty("drops", value));
         flammable.ifPresent(value -> json.addProperty("flammable", value));
         quicksand.ifPresent(value -> json.addProperty("quicksand", value));
+        real.ifPresent(value -> json.addProperty("real", value));
+        contactType.ifPresent(value -> json.addProperty("contactType", value.name().toLowerCase(Locale.ROOT)));
         return json.toString();
     }
 
@@ -94,16 +131,16 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
 
     private AnchorSettings withBlock(Optional<String> changed) {
         return new AnchorSettings(changed, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
-                contactDamage, sink, drops, flammable, quicksand);
+                contactDamage, sink, drops, flammable, quicksand, real, contactType);
     }
 
     public AnchorSettings withoutSoundsLike() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, Optional.empty(), ambientSound, particle,
-                contactDamage, sink, drops, flammable, quicksand);
+                contactDamage, sink, drops, flammable, quicksand, real, contactType);
     }
 
     public AnchorSettings withoutParticle() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, Optional.empty(),
-                contactDamage, sink, drops, flammable, quicksand);
+                contactDamage, sink, drops, flammable, quicksand, real, contactType);
     }
 }

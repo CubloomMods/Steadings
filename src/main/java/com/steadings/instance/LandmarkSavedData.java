@@ -1,6 +1,7 @@
 package com.steadings.instance;
 
 import com.steadings.Steadings;
+import com.steadings.anchor.AnchorSettingsParser;
 import com.steadings.reaction.LandmarkMemory;
 import com.steadings.reaction.ReactionParser;
 import com.steadings.reaction.Reactions;
@@ -240,6 +241,13 @@ public final class LandmarkSavedData extends SavedData {
             entry.putIntArray("pos", array(record.position()));
             record.anchor().ifPresent(anchor -> entry.putIntArray("anchor", array(anchor)));
             entry.putBoolean("destroyed", record.destroyed());
+            record.real().ifPresent(real -> {
+                CompoundTag tag2 = new CompoundTag();
+                tag2.putString("settings", real.settings().json());
+                tag2.putString("block", real.block());
+                real.falling().ifPresent(entity -> tag2.putUUID("falling", entity));
+                entry.put("real", tag2);
+            });
             ListTag slots = new ListTag();
             record.slots().forEach(slot -> slots.add(save(slot)));
             entry.put("slots", slots);
@@ -263,6 +271,11 @@ public final class LandmarkSavedData extends SavedData {
                     entry.getList("slots", Tag.TAG_COMPOUND).stream().map(slot -> slot((CompoundTag) slot)).toList(),
                     reactions(entry.getString("type"), entry.getString("reactions")));
             load(entry, record.memory());
+            if (entry.contains("real", Tag.TAG_COMPOUND)) {
+                CompoundTag real = entry.getCompound("real");
+                record.anchoredBy(new RealAnchor(AnchorSettingsParser.saved(real.getString("settings")), real.getString("block"),
+                        real.hasUUID("falling") ? Optional.of(real.getUUID("falling")) : Optional.empty()));
+            }
             data.index.register(record);
         }
         return data;

@@ -18,6 +18,7 @@ public final class LandmarkRecord {
     private Point anchor;
     private final List<ResidentSlot> slots;
     private boolean destroyed;
+    private RealAnchor real;
     private final Reactions reactions;
     private final LandmarkMemory memory = new LandmarkMemory();
 
@@ -67,6 +68,15 @@ public final class LandmarkRecord {
 
     public LandmarkMemory memory() {
         return memory;
+    }
+
+    /** Present when the anchor is an ordinary block. Set before the landmark is indexed. */
+    public Optional<RealAnchor> real() {
+        return Optional.ofNullable(real);
+    }
+
+    public void anchoredBy(RealAnchor anchor) {
+        real = anchor;
     }
 
     /** The landmark is wherever its anchor is. */

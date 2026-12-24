@@ -37,11 +37,21 @@ public final class AnchorProcessor extends StructureProcessor {
                                                         StructureTemplate.StructureBlockInfo current,
                                                         StructurePlaceSettings placement, StructureTemplate template) {
         if (!current.state().is(Steadings.ANCHOR.get())) return current;
+        if (settings.isReal()) {
+            var real = settings.block().flatMap(AnchorInspector::real);
+            if (real.isPresent()) {
+                return new StructureTemplate.StructureBlockInfo(current.pos(), real.get().rotate(placement.getRotation()), null);
+            }
+        }
         if (settings.isEmpty() && current.nbt() == null) return current;
         CompoundTag data = current.nbt() == null ? new CompoundTag() : current.nbt().copy();
         data.remove(AnchorBlockEntity.SETTINGS_KEY);
         if (!settings.isEmpty()) data.putString(AnchorBlockEntity.SETTINGS_KEY, turned(placement.getRotation()).json());
         return new StructureTemplate.StructureBlockInfo(current.pos(), current.state(), data);
+    }
+
+    public AnchorSettings settings() {
+        return settings;
     }
 
     @Override

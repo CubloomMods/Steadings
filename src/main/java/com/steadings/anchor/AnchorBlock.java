@@ -297,7 +297,7 @@ public final class AnchorBlock extends Block implements EntityBlock {
         if (entity.blockPosition().equals(pos)) slow(anchor, entity);
         if (level.isClientSide || !(entity instanceof LivingEntity)) return;
         anchor.settings().contactDamage().filter(damage -> damage > 0.0F)
-                .ifPresent(damage -> entity.hurt(level.damageSources().cactus(), damage));
+                .ifPresent(damage -> ContactHurt.hurt((LivingEntity) entity, damage, anchor.settings().contact()));
     }
 
     /**

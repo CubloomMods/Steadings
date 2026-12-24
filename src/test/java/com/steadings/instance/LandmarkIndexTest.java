@@ -166,6 +166,23 @@ class LandmarkIndexTest {
     }
 
     @Test
+    void aRealAnchorIsWatchedUntilItsLandmarkIsDestroyedAndFollowedWhereverItLands() {
+        LandmarkRecord record = new LandmarkRecord("s:r", 0, new Point(15, 64, 5), Optional.of(new Point(15, 64, 5)), false,
+                List.of(), com.steadings.reaction.Reactions.NONE);
+        record.anchoredBy(new RealAnchor(com.steadings.anchor.AnchorSettings.NONE, "minecraft:sand", Optional.empty()));
+        index.register(record);
+        add("s:a", 1, 1);
+
+        assertEquals(List.of(record), index.realAnchored());
+        index.relocate(record, new Point(16, 40, 5));
+        assertEquals(List.of(), index.destroyAt(new Point(15, 64, 5)));
+        assertEquals(List.of(), index.anchoredIn(Point.chunkKey(0, 0)).stream().filter(record::equals).toList());
+        assertEquals(List.of(record), index.destroyAt(new Point(16, 40, 5)));
+        assertEquals(List.of(), index.destroyAt(new Point(16, 40, 5)));
+        assertEquals(List.of(), index.realAnchored());
+    }
+
+    @Test
     void unknownIsNotDestroyed() {
         add("s:a", 0, 0);
 

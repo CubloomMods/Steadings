@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import com.steadings.anchor.AnchorProcessor;
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.instance.LandmarkSavedData;
 import com.steadings.loot.LootContainerProcessor;
 import net.minecraft.core.BlockPos;
@@ -67,6 +68,12 @@ public class ResidentElement extends SinglePoolElement {
     /** The landmark's reactions as saved text, empty without any. */
     public String reactions() {
         return reactions;
+    }
+
+    /** What the landmark asks of its anchor. */
+    public AnchorSettings anchor() {
+        return processors.value().list().stream().filter(processor -> processor instanceof AnchorProcessor)
+                .map(processor -> ((AnchorProcessor) processor).settings()).findFirst().orElse(AnchorSettings.NONE);
     }
 
     /** The template's id, which names the variant this piece is. */

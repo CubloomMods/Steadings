@@ -7,6 +7,7 @@ import com.steadings.anchor.AnchorProcessor;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.generation.LandmarkStructure;
 import com.steadings.instance.LandmarkLifecycle;
+import com.steadings.instance.RealAnchors;
 import com.steadings.landmark.LandmarkLoader;
 import com.steadings.landmark.LandmarkPackSource;
 import com.steadings.landmark.LandmarkParser;
@@ -110,6 +111,8 @@ public final class Steadings {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(ANCHOR_ITEM.get());
         });
         ResidentLifecycle residents = new ResidentLifecycle(EVENTS);
+        // Before the events, so that what it notices is delivered in the same tick.
+        new RealAnchors(EVENTS).register(NeoForge.EVENT_BUS);
         new LandmarkLifecycle(residents, EVENTS).register(NeoForge.EVENT_BUS);
         // After the landmarks, so that a tick confirms anchors before anyone spawns.
         residents.register(NeoForge.EVENT_BUS);

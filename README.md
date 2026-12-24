@@ -252,6 +252,8 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 | `contactDamage` | none | Damage (up to `100`) to a living thing standing on or against it, twice a second at most |
 | `sink` | as `block`'s shape | How deep one sinks into its top, in pixels: `0` to `16`. `16` falls right in. Soul sand and mud sink `2` |
 | `soundsLike` | `block` | A block whose step and break sounds it has instead |
+| `real` | `false` | `true`: the anchor is `block` itself, not a copy, see [Real blocks](#real-blocks-trial) |
+| `contactType` | `prick` | How `contactDamage` hurts: `prick` (as a cactus), `fire` or `wither` |
 | `drops` | `block`'s drops | A loot table id: what it drops instead |
 | `flammable` | as `block` | `false` keeps fire off it. `true` lets it burn even if `block` would not, as planks do |
 | `quicksand` | `false` | `true`: one sinks through it as through powder snow, see below |
@@ -269,6 +271,18 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 - `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly. It catches a long fall without damage, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`. The anchor can still be mined and blown up.
 - Its name stays **Landmark Anchor**: the debug screen (F3), and mods that show what you look at, give it away.
 - As with everything else, a landmark keeps the disguise it generated with. Anchors placed by hand are plain.
+
+### Real blocks (trial)
+With `"real": true` the landmark places `block` itself where the anchor was, and remembers the spot. It is that block in every way, so it need not be a full one: a poppy, a lantern or glass work too. Removing it, however that happens, destroys the landmark.
+
+```json
+"anchor": { "block": "minecraft:sand", "real": true, "contactDamage": 1, "contactType": "wither" }
+```
+
+- Only `drops`, `contactDamage` and `contactType` can be added. `drops` applies when it is mined, not when it is blown up. Writing any other setting makes the anchor a copy again, and the log says so.
+- What the block does by itself stays allowed: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Sand and gravel fall and take the landmark along; landing somewhere they break, such as on a torch, destroys it, and whoever removed their support is named.
+- Whatever removes the block destroys the landmark, so a flower can be lost to water or to its floor being dug away, and an enderman can carry off dirt or a flower. Ice that melts counts as removed. Pistons cannot move it.
+- Blocks in two parts, such as doors, beds and tall flowers, cannot be used.
 
 ## Reactions
 A landmark can answer what players do to it. Everything is optional: without `reactions` it behaves as above.

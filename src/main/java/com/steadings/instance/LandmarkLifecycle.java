@@ -2,6 +2,7 @@ package com.steadings.instance;
 
 import com.steadings.Steadings;
 import com.steadings.anchor.AnchorBlockEntity;
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.anchor.DisguiseFall;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.resident.ResidentElement;
@@ -83,6 +84,7 @@ public final class LandmarkLifecycle {
 
     /** An anchor that is gone without Minecraft having said so (edited by a tool, or removed before the landmark was known). */
     private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecord record) {
+        if (record.real().isPresent()) return;   // RealAnchors looks after these.
         BlockPos anchor = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
         if (chunk.getBlockState(anchor).is(Steadings.ANCHOR.get())) return;
         fallen(level, chunk, anchor).ifPresentOrElse(found -> events.anchorMoved(level, anchor, found),
@@ -129,6 +131,10 @@ public final class LandmarkLifecycle {
                 anchor.map(LandmarkSavedData::point), false,
                 element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()),
                 LandmarkSavedData.reactions(type, element.reactions()));
+        AnchorSettings settings = element.anchor();
+        if (anchor.isPresent() && settings.isReal() && settings.block().isPresent()) {
+            record.anchoredBy(new RealAnchor(settings, settings.block().get().split("\\[")[0], Optional.empty()));
+        }
         data.index().register(record);
         data.setDirty();
         Steadings.LOG.info("Landmark '{}' registered at {} from template '{}', rotation {}", type, position.toShortString(),
