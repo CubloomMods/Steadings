@@ -1,4 +1,4 @@
-package com.steadings.features.anchor.client;
+package com.steadings.features.real.client;
 
 import static com.steadings.core.constants.AnchorConstants.AMBIENCE_CHANCE;
 import static com.steadings.core.constants.AnchorConstants.AMBIENCE_NEAR;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
  * The written particles and sounds of nearby real anchors. A real block makes only its own, so they
  * are added here, about as often as Minecraft asks a block this close for its particles.
  */
-final class RealAmbience {
+public final class RealAmbience {
 
     private RealAmbience() {}
 
@@ -25,7 +25,7 @@ final class RealAmbience {
      * Starts showing anchor particles and sounds, and forgets spots on logout or when a world
      * unloads. Client only.
      */
-    static void register() {
+    public static void register() {
         NeoForge.EVENT_BUS.addListener(RealAmbience::tick);
         // What one server said must not be believed on the next.
         NeoForge.EVENT_BUS.addListener(
