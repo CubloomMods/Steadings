@@ -14,16 +14,20 @@ import net.minecraft.world.level.Level;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Tells a client of the real anchors of its dimension that it has to know of, since it moves its own player and lights its own world. */
-public record RealSpotsPayload(ResourceKey<Level> dimension, Map<Long, AnchorSettings> spots) implements CustomPacketPayload {
+/**
+ * Tells a client of the real anchors of one chunk that it has to know of, since it moves its own player and lights its own world. It
+ * replaces what the client knew of that chunk, so an empty one says there is none.
+ */
+public record RealSpotsPayload(ResourceKey<Level> dimension, long chunk, Map<Long, AnchorSettings> spots) implements CustomPacketPayload {
     public static final Type<RealSpotsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Steadings.MOD_ID, "real_anchors"));
     /** The settings travel as the text the landmark keeps them in. */
     public static final StreamCodec<RegistryFriendlyByteBuf, RealSpotsPayload> CODEC = StreamCodec.of(
             (buffer, payload) -> {
                 buffer.writeResourceKey(payload.dimension);
+                buffer.writeLong(payload.chunk);
                 buffer.writeMap(payload.spots, (out, pos) -> out.writeLong(pos), (out, settings) -> out.writeUtf(settings.json()));
             },
-            buffer -> new RealSpotsPayload(buffer.readResourceKey(Registries.DIMENSION),
+            buffer -> new RealSpotsPayload(buffer.readResourceKey(Registries.DIMENSION), buffer.readLong(),
                     buffer.readMap(HashMap::new, in -> in.readLong(), in -> AnchorSettingsParser.saved(in.readUtf()))));
 
     @Override

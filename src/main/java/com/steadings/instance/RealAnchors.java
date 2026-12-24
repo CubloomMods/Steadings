@@ -40,6 +40,7 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -51,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -86,6 +88,8 @@ public final class RealAnchors {
         bus.addListener(this::joined);
         bus.addListener(this::left);
         bus.addListener(this::moved);
+        bus.addListener(this::sent);
+        bus.addListener(this::unwatched);
         bus.addListener(this::drops);
         bus.addListener(this::damaged);
         bus.addListener((ServerStoppedEvent event) -> {
@@ -120,16 +124,47 @@ public final class RealAnchors {
         for (ServerLevel level : event.getServer().getAllLevels()) spots(level);
     }
 
-    /** Tells the mixins where this dimension's real anchors are that need them, and relights what changed. */
+    /** Tells the mixins where this dimension's real anchors are that need them, relights what changed and tells who sees it. */
     private static void spots(ServerLevel level) {
-        Map<Long, AnchorSettings> spots = new HashMap<>();
-        for (LandmarkRecord record : LandmarkSavedData.of(level).index().realLoaded()) {
-            AnchorSettings settings = record.real().orElseThrow().settings();
-            if (settings.asksByPosition()) spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), settings);
-        }
-        for (long pos : RealSpots.SERVER.set(level.dimension(), spots)) {
+        List<LandmarkRecord> loaded = LandmarkSavedData.of(level).index().realLoaded();
+        Map<Long, AnchorSettings> spots = asked(loaded);
+        Set<Long> changed = RealSpots.SERVER.set(level.dimension(), spots);
+        if (changed.isEmpty()) return;
+        Map<ChunkPos, Map<Long, AnchorSettings>> byChunk = new HashMap<>();
+        for (long pos : changed) {
             if (level.isLoaded(BlockPos.of(pos))) RealSpotsSync.relight(level, pos);
+            byChunk.put(new ChunkPos(BlockPos.of(pos)), new HashMap<>());
         }
+        spots.forEach((pos, settings) -> {
+            Map<Long, AnchorSettings> there = byChunk.get(new ChunkPos(BlockPos.of(pos)));
+            if (there != null) there.put(pos, settings);
+        });
+        byChunk.forEach((chunk, there) -> RealSpotsSync.tell(level, chunk, there));
+    }
+
+    /** A chunk on its way to a player is followed by what is in it. */
+    private void sent(ChunkWatchEvent.Sent event) {
+        Map<Long, AnchorSettings> spots = asked(LandmarkSavedData.of(event.getLevel()).index()
+                .anchoredIn(event.getPos().toLong()));
+        if (!spots.isEmpty()) RealSpotsSync.tell(event.getPlayer(), event.getLevel(), event.getPos(), spots);
+    }
+
+    /**
+     * The player is told to forget a chunk they no longer have, whatever was in it: their own client does not say when it drops one
+     * that is already out of its reach.
+     */
+    private void unwatched(ChunkWatchEvent.UnWatch event) {
+        RealSpotsSync.tell(event.getPlayer(), event.getLevel(), event.getPos(), Map.of());
+    }
+
+    /** Of these landmarks, the real anchors that have something to be asked by position. */
+    private static Map<Long, AnchorSettings> asked(List<LandmarkRecord> records) {
+        Map<Long, AnchorSettings> spots = new HashMap<>();
+        for (LandmarkRecord record : records) {
+            record.real().map(RealAnchor::settings).filter(AnchorSettings::asksByPosition).ifPresent(settings ->
+                    spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), settings));
+        }
+        return spots;
     }
 
     /**

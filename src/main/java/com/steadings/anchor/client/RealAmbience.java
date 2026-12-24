@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * The written particles and sounds of nearby real anchors. A real block makes only its own, so they are added here, about as often
@@ -24,6 +25,10 @@ final class RealAmbience {
         NeoForge.EVENT_BUS.addListener(RealAmbience::tick);
         // What one server said must not be believed on the next.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> RealSpots.CLIENT.clear());
+        // Nor what was said of another dimension: the server says it anew.
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
+            if (event.getLevel().isClientSide()) RealSpots.CLIENT.clear();
+        });
     }
 
     private static void tick(ClientTickEvent.Post event) {

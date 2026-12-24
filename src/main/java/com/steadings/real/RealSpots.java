@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.LongPredicate;
 
 /**
  * Where real anchors stand that the mixins have to know of, by dimension. The server's are what its landmarks say, a client's what it
@@ -44,11 +45,19 @@ public final class RealSpots {
         return changed;
     }
 
-    /** As {@link #set}, forgetting every other dimension in the same step, as a client does when told of the one it is in. */
-    public Set<Long> only(Object dimension, Map<Long, AnchorSettings> positions) {
-        Set<Long> changed = differing(in(dimension), positions);
-        spots = positions.isEmpty() ? Map.of() : Map.of(dimension, Map.copyOf(positions));
-        return changed;
+    /**
+     * As {@link #set}, for one part of a dimension only, such as a chunk, as a client is told of it.
+     *
+     * @param part      whether a position belongs to that part
+     * @param positions what is in that part now
+     */
+    public Set<Long> replace(Object dimension, LongPredicate part, Map<Long, AnchorSettings> positions) {
+        Map<Long, AnchorSettings> there = in(dimension);
+        if (positions.isEmpty() && there.keySet().stream().noneMatch(part::test)) return Set.of();   // Most chunks have none.
+        Map<Long, AnchorSettings> next = new HashMap<>(there);
+        next.keySet().removeIf(part::test);
+        next.putAll(positions);
+        return set(dimension, next);
     }
 
     public void clear() {

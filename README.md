@@ -296,7 +296,7 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 - fire and lava on a block that burns (set `"flammable": false` if they should not);
 - water washing away a flower, or its floor being dug from under it;
 - ice melting, and an enderman carrying off dirt or a flower;
-- sand or gravel that falls and breaks, such as on a torch. If it lands whole, the landmark moves with it. Whoever removed its support is named.
+- sand or gravel that falls and breaks, such as on a torch. If it lands whole, the landmark moves with it. Whoever removed its support is named. One that falls through a portal is destroyed too.
 
 What a block becomes by itself or by a tool is still the anchor: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Pistons cannot move it. A block of bedrock or obsidian may leave players no way to destroy the landmark; the log warns, and `hardness` or `blastResistance` overrides it. Blocks in two parts, such as doors, beds and tall flowers, cannot be used, and the plain anchor is kept.
 

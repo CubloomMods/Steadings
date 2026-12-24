@@ -44,13 +44,21 @@ class RealSpotsTest {
     }
 
     @Test
-    void beingToldOfOneDimensionForgetsTheOthers() {
-        spots.set("nether", Map.of(9L, GLOWS));
+    void replacingOnePartKeepsTheRest() {
+        spots.set("overworld", Map.of(7L, SWALLOWS, 8L, GLOWS, 100L, GLOWS));
 
-        assertEquals(Set.of(7L), spots.only("overworld", Map.of(7L, SWALLOWS)));
+        assertEquals(Set.of(7L, 8L, 9L), spots.replace("overworld", pos -> pos < 100, Map.of(9L, DARK)));
 
-        assertNull(spots.at("nether", 9L));
-        assertEquals(Set.of(7L), spots.only("overworld", Map.of()));
+        assertEquals(Map.of(9L, DARK, 100L, GLOWS), spots.in("overworld"));
+    }
+
+    @Test
+    void anEmptyPartClearsWhatWasThereAndNothingElse() {
+        spots.set("overworld", Map.of(7L, SWALLOWS));
+
+        assertEquals(Set.of(), spots.replace("overworld", pos -> pos >= 100, Map.of()));
+        assertEquals(Set.of(), spots.replace("nether", pos -> true, Map.of()));
+        assertEquals(Set.of(7L), spots.replace("overworld", pos -> pos < 100, Map.of()));
         assertTrue(spots.none());
     }
 }
