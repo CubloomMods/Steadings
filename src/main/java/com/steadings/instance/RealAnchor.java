@@ -13,6 +13,8 @@ public final class RealAnchor {
     private final AnchorSettings settings;
     private String block;
     private UUID falling;
+    /** The player who set it falling, if one did, until it has come down. Not saved, and only their id is kept. */
+    private UUID feller;
     private Point fallingAt;
     private int missing;
 
@@ -47,12 +49,21 @@ public final class RealAnchor {
         return Optional.ofNullable(fallingAt);
     }
 
+    Optional<UUID> feller() {
+        return Optional.ofNullable(feller);
+    }
+
+    void setOffBy(Optional<UUID> player) {
+        feller = player.orElse(null);
+    }
+
     void changeTo(String changed) {
         block = changed;
     }
 
     void fall(UUID entity, Point at) {
         falling = entity;
+        feller = null;
         fallingAt = at;
         missing = 0;
     }
@@ -75,6 +86,7 @@ public final class RealAnchor {
 
     void land() {
         falling = null;
+        feller = null;
         fallingAt = null;
         missing = 0;
     }

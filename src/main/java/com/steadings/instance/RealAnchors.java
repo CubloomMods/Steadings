@@ -72,9 +72,6 @@ public final class RealAnchors {
     private final Map<ResourceKey<Level>, Map<BlockPos, Entity>> culprits = new HashMap<>();
     /** Who took away what held an anchor up, a moment ago. */
     private final ShortMemory<GlobalPos, Entity> undermined = new ShortMemory<>(UNDERMINED_TICKS);
-    /** Who set a falling anchor off, by its entity, until it has come down. */
-    private final Map<UUID, Entity> fellers = new HashMap<>();
-
     public RealAnchors(LandmarkEvents events) {
         this.events = events;
     }
@@ -94,7 +91,6 @@ public final class RealAnchors {
         bus.addListener((ServerStoppedEvent event) -> {
             culprits.clear();
             undermined.clear();
-            fellers.clear();
         });
     }
 
@@ -190,7 +186,11 @@ public final class RealAnchors {
     }
 
     private void lost(ServerLevel level, BlockPos pos, Entity culprit) {
-        events.removingAnchor(level, pos, culprit, () -> {
+        lostTo(level, pos, LandmarkEvents.player(culprit));
+    }
+
+    private void lostTo(ServerLevel level, BlockPos pos, Optional<UUID> player) {
+        events.removingAnchor(level, pos, player, () -> {
             events.anchorLost(level, pos);
             return null;
         });
@@ -257,12 +257,11 @@ public final class RealAnchors {
             return;
         }
         BlockPos from = falling.getStartPos();
-        at(level, from).filter(record -> record.real().orElseThrow().falling().isEmpty()
-                        && record.real().orElseThrow().block().equals(id(falling.getBlockState())))
+        at(level, from).filter(record -> record.real().orElseThrow().block().equals(id(falling.getBlockState())))
                 .ifPresent(record -> {
                     LandmarkSavedData data = LandmarkSavedData.of(level);
                     data.index().fall(record, falling.getUUID(), LandmarkSavedData.point(falling.blockPosition()));
-                    underminer(level, from).ifPresent(culprit -> fellers.put(falling.getUUID(), culprit));
+                    record.real().orElseThrow().setOffBy(underminer(level, from).flatMap(LandmarkEvents::player));
                     data.setDirty();
                 });
     }
@@ -289,9 +288,10 @@ public final class RealAnchors {
                 landed(level, data, record, falling.blockPosition());
                 return;
             }
+            Optional<UUID> feller = record.real().orElseThrow().feller();
             data.index().land(record);
             data.setDirty();
-            lost(level, LandmarkSavedData.blockPos(record.anchor().orElseThrow()), fellers.remove(falling.getUUID()));
+            lostTo(level, LandmarkSavedData.blockPos(record.anchor().orElseThrow()), feller);
         });
     }
 
@@ -299,14 +299,14 @@ public final class RealAnchors {
         RealAnchor real = record.real().orElseThrow();
         BlockPos start = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
         String found = id(level.getBlockState(where));
-        Entity feller = real.falling().map(fellers::remove).orElse(null);
+        Optional<UUID> feller = real.feller();
         data.index().land(record);
         data.setDirty();
         if (found.equals(real.block()) || RealBlockChanges.allows(real.block(), found)) {
             real.changeTo(found);
             data.index().relocate(record, LandmarkSavedData.point(where));
         } else {
-            lost(level, start, feller);
+            lostTo(level, start, feller);
         }
     }
 
@@ -346,9 +346,7 @@ public final class RealAnchors {
 
     /** The standing landmark whose real anchor is at a position. */
     private static Optional<LandmarkRecord> at(ServerLevel level, BlockPos pos) {
-        Point point = LandmarkSavedData.point(pos);
-        List<LandmarkRecord> there = LandmarkSavedData.of(level).index().anchoredIn(point.chunk());
-        return there.stream().filter(record -> record.real().isPresent() && record.anchor().orElseThrow().equals(point)).findFirst();
+        return LandmarkSavedData.of(level).index().realAt(LandmarkSavedData.point(pos));
     }
 
     private void blame(ServerLevel level, BlockPos pos, Entity culprit) {

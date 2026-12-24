@@ -114,6 +114,17 @@ public final class LandmarkIndex {
         return Optional.ofNullable(falling.get(entity)).filter(record -> !record.destroyed());
     }
 
+    /**
+     * The standing landmark whose anchor is an ordinary block that is at a position now. One that is falling is not at the position
+     * it left, so whatever is there is nothing of its.
+     */
+    public Optional<LandmarkRecord> realAt(Point block) {
+        return anchoredIn(block.chunk()).stream()
+                .filter(record -> record.real().filter(real -> real.falling().isEmpty()).isPresent()
+                        && record.anchor().orElseThrow().equals(block))
+                .findFirst();
+    }
+
     /** The standing landmarks whose anchor is in the air. */
     public List<LandmarkRecord> fallingAnchors() {
         return falling.values().stream().filter(record -> !record.destroyed()).toList();

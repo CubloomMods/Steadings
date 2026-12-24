@@ -211,4 +211,17 @@ class LandmarkIndexTest {
         assertEquals(List.of(), index.fallingAnchors());
         assertEquals(Optional.empty(), index.falling(entity));
     }
+
+    @Test
+    void nothingIsAtThePositionAFallingAnchorHasLeft() {
+        LandmarkRecord record = addReal(15, 0, Optional.empty(), Optional.empty());
+        Point start = new Point(15, 64, 0);
+        assertEquals(Optional.of(record), index.realAt(start));
+
+        index.fall(record, new UUID(1, 2), new Point(15, 63, 0));
+        assertEquals(Optional.empty(), index.realAt(start));
+
+        index.land(record);
+        assertEquals(Optional.of(record), index.realAt(start));
+    }
 }
