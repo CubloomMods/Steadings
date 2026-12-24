@@ -17,13 +17,14 @@ import java.util.Optional;
  * @param particle        particle seen now and then around it
  * @param contactDamage   damage to a living thing that stands on or against it
  * @param sink            how deep, in sixteenths of a block, one sinks into its top
+ * @param drops           loot table that says what it drops, in place of what {@code block} drops
  */
 public record AnchorSettings(Optional<String> block, Optional<Float> hardness, Optional<Float> blastResistance,
                              Optional<AnchorTool> tool, Optional<Integer> light, Optional<String> soundsLike,
                              Optional<String> ambientSound, Optional<String> particle, Optional<Float> contactDamage,
-                             Optional<Integer> sink) {
+                             Optional<Integer> sink, Optional<String> drops) {
     public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
 
     public boolean isEmpty() {
         return equals(NONE);
@@ -57,6 +58,7 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         particle.ifPresent(value -> json.addProperty("particle", value));
         contactDamage.ifPresent(value -> json.addProperty("contactDamage", value));
         sink.ifPresent(value -> json.addProperty("sink", value));
+        drops.ifPresent(value -> json.addProperty("drops", value));
         return json.toString();
     }
 
@@ -70,16 +72,16 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
 
     private AnchorSettings withBlock(Optional<String> changed) {
         return new AnchorSettings(changed, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
-                contactDamage, sink);
+                contactDamage, sink, drops);
     }
 
     public AnchorSettings withoutSoundsLike() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, Optional.empty(), ambientSound, particle,
-                contactDamage, sink);
+                contactDamage, sink, drops);
     }
 
     public AnchorSettings withoutParticle() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, Optional.empty(),
-                contactDamage, sink);
+                contactDamage, sink, drops);
     }
 }

@@ -205,6 +205,7 @@ A mistake in your own files stops that landmark from generating; something anoth
 | Problem | Result |
 | --- | --- |
 | `loot` is malformed | The landmark is skipped |
+| `anchor.drops` names a `steadings:` table that has no usable file | As for `loot`: skipped, or does not generate |
 | A `steadings:` table has no file, or the file is not one JSON object | The landmark is skipped |
 | Minecraft rejects your table (an unknown item, a bad function) or its conditions switch it off | The landmark does not generate |
 | A table of Minecraft or another mod does not exist | A warning; the landmark generates and the container is empty |
@@ -220,7 +221,7 @@ Every generated landmark is remembered in the world's save. Removing its anchor,
 - Residents already there stay alive and keep their settings, and anything a reaction told them. Nobody respawns.
 - The building stays. Nothing is removed, rebuilt or refilled, and placing a new anchor does not restore it.
 
-Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. It drops nothing and pistons cannot move it.
+Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. The anchor itself never drops and pistons cannot move it; a disguised one can drop something else, see below.
 
 Minecraft's `/locate` and compasses from other mods still find a destroyed landmark, because Steadings leaves the game's structure records alone. To find one that still stands, use:
 
@@ -251,6 +252,7 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 | `contactDamage` | none | Damage (up to `100`) to a living thing standing on or against it, twice a second at most |
 | `sink` | as `block`'s shape | How deep one sinks into its top, in pixels: `0` to `16`. `16` falls right in. Soul sand and mud sink `2` |
 | `soundsLike` | `block` | A block whose step and break sounds it has instead |
+| `drops` | `block`'s drops | A loot table id: what it drops instead |
 | `ambientSound` | none | A sound heard now and then by players nearby |
 | `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`. Only particles without settings of their own |
 
@@ -260,7 +262,8 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 - Some of what Minecraft's blocks do comes along: a magma disguise burns what walks on it (not while sneaking; `contactDamage` replaces the burn and `0` turns it off), a hay bale softens falls, mobs keep away from what hurts, and the plants of dirt, grass, sand and the like can be planted on it. A block from a mod gives its looks and values only. Magma's bubble columns and how soul sand slows you are not copied.
 - An obsidian disguise is safe from TNT and a bedrock one cannot be mined, so players could not destroy that landmark. The log warns; `blastResistance` or `hardness` overrides it.
 - `block` must be a full, solid block, so not glass, leaves, stairs or chests. One the game does not have, or cannot use, is named in the log and the anchor keeps its own look.
-- Its name stays **Landmark Anchor**: the debug screen (F3), and mods that show what you look at, give it away. It still drops nothing.
+- It drops what `block` drops when broken or blown up, by the same tool rules: a stone disguise needs a pickaxe, an ore gives ore and experience, silk touch and fortune work. `tool` changes which tool that is. `drops` names a loot table instead, from Minecraft, a mod or your `loot_tables/` (see [Loot](#loot)), for example a dirt anchor that drops armour; it gives no experience, and the same tool rules apply. The anchor itself never drops, and one without `block` or `drops` drops nothing.
+- Its name stays **Landmark Anchor**: the debug screen (F3), and mods that show what you look at, give it away.
 - As with everything else, a landmark keeps the disguise it generated with. Anchors placed by hand are plain.
 
 ## Reactions

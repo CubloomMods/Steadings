@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -15,9 +17,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -28,6 +32,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -35,7 +42,9 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import net.neoforged.neoforge.event.EventHooks;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
@@ -92,10 +101,62 @@ public final class AnchorBlock extends Block implements EntityBlock {
         float hardness = anchor.settings().hardness()
                 .orElseGet(() -> anchor.disguise().orElse(state).getDestroySpeed(level, pos));
         if (hardness == -1.0F) return 0.0F;
-        BlockState mined = anchor.settings().tool().map(tool -> minedBy(tool, state))
-                .orElseGet(() -> anchor.disguise().orElse(state));
+        BlockState mined = minedAs(anchor, state);
         int ticksPerHardness = EventHooks.doPlayerHarvestCheck(player, mined, level, pos) ? 30 : 100;
         return player.getDigSpeed(mined, pos) / hardness / ticksPerHardness;
+    }
+
+    /** Whether breaking it drops anything: the tool rules of what it is mined as. */
+    @Override
+    public boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.canHarvestBlock(state, level, pos, player);
+        return EventHooks.doPlayerHarvestCheck(player, minedAs(anchor, state), level, pos);
+    }
+
+    private static BlockState minedAs(AnchorBlockEntity anchor, BlockState plain) {
+        return anchor.settings().tool().map(tool -> minedBy(tool, plain)).orElseGet(() -> anchor.disguise().orElse(plain));
+    }
+
+    /** The {@code drops} table, else what the disguise drops, else nothing. Never the anchor itself. */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof AnchorBlockEntity anchor)) {
+            return super.getDrops(state, params);
+        }
+        List<ItemStack> drops = new ArrayList<>(anchor.settings().drops().map(table -> fromTable(table, state, params))
+                .orElseGet(() -> anchor.disguise().map(disguise -> disguiseDrops(disguise, params)).orElseGet(List::of)));
+        drops.removeIf(stack -> stack.is(asItem()));
+        return drops;
+    }
+
+    private static List<ItemStack> fromTable(String id, BlockState state, LootParams.Builder params) {
+        LootParams context = params.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
+        return context.getLevel().getServer().reloadableRegistries()
+                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(id))).getRandomItems(context);
+    }
+
+    /** A modded block may expect to really be there, which would cost the drops and not the game. */
+    private static List<ItemStack> disguiseDrops(BlockState disguise, LootParams.Builder params) {
+        try {
+            return disguise.getDrops(params);
+        } catch (RuntimeException broken) {
+            Steadings.LOG.warn("The drops of '{}' do not work for an anchor disguise", disguise, broken);
+            return List.of();
+        }
+    }
+
+    /** The experience an ore gives comes along with its drops. */
+    @Override
+    public int getExpDrop(BlockState state, LevelAccessor level, BlockPos pos, BlockEntity blockEntity, Entity breaker, ItemStack tool) {
+        if (!(blockEntity instanceof AnchorBlockEntity anchor) || anchor.settings().drops().isPresent()) return 0;
+        return anchor.disguise().map(disguise -> {
+            try {
+                return disguise.getExpDrop(level, pos, blockEntity, breaker, tool);
+            } catch (RuntimeException broken) {
+                Steadings.LOG.warn("The experience of '{}' does not work for an anchor disguise", disguise, broken);
+                return 0;
+            }
+        }).orElse(0);
     }
 
     /** A block of Minecraft's that the tool is for, so that speed, enchantments and effects count as they do there. */

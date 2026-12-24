@@ -87,7 +87,7 @@ public final class Steadings {
         REACTIONS.react(server, event);
     });
 
-    /** `steadings:anchor`: losing it destroys its landmark. It drops nothing and pistons cannot move it. */
+    /** `steadings:anchor`: losing it destroys its landmark. The anchor item never drops and pistons cannot move it. */
     public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", properties -> new AnchorBlock(properties, EVENTS),
             // The shape depends on the block entity, so Minecraft must ask each time; it then needs telling that the block is solid.
             BlockBehaviour.Properties.of().strength(5.0F, 6.0F).pushReaction(PushReaction.BLOCK).noLootTable()

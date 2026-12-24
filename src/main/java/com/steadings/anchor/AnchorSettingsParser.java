@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  */
 public final class AnchorSettingsParser {
     private static final Set<String> FIELDS = Set.of("block", "hardness", "blastResistance", "tool", "light", "soundsLike",
-            "ambientSound", "particle", "contactDamage", "sink");
+            "ambientSound", "particle", "contactDamage", "sink", "drops");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STATE = Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
@@ -52,7 +52,8 @@ public final class AnchorSettingsParser {
                 text(anchor, "ambientSound", ID, "a sound id such as \"minecraft:block.beacon.ambient\""),
                 text(anchor, "particle", ID, "a particle id such as \"minecraft:end_rod\""),
                 number(anchor, "contactDamage", 0.0F, MAX_CONTACT_DAMAGE),
-                whole(anchor, "sink", MAX_SINK));
+                whole(anchor, "sink", MAX_SINK),
+                text(anchor, "drops", ID, "a loot table id such as \"minecraft:chests/simple_dungeon\""));
     }
 
     /** Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world data, means a plain anchor. */

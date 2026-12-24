@@ -90,7 +90,7 @@ public final class LandmarkLoader {
 
     /** A table of the creator's own that cannot be used would leave a reward empty, so the landmark does not generate without it. */
     private static boolean ownTablesExist(Landmark landmark, Set<String> lootTables, String where, List<String> problems) {
-        List<String> missing = landmark.loot().values().stream()
+        List<String> missing = Stream.concat(landmark.loot().values().stream(), landmark.anchor().drops().stream())
                 .filter(table -> LootTableIds.localPath(table).filter(path -> !lootTables.contains(path)).isPresent())
                 .distinct().sorted().toList();
         missing.forEach(table -> problems.add(where + "there is no usable file for the loot table '" + table + "' in "

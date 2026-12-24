@@ -223,6 +223,21 @@ class LandmarkLoaderTest {
     }
 
     @Test
+    void anAnchorsOwnDropsTableMustExistToo() throws IOException {
+        write("templates/a.nbt", "ok");
+        write("loot_tables/spoils.json", "{}");
+        write("landmarks/has.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"steadings:spoils\"}}"));
+        write("landmarks/lacks.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"steadings:gone\"}}"));
+        write("landmarks/theirs.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"some_mod:gone\"}}"));
+
+        LandmarkSnapshot snapshot = load();
+
+        assertEquals(List.of("has", "theirs"), ids(snapshot));
+        assertTrue(snapshot.problems().stream().anyMatch(problem -> problem.startsWith("landmarks/lacks.json")
+                && problem.contains("'steadings:gone'")));
+    }
+
+    @Test
     void anotherNamespacesTableIsNotLookedForInTheConfigFolder() throws IOException {
         write("templates/a.nbt", "ok");
         write("landmarks/a.json", looting("some_mod:chests/absent"));
