@@ -16,6 +16,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.PowderSnowBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +37,9 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.util.TriState;
@@ -62,6 +66,10 @@ public final class AnchorBlock extends Block implements EntityBlock {
     /** Planks', for an anchor told to burn whose disguise would not. */
     private static final int PLANK_FLAMMABILITY = 20;
     private static final int PLANK_SPREAD_SPEED = 5;
+    /** Powder snow's: how it slows, and what of it catches a fall of more than so many blocks. */
+    private static final Vec3 STUCK = new Vec3(0.9, 1.5, 0.9);
+    private static final float CUSHIONED_FALL = 2.5F;
+    private static final VoxelShape CUSHION = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.9F, 1.0);
     /** What Minecraft gives a full block. */
     private static final float FULL_BLOCK_SHADE = 0.2F;
     private static final int PARTICLES = 4;
@@ -205,9 +213,41 @@ public final class AnchorBlock extends Block implements EntityBlock {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor) || anchor.settings().isEmpty()) return Shapes.block();
+        if (anchor.settings().isQuicksand()) return quicksandShape(pos, context);
         AnchorInset inset = AnchorInset.of(anchor.settings(), anchor.disguise().map(disguise -> sinkOf(disguise, level, pos)).orElse(0));
         if (inset.top() >= FULL) return Shapes.empty();
         return box(inset.side(), 0, inset.side(), FULL - inset.side(), FULL - inset.top(), FULL - inset.side());
+    }
+
+    /** Powder snow's rules: nothing to stand on, except for what stands on powder snow and to catch a long fall. */
+    private static VoxelShape quicksandShape(BlockPos pos, CollisionContext context) {
+        Entity entity = context instanceof EntityCollisionContext of ? of.getEntity() : null;
+        if (entity == null) return Shapes.empty();
+        if (entity.fallDistance > CUSHIONED_FALL) return CUSHION;
+        boolean walksOnIt = entity instanceof FallingBlockEntity || PowderSnowBlock.canEntityWalkOnPowderSnow(entity)
+                && context.isAbove(Shapes.block(), pos, false) && !context.isDescending();
+        return walksOnIt ? Shapes.block() : Shapes.empty();
+    }
+
+    private static boolean isQuicksand(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor && anchor.settings().isQuicksand();
+    }
+
+    /** Climbed out of by jumping, as powder snow is in leather boots. */
+    @Override
+    public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+        return isQuicksand(level, pos) || super.isLadder(state, level, pos, entity);
+    }
+
+    /** So that sneaking does not hold one still in it, as it would on a ladder. */
+    @Override
+    public boolean isScaffolding(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+        return isQuicksand(level, pos) || super.isScaffolding(state, level, pos, entity);
+    }
+
+    /** Covers the eyes of whoever is under it with the disguise, without suffocating them. */
+    public static boolean blocksView(BlockState state, BlockGetter level, BlockPos pos) {
+        return isQuicksand(level, pos) || state.blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
     }
 
     private static int sinkOf(BlockState disguise, BlockGetter level, BlockPos pos) {
@@ -224,8 +264,12 @@ public final class AnchorBlock extends Block implements EntityBlock {
     /** Hurts as a cactus does: living things only, no more often than any damage, and armour counts. */
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level.isClientSide || !(entity instanceof LivingEntity)) return;
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return;
+        // A player's movement is worked out on the client, so this is not for the server alone.
+        if (anchor.settings().isQuicksand() && (!(entity instanceof LivingEntity) || entity.getInBlockState().is(this))) {
+            entity.makeStuckInBlock(state, STUCK);
+        }
+        if (level.isClientSide || !(entity instanceof LivingEntity)) return;
         anchor.settings().contactDamage().filter(damage -> damage > 0.0F)
                 .ifPresent(damage -> entity.hurt(level.damageSources().cactus(), damage));
     }
@@ -259,6 +303,7 @@ public final class AnchorBlock extends Block implements EntityBlock {
 
     @Override
     public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float distance) {
+        if (isQuicksand(level, pos)) return;
         if (level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor
                 && anchor.disguise().filter(DisguiseBehaviour::cushionsFalls).isPresent()) {
             entity.causeFallDamage(distance, HAY_FALL_DAMAGE, level.damageSources().fall());
@@ -270,6 +315,7 @@ public final class AnchorBlock extends Block implements EntityBlock {
     /** Mobs keep off what hurts. */
     @Override
     public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, Mob mob) {
+        if (isQuicksand(level, pos)) return PathType.POWDER_SNOW;
         return switch (hazard(level, pos)) {
             case BURN -> PathType.DAMAGE_FIRE;
             case CONTACT -> PathType.DAMAGE_OTHER;

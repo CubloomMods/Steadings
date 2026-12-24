@@ -254,6 +254,7 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 | `soundsLike` | `block` | A block whose step and break sounds it has instead |
 | `drops` | `block`'s drops | A loot table id: what it drops instead |
 | `flammable` | as `block` | `false` keeps fire off it. `true` lets it burn even if `block` would not, as planks do |
+| `quicksand` | `false` | `true`: one sinks through it as through powder snow, see below |
 | `ambientSound` | none | A sound heard now and then by players nearby |
 | `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`. Only particles without settings of their own |
 
@@ -265,6 +266,7 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 - `block` must be a full, solid block, so not glass, leaves, stairs or chests. One the game does not have, or cannot use, is named in the log and the anchor keeps its own look.
 - It drops what `block` drops when broken or blown up, by the same tool rules: a stone disguise needs a pickaxe, an ore gives ore and experience, silk touch and fortune work. `tool` changes which tool that is. `drops` names a loot table instead, from Minecraft, a mod or your `loot_tables/` (see [Loot](#loot)), for example a dirt anchor that drops armour; it gives no experience, and the same tool rules apply. The anchor itself never drops, and one without `block` or `drops` drops nothing.
 - Fire and lava treat it as `block`: a plank or wool disguise catches and burns away, **which destroys the landmark** (no player is named, and nothing drops). Set `"flammable": false` if fire should not be a way to destroy it. Netherrack's everlasting fire burns on a netherrack disguise.
+- `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly. It catches a long fall without damage, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`. The anchor can still be mined and blown up.
 - Its name stays **Landmark Anchor**: the debug screen (F3), and mods that show what you look at, give it away.
 - As with everything else, a landmark keeps the disguise it generated with. Anchors placed by hand are plain.
 

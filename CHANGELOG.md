@@ -5,7 +5,7 @@
 ### Added
 - Reactions: a landmark file can say what happens when a resident is `attacked` or `died` and when the landmark is `destroyed`: `say`, `favor`, `attack`, `flee`, `leave`, `spawn` and `command`, with conditions, `once` and cooldowns.
 - Standing: each landmark remembers a number for each player, which rules can ask about.
-- A landmark can disguise its anchor as any full solid block, with its own sounds, ambient sound and particle, and set its hardness, blast resistance, mining tool and light, and make it hurt on contact or let players sink into it (`anchor`). The disguise glows, makes particles and noises and, for Minecraft's blocks, burns, softens falls and holds plants as its block does. A disguised anchor drops what its block drops, or what `anchor.drops` names, and burns as its block does (`anchor.flammable` overrides).
+- A landmark can disguise its anchor as any full solid block, with its own sounds, ambient sound and particle, and set its hardness, blast resistance, mining tool and light, and make it hurt on contact or let players sink into it (`anchor`). The disguise glows, makes particles and noises and, for Minecraft's blocks, burns, softens falls and holds plants as its block does. A disguised anchor drops what its block drops, or what `anchor.drops` names, and burns as its block does (`anchor.flammable` overrides). `anchor.quicksand` makes it swallow like powder snow.
 - `/steadings locate <landmark>` finds the nearest landmark that has not been destroyed.
 - Loot: a container renamed `steadings:<name>` in a template is filled from the loot table that `loot` in the landmark file gives that name.
 - Your own loot tables in `config/steadings/loot_tables/`, loaded without a datapack as `steadings:<path>`.

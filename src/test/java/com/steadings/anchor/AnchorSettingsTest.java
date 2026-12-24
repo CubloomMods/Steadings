@@ -46,6 +46,13 @@ class AnchorSettingsTest {
         assertEquals(20, burns.fire(0, 20));
     }
 
+    @Test
+    void onlyAWrittenTrueMakesQuicksand() {
+        assertFalse(AnchorSettings.NONE.isQuicksand());
+        assertFalse(AnchorSettingsParser.saved("{\"quicksand\":false}").isQuicksand());
+        assertTrue(AnchorSettingsParser.saved("{\"quicksand\":true}").isQuicksand());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"block\":\"minecraft:crying_obsidian\"}", "{\"light\":3,\"soundsLike\":\"minecraft:stone\"}"})
     void theDisguisesAmbienceStaysWhenNoneIsWritten(String json) {

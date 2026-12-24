@@ -19,16 +19,23 @@ import java.util.Optional;
  * @param sink            how deep, in sixteenths of a block, one sinks into its top
  * @param drops           loot table that says what it drops, in place of what {@code block} drops
  * @param flammable       whether fire takes it, in place of what {@code block} does
+ * @param quicksand       whether one sinks through it, as through powder snow
  */
 public record AnchorSettings(Optional<String> block, Optional<Float> hardness, Optional<Float> blastResistance,
                              Optional<AnchorTool> tool, Optional<Integer> light, Optional<String> soundsLike,
                              Optional<String> ambientSound, Optional<String> particle, Optional<Float> contactDamage,
-                             Optional<Integer> sink, Optional<String> drops, Optional<Boolean> flammable) {
+                             Optional<Integer> sink, Optional<String> drops, Optional<Boolean> flammable,
+                             Optional<Boolean> quicksand) {
     public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty());
 
     public boolean isEmpty() {
         return equals(NONE);
+    }
+
+    public boolean isQuicksand() {
+        return quicksand.orElse(false);
     }
 
     /** Whether the disguise's own particles and noises are wanted: a written one replaces them, since the block makes them as one. */
@@ -73,6 +80,7 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         sink.ifPresent(value -> json.addProperty("sink", value));
         drops.ifPresent(value -> json.addProperty("drops", value));
         flammable.ifPresent(value -> json.addProperty("flammable", value));
+        quicksand.ifPresent(value -> json.addProperty("quicksand", value));
         return json.toString();
     }
 
@@ -86,16 +94,16 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
 
     private AnchorSettings withBlock(Optional<String> changed) {
         return new AnchorSettings(changed, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
-                contactDamage, sink, drops, flammable);
+                contactDamage, sink, drops, flammable, quicksand);
     }
 
     public AnchorSettings withoutSoundsLike() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, Optional.empty(), ambientSound, particle,
-                contactDamage, sink, drops, flammable);
+                contactDamage, sink, drops, flammable, quicksand);
     }
 
     public AnchorSettings withoutParticle() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, Optional.empty(),
-                contactDamage, sink, drops, flammable);
+                contactDamage, sink, drops, flammable, quicksand);
     }
 }
