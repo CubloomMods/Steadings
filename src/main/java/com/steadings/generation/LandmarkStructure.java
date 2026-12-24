@@ -121,7 +121,7 @@ public final class LandmarkStructure extends Structure {
         Variant variant = PlacementDraw.variant(context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
         int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
         Rotation rotation = Rotation.values()[turns];
-        ResidentElement element = ResidentElement.of(variant.template(), residents, loot, reactions);
+        ResidentElement element = ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
         Vec3i size = element.size(context.structureTemplateManager());
         Footprint footprint = Footprint.centred(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), size.getX(), size.getZ(), turns);
         int x = chunk.getMiddleBlockX();

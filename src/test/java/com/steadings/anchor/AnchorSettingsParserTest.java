@@ -65,7 +65,7 @@ class AnchorSettingsParserTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "null", "{\"block\":null}", "{\"tool\":null}", "{\"light\":\"7\"}", "{\"hardness\":1e40}",
+            "null", "{\"light\":15.0000001}", "{\"hardness\":-1.0000001}", "{\"tool\":\"AXE\"}", "{\"block\":null}", "{\"tool\":null}", "{\"light\":\"7\"}", "{\"hardness\":1e40}",
             "[]", "\"minecraft:stone\"",
             "{\"block\":\"stone\"}", "{\"block\":\"minecraft:oak_log[axis]\"}", "{\"block\":\"minecraft:oak_log[]\"}", "{\"block\":1}",
             "{\"hardness\":-0.5}", "{\"hardness\":1001}", "{\"hardness\":\"5\"}",
@@ -76,6 +76,24 @@ class AnchorSettingsParserTest {
             "{\"contactDamage\":101}", "{\"contactDamage\":-1}", "{\"sink\":17}", "{\"sink\":0.5}"})
     void aValueThatCannotBeMeantIsRefused(String json) {
         assertThrows(IllegalArgumentException.class, () -> parse(json));
+    }
+
+    @Test
+    void savedTextIsReadBackAndAnythingElseMeansAPlainAnchor() {
+        assertEquals(EVERYTHING, AnchorSettingsParser.saved(EVERYTHING).json());
+        assertTrue(AnchorSettingsParser.saved("").isEmpty());
+        assertTrue(AnchorSettingsParser.saved("{").isEmpty());
+        assertTrue(AnchorSettingsParser.saved("[1]").isEmpty());
+        assertTrue(AnchorSettingsParser.saved("null").isEmpty());
+        assertTrue(AnchorSettingsParser.saved("{\"light\":99}").isEmpty());
+    }
+
+    @Test
+    void theBlockCanBeReplacedWithoutTouchingTheRest() {
+        AnchorSettings settings = parse(EVERYTHING).withBlock("minecraft:oak_log[axis=z]");
+
+        assertEquals(EVERYTHING.replace("axis=x", "axis=z"), settings.json());
+        assertTrue(parse("{\"block\":\"minecraft:stone\"}").withoutBlock().isEmpty());
     }
 
     @Test

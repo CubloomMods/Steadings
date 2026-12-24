@@ -1,9 +1,11 @@
 package com.steadings;
 
+import com.steadings.anchor.AnchorBlock;
+import com.steadings.anchor.AnchorBlockEntity;
 import com.steadings.anchor.AnchorInspector;
+import com.steadings.anchor.AnchorProcessor;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.generation.LandmarkStructure;
-import com.steadings.instance.AnchorBlock;
 import com.steadings.instance.LandmarkLifecycle;
 import com.steadings.landmark.LandmarkLoader;
 import com.steadings.landmark.LandmarkPackSource;
@@ -22,6 +24,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.material.PushReaction;
@@ -42,7 +45,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Mod entry point: registers the structure type, the pool element, the loot processor and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
+/** Mod entry point: registers the structure type, the pool element, the processors and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
 @Mod(Steadings.MOD_ID)
 public final class Steadings {
     public static final String MOD_ID = "steadings";
@@ -69,6 +72,10 @@ public final class Steadings {
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<LootContainerProcessor>> LOOT_CONTAINER_PROCESSOR =
             PROCESSORS.register("loot_containers", () -> () -> LootContainerProcessor.CODEC);
 
+    /** `steadings:anchor`: gives a template's anchor its landmark's disguise as it is placed. */
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<AnchorProcessor>> ANCHOR_PROCESSOR =
+            PROCESSORS.register("anchor", () -> () -> AnchorProcessor.CODEC);
+
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
@@ -83,6 +90,10 @@ public final class Steadings {
     /** `steadings:anchor`: losing it destroys its landmark. It drops nothing and pistons cannot move it. */
     public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", properties -> new AnchorBlock(properties, EVENTS),
             BlockBehaviour.Properties.of().strength(5.0F, 6.0F).pushReaction(PushReaction.BLOCK).noLootTable());
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AnchorBlockEntity>> ANCHOR_ENTITY =
+            BLOCK_ENTITIES.register("anchor", () -> BlockEntityType.Builder.of(AnchorBlockEntity::new, ANCHOR.get()).build(null));
     private static final DeferredItem<BlockItem> ANCHOR_ITEM = ITEMS.registerSimpleBlockItem(ANCHOR);
 
     public Steadings(IEventBus modBus, ModContainer mod) {
@@ -91,6 +102,7 @@ public final class Steadings {
         PROCESSORS.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(ANCHOR_ITEM.get());
         });

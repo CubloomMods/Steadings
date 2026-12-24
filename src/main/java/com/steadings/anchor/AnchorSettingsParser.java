@@ -2,6 +2,8 @@ package com.steadings.anchor;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +55,16 @@ public final class AnchorSettingsParser {
                 whole(anchor, "sink", MAX_SINK));
     }
 
+    /** Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world data, means a plain anchor. */
+    public static AnchorSettings saved(String text) {
+        if (text.isEmpty()) return AnchorSettings.NONE;
+        try {
+            return parse(JsonParser.parseString(text), problem -> {});
+        } catch (IllegalArgumentException | JsonParseException unreadable) {
+            return AnchorSettings.NONE;
+        }
+    }
+
     private static Optional<String> text(JsonObject anchor, String field, Pattern form, String expected) {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
@@ -66,8 +78,8 @@ public final class AnchorSettingsParser {
         JsonElement value = anchor.get("hardness");
         if (value == null) return Optional.empty();
         if (isNumber(value)) {
-            float number = value.getAsFloat();
-            if (number == UNBREAKABLE || number >= 0.0F && number <= MAX_HARDNESS) return Optional.of(number);
+            double number = value.getAsDouble();
+            if (number == UNBREAKABLE || number >= 0.0 && number <= MAX_HARDNESS) return Optional.of((float) number);
         }
         throw new IllegalArgumentException("anchor: \"hardness\" must be -1 (unbreakable) or a number from 0 to " + (int) MAX_HARDNESS);
     }
@@ -76,8 +88,8 @@ public final class AnchorSettingsParser {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
         if (isNumber(value)) {
-            float number = value.getAsFloat();
-            if (number >= min && number <= max) return Optional.of(number);
+            double number = value.getAsDouble();
+            if (number >= min && number <= max) return Optional.of((float) number);
         }
         throw new IllegalArgumentException("anchor: \"" + field + "\" must be a number from " + (long) min + " to " + (long) max);
     }
@@ -86,7 +98,7 @@ public final class AnchorSettingsParser {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
         if (isNumber(value)) {
-            float number = value.getAsFloat();
+            double number = value.getAsDouble();
             if (number >= 0 && number <= max && number == (int) number) return Optional.of((int) number);
         }
         throw new IllegalArgumentException("anchor: \"" + field + "\" must be a whole number from 0 to " + max);

@@ -46,7 +46,15 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
     }
 
     public AnchorSettings withoutBlock() {
-        return new AnchorSettings(Optional.empty(), hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
+        return withBlock(Optional.empty());
+    }
+
+    public AnchorSettings withBlock(String changed) {
+        return withBlock(Optional.of(changed));
+    }
+
+    private AnchorSettings withBlock(Optional<String> changed) {
+        return new AnchorSettings(changed, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
                 contactDamage, sink);
     }
 
