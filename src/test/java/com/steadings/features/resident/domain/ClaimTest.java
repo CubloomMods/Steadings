@@ -4,30 +4,36 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ClaimTest {
     private final Claim<String> claim = new Claim<>();
 
-    @Test
-    void whatIsStillThereAsClaimedMayBeCleared() {
-        String mine = claim.claim("a");
+    @Nested
+    @DisplayName("Method release() behaves correctly")
+    class ReleaseMethod {
+        @Test
+        void releaseAllowsClearingWhatIsStillThereAsClaimed() {
+            String mine = claim.claim("a");
 
-        assertTrue(claim.release(Optional.of(mine)));
-    }
+            assertTrue(claim.release(Optional.of(mine)));
+        }
 
-    @Test
-    void whatSomeoneElseWroteSinceIsLeftAloneEvenIfEqual() {
-        claim.claim("a");
+        @Test
+        void releaseLeavesWhatSomeoneElseWroteEvenIfEqual() {
+            claim.claim("a");
 
-        assertFalse(claim.release(Optional.of(new String("a"))));
-    }
+            assertFalse(claim.release(Optional.of(new String("a"))));
+        }
 
-    @Test
-    void anEmptyPlaceOrNoClaimIsNothingToClear() {
-        claim.claim("a");
+        @Test
+        void releaseFindsNothingToClearForAnEmptyPlaceOrNoClaim() {
+            claim.claim("a");
 
-        assertFalse(claim.release(Optional.empty()));
-        assertFalse(claim.release(Optional.of("a")));
+            assertFalse(claim.release(Optional.empty()));
+            assertFalse(claim.release(Optional.of("a")));
+        }
     }
 }

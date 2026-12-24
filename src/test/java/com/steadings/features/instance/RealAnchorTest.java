@@ -9,6 +9,8 @@ import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class RealAnchorTest {
@@ -19,52 +21,64 @@ class RealAnchorTest {
                     Optional.of(new UUID(1, 2)),
                     Optional.of(new Point(0, 64, 0)));
 
-    @Test
-    void nothingIsAskedByPositionWhileItIsInTheAir() {
-        AnchorSettings lit = AnchorSettingsParser.saved("{\"light\":15}");
-        RealAnchor standing =
-                new RealAnchor(lit, "minecraft:sand", Optional.empty(), Optional.empty());
-        assertEquals(Optional.of(lit), standing.askedByPosition());
-
-        standing.fall(new UUID(1, 2), new Point(0, 64, 0));
-        assertEquals(Optional.empty(), standing.askedByPosition());
-
-        standing.land();
-        assertEquals(Optional.of(lit), standing.askedByPosition());
-    }
-
-    @Test
-    void whoSetItFallingIsKnownOnlyUntilItComesDown() {
-        anchor.setOffBy(Optional.of(new UUID(3, 4)));
-        assertEquals(Optional.of(new UUID(3, 4)), anchor.feller());
-
-        anchor.land();
-        assertEquals(Optional.empty(), anchor.feller());
-
-        anchor.setOffBy(Optional.of(new UUID(3, 4)));
-        anchor.fall(new UUID(5, 6), new Point(0, 64, 0));
-        assertEquals(Optional.empty(), anchor.feller());
-    }
-
     private void missFor(int ticks) {
         for (int tick = 0; tick < ticks; tick++) assertFalse(anchor.missed(true));
     }
 
-    @Test
-    void aFallingEntityIsGivenUpOnlyAfterEnoughTicksInARow() {
-        missFor(TICKS_TO_GIVE_UP - 1);
+    @Nested
+    @DisplayName("Method askedByPosition() behaves correctly")
+    class AskedByPositionMethod {
+        @Test
+        void askedByPositionIsFalseWhileInTheAir() {
+            AnchorSettings lit = AnchorSettingsParser.saved("{\"light\":15}");
+            RealAnchor standing =
+                    new RealAnchor(lit, "minecraft:sand", Optional.empty(), Optional.empty());
+            assertEquals(Optional.of(lit), standing.askedByPosition());
 
-        assertTrue(anchor.missed(true));
+            standing.fall(new UUID(1, 2), new Point(0, 64, 0));
+            assertEquals(Optional.empty(), standing.askedByPosition());
+
+            standing.land();
+            assertEquals(Optional.of(lit), standing.askedByPosition());
+        }
     }
 
-    @Test
-    void theCountStartsOverWhenItsPlaceCannotBeReadOrItIsSeen() {
-        missFor(TICKS_TO_GIVE_UP - 1);
-        assertFalse(anchor.missed(false));
-        missFor(TICKS_TO_GIVE_UP - 1);
+    @Nested
+    @DisplayName("Method feller() behaves correctly")
+    class FellerMethod {
+        @Test
+        void fellerIsKnownOnlyUntilTheAnchorComesDown() {
+            anchor.setOffBy(Optional.of(new UUID(3, 4)));
+            assertEquals(Optional.of(new UUID(3, 4)), anchor.feller());
 
-        anchor.seenAt(new Point(16, 60, 0));
+            anchor.land();
+            assertEquals(Optional.empty(), anchor.feller());
 
-        missFor(TICKS_TO_GIVE_UP - 1);
+            anchor.setOffBy(Optional.of(new UUID(3, 4)));
+            anchor.fall(new UUID(5, 6), new Point(0, 64, 0));
+            assertEquals(Optional.empty(), anchor.feller());
+        }
+    }
+
+    @Nested
+    @DisplayName("Method missed() behaves correctly")
+    class MissedMethod {
+        @Test
+        void missedGivesUpOnlyAfterEnoughTicksInARow() {
+            missFor(TICKS_TO_GIVE_UP - 1);
+
+            assertTrue(anchor.missed(true));
+        }
+
+        @Test
+        void missedStartsOverWhenThePlaceIsUnreadableOrItIsSeen() {
+            missFor(TICKS_TO_GIVE_UP - 1);
+            assertFalse(anchor.missed(false));
+            missFor(TICKS_TO_GIVE_UP - 1);
+
+            anchor.seenAt(new Point(16, 60, 0));
+
+            missFor(TICKS_TO_GIVE_UP - 1);
+        }
     }
 }

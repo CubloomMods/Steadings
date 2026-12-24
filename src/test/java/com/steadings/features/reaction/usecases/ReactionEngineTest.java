@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ReactionEngineTest {
@@ -107,213 +109,217 @@ class ReactionEngineTest {
         run(reactions, Optional.of(player), Optional.of("Alex"), 1000);
     }
 
-    @Test
-    void rulesAndActionsRunInTheOrderWritten() {
-        run(
-                died(
-                        say("one"),
-                        "{'then': [{'do': 'say', 'text': 'two'}, {'do': 'say', 'text': 'three'}]}",
-                        say("four")));
+    @Nested
+    @DisplayName("Method run() behaves correctly")
+    class RunMethod {
+        @Test
+        void runFollowsTheOrderOfRulesAndActionsAsWritten() {
+            run(
+                    died(
+                            say("one"),
+                            "{'then': [{'do': 'say', 'text': 'two'}, {'do': 'say', 'text': 'three'}]}",
+                            say("four")));
 
-        assertEquals(List.of("one", "two", "three", "four"), stage.log);
-    }
+            assertEquals(List.of("one", "two", "three", "four"), stage.log);
+        }
 
-    @Test
-    void everythingIsSavedBeforeAnythingIsDone() {
-        run(died(say("hello"), REWARD));
+        @Test
+        void runSavesEverythingBeforeDoingAnything() {
+            run(died(say("hello"), REWARD));
 
-        assertEquals(List.of("save", "hello", "give {player} stick"), stage.log);
-    }
+            assertEquals(List.of("save", "hello", "give {player} stick"), stage.log);
+        }
 
-    @Test
-    void aRewardOnceIsGivenOnce() {
-        run(died(REWARD));
-        run(died(REWARD));
+        @Test
+        void runGivesAOnceOnlyRewardOnce() {
+            run(died(REWARD));
+            run(died(REWARD));
 
-        assertEquals(10, memory.standing(player));
-        assertEquals(1, stage.log.stream().filter("give {player} stick"::equals).count());
-    }
+            assertEquals(10, memory.standing(player));
+            assertEquals(1, stage.log.stream().filter("give {player} stick"::equals).count());
+        }
 
-    @Test
-    void afterAFailedSaveNothingHappensAndNothingStaysUsedUp() {
-        stage.saves = false;
-        run(died(say("hello"), REWARD));
+        @Test
+        void runDoesNothingAndUsesNothingUpAfterAFailedSave() {
+            stage.saves = false;
+            run(died(say("hello"), REWARD));
 
-        assertEquals(List.of("save"), stage.log);
-        assertEquals(List.of(), stage.recorded);
-        assertEquals(0, memory.standing(player));
-        assertTrue(memory.used().isEmpty());
-        assertTrue(memory.coolingDown().isEmpty());
+            assertEquals(List.of("save"), stage.log);
+            assertEquals(List.of(), stage.recorded);
+            assertEquals(0, memory.standing(player));
+            assertTrue(memory.used().isEmpty());
+            assertTrue(memory.coolingDown().isEmpty());
 
-        stage.saves = true;
-        run(died(say("hello"), REWARD));
-        assertEquals(10, memory.standing(player));
-        assertTrue(stage.log.contains("give {player} stick"));
-    }
+            stage.saves = true;
+            run(died(say("hello"), REWARD));
+            assertEquals(10, memory.standing(player));
+            assertTrue(stage.log.contains("give {player} stick"));
+        }
 
-    @Test
-    void anActionThatThrowsLeavesTheOthersAndAppliesNothingTwice() {
-        stage.breaks = "boom";
-        String rule =
-                "{'once': 'landmark', 'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'boom'},"
-                        + " {'do': 'say', 'text': 'after'}]}";
+        @Test
+        void runContinuesPastAThrowingActionWithoutApplyingAnythingTwice() {
+            stage.breaks = "boom";
+            String rule =
+                    "{'once': 'landmark', 'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'boom'},"
+                            + " {'do': 'say', 'text': 'after'}]}";
 
-        run(died(rule));
-        run(died(rule));
+            run(died(rule));
+            run(died(rule));
 
-        assertEquals(List.of("save", "after"), stage.log);
-        assertEquals(1, memory.standing(player));
-        assertEquals(List.of("boom", "after"), stage.recorded);
-        assertEquals(1, failures.size());
-    }
+            assertEquals(List.of("save", "after"), stage.log);
+            assertEquals(1, memory.standing(player));
+            assertEquals(List.of("boom", "after"), stage.recorded);
+            assertEquals(1, failures.size());
+        }
 
-    @Test
-    void afterAnErrorWhilePreparingNothingIsRecorded() {
-        assertThrows(IllegalStateException.class, () -> run(died(REWARD, say("unpreparable"))));
+        @Test
+        void runRecordsNothingAfterAnErrorWhilePreparing() {
+            assertThrows(IllegalStateException.class, () -> run(died(REWARD, say("unpreparable"))));
 
-        assertEquals(List.of(), stage.log);
-        assertEquals(List.of(), stage.recorded);
-        assertEquals(0, memory.standing(player));
-        assertTrue(memory.used().isEmpty());
-    }
+            assertEquals(List.of(), stage.log);
+            assertEquals(List.of(), stage.recorded);
+            assertEquals(0, memory.standing(player));
+            assertTrue(memory.used().isEmpty());
+        }
 
-    @Test
-    void everyRuleSeesTheStandingFromBeforeTheEvent() {
-        Reactions reactions =
-                died(
-                        "{'then': [{'do': 'favor', 'amount': -10}]}",
-                        "{'if': {'standing': {'atMost': -10}}, 'then': [{'do': 'say', 'text': 'enough'}]}");
+        @Test
+        void runShowsEveryRuleTheStandingFromBeforeTheEvent() {
+            Reactions reactions =
+                    died(
+                            "{'then': [{'do': 'favor', 'amount': -10}]}",
+                            "{'if': {'standing': {'atMost': -10}}, 'then': [{'do': 'say', 'text': 'enough'}]}");
 
-        run(reactions);
-        assertFalse(stage.log.contains("enough"));
-        run(reactions);
-        assertTrue(stage.log.contains("enough"));
-    }
+            run(reactions);
+            assertFalse(stage.log.contains("enough"));
+            run(reactions);
+            assertTrue(stage.log.contains("enough"));
+        }
 
-    @Test
-    void aCooldownIsSharedAsTheRuleSays() {
-        Reactions reactions =
-                died(
-                        "{'cooldownSeconds': 10, 'then': [{'do': 'say', 'text': 'mine'}]}",
-                        "{'cooldownSeconds': 10, 'cooldownPer': 'landmark', 'then': [{'do': 'say', 'text': 'ours'}]}");
+        @Test
+        void runSharesACooldownAsTheRuleSays() {
+            Reactions reactions =
+                    died(
+                            "{'cooldownSeconds': 10, 'then': [{'do': 'say', 'text': 'mine'}]}",
+                            "{'cooldownSeconds': 10, 'cooldownPer': 'landmark', 'then': [{'do': 'say', 'text': 'ours'}]}");
 
-        run(reactions, Optional.of(player), Optional.of("Alex"), 1000);
-        run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 1199);
-        run(reactions, Optional.of(player), Optional.of("Alex"), 1200);
+            run(reactions, Optional.of(player), Optional.of("Alex"), 1000);
+            run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 1199);
+            run(reactions, Optional.of(player), Optional.of("Alex"), 1200);
 
-        assertEquals(List.of("mine", "ours", "mine", "mine", "ours"), stage.log);
-    }
+            assertEquals(List.of("mine", "ours", "mine", "mine", "ours"), stage.log);
+        }
 
-    @Test
-    void withoutAPlayerOnlyWhatNeedsNoneRuns() {
-        run(
-                died(
-                        REWARD,
-                        "{'if': {'standing': {'atMost': 0}}, 'then': [{'do': 'say', 'text': 'no'}]}",
-                        "{'then': [{'do': 'favor', 'amount': -1}, {'do': 'say', 'text': 'yes'}]}"),
-                Optional.empty(),
-                Optional.empty(),
-                0);
+        @Test
+        void runDoesOnlyWhatNeedsNoPlayerWhenThereIsNone() {
+            run(
+                    died(
+                            REWARD,
+                            "{'if': {'standing': {'atMost': 0}}, 'then': [{'do': 'say', 'text': 'no'}]}",
+                            "{'then': [{'do': 'favor', 'amount': -1}, {'do': 'say', 'text': 'yes'}]}"),
+                    Optional.empty(),
+                    Optional.empty(),
+                    0);
 
-        assertEquals(List.of("yes"), stage.log);
-        assertTrue(memory.used().isEmpty());
-    }
+            assertEquals(List.of("yes"), stage.log);
+            assertTrue(memory.used().isEmpty());
+        }
 
-    @Test
-    void anOfflinePlayerDoesNotUseUpARewardButKeepsGettingFavor() {
-        run(
-                died(REWARD, "{'then': [{'do': 'favor', 'amount': 5}]}"),
-                Optional.of(player),
-                Optional.empty(),
-                0);
+        @Test
+        void runKeepsAnOfflinePlayersRewardButStillChangesFavor() {
+            run(
+                    died(REWARD, "{'then': [{'do': 'favor', 'amount': 5}]}"),
+                    Optional.of(player),
+                    Optional.empty(),
+                    0);
 
-        assertEquals(5, memory.standing(player));
-        assertTrue(memory.used().isEmpty());
-    }
+            assertEquals(5, memory.standing(player));
+            assertTrue(memory.used().isEmpty());
+        }
 
-    @Test
-    void aRuleThatCouldDoNothingIsNotUsedUp() {
-        stage.impossible = "hello";
-        Reactions reactions =
-                died(
-                        "{'once': 'landmark', 'cooldownSeconds': 9, 'then': [{'do': 'say', 'text': 'hello'}]}");
+        @Test
+        void runDoesNotUseUpARuleThatCouldDoNothing() {
+            stage.impossible = "hello";
+            Reactions reactions =
+                    died(
+                            "{'once': 'landmark', 'cooldownSeconds': 9, 'then': [{'do': 'say', 'text': 'hello'}]}");
 
-        run(reactions);
+            run(reactions);
 
-        assertTrue(memory.used().isEmpty());
-        assertTrue(memory.coolingDown().isEmpty());
-    }
+            assertTrue(memory.used().isEmpty());
+            assertTrue(memory.coolingDown().isEmpty());
+        }
 
-    @Test
-    void aSaveThatThrowsLeavesNothingUsedUp() {
-        stage.saveThrows = true;
+        @Test
+        void runUsesNothingUpWhenSavingThrows() {
+            stage.saveThrows = true;
 
-        assertThrows(IllegalStateException.class, () -> run(died(REWARD)));
+            assertThrows(IllegalStateException.class, () -> run(died(REWARD)));
 
-        assertEquals(List.of("save"), stage.log);
-        assertEquals(List.of(), stage.recorded);
-        assertEquals(0, memory.standing(player));
-        assertTrue(memory.used().isEmpty());
-    }
+            assertEquals(List.of("save"), stage.log);
+            assertEquals(List.of(), stage.recorded);
+            assertEquals(0, memory.standing(player));
+            assertTrue(memory.used().isEmpty());
+        }
 
-    @Test
-    void nothingIsSavedAtOnceForWhatMayRepeat() {
-        run(died(say("hello")));
+        @Test
+        void runSavesNothingAtOnceForWhatMayRepeat() {
+            run(died(say("hello")));
 
-        assertEquals(List.of("hello"), stage.log);
-    }
+            assertEquals(List.of("hello"), stage.log);
+        }
 
-    @Test
-    void onceForTheLandmarkIsOnceForEverybody() {
-        Reactions reactions =
-                died("{'once': 'landmark', 'then': [{'do': 'say', 'text': 'first'}]}");
+        @Test
+        void runFiresOnceForEverybodyWhenOncePerLandmark() {
+            Reactions reactions =
+                    died("{'once': 'landmark', 'then': [{'do': 'say', 'text': 'first'}]}");
 
-        run(reactions);
-        run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 2000);
+            run(reactions);
+            run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 2000);
 
-        assertEquals(List.of("save", "first"), stage.log);
-    }
+            assertEquals(List.of("save", "first"), stage.log);
+        }
 
-    @Test
-    void aRuleForASurvivorOfTheDestructionSeesThatItHappened() {
-        Reactions reactions =
-                died(
-                        "{'if': {'destroyed': true}, 'then': [{'do': 'say', 'text': 'ruins'}]}",
-                        "{'if': {'destroyed': false}, 'then': [{'do': 'say', 'text': 'standing'}]}");
+        @Test
+        void runTellsASurvivorsRuleThatTheDestructionHappened() {
+            Reactions reactions =
+                    died(
+                            "{'if': {'destroyed': true}, 'then': [{'do': 'say', 'text': 'ruins'}]}",
+                            "{'if': {'destroyed': false}, 'then': [{'do': 'say', 'text': 'standing'}]}");
 
-        ReactionEngine.run(
-                reactions,
-                memory,
-                new Trigger(
-                        LandmarkEventKind.DIED,
-                        Optional.of("bully"),
-                        Optional.of(player),
-                        Optional.of("Alex"),
-                        true,
-                        0),
-                stage,
-                (action, failed) -> failures.add(action));
+            ReactionEngine.run(
+                    reactions,
+                    memory,
+                    new Trigger(
+                            LandmarkEventKind.DIED,
+                            Optional.of("bully"),
+                            Optional.of(player),
+                            Optional.of("Alex"),
+                            true,
+                            0),
+                    stage,
+                    (action, failed) -> failures.add(action));
 
-        assertEquals(List.of("ruins"), stage.log);
-    }
+            assertEquals(List.of("ruins"), stage.log);
+        }
 
-    @Test
-    void everyActionHasItsOwnPlace() {
-        run(
-                died(
-                        say("one"),
-                        "{'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'two'}]}"));
+        @Test
+        void runGivesEveryActionItsOwnPlace() {
+            run(
+                    died(
+                            say("one"),
+                            "{'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'two'}]}"));
 
-        assertEquals(List.of("died/0/0", "died/1/1"), stage.places);
-    }
+            assertEquals(List.of("died/0/0", "died/1/1"), stage.places);
+        }
 
-    @Test
-    void aRuleForAnotherSlotStaysQuiet() {
-        run(
-                died(
-                        "{'of': 'guard', 'then': [{'do': 'say', 'text': 'no'}]}",
-                        "{'of': 'bully', 'then': [{'do': 'say', 'text': 'yes'}]}"));
+        @Test
+        void runKeepsARuleForAnotherSlotQuiet() {
+            run(
+                    died(
+                            "{'of': 'guard', 'then': [{'do': 'say', 'text': 'no'}]}",
+                            "{'of': 'bully', 'then': [{'do': 'say', 'text': 'yes'}]}"));
 
-        assertEquals(List.of("yes"), stage.log);
+            assertEquals(List.of("yes"), stage.log);
+        }
     }
 }
