@@ -15,14 +15,14 @@ class PendingEventsTest {
     private final List<String> committed = new ArrayList<>();
 
     private LandmarkEvent add(LandmarkEvent.Kind kind, String dimension) {
-        LandmarkEvent event = new LandmarkEvent(kind, dimension, "steadings:camp", 0, Optional.empty(), Optional.empty());
+        LandmarkEvent event = new LandmarkEvent(kind, dimension, "steadings:camp", 0, Optional.empty(), Optional.empty(), false);
         pending.add(event);
         return event;
     }
 
     private LandmarkEvent add(LandmarkEvent.Kind kind, UUID resident) {
         LandmarkEvent event = new LandmarkEvent(kind, "a", "steadings:camp", 0,
-                Optional.of(new LandmarkEvent.ResidentRef("guard", new Point(0, 64, 0), resident)), Optional.empty());
+                Optional.of(new LandmarkEvent.ResidentRef("guard", new Point(0, 64, 0), resident)), Optional.empty(), false);
         pending.add(event);
         return event;
     }
@@ -104,5 +104,43 @@ class PendingEventsTest {
         assertEquals(2, pending.discard());
         assertEquals(List.of(), take());
         assertEquals(0, pending.discard());
+    }
+
+    @Test
+    void whatReactionsSetOffIsAnsweredOnlyOnce() {
+        add(LandmarkEvent.Kind.ATTACKED, "a");
+        List<Integer> handled = new ArrayList<>();
+
+        for (int round = 0; round < 5; round++) {
+            pending.deliver(take(), event -> {
+                handled.add(event.depth());
+                add(LandmarkEvent.Kind.ATTACKED, "a");
+            }, (event, failed) -> {});
+        }
+
+        assertEquals(List.of(0, 1), handled);
+    }
+
+    @Test
+    void aDestructionIsAlwaysHandedOverAndAFailureStopsNothing() {
+        add(LandmarkEvent.Kind.ATTACKED, "a");
+        add(LandmarkEvent.Kind.ATTACKED, "a");
+        List<LandmarkEvent.Kind> handled = new ArrayList<>();
+        pending.deliver(take(), event -> {
+            add(LandmarkEvent.Kind.ATTACKED, "a");
+            throw new IllegalStateException();
+        }, (event, failed) -> handled.add(event.kind()));
+        assertEquals(2, handled.size());
+        assertEquals(List.of(1, 1), take().stream().map(LandmarkEvent::depth).toList());
+
+        add(LandmarkEvent.Kind.ATTACKED, "a");
+        pending.deliver(take(), event -> pending.deliver(List.of(), next -> {}, (next, failed) -> {}), (event, failed) -> {});
+        add(LandmarkEvent.Kind.DIED, "a");
+        assertEquals(List.of(0), take().stream().map(LandmarkEvent::depth).toList());
+
+        LandmarkEvent deep = new LandmarkEvent(LandmarkEvent.Kind.DESTROYED, "a", "steadings:camp", 0, Optional.empty(),
+                Optional.empty(), false, 3);
+        pending.deliver(List.of(deep), event -> handled.add(event.kind()), (event, failed) -> {});
+        assertEquals(LandmarkEvent.Kind.DESTROYED, handled.get(2));
     }
 }

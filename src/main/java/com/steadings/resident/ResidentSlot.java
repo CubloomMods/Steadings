@@ -2,12 +2,15 @@ package com.steadings.resident;
 
 import com.steadings.instance.Point;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * One resident marker of one generated landmark. It is identified by its marker, not by whoever stands in it. It is waiting for a spawn,
- * occupied, or empty for good.
+ * occupied, or empty for good. One that has left is empty for good, whoever still carries its mark.
  */
 public final class ResidentSlot {
     /** The due time of a slot that waits for nothing. */
@@ -22,6 +25,9 @@ public final class ResidentSlot {
     private UUID occupant;
     private boolean alive;
     private long due;
+    private boolean departed;
+    /** One per player: the newest wins. */
+    private final Map<UUID, Grudge> grudges = new LinkedHashMap<>();
 
     /** A new slot, due at once. */
     public ResidentSlot(String name, Point marker, int rotation, Resident resident) {
@@ -104,9 +110,58 @@ public final class ResidentSlot {
      * @return whether the one who turned into another was this slot's resident, who now lives on as the outcome
      */
     public boolean converted(UUID from, UUID to, boolean outcomeInWorld) {
-        if (!from.equals(occupant) || (!alive && !outcomeInWorld)) return false;
+        if (departed || !from.equals(occupant) || (!alive && !outcomeInWorld)) return false;
         spawned(to);
         return true;
+    }
+
+    public List<Grudge> grudges() {
+        return grudges.isEmpty() ? List.of() : List.copyOf(grudges.values());
+    }
+
+    public Optional<Grudge> grudge(UUID player) {
+        return Optional.ofNullable(grudges.get(player));
+    }
+
+    public void hold(Grudge grudge) {
+        grudges.put(grudge.player(), grudge);
+    }
+
+    /** Drops what has run out, so that it does not pile up in the save. */
+    public void forgetPastGrudges(long now) {
+        grudges.values().removeIf(grudge -> !grudge.active(now));
+    }
+
+    /** Whether someone stands here or is still to come. */
+    public boolean open() {
+        return alive || pending();
+    }
+
+    /** Whether whoever stood here was made to leave. */
+    public boolean departed() {
+        return departed;
+    }
+
+    /** Closes the slot for good: nobody dies and nobody comes back. */
+    public void depart() {
+        departed = true;
+        alive = false;
+        due = NOTHING_DUE;
+    }
+
+    /** @return puts back what reactions can change, for when it could not be saved */
+    public Runnable restorePoint() {
+        Map<UUID, Grudge> grudgesNow = new LinkedHashMap<>(grudges);
+        boolean departedNow = departed;
+        boolean aliveNow = alive;
+        long dueNow = due;
+        return () -> {
+            departed = departedNow;
+            alive = aliveNow;
+            due = dueNow;
+            grudges.clear();
+            grudges.putAll(grudgesNow);
+        };
     }
 
     public void cancel() {

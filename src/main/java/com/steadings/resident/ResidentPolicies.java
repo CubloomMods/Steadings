@@ -24,6 +24,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
+import java.util.Optional;
+
 /**
  * Applies a resident's policy to the one who holds its slot, and to nobody else. What the game forgets on a reload (the home area) is set
  * up again when the resident joins a level; the rest answers events. Nothing ticks.
@@ -31,6 +33,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 final class ResidentPolicies {
     private static final int HOME_GOAL_PRIORITY = 5;
     private static final double HOME_GOAL_SPEED = 1.0;
+    /** Ahead of everything else a mob does. */
+    static final int GRUDGE_PRIORITY = -1;
 
     private ResidentPolicies() {}
 
@@ -44,8 +48,12 @@ final class ResidentPolicies {
     }
 
     /** One-time setup, safe to repeat. The home area only applies in the dimension of its landmark. */
-    static void setUp(Entity entity, ResidentSlot slot, ResourceKey<Level> home) {
+    static void setUp(Entity entity, ResidentLifecycle.SlotRef ref) {
         if (!(entity instanceof Mob mob)) return;
+        ResidentSlot slot = ref.slot();
+        ResourceKey<Level> home = ref.dimension();
+        // Only where reactions can ask for it: a landmark without them leaves every mob's AI as it was.
+        if (!ref.record().reactions().isEmpty()) listen(mob, slot);
         ResidentPolicy policy = slot.resident().policy();
         if (policy.combat() == CombatMode.PASSIVE) {
             mob.setTarget(null);
@@ -57,6 +65,16 @@ final class ResidentPolicies {
         if (mob instanceof PathfinderMob walker && walker.goalSelector.getAvailableGoals().stream()
                 .noneMatch(goal -> goal.getGoal() instanceof MoveTowardsRestrictionGoal)) {
             walker.goalSelector.addGoal(HOME_GOAL_PRIORITY, new MoveTowardsRestrictionGoal(walker, HOME_GOAL_SPEED));
+        }
+    }
+
+    private static void listen(Mob mob, ResidentSlot slot) {
+        if (mob.targetSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) {
+            mob.targetSelector.addGoal(GRUDGE_PRIORITY, GrudgeAttackGoal.of(mob, slot));
+        }
+        if (mob instanceof PathfinderMob walker && walker.goalSelector.getAvailableGoals().stream()
+                .noneMatch(goal -> goal.getGoal() instanceof GrudgeFleeGoal)) {
+            walker.goalSelector.addGoal(GRUDGE_PRIORITY, new GrudgeFleeGoal(walker, slot));
         }
     }
 
@@ -78,14 +96,28 @@ final class ResidentPolicies {
 
     private static void joined(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
-        ResidentLifecycle.held(event.getEntity())
-                .ifPresent(ref -> setUp(event.getEntity(), ref.slot(), ref.dimension()));
+        ResidentLifecycle.held(event.getEntity()).ifPresent(ref -> {
+            if (!ref.slot().departed()) {
+                setUp(event.getEntity(), ref);
+                return;
+            }
+            // It was not loaded when it was made to leave.
+            Departure.release(event.getEntity());
+            event.setCanceled(true);
+        });
     }
 
     private static void targeting(LivingChangeTargetEvent event) {
         LivingEntity candidate = event.getNewAboutToBeSetTarget();
         if (candidate == null || !(event.getEntity() instanceof Mob mob)) return;
         ResidentLifecycle.held(mob).ifPresent(held -> {
+            Optional<Grudge> grudge = held.slot().grudge(candidate.getUUID())
+                    .filter(kept -> kept.active(mob.getServer().overworld().getGameTime()));
+            if (grudge.isPresent()) {
+                // A reaction is more specific than "combat": it may be attacked, and one who is fled is left alone.
+                if (grudge.get().stance() == Grudge.Stance.FLEE) event.setNewAboutToBeSetTarget(null);
+                return;
+            }
             CombatMode mode = held.slot().resident().policy().combat();
             if (mode.mayTarget(candidate == mob.getTarget(), candidate == mob.getLastHurtByMob())) return;
             // Cancelling would keep an earlier target, which a passive resident must not have.

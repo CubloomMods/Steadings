@@ -1,13 +1,14 @@
 # v0.3.0 roadmap
 
-One release, delivered as four PRs ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)). PRs do not bump the version.
+One release, delivered as five PRs ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)). PRs do not bump the version.
 
 | PR | Scope | Status |
 | --- | --- | --- |
 | 1. World generation | Weighted variants, deterministic placement, terrain suitability, spacing between landmarks | Implemented |
 | 2. Loot and definitions | Loot tables, loot markers, landmark definition improvements | Implemented |
 | 3. Events | Event detection, attribution and persistence | Implemented |
-| 4. Reactions | Reactions, standing, commands and gameplay behaviour, including what a creator chooses for a destroyed landmark (such as residents turning permanently hostile or friendly) | Planned |
+| 4. Reactions and standing | Reactions to events, standing, commands and lasting resident behaviour, also for destroyed landmarks | Implemented |
+| 5. Integration and release readiness | Integration and regression testing, fixes, documentation and release preparation | Planned |
 
 ## Checks still open before the release
 Not covered by the automated tests or by any run so far:
@@ -19,6 +20,8 @@ Not covered by the automated tests or by any run so far:
 - Loot in a client: renaming in an anvil and saving the template, opening single and double chests, player luck.
 - Loot containers from other mods.
 - Superflat and modded terrain generators.
+- Reactions in a real client: messages, fleeing and chasing as a player sees them, and a real player's death and return.
+- Reactions with modded mobs, wardens and residents that change dimension.
 
 # v0.2.0 roadmap
 

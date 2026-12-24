@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /**
@@ -35,9 +35,9 @@ public final class LandmarkEvents {
     private final PendingEvents pending = new PendingEvents();
     /** Who is removing an anchor right now; an entry lives only as long as the call that removes the block. */
     private final Map<GlobalPos, UUID> removing = new HashMap<>();
-    private final Consumer<LandmarkEvent> consumer;
+    private final BiConsumer<MinecraftServer, LandmarkEvent> consumer;
 
-    public LandmarkEvents(Consumer<LandmarkEvent> consumer) {
+    public LandmarkEvents(BiConsumer<MinecraftServer, LandmarkEvent> consumer) {
         this.consumer = consumer;
     }
 
@@ -81,20 +81,15 @@ public final class LandmarkEvents {
         Optional<UUID> player = Optional.ofNullable(removing.get(GlobalPos.of(level.dimension(), pos.immutable())));
         for (LandmarkRecord record : LandmarkSavedData.of(level).anchorLost(pos)) {
             publish(level.getServer(), new LandmarkEvent(LandmarkEvent.Kind.DESTROYED, level.dimension().location().toString(),
-                    record.type(), record.startChunk(), Optional.empty(), player));
+                    record.type(), record.startChunk(), Optional.empty(), player, false));
         }
     }
 
     private void tick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         List<LandmarkEvent> due = pending.take(dimension -> commit(server, dimension));
-        for (LandmarkEvent next : due) {
-            try {
-                consumer.accept(next);
-            } catch (RuntimeException failed) {
-                Steadings.LOG.error("Could not handle landmark event {}", next, failed);
-            }
-        }
+        pending.deliver(due, next -> consumer.accept(server, next),
+                (next, failed) -> Steadings.LOG.error("Could not handle landmark event {}", next, failed));
     }
 
     private static boolean commit(MinecraftServer server, String dimension) {

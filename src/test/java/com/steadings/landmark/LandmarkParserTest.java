@@ -324,4 +324,17 @@ class LandmarkParserTest {
         assertEquals(List.of(), parsed.problems());
         assertTrue(parsed.landmark().orElseThrow().loot().isEmpty());
     }
+
+    @Test
+    void aMistakeInReactionsSkipsTheLandmark() {
+        ParsedLandmark parsed = parse("hut", MINIMAL + ", \"reactions\": {\"died\": [{\"onec\": \"player\"}]}");
+
+        assertTrue(parsed.landmark().isEmpty());
+        assertTrue(parsed.problems().get(0).contains("onec"));
+    }
+
+    @Test
+    void aLandmarkWithoutReactionsHasNone() {
+        assertTrue(parse("hut", MINIMAL).landmark().orElseThrow().reactions().isEmpty());
+    }
 }

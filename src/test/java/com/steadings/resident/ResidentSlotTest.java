@@ -151,4 +151,62 @@ class ResidentSlotTest {
         assertEquals(Optional.of(other), slot.occupant());
         assertTrue(slot.alive());
     }
+
+    @Test
+    void theNewestGrudgeForAPlayerWinsAndPastOnesAreForgotten() {
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.empty(), ResidentPolicy.NATIVE));
+        java.util.UUID player = java.util.UUID.randomUUID();
+        Grudge flee = new Grudge(player, Grudge.Stance.FLEE, 100, false);
+
+        slot.hold(new Grudge(player, Grudge.Stance.ATTACK, Grudge.FOREVER, true));
+        slot.hold(flee);
+
+        assertEquals(java.util.List.of(flee), slot.grudges());
+        slot.forgetPastGrudges(99);
+        assertEquals(java.util.List.of(flee), slot.grudges());
+        slot.forgetPastGrudges(100);
+        assertEquals(java.util.List.of(), slot.grudges());
+    }
+
+    @Test
+    void aRestorePointPutsGrudgesBack() {
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.empty(), ResidentPolicy.NATIVE));
+        Runnable restore = slot.restorePoint();
+        slot.hold(new Grudge(java.util.UUID.randomUUID(), Grudge.Stance.ATTACK, Grudge.FOREVER, false));
+
+        restore.run();
+
+        assertEquals(java.util.List.of(), slot.grudges());
+    }
+
+    @Test
+    void aSlotWhoseResidentLeftStaysEmptyWhateverHappensToThatOne() {
+        java.util.UUID who = java.util.UUID.randomUUID();
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.of(5), ResidentPolicy.NATIVE));
+        slot.spawned(who);
+
+        slot.depart();
+
+        assertFalse(slot.open());
+        assertFalse(slot.died(who, 10, true));
+        assertFalse(slot.converted(who, java.util.UUID.randomUUID(), true));
+        assertFalse(slot.pending());
+    }
+
+    @Test
+    void leavingCanBeTakenBackWhenItCouldNotBeSaved() {
+        ResidentSlot slot = new ResidentSlot("guard", new com.steadings.instance.Point(0, 64, 0), 0,
+                new Resident("m:n", java.util.Optional.empty(), java.util.Optional.of(5), ResidentPolicy.NATIVE));
+        slot.spawned(java.util.UUID.randomUUID());
+        Runnable restore = slot.restorePoint();
+        slot.depart();
+
+        restore.run();
+
+        assertTrue(slot.alive());
+        assertFalse(slot.departed());
+    }
 }

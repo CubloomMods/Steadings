@@ -57,7 +57,8 @@ public final class LandmarkStructure extends Structure {
             Codec.BOOL.fieldOf("allow_water").forGetter(structure -> structure.allowWater),
             ExtraCodecs.NON_NEGATIVE_INT.fieldOf("min_distance").forGetter(structure -> structure.minDistance),
             Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).optionalFieldOf("loot", Map.of())
-                    .forGetter(structure -> structure.loot))
+                    .forGetter(structure -> structure.loot),
+            Codec.STRING.optionalFieldOf("reactions", "").forGetter(structure -> structure.reactions))
             .apply(i, LandmarkStructure::new));
 
     private final List<Variant> variants;
@@ -68,12 +69,14 @@ public final class LandmarkStructure extends Structure {
     private final boolean allowWater;
     private final int minDistance;
     private final Map<String, ResourceLocation> loot;
+    private final String reactions;
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
     private LandmarkStructure(StructureSettings settings, List<Variant> variants, Map<String, Resident> residents,
                               Optional<Heightmap.Types> heightmap, int yOffset, int maxHeightDifference,
-                              boolean allowWater, int minDistance, Map<String, ResourceLocation> loot) {
+                              boolean allowWater, int minDistance, Map<String, ResourceLocation> loot,
+                              String reactions) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -83,6 +86,7 @@ public final class LandmarkStructure extends Structure {
         this.allowWater = allowWater;
         this.minDistance = minDistance;
         this.loot = Map.copyOf(loot);
+        this.reactions = reactions;
     }
 
     /**
@@ -114,7 +118,7 @@ public final class LandmarkStructure extends Structure {
         Variant variant = PlacementDraw.variant(context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
         int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
         Rotation rotation = Rotation.values()[turns];
-        ResidentElement element = ResidentElement.of(variant.template(), residents, loot);
+        ResidentElement element = ResidentElement.of(variant.template(), residents, loot, reactions);
         Vec3i size = element.size(context.structureTemplateManager());
         Footprint footprint = Footprint.centred(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), size.getX(), size.getZ(), turns);
         int x = chunk.getMiddleBlockX();

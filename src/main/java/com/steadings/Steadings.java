@@ -13,6 +13,8 @@ import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
 import com.steadings.locate.LocateLandmarkCommand;
 import com.steadings.loot.LootContainerProcessor;
+import com.steadings.reaction.ReactionRunner;
+import com.steadings.reaction.Reinforcements;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
 import net.minecraft.core.registries.Registries;
@@ -69,8 +71,13 @@ public final class Steadings {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
-    /** What happens to landmarks. Nothing reacts yet, so events are only logged. */
-    private static final LandmarkEvents EVENTS = new LandmarkEvents(event -> Steadings.LOG.debug("{}", event));
+    private static final ReactionRunner REACTIONS = new ReactionRunner();
+
+    /** What happens to landmarks, handed to their reactions. */
+    private static final LandmarkEvents EVENTS = new LandmarkEvents((server, event) -> {
+        Steadings.LOG.debug("{}", event);
+        REACTIONS.react(server, event);
+    });
 
     /** `steadings:anchor`: losing it destroys its landmark. It drops nothing and pistons cannot move it. */
     public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", properties -> new AnchorBlock(properties, EVENTS),
@@ -92,6 +99,7 @@ public final class Steadings {
         residents.register(NeoForge.EVENT_BUS);
         // Last, so that what a tick noticed is delivered in that tick.
         EVENTS.register(NeoForge.EVENT_BUS);
+        new Reinforcements().register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));

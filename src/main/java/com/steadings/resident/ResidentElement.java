@@ -38,23 +38,32 @@ public class ResidentElement extends SinglePoolElement {
     public static final MapCodec<ResidentElement> CODEC = RecordCodecBuilder.mapCodec(
             i -> i.group(templateCodec(), processorsCodec(), projectionCodec(), overrideLiquidSettingsCodec(),
                     Codec.unboundedMap(Codec.STRING, ResidentCodec.CODEC).optionalFieldOf("residents", Map.of())
-                            .forGetter((ResidentElement element) -> element.residents)).apply(i, ResidentElement::new));
+                            .forGetter((ResidentElement element) -> element.residents),
+                    Codec.STRING.optionalFieldOf("reactions", "").forGetter((ResidentElement element) -> element.reactions))
+                    .apply(i, ResidentElement::new));
 
     private final Map<String, Resident> residents;
+    private final String reactions;
 
     protected ResidentElement(Either<ResourceLocation, StructureTemplate> template, Holder<StructureProcessorList> processors,
                               StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquids,
-                              Map<String, Resident> residents) {
+                              Map<String, Resident> residents, String reactions) {
         super(template, processors, projection, liquids);
         this.residents = Map.copyOf(residents);
+        this.reactions = reactions;
     }
 
     /** The piece of one variant: the template as it is, apart from its marked containers, resting rigidly on the ground. */
     public static ResidentElement of(ResourceLocation template, Map<String, Resident> residents,
-                                     Map<String, ResourceLocation> loot) {
+                                     Map<String, ResourceLocation> loot, String reactions) {
         List<StructureProcessor> processors = loot.isEmpty() ? List.of() : List.of(new LootContainerProcessor(loot));
         return new ResidentElement(Either.left(template), Holder.direct(new StructureProcessorList(processors)),
-                StructureTemplatePool.Projection.RIGID, Optional.empty(), residents);
+                StructureTemplatePool.Projection.RIGID, Optional.empty(), residents, reactions);
+    }
+
+    /** The landmark's reactions as saved text, empty without any. */
+    public String reactions() {
+        return reactions;
     }
 
     /** The template's id, which names the variant this piece is. */

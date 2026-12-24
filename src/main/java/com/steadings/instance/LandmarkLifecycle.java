@@ -106,7 +106,8 @@ public final class LandmarkLifecycle {
         BlockPos position = anchor.orElseGet(() -> piece.getBoundingBox().getCenter());
         LandmarkRecord record = new LandmarkRecord(type, startChunk, LandmarkSavedData.point(position),
                 anchor.map(LandmarkSavedData::point), false,
-                element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()));
+                element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()),
+                LandmarkSavedData.reactions(type, element.reactions()));
         data.index().register(record);
         data.setDirty();
         Steadings.LOG.info("Landmark '{}' registered at {} from template '{}', rotation {}", type, position.toShortString(),

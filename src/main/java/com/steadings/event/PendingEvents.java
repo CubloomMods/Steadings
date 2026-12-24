@@ -5,14 +5,40 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Events waiting for the end of the tick, in the order they happened. Never saved. Server thread only. */
 final class PendingEvents {
+    private static final int MAX_DEPTH = 1;
+
     private final List<LandmarkEvent> events = new ArrayList<>();
 
+    /** How deep what happens now is in reactions to reactions. */
+    private int depth;
+
     void add(LandmarkEvent event) {
-        events.add(event);
+        events.add(depth == 0 ? event : event.causedAt(depth));
+    }
+
+    /**
+     * Hands events over one by one. What happens while one is handled counts as caused by it. A reaction may set off reactions once;
+     * what those set off is not handed over, or a rule that hurts a resident would answer itself for ever. A destruction is always
+     * handed over, as it can only happen once.
+     */
+    void deliver(List<LandmarkEvent> due, Consumer<LandmarkEvent> consumer, BiConsumer<LandmarkEvent, RuntimeException> failed) {
+        for (LandmarkEvent next : due) {
+            if (next.depth() > MAX_DEPTH && next.kind() != LandmarkEvent.Kind.DESTROYED) continue;
+            depth = next.depth() + 1;
+            try {
+                consumer.accept(next);
+            } catch (RuntimeException broken) {
+                failed.accept(next, broken);
+            } finally {
+                depth = 0;
+            }
+        }
     }
 
     /** Takes back the death of one that turned out to live on as something else. */
