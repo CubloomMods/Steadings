@@ -1,0 +1,85 @@
+package com.steadings.features.resident;
+
+import com.steadings.Steadings;
+import com.steadings.features.instance.LandmarkSavedData;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.block.Rotation;
+
+/**
+ * Puts a resident at its marker: persistent, facing the way the front of the template faces,
+ * otherwise as the game would spawn it.
+ */
+final class ResidentSpawner {
+    private ResidentSpawner() {}
+
+    /**
+     * @return the resident now in the world, or empty when the game, a mod or the definition would
+     *     not allow it
+     */
+    static Optional<Entity> spawn(ServerLevel level, ResidentSlot slot, CompoundTag tag) {
+        BlockPos pos = LandmarkSavedData.blockPos(slot.marker());
+        try {
+            return place(level, pos, Rotation.values()[slot.rotation()], slot, tag);
+        } catch (RuntimeException failed) {
+            // Another mod's entity or odd nbt must not stop the server.
+            Steadings.LOG.error(
+                    "Resident slot '{}': could not place '{}' at {}",
+                    slot.name(),
+                    slot.resident().entity(),
+                    pos.toShortString(),
+                    failed);
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<Entity> place(
+            ServerLevel level,
+            BlockPos pos,
+            Rotation rotation,
+            ResidentSlot slot,
+            CompoundTag tag) {
+        Resident resident = slot.resident();
+        float yaw =
+                rotation.rotate(Direction.NORTH)
+                        .toYRot(); // the front of a template is its north side
+        Optional<Entity> made =
+                EntityMaker.make(
+                        level,
+                        resident.entity(),
+                        resident.nbt(),
+                        pos,
+                        yaw,
+                        MobSpawnType.STRUCTURE,
+                        "Resident slot '" + slot.name() + "'");
+        if (made.isEmpty()) return made;
+        Entity entity = made.get();
+        if (entity instanceof Mob mob) mob.setPersistenceRequired();
+        ResidentLifecycle.mark(entity, tag);
+        // Added one by one: addFreshEntityWithPassengers hides that the game or another mod refused
+        // the entity.
+        if (!level.addFreshEntity(entity)) {
+            Steadings.LOG.info(
+                    "Resident slot '{}': '{}' was not allowed to spawn at {}",
+                    slot.name(),
+                    resident.entity(),
+                    pos.toShortString());
+            return Optional.empty();
+        }
+        entity.getPassengers()
+                .forEach(passenger ->
+                        passenger.getSelfAndPassengers().forEach(level::addFreshEntity));
+        Steadings.LOG.info(
+                "Resident '{}' added in slot '{}' at {}",
+                resident.entity(),
+                slot.name(),
+                pos.toShortString());
+        return made;
+    }
+}

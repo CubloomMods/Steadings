@@ -1,0 +1,425 @@
+package com.steadings.features.reaction;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.steadings.features.event.LandmarkEvent;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+/**
+ * Reads the "reactions" of a landmark definition. Unlike elsewhere in the file an unknown field is
+ * a mistake here: a misspelt "once" would hand out a reward again and again.
+ */
+public final class ReactionParser {
+    private static final Set<String> RULE_FIELDS =
+            Set.of("of", "if", "once", "cooldownSeconds", "cooldownPer", "repeatable", "then");
+    private static final Set<String> CONDITION_FIELDS = Set.of("standing", "destroyed");
+    private static final Set<String> STANDING_FIELDS = Set.of("atLeast", "atMost");
+    private static final Pattern ENTITY_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+
+    private static final int MAX_RULES = 16;
+    private static final int MAX_ACTIONS = 8;
+    private static final int MAX_TEXT = 256;
+    private static final int MAX_COMMAND = 1000;
+    private static final int MAX_FAVOR = 200;
+    private static final int MAX_COUNT = 8;
+    private static final int MAX_ALIVE = 16;
+    private static final int MAX_SECONDS = 86_400;
+    private static final int DEFAULT_SECONDS = 60;
+    private static final int ATTACKED_COOLDOWN = 10;
+    private static final int SPAWN_COOLDOWN = 60;
+
+    private final Predicate<String> slots;
+    private final Function<String, Set<String>> snbtKeys;
+    private final List<String> warnings;
+
+    /**
+     * @param slots the slot names the landmark has residents for
+     * @param snbtKeys the top-level keys of an SNBT compound; throws IllegalArgumentException when
+     *     the text is not one
+     * @param warnings where to report what is allowed but probably not meant
+     */
+    public ReactionParser(
+            Predicate<String> slots,
+            Function<String, Set<String>> snbtKeys,
+            List<String> warnings) {
+        this.slots = slots;
+        this.snbtKeys = snbtKeys;
+        this.warnings = warnings;
+    }
+
+    /**
+     * @throws IllegalArgumentException naming what is wrong
+     */
+    public Reactions parse(JsonElement value) {
+        JsonObject root = object("reactions: ", value);
+        known("reactions: ", root, Set.of("attacked", "died", "destroyed"));
+        return new Reactions(
+                rules(root, LandmarkEvent.Kind.ATTACKED),
+                rules(root, LandmarkEvent.Kind.DIED),
+                rules(root, LandmarkEvent.Kind.DESTROYED),
+                root.toString());
+    }
+
+    /**
+     * Reads what was saved with a generated landmark, which passed the full checks when its file
+     * was read.
+     *
+     * @throws IllegalArgumentException when this version cannot read it
+     */
+    public static Reactions stored(String source) {
+        if (source.isEmpty()) return Reactions.NONE;
+        try {
+            return new ReactionParser(slot -> true, snbt -> Set.of(), new ArrayList<>())
+                    .parse(JsonParser.parseString(source));
+        } catch (com.google.gson.JsonParseException unreadable) {
+            throw new IllegalArgumentException(unreadable.getMessage(), unreadable);
+        }
+    }
+
+    private List<Rule> rules(JsonObject root, LandmarkEvent.Kind kind) {
+        String name = kind.name().toLowerCase(Locale.ROOT);
+        JsonElement value = root.get(name);
+        if (value == null) return List.of();
+        if (!value.isJsonArray() || value.getAsJsonArray().size() > MAX_RULES) {
+            throw new IllegalArgumentException(
+                    "reactions: \""
+                            + name
+                            + "\" must be a list of at most "
+                            + MAX_RULES
+                            + " rules");
+        }
+        List<Rule> rules = new ArrayList<>();
+        for (JsonElement entry : value.getAsJsonArray()) {
+            String where = "reactions, " + name + " rule " + (rules.size() + 1) + ": ";
+            rules.add(rule(where, kind, object(where, entry)));
+        }
+        return rules;
+    }
+
+    private Rule rule(String where, LandmarkEvent.Kind kind, JsonObject rule) {
+        known(where, rule, RULE_FIELDS);
+        boolean destroyedEvent = kind == LandmarkEvent.Kind.DESTROYED;
+        Set<String> of = Set.of();
+        if (rule.has("of")) {
+            if (destroyedEvent)
+                throw new IllegalArgumentException(
+                        where + "\"of\" does not apply, no resident is destroyed");
+            of = slotNames(where, "of", rule.get("of"));
+        }
+        List<Action> actions = actions(where, kind, rule.get("then"));
+        boolean spawns = actions.stream().anyMatch(Action.Spawn.class::isInstance);
+        Optional<Scope> once =
+                rule.has("once")
+                        ? Optional.of(scope(where, "once", rule.get("once")))
+                        : Optional.empty();
+        int cooldown =
+                integer(
+                        where,
+                        rule,
+                        "cooldownSeconds",
+                        spawns
+                                ? SPAWN_COOLDOWN
+                                : kind == LandmarkEvent.Kind.ATTACKED ? ATTACKED_COOLDOWN : 0,
+                        0,
+                        MAX_SECONDS);
+        Scope cooldownPer =
+                rule.has("cooldownPer")
+                        ? scope(where, "cooldownPer", rule.get("cooldownPer"))
+                        : spawns ? Scope.LANDMARK : Scope.PLAYER;
+        if (spawns && cooldownPer == Scope.PLAYER) {
+            throw new IllegalArgumentException(
+                    where + "a rule that spawns shares its cooldown by \"landmark\"");
+        }
+        boolean repeatable = bool(where, rule, "repeatable", false);
+        if (repeatable && once.isPresent()) {
+            throw new IllegalArgumentException(
+                    where + "\"once\" and \"repeatable\" contradict each other");
+        }
+        // A destroyed rule can only ever fire once; the others fire as often as residents are hit
+        // or die.
+        if (!destroyedEvent && once.isEmpty()) {
+            if (!repeatable && actions.stream().anyMatch(Action.Command.class::isInstance)) {
+                throw new IllegalArgumentException(
+                        where
+                                + "its command can run again and again: set \"once\", or \"repeatable\": true "
+                                + "if that is meant");
+            }
+            if (actions.stream()
+                    .anyMatch(
+                            action -> action instanceof Action.Favor favor && favor.amount() > 0)) {
+                warnings.add(
+                        where
+                                + "standing can be farmed, because without \"once\" this gives favor every time");
+            }
+        }
+        return new Rule(
+                of,
+                condition(where, kind, rule.get("if")),
+                once,
+                cooldown,
+                cooldownPer,
+                repeatable,
+                actions);
+    }
+
+    private Condition condition(String where, LandmarkEvent.Kind kind, JsonElement value) {
+        if (value == null) return Condition.NONE;
+        JsonObject condition = object(where + "\"if\": ", value);
+        known(where + "\"if\": ", condition, CONDITION_FIELDS);
+        Optional<Integer> atLeast = Optional.empty();
+        Optional<Integer> atMost = Optional.empty();
+        if (condition.has("standing")) {
+            JsonObject standing = object(where + "\"standing\": ", condition.get("standing"));
+            known(where + "\"standing\": ", standing, STANDING_FIELDS);
+            atLeast = standingBound(where, standing, "atLeast");
+            atMost = standingBound(where, standing, "atMost");
+            if (atLeast.isEmpty() && atMost.isEmpty()) {
+                throw new IllegalArgumentException(
+                        where + "\"standing\" needs \"atLeast\" or \"atMost\"");
+            }
+            if (atLeast.isPresent() && atMost.isPresent() && atLeast.get() > atMost.get()) {
+                throw new IllegalArgumentException(
+                        where + "\"atLeast\" is above \"atMost\", so this never holds");
+            }
+        }
+        Optional<Boolean> destroyed = Optional.empty();
+        if (condition.has("destroyed")) {
+            if (kind == LandmarkEvent.Kind.DESTROYED) {
+                throw new IllegalArgumentException(
+                        where + "\"destroyed\" does not apply to the destruction itself");
+            }
+            destroyed = Optional.of(bool(where, condition, "destroyed", false));
+        }
+        return new Condition(atLeast, atMost, destroyed);
+    }
+
+    private static Optional<Integer> standingBound(
+            String where, JsonObject standing, String field) {
+        return standing.has(field)
+                ? Optional.of(integer(where, standing, field, 0, Standing.MIN, Standing.MAX))
+                : Optional.empty();
+    }
+
+    private List<Action> actions(String where, LandmarkEvent.Kind kind, JsonElement value) {
+        if (value == null
+                || !value.isJsonArray()
+                || value.getAsJsonArray().isEmpty()
+                || value.getAsJsonArray().size() > MAX_ACTIONS) {
+            throw new IllegalArgumentException(
+                    where + "\"then\" must be a list of 1 to " + MAX_ACTIONS + " actions");
+        }
+        List<Action> actions = new ArrayList<>();
+        for (JsonElement entry : value.getAsJsonArray()) {
+            String at = where + "action " + (actions.size() + 1) + ": ";
+            actions.add(action(at, kind, object(at, entry)));
+        }
+        return actions;
+    }
+
+    private Action action(String where, LandmarkEvent.Kind kind, JsonObject action) {
+        String name = text(where, action, "do", 32);
+        switch (name) {
+            case "say" -> {
+                known(where, action, Set.of("do", "speaker", "text"));
+                Optional<String> speaker =
+                        action.has("speaker")
+                                ? Optional.of(slot(where, "speaker", action.get("speaker")))
+                                : Optional.empty();
+                return new Action.Say(speaker, text(where, action, "text", MAX_TEXT));
+            }
+            case "favor" -> {
+                known(where, action, Set.of("do", "amount"));
+                int amount = integer(where, action, "amount", 0, -MAX_FAVOR, MAX_FAVOR);
+                if (amount == 0)
+                    throw new IllegalArgumentException(
+                            where + "\"amount\" must be a number other than 0");
+                return new Action.Favor(amount);
+            }
+            case "spawn" -> {
+                return spawn(where, action);
+            }
+            case "leave" -> {
+                known(where, action, Set.of("do", "who"));
+                return new Action.Leave(targets(where, kind, action.get("who")));
+            }
+            case "command" -> {
+                known(where, action, Set.of("do", "command"));
+                return new Action.Command(text(where, action, "command", MAX_COMMAND));
+            }
+            case "attack" -> {
+                known(where, action, Set.of("do", "who", "seconds", "permanent", "ignoreHome"));
+                Optional<Integer> seconds = duration(where, action);
+                boolean ignoreHome = bool(where, action, "ignoreHome", false);
+                if (ignoreHome && seconds.isPresent()) {
+                    throw new IllegalArgumentException(
+                            where + "\"ignoreHome\" needs \"permanent\": true");
+                }
+                return new Action.Attack(
+                        targets(where, kind, action.get("who")), seconds, ignoreHome);
+            }
+            case "flee" -> {
+                known(where, action, Set.of("do", "who", "seconds", "permanent"));
+                return new Action.Flee(
+                        targets(where, kind, action.get("who")), duration(where, action));
+            }
+            default ->
+                    throw new IllegalArgumentException(
+                            where
+                                    + "\"do\" must be one of say, favor, spawn, leave, command, attack, flee");
+        }
+    }
+
+    private Action spawn(String where, JsonObject action) {
+        known(where, action, Set.of("do", "entity", "nbt", "count", "maxAlive", "at", "attack"));
+        String entity = text(where, action, "entity", 256);
+        if (!ENTITY_ID.matcher(entity).matches()) {
+            throw new IllegalArgumentException(
+                    where + "\"entity\" must be an id such as \"minecraft:pillager\"");
+        }
+        Optional<String> nbt = Optional.empty();
+        if (action.has("nbt")) {
+            nbt = Optional.of(text(where, action, "nbt", MAX_COMMAND));
+            try {
+                snbtKeys.apply(nbt.get());
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException(where + "bad \"nbt\": " + invalid.getMessage());
+            }
+        }
+        int count = integer(where, action, "count", 1, 1, MAX_COUNT);
+        int maxAlive = integer(where, action, "maxAlive", count, count, MAX_ALIVE);
+        Optional<String> at =
+                action.has("at")
+                        ? Optional.of(slot(where, "at", action.get("at")))
+                        : Optional.empty();
+        return new Action.Spawn(
+                entity, nbt, count, maxAlive, at, bool(where, action, "attack", false));
+    }
+
+    private static Optional<Integer> duration(String where, JsonObject action) {
+        boolean permanent = bool(where, action, "permanent", false);
+        if (permanent && action.has("seconds")) {
+            throw new IllegalArgumentException(where + "set either \"seconds\" or \"permanent\"");
+        }
+        return permanent
+                ? Optional.empty()
+                : Optional.of(integer(where, action, "seconds", DEFAULT_SECONDS, 1, MAX_SECONDS));
+    }
+
+    private Targets targets(String where, LandmarkEvent.Kind kind, JsonElement value) {
+        if (value == null)
+            throw new IllegalArgumentException(
+                    where + "needs \"who\": a slot name, a list, \"*\" or \"self\"");
+        Set<String> named = new LinkedHashSet<>();
+        boolean all = false;
+        boolean self = false;
+        for (JsonElement entry :
+                value.isJsonArray() ? value.getAsJsonArray().asList() : List.of(value)) {
+            if (!isString(entry))
+                throw new IllegalArgumentException(where + "\"who\" must hold slot names");
+            switch (entry.getAsString()) {
+                case "*" -> all = true;
+                case "self" -> self = true;
+                default -> named.add(slot(where, "who", entry));
+            }
+        }
+        if (self && kind == LandmarkEvent.Kind.DESTROYED) {
+            throw new IllegalArgumentException(
+                    where + "\"self\" is nobody when a landmark is destroyed");
+        }
+        if (!all && !self && named.isEmpty())
+            throw new IllegalArgumentException(where + "\"who\" is empty");
+        return new Targets(named, all, self);
+    }
+
+    private Set<String> slotNames(String where, String field, JsonElement value) {
+        Set<String> names = new LinkedHashSet<>();
+        for (JsonElement entry :
+                value.isJsonArray() ? value.getAsJsonArray().asList() : List.of(value)) {
+            names.add(slot(where, field, entry));
+        }
+        if (names.isEmpty())
+            throw new IllegalArgumentException(where + "\"" + field + "\" is empty");
+        return names;
+    }
+
+    private String slot(String where, String field, JsonElement value) {
+        if (!isString(value) || !slots.test(value.getAsString())) {
+            throw new IllegalArgumentException(
+                    where + "\"" + field + "\" must name a slot under \"residents\", not " + value);
+        }
+        return value.getAsString();
+    }
+
+    private static Scope scope(String where, String field, JsonElement value) {
+        if (isString(value)) {
+            for (Scope scope : Scope.values()) {
+                if (scope.name().toLowerCase(Locale.ROOT).equals(value.getAsString())) return scope;
+            }
+        }
+        throw new IllegalArgumentException(
+                where + "\"" + field + "\" must be \"player\" or \"landmark\"");
+    }
+
+    private static JsonObject object(String where, JsonElement value) {
+        if (value == null || !value.isJsonObject())
+            throw new IllegalArgumentException(where + "must be an object");
+        return value.getAsJsonObject();
+    }
+
+    private static void known(String where, JsonObject object, Set<String> fields) {
+        for (String field : object.keySet()) {
+            if (!fields.contains(field))
+                throw new IllegalArgumentException(where + "unknown field \"" + field + "\"");
+        }
+    }
+
+    private static boolean isString(JsonElement value) {
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
+    }
+
+    private static String text(String where, JsonObject object, String field, int max) {
+        JsonElement value = object.get(field);
+        if (!isString(value)
+                || value.getAsString().isBlank()
+                || value.getAsString().length() > max) {
+            throw new IllegalArgumentException(
+                    where + "\"" + field + "\" must be text of at most " + max + " characters");
+        }
+        return value.getAsString();
+    }
+
+    private static boolean bool(String where, JsonObject object, String field, boolean fallback) {
+        JsonElement value = object.get(field);
+        if (value == null) return fallback;
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new IllegalArgumentException(where + "\"" + field + "\" must be true or false");
+        }
+        return value.getAsBoolean();
+    }
+
+    private static int integer(
+            String where, JsonObject object, String field, int fallback, int min, int max) {
+        JsonElement value = object.get(field);
+        if (value == null) return fallback;
+        String message =
+                where + "\"" + field + "\" must be a whole number from " + min + " to " + max;
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+            throw new IllegalArgumentException(message);
+        try {
+            int number = value.getAsBigDecimal().intValueExact();
+            if (number < min || number > max) throw new IllegalArgumentException(message);
+            return number;
+        } catch (ArithmeticException notWhole) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+}

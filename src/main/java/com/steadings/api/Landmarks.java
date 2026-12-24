@@ -1,7 +1,7 @@
 package com.steadings.api;
 
-import com.steadings.instance.LandmarkRecord;
-import com.steadings.instance.LandmarkSavedData;
+import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.instance.LandmarkSavedData;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;

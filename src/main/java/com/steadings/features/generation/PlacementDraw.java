@@ -1,0 +1,64 @@
+package com.steadings.features.generation;
+
+import java.util.List;
+import java.util.function.ToIntFunction;
+
+/**
+ * The random choices of one landmark at one chunk. Each is a pure function of the world seed, the
+ * landmark id and the chunk, so it is the same whenever and in whatever order it is asked for.
+ * Minecraft's own structure random is not used: every structure starting in a chunk gets the same
+ * one. Changing anything here moves or changes landmarks in existing worlds.
+ */
+public final class PlacementDraw {
+    private static final int VARIANT = 1;
+    private static final int ROTATION = 2;
+    private static final int PRIORITY = 3;
+    private static final int ROTATIONS = 4;
+
+    private PlacementDraw() {}
+
+    /**
+     * One of the options, each as likely as its share of the total weight. Weights are above zero.
+     */
+    public static <T> T variant(
+            long seed,
+            String landmark,
+            int chunkX,
+            int chunkZ,
+            List<T> options,
+            ToIntFunction<T> weight) {
+        long total = options.stream().mapToLong(option -> weight.applyAsInt(option)).sum();
+        long roll = Math.floorMod(draw(seed, landmark, chunkX, chunkZ, VARIANT), total);
+        for (T option : options) {
+            roll -= weight.applyAsInt(option);
+            if (roll < 0) return option;
+        }
+        throw new IllegalArgumentException("no option has a weight");
+    }
+
+    /** Quarter turns clockwise, 0 to 3. */
+    public static int quarterTurns(long seed, String landmark, int chunkX, int chunkZ) {
+        return (int)
+                Math.floorMod(draw(seed, landmark, chunkX, chunkZ, ROTATION), (long) ROTATIONS);
+    }
+
+    public static long priority(long seed, String landmark, int chunkX, int chunkZ) {
+        return draw(seed, landmark, chunkX, chunkZ, PRIORITY);
+    }
+
+    private static long draw(long seed, String landmark, int chunkX, int chunkZ, int purpose) {
+        long value = mix(seed + purpose);
+        value = mix(value ^ landmark.hashCode()); // String's hash is fixed by the Java
+        // specification
+        value = mix(value ^ chunkX);
+        return mix(value ^ chunkZ);
+    }
+
+    /** The SplitMix64 finaliser. */
+    private static long mix(long value) {
+        value += 0x9E3779B97F4A7C15L;
+        value = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
+        value = (value ^ (value >>> 27)) * 0x94D049BB133111EBL;
+        return value ^ (value >>> 31);
+    }
+}

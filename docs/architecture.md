@@ -2,6 +2,8 @@
 
 ## Current (0.2.0 and unreleased 0.3.0 work)
 
+Code is in `com.steadings.features.<name>`, and code no feature owns is in `shared`. The mod entry point, `mixin` and the public `api` package stay at the root. Each name below is a feature unless it says otherwise.
+
 `landmark` turns config files into world generation definitions. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. `resident` holds the pool element that carries residents.
 
 `loot` owns loot markers. A template's container named `steadings:<name>` gets the table the landmark maps to that name: LootContainerProcessor, in the piece's processor list, removes the name and sets `LootTable` as the template is placed. Seeding, chunk-by-chunk placement, filling and saving are Minecraft's, so Steadings keeps no loot state. The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`.

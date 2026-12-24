@@ -1,0 +1,83 @@
+package com.steadings.features.landmark;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import java.io.IOException;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitOption;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * Reads the creator's loot tables. Only what can be judged without the game is checked here: the
+ * name and that the file is one JSON object, as strictly as Minecraft reads it. Whether Minecraft
+ * accepts the contents is known when the server starts.
+ */
+final class LootTableFiles {
+    static final String FOLDER = "loot_tables";
+    private static final String EXTENSION = ".json";
+    private static final Pattern PATH = Pattern.compile("([a-z0-9_.-]+/)*[a-z0-9_.-]+\\.json");
+    private static final Gson GSON = new Gson();
+
+    private LootTableFiles() {}
+
+    /**
+     * @return the usable files by their path below the folder, without ".json"
+     */
+    static Map<String, byte[]> read(Path directory, List<String> problems) {
+        Map<String, byte[]> tables = new LinkedHashMap<>();
+        Path folder = directory.resolve(FOLDER);
+        List<Path> files;
+        try (Stream<Path> walked =
+                Files.walk(Files.createDirectories(folder), FileVisitOption.FOLLOW_LINKS)) {
+            files =
+                    walked.filter(Files::isRegularFile)
+                            .filter(file -> file.getFileName().toString().endsWith(EXTENSION))
+                            .sorted()
+                            .toList();
+        } catch (IOException | RuntimeException failed) {
+            problems.add("could not read the loot tables in " + folder + " (" + failed + ")");
+            return tables;
+        }
+        for (Path file : files) {
+            String path =
+                    folder.relativize(file)
+                            .toString()
+                            .replace(file.getFileSystem().getSeparator(), "/");
+            String where = FOLDER + "/" + path + ": ";
+            if (!PATH.matcher(path).matches()) {
+                problems.add(
+                        where
+                                + "names use lower case letters, digits, '_', '-' and '.', loot table ignored");
+                continue;
+            }
+            try {
+                byte[] bytes = Files.readAllBytes(file);
+                requireObject(new String(bytes, StandardCharsets.UTF_8));
+                tables.put(path.substring(0, path.length() - EXTENSION.length()), bytes);
+            } catch (IOException | RuntimeException unreadable) {
+                problems.add(
+                        where
+                                + "not a readable JSON object, loot table ignored ("
+                                + unreadable.getMessage()
+                                + ")");
+            }
+        }
+        return tables;
+    }
+
+    private static void requireObject(String text) throws IOException {
+        JsonReader reader = new JsonReader(new StringReader(text));
+        JsonElement value = GSON.getAdapter(JsonElement.class).read(reader);
+        if (!value.isJsonObject() || reader.peek() != JsonToken.END_DOCUMENT)
+            throw new IOException("expected one JSON object");
+    }
+}

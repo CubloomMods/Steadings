@@ -1,0 +1,193 @@
+package com.steadings.features.resident;
+
+import com.steadings.Steadings;
+import com.steadings.features.instance.LandmarkSavedData;
+import java.util.Optional;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+/**
+ * Applies a resident's policy to the one who holds its slot, and to nobody else. What the game
+ * forgets on a reload (the home area) is set up again when the resident joins a level; the rest
+ * answers events. Nothing ticks.
+ */
+final class ResidentPolicies {
+    private static final int HOME_GOAL_PRIORITY = 5;
+    private static final double HOME_GOAL_SPEED = 1.0;
+
+    /** Ahead of everything else a mob does. */
+    static final int GRUDGE_PRIORITY = -1;
+
+    private ResidentPolicies() {}
+
+    static void register(IEventBus bus) {
+        bus.addListener(ResidentPolicies::joined);
+        // Last, so that no other mod puts a target back afterwards.
+        bus.addListener(EventPriority.LOWEST, ResidentPolicies::targeting);
+        bus.addListener(ResidentPolicies::damaged);
+        bus.addListener(ResidentPolicies::dropping);
+        bus.addListener(ResidentPolicies::droppingExperience);
+    }
+
+    /**
+     * One-time setup, safe to repeat. The home area only applies in the dimension of its landmark.
+     */
+    static void setUp(Entity entity, ResidentLifecycle.SlotRef ref) {
+        if (!(entity instanceof Mob mob)) return;
+        ResidentSlot slot = ref.slot();
+        ResourceKey<Level> home = ref.dimension();
+        // Only where reactions can ask for it: a landmark without them leaves every mob's AI as it
+        // was.
+        if (!ref.record().reactions().isEmpty()) listen(mob, slot);
+        ResidentPolicy policy = slot.resident().policy();
+        if (policy.combat() == CombatMode.PASSIVE) {
+            mob.setTarget(null);
+            mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+        }
+        if (policy.homeRadius().isEmpty() || !mob.level().dimension().equals(home)) return;
+        mob.restrictTo(LandmarkSavedData.blockPos(slot.marker()), policy.homeRadius().get());
+        // Vanilla's own way back home, for the mobs that walk with goals and do not have it
+        // already.
+        if (mob instanceof PathfinderMob walker
+                && walker.goalSelector.getAvailableGoals().stream()
+                        .noneMatch(goal -> goal.getGoal() instanceof MoveTowardsRestrictionGoal)) {
+            walker.goalSelector.addGoal(
+                    HOME_GOAL_PRIORITY, new MoveTowardsRestrictionGoal(walker, HOME_GOAL_SPEED));
+        }
+    }
+
+    private static void listen(Mob mob, ResidentSlot slot) {
+        if (mob.targetSelector.getAvailableGoals().stream()
+                .noneMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) {
+            mob.targetSelector.addGoal(GRUDGE_PRIORITY, GrudgeAttackGoal.of(mob, slot));
+        }
+        if (mob instanceof PathfinderMob walker
+                && walker.goalSelector.getAvailableGoals().stream()
+                        .noneMatch(goal -> goal.getGoal() instanceof GrudgeFleeGoal)) {
+            walker.goalSelector.addGoal(GRUDGE_PRIORITY, new GrudgeFleeGoal(walker, slot));
+        }
+    }
+
+    /** Says once, at spawn, what a policy cannot do for this entity. */
+    static void warnUnsupported(Entity entity, ResidentSlot slot) {
+        ResidentPolicy policy = slot.resident().policy();
+        if (!(entity instanceof Mob)
+                && (policy.combat() != CombatMode.NATIVE || policy.homeRadius().isPresent())) {
+            Steadings.LOG.warn(
+                    "Resident slot '{}': '{}' is not a mob, so \"combat\" and \"homeRadius\" do nothing",
+                    slot.name(),
+                    slot.resident().entity());
+        } else if (!(entity instanceof PathfinderMob) && policy.homeRadius().isPresent()) {
+            Steadings.LOG.warn(
+                    "Resident slot '{}': '{}' has no walking AI that \"homeRadius\" can bring home",
+                    slot.name(),
+                    slot.resident().entity());
+        }
+        if (!(entity instanceof LivingEntity)
+                && (!policy.protectFrom().isEmpty() || !policy.dropLoot())) {
+            Steadings.LOG.warn(
+                    "Resident slot '{}': '{}' is not a living entity, so \"protectFrom\" and \"dropLoot\" do nothing",
+                    slot.name(),
+                    slot.resident().entity());
+        }
+    }
+
+    private static void joined(EntityJoinLevelEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel)) return;
+        ResidentLifecycle.held(event.getEntity())
+                .ifPresent(ref -> {
+                    if (!ref.slot().departed()) {
+                        setUp(event.getEntity(), ref);
+                        return;
+                    }
+                    // It was not loaded when it was made to leave.
+                    Departure.release(event.getEntity());
+                    event.setCanceled(true);
+                });
+    }
+
+    private static void targeting(LivingChangeTargetEvent event) {
+        LivingEntity candidate = event.getNewAboutToBeSetTarget();
+        if (candidate == null || !(event.getEntity() instanceof Mob mob)) return;
+        ResidentLifecycle.held(mob)
+                .ifPresent(held -> {
+                    Optional<Grudge> grudge =
+                            held.slot()
+                                    .grudge(candidate.getUUID())
+                                    .filter(kept ->
+                                            kept.active(mob.getServer().overworld().getGameTime()));
+                    if (grudge.isPresent()) {
+                        // A reaction is more specific than "combat": it may be attacked, and one
+                        // who is fled is left alone.
+                        if (grudge.get().stance() == Grudge.Stance.FLEE)
+                            event.setNewAboutToBeSetTarget(null);
+                        return;
+                    }
+                    CombatMode mode = held.slot().resident().policy().combat();
+                    if (mode.mayTarget(
+                            candidate == mob.getTarget(), candidate == mob.getLastHurtByMob()))
+                        return;
+                    // Cancelling would keep an earlier target, which a passive resident must not
+                    // have.
+                    if (mode == CombatMode.PASSIVE) event.setNewAboutToBeSetTarget(null);
+                    else event.setCanceled(true);
+                });
+    }
+
+    private static void damaged(LivingIncomingDamageEvent event) {
+        DamageSource source = event.getSource();
+        // The void, /kill and creative players stay able to remove anyone.
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.isCreativePlayer()) return;
+        LivingEntity entity = event.getEntity();
+        ResidentLifecycle.held(entity)
+                .ifPresent(held -> {
+                    Resident resident = held.slot().resident();
+                    // Only while it is what the creator configured: a zombie villager must not stay
+                    // unharmable.
+                    if (!BuiltInRegistries.ENTITY_TYPE
+                            .getKey(entity.getType())
+                            .toString()
+                            .equals(resident.entity())) return;
+                    Entity by = source.getEntity();
+                    Protection.against(
+                                    by instanceof Player,
+                                    by instanceof Enemy,
+                                    by instanceof LivingEntity)
+                            .filter(resident.policy().protectFrom()::contains)
+                            .ifPresent(protection -> event.setCanceled(true));
+                });
+    }
+
+    private static void dropping(LivingDropsEvent event) {
+        if (dropsNothing(event.getEntity())) event.setCanceled(true);
+    }
+
+    private static void droppingExperience(LivingExperienceDropEvent event) {
+        if (dropsNothing(event.getEntity())) event.setCanceled(true);
+    }
+
+    private static boolean dropsNothing(Entity entity) {
+        return ResidentLifecycle.held(entity)
+                .filter(held -> !held.slot().resident().policy().dropLoot())
+                .isPresent();
+    }
+}
