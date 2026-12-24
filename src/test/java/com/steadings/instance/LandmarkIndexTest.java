@@ -118,14 +118,43 @@ class LandmarkIndexTest {
         record.anchoredBy(new RealAnchor(com.steadings.anchor.AnchorSettings.NONE, "minecraft:sand", Optional.empty(), Optional.empty()));
         index.register(record);
         add("s:a", 1, 1);
+        index.chunkLoaded(Point.chunkKey(0, 0));
+        index.chunkLoaded(Point.chunkKey(1, 0));
 
-        assertEquals(List.of(record), index.realAnchored());
+        assertEquals(List.of(record), index.realLoaded());
         index.relocate(record, new Point(16, 40, 5));
         assertEquals(List.of(), index.destroyAt(new Point(15, 64, 5)));
         assertEquals(List.of(), index.anchoredIn(Point.chunkKey(0, 0)).stream().filter(record::equals).toList());
         assertEquals(List.of(record), index.destroyAt(new Point(16, 40, 5)));
         assertEquals(List.of(), index.destroyAt(new Point(16, 40, 5)));
-        assertEquals(List.of(), index.realAnchored());
+        assertEquals(List.of(), index.realLoaded());
+    }
+
+    @Test
+    void onlyRealAnchorsInLoadedChunksAreWatched() {
+        LandmarkRecord near = addReal(0, 0, Optional.empty(), Optional.empty());
+
+        assertEquals(List.of(), index.realLoaded());
+        index.chunkLoaded(Point.chunkKey(0, 0));
+        index.chunkLoaded(Point.chunkKey(9, 9));
+        assertEquals(List.of(near), index.realLoaded());
+
+        index.relocate(near, new Point(16, 64, 0));
+        assertEquals(List.of(), index.realLoaded());
+        index.chunkLoaded(Point.chunkKey(1, 0));
+        assertEquals(List.of(near), index.realLoaded());
+
+        index.chunkUnloaded(Point.chunkKey(1, 0));
+        assertEquals(List.of(), index.realLoaded());
+    }
+
+    @Test
+    void anAnchorRegisteredIntoAChunkAlreadyLoadedIsWatched() {
+        index.chunkLoaded(Point.chunkKey(0, 0));
+
+        LandmarkRecord record = addReal(0, 0, Optional.empty(), Optional.empty());
+
+        assertEquals(List.of(record), index.realLoaded());
     }
 
     @Test

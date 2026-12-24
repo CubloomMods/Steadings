@@ -45,6 +45,7 @@ public final class LandmarkLifecycle {
 
     public void register(IEventBus bus) {
         bus.addListener(this::chunkLoaded);
+        bus.addListener(this::chunkUnloaded);
         bus.addListener(this::tick);
         bus.addListener((ServerStoppedEvent event) -> loaded.clear());
     }
@@ -52,6 +53,11 @@ public final class LandmarkLifecycle {
     private void chunkLoaded(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         loaded.computeIfAbsent(level.dimension(), dimension -> new LongLinkedOpenHashSet()).add(event.getChunk().getPos().toLong());
+    }
+
+    private void chunkUnloaded(ChunkEvent.Unload event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        LandmarkSavedData.of(level).index().chunkUnloaded(event.getChunk().getPos().toLong());
     }
 
     private void tick(ServerTickEvent.Post event) {
@@ -74,6 +80,7 @@ public final class LandmarkLifecycle {
     private void handle(ServerLevel level, LevelChunk chunk) {
         chunk.getAllStarts().values().forEach(start -> register(level, start));
         LandmarkSavedData data = LandmarkSavedData.of(level);
+        data.index().chunkLoaded(chunk.getPos().toLong());
         data.index().anchoredIn(chunk.getPos().toLong()).forEach(record -> confirm(level, chunk, record));
         data.index().markedIn(chunk.getPos().toLong())
                 .forEach(record -> residents.chunkLoaded(level, record, chunk.getPos().toLong()));

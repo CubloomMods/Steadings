@@ -3,10 +3,12 @@ package com.steadings.instance;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** The landmarks of one dimension, indexed by identity, anchor and marker. A query looks only at the landmarks of the type asked for. */
@@ -15,7 +17,8 @@ public final class LandmarkIndex {
     private final Map<Long, List<LandmarkRecord>> byAnchorChunk = new HashMap<>();
 
     private final Map<Long, List<LandmarkRecord>> byMarkerChunk = new HashMap<>();
-    private final List<LandmarkRecord> real = new ArrayList<>();
+    /** The chunks whose real anchors can be looked at. */
+    private final Set<Long> loaded = new HashSet<>();
     /** Anchors in the air, by their entity: they are followed wherever they are, whatever their first chunk does. */
     private final Map<UUID, LandmarkRecord> falling = new LinkedHashMap<>();
 
@@ -25,7 +28,6 @@ public final class LandmarkIndex {
             return false;
         }
         record.anchor().ifPresent(anchor -> byAnchorChunk.computeIfAbsent(anchor.chunk(), chunk -> new ArrayList<>(1)).add(record));
-        if (record.real().isPresent()) real.add(record);
         record.real().flatMap(RealAnchor::falling).ifPresent(entity -> falling.put(entity, record));
         record.slots().stream().map(slot -> slot.marker().chunk()).distinct()
                 .forEach(chunk -> byMarkerChunk.computeIfAbsent(chunk, key -> new ArrayList<>(1)).add(record));
@@ -73,9 +75,28 @@ public final class LandmarkIndex {
         return lost;
     }
 
-    /** The standing landmarks whose anchor is an ordinary block, which have to be looked after. */
-    public List<LandmarkRecord> realAnchored() {
-        return real.stream().filter(record -> !record.destroyed()).toList();
+    public void chunkLoaded(long chunk) {
+        loaded.add(chunk);
+    }
+
+    public void chunkUnloaded(long chunk) {
+        loaded.remove(chunk);
+    }
+
+    /**
+     * The standing landmarks whose anchor is an ordinary block in a loaded chunk, which have to be looked after. This costs no more
+     * than there are loaded chunks, however many landmarks there have been.
+     */
+    public List<LandmarkRecord> realLoaded() {
+        Set<Long> chunks = loaded.size() < byAnchorChunk.size() ? loaded : byAnchorChunk.keySet();
+        List<LandmarkRecord> found = new ArrayList<>();
+        for (long chunk : chunks) {
+            if (!loaded.contains(chunk)) continue;
+            for (LandmarkRecord record : byAnchorChunk.getOrDefault(chunk, List.of())) {
+                if (record.real().isPresent() && !record.destroyed()) found.add(record);
+            }
+        }
+        return found;
     }
 
     public void fall(LandmarkRecord record, UUID entity, Point at) {

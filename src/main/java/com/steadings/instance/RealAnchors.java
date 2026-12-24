@@ -98,7 +98,7 @@ public final class RealAnchors {
     private void tick(ServerTickEvent.Post event) {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             LandmarkSavedData data = LandmarkSavedData.of(level);
-            List<LandmarkRecord> anchored = data.index().realAnchored();
+            List<LandmarkRecord> anchored = data.index().realLoaded();
             for (LandmarkRecord record : anchored) {
                 RealAnchor real = record.real().orElseThrow();
                 BlockPos pos = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
@@ -123,7 +123,7 @@ public final class RealAnchors {
     /** Tells the mixins where this dimension's real anchors are that need them, and relights what changed. */
     private static void spots(ServerLevel level) {
         Map<Long, AnchorSettings> spots = new HashMap<>();
-        for (LandmarkRecord record : LandmarkSavedData.of(level).index().realAnchored()) {
+        for (LandmarkRecord record : LandmarkSavedData.of(level).index().realLoaded()) {
             AnchorSettings settings = record.real().orElseThrow().settings();
             if (settings.asksByPosition()) spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), settings);
         }
