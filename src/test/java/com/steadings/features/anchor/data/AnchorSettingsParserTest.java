@@ -49,14 +49,14 @@ class AnchorSettingsParserTest {
             assertEquals(Optional.of(false), settings.flammable());
             assertEquals(Optional.of(true), settings.quicksand());
             assertEquals(new Contact(ContactType.FIRE, 2), settings.contact().get(Side.TOP));
-            assertEquals(EVERYTHING, settings.json());
+            assertEquals(EVERYTHING, AnchorSettingsWriter.json(settings));
             assertEquals(List.of(), problems);
         }
 
         @Test
         void parseSetsNothingForAnEmptyObject() {
             assertTrue(parse("{}").isEmpty());
-            assertEquals("{}", AnchorSettings.NONE.json());
+            assertEquals("{}", AnchorSettingsWriter.json(AnchorSettings.NONE));
         }
 
         @Test
@@ -83,7 +83,7 @@ class AnchorSettingsParserTest {
             }
             String state = "minecraft:oak_stairs[facing=north,half=top]";
             assertEquals(Optional.of(state), parse("{\"block\":\"" + state + "\"}").block());
-            assertEquals("{\"light\":7}", parse("{\"light\":7.0}").json());
+            assertEquals("{\"light\":7}", AnchorSettingsWriter.json(parse("{\"light\":7.0}")));
         }
 
         @ParameterizedTest
@@ -138,7 +138,8 @@ class AnchorSettingsParserTest {
         void parseKeepsTheRestWhenTheBlockIsReplaced() {
             AnchorSettings settings = parse(EVERYTHING).withBlock("minecraft:oak_log[axis=z]");
 
-            assertEquals(EVERYTHING.replace("axis=x", "axis=z"), settings.json());
+            assertEquals(
+                    EVERYTHING.replace("axis=x", "axis=z"), AnchorSettingsWriter.json(settings));
             assertTrue(parse("{\"block\":\"minecraft:stone\"}").withoutBlock().isEmpty());
         }
 
@@ -168,12 +169,15 @@ class AnchorSettingsParserTest {
     class SavedMethod {
         @Test
         void savedReadsSavedTextAndTakesAnythingElseAsAPlainAnchor() {
-            assertEquals(EVERYTHING, AnchorSettingsParser.saved(EVERYTHING).json());
-            assertTrue(AnchorSettingsParser.saved("").isEmpty());
-            assertTrue(AnchorSettingsParser.saved("{").isEmpty());
-            assertTrue(AnchorSettingsParser.saved("[1]").isEmpty());
-            assertTrue(AnchorSettingsParser.saved("null").isEmpty());
-            assertTrue(AnchorSettingsParser.saved("{\"light\":99}").isEmpty());
+            assertEquals(
+                    EVERYTHING,
+                    AnchorSettingsWriter.json(
+                            AnchorSettingsParser.saved(EVERYTHING, problem -> {})));
+            assertTrue(AnchorSettingsParser.saved("", problem -> {}).isEmpty());
+            assertTrue(AnchorSettingsParser.saved("{", problem -> {}).isEmpty());
+            assertTrue(AnchorSettingsParser.saved("[1]", problem -> {}).isEmpty());
+            assertTrue(AnchorSettingsParser.saved("null", problem -> {}).isEmpty());
+            assertTrue(AnchorSettingsParser.saved("{\"light\":99}", problem -> {}).isEmpty());
         }
     }
 }

@@ -14,7 +14,7 @@ import java.util.function.ToIntFunction;
  * Minecraft's own structure random is not used: every structure starting in a chunk gets the same
  * one. Changing anything here moves or changes landmarks in existing worlds.
  */
-public final class PlacementDraw {
+final class PlacementDraw {
 
     private PlacementDraw() {}
 

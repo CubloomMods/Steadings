@@ -56,7 +56,7 @@ final class ResidentSpawner {
                 EntityMaker.make(
                         level,
                         resident.entity(),
-                        resident.nbt(),
+                        resident.nbt().orElse(null),
                         pos,
                         yaw,
                         MobSpawnType.STRUCTURE,

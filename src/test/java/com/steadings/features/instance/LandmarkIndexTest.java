@@ -31,7 +31,7 @@ class LandmarkIndexTest {
         return record;
     }
 
-    private LandmarkRecord addReal(int x, int z, Optional<UUID> entity, Optional<Point> at) {
+    private LandmarkRecord addReal(int x, int z, UUID entity, Point at) {
         LandmarkRecord record =
                 new LandmarkRecord(
                         "s:real",
@@ -45,8 +45,8 @@ class LandmarkIndexTest {
                 new RealAnchor(
                         com.steadings.features.anchor.domain.AnchorSettings.NONE,
                         "minecraft:sand",
-                        entity,
-                        at));
+                        Optional.ofNullable(entity),
+                        Optional.ofNullable(at)));
         assertTrue(index.register(record));
         return record;
     }
@@ -229,7 +229,7 @@ class LandmarkIndexTest {
 
         @Test
         void realLoadedListsOnlyAnchorsInLoadedChunks() {
-            LandmarkRecord near = addReal(0, 0, Optional.empty(), Optional.empty());
+            LandmarkRecord near = addReal(0, 0, null, null);
 
             assertEquals(List.of(), index.realLoaded());
             index.chunkLoaded(Point.chunkKey(0, 0));
@@ -249,7 +249,7 @@ class LandmarkIndexTest {
         void realLoadedListsAnAnchorRegisteredIntoALoadedChunk() {
             index.chunkLoaded(Point.chunkKey(0, 0));
 
-            LandmarkRecord record = addReal(0, 0, Optional.empty(), Optional.empty());
+            LandmarkRecord record = addReal(0, 0, null, null);
 
             assertEquals(List.of(record), index.realLoaded());
         }
@@ -272,7 +272,7 @@ class LandmarkIndexTest {
     class FallingAnchorsMethod {
         @Test
         void fallingAnchorsListsAnAnchorOnlyUntilItLands() {
-            LandmarkRecord record = addReal(15, 0, Optional.empty(), Optional.empty());
+            LandmarkRecord record = addReal(15, 0, null, null);
             UUID entity = new UUID(1, 2);
 
             index.fall(record, entity, new Point(15, 63, 0));
@@ -290,8 +290,7 @@ class LandmarkIndexTest {
         @Test
         void fallingAnchorsKeepsAnAnchorSavedInTheAirButNotADestroyedOne() {
             UUID entity = new UUID(1, 2);
-            LandmarkRecord record =
-                    addReal(15, 0, Optional.of(entity), Optional.of(new Point(17, 70, 0)));
+            LandmarkRecord record = addReal(15, 0, entity, new Point(17, 70, 0));
 
             assertEquals(List.of(record), index.fallingAnchors());
 
@@ -307,7 +306,7 @@ class LandmarkIndexTest {
     class RealAtMethod {
         @Test
         void realAtFindsNothingWhereAFallingAnchorWas() {
-            LandmarkRecord record = addReal(15, 0, Optional.empty(), Optional.empty());
+            LandmarkRecord record = addReal(15, 0, null, null);
             Point start = new Point(15, 64, 0);
             assertEquals(Optional.of(record), index.realAt(start));
 

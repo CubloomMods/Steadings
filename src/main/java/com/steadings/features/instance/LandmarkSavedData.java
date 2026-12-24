@@ -5,6 +5,7 @@ import static com.steadings.core.constants.InstanceConstants.SAVED_DATA_NAME;
 import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.anchor.data.AnchorSettingsWriter;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
@@ -305,7 +306,7 @@ public final class LandmarkSavedData extends SavedData {
             record.real()
                     .ifPresent(real -> {
                         CompoundTag tag2 = new CompoundTag();
-                        tag2.putString("settings", real.settings().json());
+                        tag2.putString("settings", AnchorSettingsWriter.json(real.settings()));
                         tag2.putString("block", real.block());
                         real.falling().ifPresent(entity -> tag2.putUUID("falling", entity));
                         real.fallingAt().ifPresent(at -> tag2.putIntArray("fallingAt", array(at)));
@@ -349,7 +350,8 @@ public final class LandmarkSavedData extends SavedData {
                 CompoundTag real = entry.getCompound("real");
                 record.anchoredBy(
                         new RealAnchor(
-                                AnchorSettingsParser.saved(real.getString("settings")),
+                                AnchorSettingsParser.saved(
+                                        real.getString("settings"), Steadings.LOG::warn),
                                 real.getString("block"),
                                 real.hasUUID("falling")
                                         ? Optional.of(real.getUUID("falling"))

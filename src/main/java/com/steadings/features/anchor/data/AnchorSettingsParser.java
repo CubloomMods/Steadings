@@ -96,11 +96,14 @@ public final class AnchorSettingsParser {
      * Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world
      * data, means a plain anchor.
      */
-    public static AnchorSettings saved(String text) {
+    public static AnchorSettings saved(String text, Consumer<String> problems) {
         if (text.isEmpty()) return AnchorSettings.NONE;
         try {
             return parse(JsonParser.parseString(text), problem -> {});
         } catch (IllegalArgumentException | JsonParseException unreadable) {
+            problems.accept(
+                    "Anchor settings that cannot be read are a plain anchor: "
+                            + unreadable.getMessage());
             return AnchorSettings.NONE;
         }
     }

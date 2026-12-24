@@ -85,7 +85,8 @@ final class GrudgeFleeGoal extends Goal {
         destination = null;
         if (!byBrain()) {
             mob.getNavigation().stop();
-        } else if (walking.release(mob.getBrain().getMemory(MemoryModuleType.WALK_TARGET))) {
+        } else if (walking.release(
+                mob.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null))) {
             // Only then: stopping the path under another behaviour's target would make the brain
             // drop that target too.
             mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);

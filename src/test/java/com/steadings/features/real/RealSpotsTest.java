@@ -15,9 +15,11 @@ import org.junit.jupiter.api.Test;
 
 class RealSpotsTest {
     private static final AnchorSettings SWALLOWS =
-            AnchorSettingsParser.saved("{\"quicksand\":true}");
-    private static final AnchorSettings GLOWS = AnchorSettingsParser.saved("{\"light\":12}");
-    private static final AnchorSettings DARK = AnchorSettingsParser.saved("{\"light\":0}");
+            AnchorSettingsParser.saved("{\"quicksand\":true}", problem -> {});
+    private static final AnchorSettings GLOWS =
+            AnchorSettingsParser.saved("{\"light\":12}", problem -> {});
+    private static final AnchorSettings DARK =
+            AnchorSettingsParser.saved("{\"light\":0}", problem -> {});
 
     private final RealSpots spots = new RealSpots();
 

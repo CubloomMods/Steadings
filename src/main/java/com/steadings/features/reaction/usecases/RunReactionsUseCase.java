@@ -1,5 +1,7 @@
 package com.steadings.features.reaction.usecases;
 
+import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
+
 import com.steadings.core.constants.Enums.Scope;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.CommandText;
@@ -70,7 +72,7 @@ public final class RunReactionsUseCase {
                 if (rule.cooldownSeconds() > 0) {
                     memory.cool(
                             mark(key, rule.cooldownPer(), trigger),
-                            trigger.now() + rule.cooldownSeconds() * 20L);
+                            trigger.now() + rule.cooldownSeconds() * TICKS_PER_SECOND);
                 }
             }
         } catch (RuntimeException broken) {
@@ -106,7 +108,7 @@ public final class RunReactionsUseCase {
     private static boolean matches(
             Rule rule, String key, LandmarkMemory memory, Trigger trigger, int standing) {
         Optional<UUID> player = trigger.player();
-        if (!rule.listensTo(trigger.slot())) return false;
+        if (!rule.listensTo(trigger.slot().orElse(null))) return false;
         if (player.isEmpty()
                 && (rule.condition().asksStanding()
                         || rule.once().filter(Scope.PLAYER::equals).isPresent())) return false;

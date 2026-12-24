@@ -29,7 +29,7 @@ public final class AnchorProcessor extends StructureProcessor {
      */
     public AnchorProcessor(String saved) {
         this.saved = saved;
-        this.settings = AnchorSettingsParser.saved(saved);
+        this.settings = AnchorSettingsParser.saved(saved, Steadings.LOG::warn);
     }
 
     @Override

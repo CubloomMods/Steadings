@@ -88,7 +88,7 @@ final class ReinforcementSpawn {
                     EntityMaker.make(
                             level,
                             spawn.entity(),
-                            spawn.nbt(),
+                            spawn.nbt().orElse(null),
                             centre,
                             0,
                             MobSpawnType.REINFORCEMENT,
@@ -103,7 +103,7 @@ final class ReinforcementSpawn {
                     spot.get().getZ() + 0.5,
                     entity.getYRot(),
                     0);
-            Reinforcements.mark(entity, level.dimension(), record, group, target);
+            Reinforcements.mark(entity, level.dimension(), record, group, target.orElse(null));
             ready.add(entity);
         }
         if (ready.isEmpty()) return Optional.empty();

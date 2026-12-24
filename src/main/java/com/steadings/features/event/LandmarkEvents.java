@@ -90,17 +90,16 @@ public final class LandmarkEvents {
      */
     public <T> T removingAnchor(
             ServerLevel level, BlockPos pos, Entity culprit, Supplier<T> removal) {
-        return removingAnchor(level, pos, player(culprit), removal);
+        return removingAnchor(level, pos, player(culprit).orElse(null), removal);
     }
 
     /**
      * As the other, for one who is known only by their id, such as whoever set off what has only
      * now come down.
      */
-    public <T> T removingAnchor(
-            ServerLevel level, BlockPos pos, Optional<UUID> player, Supplier<T> removal) {
+    public <T> T removingAnchor(ServerLevel level, BlockPos pos, UUID player, Supplier<T> removal) {
         GlobalPos at = GlobalPos.of(level.dimension(), pos.immutable());
-        player.ifPresent(id -> removing.put(at, id));
+        if (player != null) removing.put(at, player);
         try {
             return removal.get();
         } finally {

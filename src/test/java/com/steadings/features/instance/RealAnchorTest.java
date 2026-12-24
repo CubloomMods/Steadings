@@ -30,7 +30,7 @@ class RealAnchorTest {
     class AskedByPositionMethod {
         @Test
         void askedByPositionIsFalseWhileInTheAir() {
-            AnchorSettings lit = AnchorSettingsParser.saved("{\"light\":15}");
+            AnchorSettings lit = AnchorSettingsParser.saved("{\"light\":15}", problem -> {});
             RealAnchor standing =
                     new RealAnchor(lit, "minecraft:sand", Optional.empty(), Optional.empty());
             assertEquals(Optional.of(lit), standing.askedByPosition());
@@ -48,13 +48,13 @@ class RealAnchorTest {
     class FellerMethod {
         @Test
         void fellerIsKnownOnlyUntilTheAnchorComesDown() {
-            anchor.setOffBy(Optional.of(new UUID(3, 4)));
+            anchor.setOffBy(new UUID(3, 4));
             assertEquals(Optional.of(new UUID(3, 4)), anchor.feller());
 
             anchor.land();
             assertEquals(Optional.empty(), anchor.feller());
 
-            anchor.setOffBy(Optional.of(new UUID(3, 4)));
+            anchor.setOffBy(new UUID(3, 4));
             anchor.fall(new UUID(5, 6), new Point(0, 64, 0));
             assertEquals(Optional.empty(), anchor.feller());
         }

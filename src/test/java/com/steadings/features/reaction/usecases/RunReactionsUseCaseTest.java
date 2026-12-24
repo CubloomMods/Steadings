@@ -96,7 +96,7 @@ class RunReactionsUseCaseTest {
                 .parse(JsonParser.parseString(json.replace('\'', '"')));
     }
 
-    private void run(Reactions reactions, Optional<UUID> who, Optional<String> name, long now) {
+    private void run(Reactions reactions, UUID who, String name, long now) {
         new RunReactionsUseCase()
                 .execute(
                         new RunReactionsParams(
@@ -105,8 +105,8 @@ class RunReactionsUseCaseTest {
                                 new Trigger(
                                         LandmarkEventKind.DIED,
                                         Optional.of("bully"),
-                                        who,
-                                        name,
+                                        Optional.ofNullable(who),
+                                        Optional.ofNullable(name),
                                         false,
                                         now),
                                 stage,
@@ -114,7 +114,7 @@ class RunReactionsUseCaseTest {
     }
 
     private void run(Reactions reactions) {
-        run(reactions, Optional.of(player), Optional.of("Alex"), 1000);
+        run(reactions, player, "Alex", 1000);
     }
 
     @Nested
@@ -210,9 +210,9 @@ class RunReactionsUseCaseTest {
                             "{'cooldownSeconds': 10, 'then': [{'do': 'say', 'text': 'mine'}]}",
                             "{'cooldownSeconds': 10, 'cooldownPer': 'landmark', 'then': [{'do': 'say', 'text': 'ours'}]}");
 
-            run(reactions, Optional.of(player), Optional.of("Alex"), 1000);
-            run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 1199);
-            run(reactions, Optional.of(player), Optional.of("Alex"), 1200);
+            run(reactions, player, "Alex", 1000);
+            run(reactions, UUID.randomUUID(), "Sam", 1199);
+            run(reactions, player, "Alex", 1200);
 
             assertEquals(List.of("mine", "ours", "mine", "mine", "ours"), stage.log);
         }
@@ -224,8 +224,8 @@ class RunReactionsUseCaseTest {
                             REWARD,
                             "{'if': {'standing': {'atMost': 0}}, 'then': [{'do': 'say', 'text': 'no'}]}",
                             "{'then': [{'do': 'favor', 'amount': -1}, {'do': 'say', 'text': 'yes'}]}"),
-                    Optional.empty(),
-                    Optional.empty(),
+                    null,
+                    null,
                     0);
 
             assertEquals(List.of("yes"), stage.log);
@@ -234,11 +234,7 @@ class RunReactionsUseCaseTest {
 
         @Test
         void executeKeepsAnOfflinePlayersRewardButStillChangesFavor() {
-            run(
-                    died(REWARD, "{'then': [{'do': 'favor', 'amount': 5}]}"),
-                    Optional.of(player),
-                    Optional.empty(),
-                    0);
+            run(died(REWARD, "{'then': [{'do': 'favor', 'amount': 5}]}"), player, null, 0);
 
             assertEquals(5, memory.standing(player));
             assertTrue(memory.used().isEmpty());
@@ -282,7 +278,7 @@ class RunReactionsUseCaseTest {
                     died("{'once': 'landmark', 'then': [{'do': 'say', 'text': 'first'}]}");
 
             run(reactions);
-            run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 2000);
+            run(reactions, UUID.randomUUID(), "Sam", 2000);
 
             assertEquals(List.of("save", "first"), stage.log);
         }

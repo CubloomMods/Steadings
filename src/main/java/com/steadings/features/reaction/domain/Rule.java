@@ -31,7 +31,7 @@ public record Rule(
     /**
      * Whether an event of a resident of this slot, or of no resident, is one this rule listens for.
      */
-    public boolean listensTo(Optional<String> slot) {
-        return of.isEmpty() || slot.filter(of::contains).isPresent();
+    public boolean listensTo(String slot) {
+        return of.isEmpty() || slot != null && of.contains(slot);
     }
 }

@@ -1,5 +1,6 @@
 package com.steadings.core.constants;
 
+import static com.steadings.core.constants.ModConstants.ID_PREFIX;
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
 /** Named values of the resident code. */
@@ -8,13 +9,10 @@ public final class ResidentConstants {
     public static final long FOREVER = -1;
 
     /** What a structure block's metadata starts with to mark a resident slot. */
-    public static final String RESIDENT_MARKER_PREFIX = "steadings:";
+    public static final String RESIDENT_MARKER_PREFIX = ID_PREFIX;
 
     /** The due time of a slot that waits for nothing. */
     public static final long NOTHING_DUE = -1;
-
-    /** Game ticks in one second. */
-    public static final long TICKS_PER_SECOND = 20;
 
     /** The range a grudge chase covers at least, however short the mob's follow range. */
     public static final double LEAST_RANGE = 16;

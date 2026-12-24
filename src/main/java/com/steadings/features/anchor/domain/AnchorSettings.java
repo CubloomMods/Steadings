@@ -1,18 +1,16 @@
 package com.steadings.features.anchor.domain;
 
-import com.google.gson.JsonObject;
 import com.steadings.core.constants.Enums.AnchorTool;
 import com.steadings.core.constants.Enums.ContactType;
 import com.steadings.core.constants.Enums.Side;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
 /**
  * What one landmark's anchor is and how it behaves. Every value is optional: what is absent follows
- * {@code block}, and without that the plain anchor. Its {@link #json()} is what generated landmarks
+ * {@code block}, and without that the plain anchor. Its written JSON is what generated landmarks
  * keep, and AnchorSettingsParser reads it back.
  *
  * @param block block the anchor is, optionally with properties such as {@code
@@ -135,47 +133,20 @@ public record AnchorSettings(
         return own > 0 ? own : burnable;
     }
 
-    /** The landmark file's form of these settings, holding only what is set. */
-    public String json() {
-        JsonObject json = new JsonObject();
-        block.ifPresent(value -> json.addProperty("block", value));
-        hardness.ifPresent(value -> json.addProperty("hardness", value));
-        blastResistance.ifPresent(value -> json.addProperty("blastResistance", value));
-        tool.ifPresent(value -> json.addProperty("tool", value.name().toLowerCase(Locale.ROOT)));
-        light.ifPresent(value -> json.addProperty("light", value));
-        soundsLike.ifPresent(value -> json.addProperty("soundsLike", value));
-        ambientSound.ifPresent(value -> json.addProperty("ambientSound", value));
-        particle.ifPresent(value -> json.addProperty("particle", value));
-        if (!contact.isEmpty()) {
-            JsonObject faces = new JsonObject();
-            contact.forEach((side, what) -> {
-                JsonObject face = new JsonObject();
-                face.addProperty("type", what.type().name().toLowerCase(Locale.ROOT));
-                face.addProperty("damage", what.damage());
-                faces.add(side.name().toLowerCase(Locale.ROOT), face);
-            });
-            json.add("contact", faces);
-        }
-        sink.ifPresent(value -> json.addProperty("sink", value));
-        drops.ifPresent(value -> json.addProperty("drops", value));
-        flammable.ifPresent(value -> json.addProperty("flammable", value));
-        quicksand.ifPresent(value -> json.addProperty("quicksand", value));
-        return json.toString();
-    }
-
     /** These settings without a named block, so that the plain anchor stays. */
     public AnchorSettings withoutBlock() {
-        return withBlock(Optional.empty());
+        return copy(null);
     }
 
     /** These settings with another block, such as the same one in another state. */
     public AnchorSettings withBlock(String changed) {
-        return withBlock(Optional.of(changed));
+        return copy(changed);
     }
 
-    private AnchorSettings withBlock(Optional<String> changed) {
+    /** These settings with the block replaced; {@code null} means no named block. */
+    private AnchorSettings copy(String changed) {
         return new AnchorSettings(
-                changed,
+                Optional.ofNullable(changed),
                 hardness,
                 blastResistance,
                 tool,

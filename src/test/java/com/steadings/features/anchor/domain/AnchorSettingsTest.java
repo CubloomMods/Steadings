@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.steadings.core.constants.Enums.ContactType;
 import com.steadings.core.constants.Enums.Side;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.anchor.data.AnchorSettingsWriter;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -32,7 +33,7 @@ class AnchorSettingsTest {
                     "{\"quicksand\":false}"
                 })
         void asksByPositionSaysNoForWhatTheBlockAnswersItself(String json) {
-            assertFalse(AnchorSettingsParser.saved(json).asksByPosition());
+            assertFalse(AnchorSettingsParser.saved(json, problem -> {}).asksByPosition());
         }
 
         @ParameterizedTest
@@ -51,7 +52,7 @@ class AnchorSettingsTest {
                     "{\"contact\":{\"north\":\"fire\"}}"
                 })
         void asksByPositionSaysYesForEachWrittenSetting(String json) {
-            assertTrue(AnchorSettingsParser.saved(json).asksByPosition());
+            assertTrue(AnchorSettingsParser.saved(json, problem -> {}).asksByPosition());
         }
     }
 
@@ -62,7 +63,8 @@ class AnchorSettingsTest {
         void contactPrefersANamedSideOverSidesOverAll() {
             Map<Side, Contact> faces =
                     AnchorSettingsParser.saved(
-                                    "{\"contact\":{\"all\":\"prick\",\"sides\":\"wither\",\"north\":{\"type\":\"fire\",\"damage\":2}}}")
+                                    "{\"contact\":{\"all\":\"prick\",\"sides\":\"wither\",\"north\":{\"type\":\"fire\",\"damage\":2}}}",
+                                    problem -> {})
                             .contact();
 
             assertEquals(new Contact(ContactType.FIRE, 2), faces.get(Side.NORTH));
@@ -75,7 +77,8 @@ class AnchorSettingsTest {
         void contactDoesNothingForAnUncoveredSideAndGivesATypeItsDamage() {
             Map<Side, Contact> faces =
                     AnchorSettingsParser.saved(
-                                    "{\"contact\":{\"top\":\"lava\",\"west\":{\"damage\":3}}}")
+                                    "{\"contact\":{\"top\":\"lava\",\"west\":{\"damage\":3}}}",
+                                    problem -> {})
                             .contact();
 
             assertEquals(
@@ -95,9 +98,11 @@ class AnchorSettingsTest {
         void turnedKeepsWhatIsWrittenAndTurnsItWithTheBuilding() {
             AnchorSettings settings =
                     AnchorSettingsParser.saved(
-                            "{\"contact\":{\"north\":\"fire\",\"top\":\"magma\"}}");
+                            "{\"contact\":{\"north\":\"fire\",\"top\":\"magma\"}}", problem -> {});
 
-            assertEquals(settings, AnchorSettingsParser.saved(settings.json()));
+            assertEquals(
+                    settings,
+                    AnchorSettingsParser.saved(AnchorSettingsWriter.json(settings), problem -> {}));
             assertEquals(
                     Map.of(
                             Side.EAST,
@@ -120,7 +125,7 @@ class AnchorSettingsTest {
             "'{\"contact\":{\"all\":\"wither\"}}', true"
         })
         void replacesBurnIsTrueOnlyForSomethingElseOnTop(String json, boolean replaces) {
-            assertEquals(replaces, AnchorSettingsParser.saved(json).replacesBurn());
+            assertEquals(replaces, AnchorSettingsParser.saved(json, problem -> {}).replacesBurn());
         }
     }
 
@@ -130,8 +135,12 @@ class AnchorSettingsTest {
         @Test
         void isQuicksandIsTrueOnlyForAWrittenTrue() {
             assertFalse(AnchorSettings.NONE.isQuicksand());
-            assertFalse(AnchorSettingsParser.saved("{\"quicksand\":false}").isQuicksand());
-            assertTrue(AnchorSettingsParser.saved("{\"quicksand\":true}").isQuicksand());
+            assertFalse(
+                    AnchorSettingsParser.saved("{\"quicksand\":false}", problem -> {})
+                            .isQuicksand());
+            assertTrue(
+                    AnchorSettingsParser.saved("{\"quicksand\":true}", problem -> {})
+                            .isQuicksand());
         }
     }
 
@@ -147,7 +156,9 @@ class AnchorSettingsTest {
             "'{\"flammable\":true}', 0, 20"
         })
         void fireFollowsTheBlockUnlessTheLandmarkSaysOtherwise(String json, int own, int expected) {
-            assertEquals(expected, AnchorSettingsParser.saved(json).fire(own, PLANK_FLAMMABILITY));
+            assertEquals(
+                    expected,
+                    AnchorSettingsParser.saved(json, problem -> {}).fire(own, PLANK_FLAMMABILITY));
         }
     }
 }

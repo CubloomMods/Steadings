@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
+import com.steadings.features.anchor.data.AnchorSettingsWriter;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
@@ -135,7 +136,8 @@ public final class LandmarkDatapack {
             structure.addProperty("heightmap", landmark.heightmap().name());
         if (!landmark.reactions().isEmpty())
             structure.addProperty("reactions", landmark.reactions().source());
-        if (!landmark.anchor().isEmpty()) structure.addProperty("anchor", landmark.anchor().json());
+        if (!landmark.anchor().isEmpty())
+            structure.addProperty("anchor", AnchorSettingsWriter.json(landmark.anchor()));
         structure.addProperty("y_offset", landmark.yOffset());
         structure.addProperty("max_height_difference", landmark.maxHeightDifference());
         structure.addProperty("allow_water", landmark.allowWater());

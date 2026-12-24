@@ -10,7 +10,7 @@ import java.util.UUID;
  * A landmark's anchor that is an ordinary block of the world: what it is now, what its landmark
  * asks of it, and whether it is falling.
  */
-public final class RealAnchor {
+final class RealAnchor {
 
     private final AnchorSettings settings;
     private String block;
@@ -75,8 +75,8 @@ public final class RealAnchor {
     }
 
     /** Records who took the anchor's support. */
-    void setOffBy(Optional<UUID> player) {
-        feller = player.orElse(null);
+    void setOffBy(UUID player) {
+        feller = player;
     }
 
     /** Records that the block became another one that is still this anchor. */

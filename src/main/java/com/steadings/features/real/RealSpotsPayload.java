@@ -2,7 +2,9 @@ package com.steadings.features.real;
 
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
+import com.steadings.Steadings;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.anchor.data.AnchorSettingsWriter;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.HashMap;
 import java.util.Map;
@@ -19,9 +21,12 @@ import net.minecraft.world.level.Level;
  * player and lights its own world. It replaces what the client knew of that chunk, so an empty one
  * says there is none.
  */
-public record RealSpotsPayload(
-        ResourceKey<Level> dimension, long chunk, Map<Long, AnchorSettings> spots)
+record RealSpotsPayload(ResourceKey<Level> dimension, long chunk, Map<Long, AnchorSettings> spots)
         implements CustomPacketPayload {
+    public RealSpotsPayload {
+        spots = Map.copyOf(spots);
+    }
+
     /** The id of the network message. */
     public static final Type<RealSpotsPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(MOD_ID, "real_anchors"));
@@ -35,7 +40,8 @@ public record RealSpotsPayload(
                         buffer.writeMap(
                                 payload.spots,
                                 (out, pos) -> out.writeLong(pos),
-                                (out, settings) -> out.writeUtf(settings.json()));
+                                (out, settings) ->
+                                        out.writeUtf(AnchorSettingsWriter.json(settings)));
                     },
                     buffer ->
                             new RealSpotsPayload(
@@ -44,7 +50,9 @@ public record RealSpotsPayload(
                                     buffer.readMap(
                                             HashMap::new,
                                             in -> in.readLong(),
-                                            in -> AnchorSettingsParser.saved(in.readUtf()))));
+                                            in ->
+                                                    AnchorSettingsParser.saved(
+                                                            in.readUtf(), Steadings.LOG::warn))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
