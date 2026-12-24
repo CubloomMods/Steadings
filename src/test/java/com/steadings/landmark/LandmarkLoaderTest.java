@@ -25,7 +25,11 @@ class LandmarkLoaderTest {
     private LandmarkSnapshot load() {
         return new LandmarkLoader(directory, parser, bytes -> bytes.length > 0 && bytes[0] == 'x'
                 ? TemplateCheck.unusable("broken")
-                : TemplateCheck.usable(Set.of("trainer"), Map.of("supplies", Set.of("minecraft:chest"))), "minecraft:villages"::equals).load();
+                : TemplateCheck.usable(Set.of("trainer"), Map.of("supplies", Set.of("minecraft:chest"))), "minecraft:villages"::equals, (anchor, warnings) -> {
+            if (anchor.block().filter("mod:gone"::equals).isEmpty()) return anchor;
+            warnings.accept("no such block");
+            return anchor.withoutBlock();
+        }).load();
     }
 
     private void write(String file, String content) throws IOException {
@@ -138,7 +142,7 @@ class LandmarkLoaderTest {
         write("landmarks/a.json", variants("a.nbt", "b.nbt").replace("]}", "], \"residents\": {\"trainer\": {\"entity\": \"a:b\"}}}"));
 
         LandmarkSnapshot snapshot = new LandmarkLoader(directory, parser,
-                bytes -> TemplateCheck.usable(bytes[0] == 'o' ? Set.of("trainer") : Set.of()), set -> false).load();
+                bytes -> TemplateCheck.usable(bytes[0] == 'o' ? Set.of("trainer") : Set.of()), set -> false, (anchor, warnings) -> anchor).load();
 
         assertEquals(List.of("a"), ids(snapshot));
         assertEquals(List.of(), snapshot.problems());
@@ -267,7 +271,7 @@ class LandmarkLoaderTest {
     private LandmarkSnapshot loadMarked() {
         return new LandmarkLoader(directory, parser, bytes -> TemplateCheck.usable(Set.of(), bytes[0] == 'o'
                 ? Map.of("supplies", Set.of("minecraft:chest"), "Bad", Set.of("minecraft:barrel"))
-                : Map.of("supplies", Set.of("minecraft:barrel"), "rare", Set.of("minecraft:decorated_pot"))), set -> false).load();
+                : Map.of("supplies", Set.of("minecraft:barrel"), "rare", Set.of("minecraft:decorated_pot"))), set -> false, (anchor, warnings) -> anchor).load();
     }
 
     @Test
@@ -296,5 +300,17 @@ class LandmarkLoaderTest {
         assertEquals(List.of("a"), ids(snapshot));
         assertEquals(1, snapshot.problems().size());
         assertTrue(snapshot.problems().get(0).contains("'steadings:treasure'"));
+    }
+
+    @Test
+    void anAnchorTheGameCannotShowIsLeftPlainAndReportedWithoutSkippingTheLandmark() throws IOException {
+        write("templates/a.nbt", "ok");
+        write("landmarks/a.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"block\": \"mod:gone\", \"light\": 3}}"));
+
+        LandmarkSnapshot snapshot = load();
+
+        assertEquals(List.of("a"), ids(snapshot));
+        assertEquals("{\"light\":3}", snapshot.landmarks().get(0).landmark().anchor().json());
+        assertEquals(List.of("landmarks/a.json: no such block"), snapshot.problems());
     }
 }

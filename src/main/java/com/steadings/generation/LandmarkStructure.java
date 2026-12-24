@@ -58,7 +58,8 @@ public final class LandmarkStructure extends Structure {
             ExtraCodecs.NON_NEGATIVE_INT.fieldOf("min_distance").forGetter(structure -> structure.minDistance),
             Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).optionalFieldOf("loot", Map.of())
                     .forGetter(structure -> structure.loot),
-            Codec.STRING.optionalFieldOf("reactions", "").forGetter(structure -> structure.reactions))
+            Codec.STRING.optionalFieldOf("reactions", "").forGetter(structure -> structure.reactions),
+            Codec.STRING.optionalFieldOf("anchor", "").forGetter(structure -> structure.anchor))
             .apply(i, LandmarkStructure::new));
 
     private final List<Variant> variants;
@@ -70,13 +71,14 @@ public final class LandmarkStructure extends Structure {
     private final int minDistance;
     private final Map<String, ResourceLocation> loot;
     private final String reactions;
+    private final String anchor;
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
     private LandmarkStructure(StructureSettings settings, List<Variant> variants, Map<String, Resident> residents,
                               Optional<Heightmap.Types> heightmap, int yOffset, int maxHeightDifference,
                               boolean allowWater, int minDistance, Map<String, ResourceLocation> loot,
-                              String reactions) {
+                              String reactions, String anchor) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -87,6 +89,7 @@ public final class LandmarkStructure extends Structure {
         this.minDistance = minDistance;
         this.loot = Map.copyOf(loot);
         this.reactions = reactions;
+        this.anchor = anchor;
     }
 
     /**

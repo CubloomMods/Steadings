@@ -2,6 +2,7 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.loot.LootMarkers;
 import com.steadings.loot.LootTableIds;
 
@@ -17,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -32,14 +35,19 @@ public final class LandmarkLoader {
     private final Function<byte[], TemplateCheck> inspector;
 
     private final Predicate<String> structureSets;
+    private final BiFunction<AnchorSettings, Consumer<String>, AnchorSettings> anchors;
 
-    /** @param structureSets whether a structure set is certain to exist in any world */
+    /**
+     * @param structureSets whether a structure set is certain to exist in any world
+     * @param anchors       anchor settings without what this game cannot show, with a warning for each thing left out
+     */
     public LandmarkLoader(Path directory, LandmarkParser parser, Function<byte[], TemplateCheck> inspector,
-                          Predicate<String> structureSets) {
+                          Predicate<String> structureSets, BiFunction<AnchorSettings, Consumer<String>, AnchorSettings> anchors) {
         this.directory = directory;
         this.parser = parser;
         this.inspector = inspector;
         this.structureSets = structureSets;
+        this.anchors = anchors;
     }
 
     public LandmarkSnapshot load() {
@@ -75,7 +83,8 @@ public final class LandmarkLoader {
         if (parsed.landmark().isEmpty()) {
             problems.add(where + "landmark skipped");
         } else if (parsed.landmark().get().enabled() && ownTablesExist(parsed.landmark().get(), lootTables, where, problems)) {
-            templates(exclusion(parsed.landmark().get(), where, problems), where, problems).ifPresent(landmarks::add);
+            Landmark usable = anchor(exclusion(parsed.landmark().get(), where, problems), where, problems);
+            templates(usable, where, problems).ifPresent(landmarks::add);
         }
     }
 
@@ -94,6 +103,11 @@ public final class LandmarkLoader {
         if (zone.isEmpty() || structureSets.test(zone.get().otherSet())) return landmark;
         problems.add(where + "exclusion zone ignored: no installed mod or Minecraft ships the structure set '" + zone.get().otherSet() + "'");
         return landmark.withoutExclusionZone();
+    }
+
+    private Landmark anchor(Landmark landmark, String where, List<String> problems) {
+        if (landmark.anchor().isEmpty()) return landmark;
+        return landmark.withAnchor(anchors.apply(landmark.anchor(), warning -> problems.add(where + warning)));
     }
 
     /** Every variant must be usable: leaving one out would change which buildings generate. */

@@ -1,5 +1,6 @@
 package com.steadings;
 
+import com.steadings.anchor.AnchorInspector;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.generation.LandmarkStructure;
 import com.steadings.instance.AnchorBlock;
@@ -110,7 +111,7 @@ public final class Steadings {
         // A trusted repository lists what a client may skip downloading; these files exist only where the config is.
         if (event.getPackType() != PackType.SERVER_DATA || event.isTrusted()) return;
         LandmarkLoader loader = new LandmarkLoader(FMLPaths.CONFIGDIR.get().resolve(MOD_ID), new LandmarkParser(SnbtKeys::of),
-                TemplateInspector::inspect, StructureSets::isShipped);
+                TemplateInspector::inspect, StructureSets::isShipped, AnchorInspector::usable);
         event.addRepositorySource(new LandmarkPackSource(MOD_ID, version, loader::load));
     }
 }

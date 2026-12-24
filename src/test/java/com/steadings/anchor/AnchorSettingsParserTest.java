@@ -1,0 +1,99 @@
+package com.steadings.anchor;
+
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class AnchorSettingsParserTest {
+    private static final String EVERYTHING = "{\"block\":\"minecraft:oak_log[axis=x]\",\"hardness\":10.0,\"blastResistance\":6.0,"
+            + "\"tool\":\"axe\",\"light\":7,\"soundsLike\":\"minecraft:white_wool\",\"ambientSound\":\"minecraft:block.beacon.ambient\","
+            + "\"particle\":\"minecraft:end_rod\",\"contactDamage\":2.0,\"sink\":2}";
+
+    private final List<String> problems = new ArrayList<>();
+
+    private AnchorSettings parse(String json) {
+        return AnchorSettingsParser.parse(JsonParser.parseString(json), problems::add);
+    }
+
+    @Test
+    void everyFieldIsReadAndWrittenBackTheSame() {
+        AnchorSettings settings = parse(EVERYTHING);
+
+        assertEquals(Optional.of("minecraft:oak_log[axis=x]"), settings.block());
+        assertEquals(Optional.of(AnchorTool.AXE), settings.tool());
+        assertEquals(Optional.of(10.0F), settings.hardness());
+        assertEquals(Optional.of(2), settings.sink());
+        assertEquals(EVERYTHING, settings.json());
+        assertEquals(List.of(), problems);
+    }
+
+    @Test
+    void anEmptyObjectSetsNothing() {
+        assertTrue(parse("{}").isEmpty());
+        assertEquals("{}", AnchorSettings.NONE.json());
+    }
+
+    @Test
+    void theLimitsAreAccepted() {
+        AnchorSettings low = parse("{\"hardness\":-1,\"blastResistance\":0,\"light\":0,\"contactDamage\":0,\"sink\":0}");
+        AnchorSettings high = parse("{\"hardness\":1000,\"blastResistance\":3600000,\"light\":15,\"contactDamage\":100,\"sink\":16}");
+
+        assertEquals(Optional.of(-1.0F), low.hardness());
+        assertEquals(Optional.of(16), high.sink());
+        assertEquals(Optional.of(3_600_000.0F), high.blastResistance());
+    }
+
+    @Test
+    void everyToolAndSeveralBlockPropertiesAreAccepted() {
+        for (AnchorTool tool : AnchorTool.values()) {
+            assertEquals(Optional.of(tool), parse("{\"tool\":\"" + tool.name().toLowerCase(Locale.ROOT) + "\"}").tool());
+        }
+        String state = "minecraft:oak_stairs[facing=north,half=top]";
+        assertEquals(Optional.of(state), parse("{\"block\":\"" + state + "\"}").block());
+        assertEquals("{\"light\":7}", parse("{\"light\":7.0}").json());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "null", "{\"block\":null}", "{\"tool\":null}", "{\"light\":\"7\"}", "{\"hardness\":1e40}",
+            "[]", "\"minecraft:stone\"",
+            "{\"block\":\"stone\"}", "{\"block\":\"minecraft:oak_log[axis]\"}", "{\"block\":\"minecraft:oak_log[]\"}", "{\"block\":1}",
+            "{\"hardness\":-0.5}", "{\"hardness\":1001}", "{\"hardness\":\"5\"}",
+            "{\"blastResistance\":-1}", "{\"blastResistance\":3700000}",
+            "{\"tool\":\"sword\"}", "{\"tool\":1}", "{\"tool\":{}}",
+            "{\"light\":16}", "{\"light\":-1}", "{\"light\":1.5}",
+            "{\"soundsLike\":\"wool\"}", "{\"ambientSound\":true}", "{\"particle\":\"End Rod\"}",
+            "{\"contactDamage\":101}", "{\"contactDamage\":-1}", "{\"sink\":17}", "{\"sink\":0.5}"})
+    void aValueThatCannotBeMeantIsRefused(String json) {
+        assertThrows(IllegalArgumentException.class, () -> parse(json));
+    }
+
+    @Test
+    void anUnknownFieldIsOnlyReported() {
+        AnchorSettings settings = parse("{\"colour\":\"red\",\"light\":3}");
+
+        assertEquals(Optional.of(3), settings.light());
+        assertEquals(List.of("anchor: unknown field \"colour\" is ignored"), problems);
+    }
+
+    @Test
+    void droppingWhatTheGameLacksKeepsTheRest() {
+        AnchorSettings settings = parse(EVERYTHING).withoutBlock().withoutSoundsLike().withoutParticle();
+
+        assertEquals(Optional.empty(), settings.block());
+        assertEquals(Optional.empty(), settings.soundsLike());
+        assertEquals(Optional.empty(), settings.particle());
+        assertEquals(Optional.of(7), settings.light());
+        assertEquals(Optional.of("minecraft:block.beacon.ambient"), settings.ambientSound());
+    }
+}

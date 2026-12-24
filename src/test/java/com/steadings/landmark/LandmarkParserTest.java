@@ -337,4 +337,22 @@ class LandmarkParserTest {
     void aLandmarkWithoutReactionsHasNone() {
         assertTrue(parse("hut", MINIMAL).landmark().orElseThrow().reactions().isEmpty());
     }
+
+    @Test
+    void anchorSettingsAreOptional() {
+        assertTrue(parse("hut", MINIMAL).landmark().orElseThrow().anchor().isEmpty());
+
+        ParsedLandmark parsed = parse("hut", MINIMAL + ", \"anchor\": {\"block\": \"minecraft:stone\", \"odd\": 1}");
+
+        assertEquals(Optional.of("minecraft:stone"), parsed.landmark().orElseThrow().anchor().block());
+        assertEquals(List.of("anchor: unknown field \"odd\" is ignored"), parsed.problems());
+    }
+
+    @Test
+    void aBadAnchorValueRejectsTheLandmark() {
+        ParsedLandmark parsed = parse("hut", MINIMAL + ", \"anchor\": {\"light\": 99}");
+
+        assertTrue(parsed.landmark().isEmpty());
+        assertTrue(parsed.problems().get(0).contains("light"));
+    }
 }

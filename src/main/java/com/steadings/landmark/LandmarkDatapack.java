@@ -110,6 +110,7 @@ public final class LandmarkDatapack {
         }
         if (landmark.heightmap() != SurfaceHeightmap.NONE) structure.addProperty("heightmap", landmark.heightmap().name());
         if (!landmark.reactions().isEmpty()) structure.addProperty("reactions", landmark.reactions().source());
+        if (!landmark.anchor().isEmpty()) structure.addProperty("anchor", landmark.anchor().json());
         structure.addProperty("y_offset", landmark.yOffset());
         structure.addProperty("max_height_difference", landmark.maxHeightDifference());
         structure.addProperty("allow_water", landmark.allowWater());

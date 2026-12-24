@@ -1,5 +1,6 @@
 package com.steadings.landmark;
 
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.reaction.Reactions;
 import com.steadings.resident.Resident;
 
@@ -18,11 +19,13 @@ import java.util.Optional;
  * @param minDistance         least distance, in chunks, to the start of a different Steadings landmark
  * @param loot                loot table ids by the name of the containers that get them
  * @param reactions           what it does about what happens to it
+ * @param anchor              how its anchor looks and behaves
  */
 public record Landmark(String id, boolean enabled, List<Variant> variants, List<String> biomes, int spacing, int separation, int salt,
                        float frequency, TerrainAdaptation terrainAdaptation, SurfaceHeightmap heightmap, int yOffset,
                        int maxHeightDifference, boolean allowWater, int minDistance, Map<String, Resident> residents,
-                       Map<String, String> loot, Optional<ExclusionZone> exclusionZone, Reactions reactions) {
+                       Map<String, String> loot, Optional<ExclusionZone> exclusionZone, Reactions reactions,
+                       AnchorSettings anchor) {
     public static final int ANY_TERRAIN = -1;
 
     public Landmark {
@@ -35,6 +38,11 @@ public record Landmark(String id, boolean enabled, List<Variant> variants, List<
     Landmark withoutExclusionZone() {
         return new Landmark(id, enabled, variants, biomes, spacing, separation, salt, frequency, terrainAdaptation, heightmap, yOffset,
                 maxHeightDifference, allowWater, minDistance, residents, loot,
-                Optional.empty(), reactions);
+                Optional.empty(), reactions, anchor);
+    }
+
+    Landmark withAnchor(AnchorSettings changed) {
+        return new Landmark(id, enabled, variants, biomes, spacing, separation, salt, frequency, terrainAdaptation, heightmap, yOffset,
+                maxHeightDifference, allowWater, minDistance, residents, loot, exclusionZone, reactions, changed);
     }
 }

@@ -1,0 +1,62 @@
+package com.steadings.anchor;
+
+import com.google.gson.JsonObject;
+
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * How one landmark's anchor looks and behaves. Every value is optional: what is absent follows {@code block}, and without that the plain
+ * anchor. Its {@link #json()} is what generated landmarks keep, and AnchorSettingsParser reads it back.
+ *
+ * @param block           block it is disguised as, optionally with properties such as {@code minecraft:oak_log[axis=x]}
+ * @param hardness        {@code -1} cannot be mined
+ * @param light           light it gives off, 0 to 15
+ * @param soundsLike      block whose step and break sounds it has
+ * @param ambientSound    sound event heard now and then near it
+ * @param particle        particle seen now and then around it
+ * @param contactDamage   damage to a living thing that stands on or against it
+ * @param sink            how deep, in sixteenths of a block, one sinks into its top
+ */
+public record AnchorSettings(Optional<String> block, Optional<Float> hardness, Optional<Float> blastResistance,
+                             Optional<AnchorTool> tool, Optional<Integer> light, Optional<String> soundsLike,
+                             Optional<String> ambientSound, Optional<String> particle, Optional<Float> contactDamage,
+                             Optional<Integer> sink) {
+    public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+
+    public boolean isEmpty() {
+        return equals(NONE);
+    }
+
+    /** The landmark file's form of these settings, holding only what is set. */
+    public String json() {
+        JsonObject json = new JsonObject();
+        block.ifPresent(value -> json.addProperty("block", value));
+        hardness.ifPresent(value -> json.addProperty("hardness", value));
+        blastResistance.ifPresent(value -> json.addProperty("blastResistance", value));
+        tool.ifPresent(value -> json.addProperty("tool", value.name().toLowerCase(Locale.ROOT)));
+        light.ifPresent(value -> json.addProperty("light", value));
+        soundsLike.ifPresent(value -> json.addProperty("soundsLike", value));
+        ambientSound.ifPresent(value -> json.addProperty("ambientSound", value));
+        particle.ifPresent(value -> json.addProperty("particle", value));
+        contactDamage.ifPresent(value -> json.addProperty("contactDamage", value));
+        sink.ifPresent(value -> json.addProperty("sink", value));
+        return json.toString();
+    }
+
+    public AnchorSettings withoutBlock() {
+        return new AnchorSettings(Optional.empty(), hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
+                contactDamage, sink);
+    }
+
+    public AnchorSettings withoutSoundsLike() {
+        return new AnchorSettings(block, hardness, blastResistance, tool, light, Optional.empty(), ambientSound, particle,
+                contactDamage, sink);
+    }
+
+    public AnchorSettings withoutParticle() {
+        return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, Optional.empty(),
+                contactDamage, sink);
+    }
+}

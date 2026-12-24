@@ -1,0 +1,54 @@
+package com.steadings.anchor;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/**
+ * Leaves out of a landmark's anchor settings what this game cannot show. Something another mod might provide never stops a landmark: the
+ * anchor just keeps its own look, sound or lack of particle.
+ */
+public final class AnchorInspector {
+    private AnchorInspector() {}
+
+    public static AnchorSettings usable(AnchorSettings settings, Consumer<String> warnings) {
+        AnchorSettings usable = settings;
+        if (settings.block().isPresent() && disguise(settings.block().get()).isEmpty()) {
+            warnings.accept("anchor: '" + settings.block().get()
+                    + "' is not a full solid block of this game, so the anchor keeps its own look");
+            usable = usable.withoutBlock();
+        }
+        if (settings.soundsLike().isPresent()
+                && !BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(settings.soundsLike().get()))) {
+            warnings.accept("anchor: there is no block '" + settings.soundsLike().get() + "' to sound like");
+            usable = usable.withoutSoundsLike();
+        }
+        if (settings.particle().isPresent() && !(BuiltInRegistries.PARTICLE_TYPE.get(
+                ResourceLocation.parse(settings.particle().get())) instanceof SimpleParticleType)) {
+            warnings.accept("anchor: '" + settings.particle().get() + "' is not a particle that needs no settings of its own");
+            usable = usable.withoutParticle();
+        }
+        return usable;
+    }
+
+    /** The block state an anchor can pass for: a full, solid cube drawn by its model. */
+    public static Optional<BlockState> disguise(String text) {
+        try {
+            BlockState state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
+            boolean cube = state.getRenderShape() == RenderShape.MODEL
+                    && state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+            return cube ? Optional.of(state) : Optional.empty();
+        } catch (CommandSyntaxException unknown) {
+            return Optional.empty();
+        }
+    }
+}
