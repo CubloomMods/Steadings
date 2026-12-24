@@ -3,6 +3,7 @@ package com.steadings.instance;
 import com.steadings.anchor.AnchorHazard;
 import com.steadings.anchor.ContactHurt;
 import com.steadings.event.LandmarkEvents;
+import com.steadings.quicksand.QuicksandSpots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -36,9 +37,11 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -85,7 +88,8 @@ public final class RealAnchors {
     private void tick(ServerTickEvent.Post event) {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             LandmarkSavedData data = LandmarkSavedData.of(level);
-            for (LandmarkRecord record : data.index().realAnchored()) {
+            List<LandmarkRecord> anchored = data.index().realAnchored();
+            for (LandmarkRecord record : anchored) {
                 RealAnchor real = record.real().orElseThrow();
                 BlockPos pos = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) continue;
@@ -105,6 +109,18 @@ public final class RealAnchors {
             }
         }
         culprits.clear();
+        for (ServerLevel level : event.getServer().getAllLevels()) swallowing(level);
+    }
+
+    /** Where this dimension's real anchors are quicksand, for the mixins that make them give way. */
+    private static void swallowing(ServerLevel level) {
+        Set<Long> spots = new HashSet<>();
+        for (LandmarkRecord record : LandmarkSavedData.of(level).index().realAnchored()) {
+            if (record.real().orElseThrow().settings().isQuicksand()) {
+                spots.add(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong());
+            }
+        }
+        QuicksandSpots.SERVER.set(level.dimension(), spots);
     }
 
     /**

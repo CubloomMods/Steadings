@@ -17,6 +17,7 @@ import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
 import com.steadings.locate.LocateLandmarkCommand;
 import com.steadings.loot.LootContainerProcessor;
+import com.steadings.quicksand.QuicksandSync;
 import com.steadings.reaction.ReactionRunner;
 import com.steadings.reaction.Reinforcements;
 import com.steadings.resident.ResidentElement;
@@ -113,6 +114,8 @@ public final class Steadings {
         ResidentLifecycle residents = new ResidentLifecycle(EVENTS);
         // Before the events, so that what it notices is delivered in the same tick.
         new RealAnchors(EVENTS).register(NeoForge.EVENT_BUS);
+        // After the real anchors, so that a client hears of a spot in the tick it appears.
+        new QuicksandSync().register(modBus, NeoForge.EVENT_BUS);
         new LandmarkLifecycle(residents, EVENTS).register(NeoForge.EVENT_BUS);
         // After the landmarks, so that a tick confirms anchors before anyone spawns.
         residents.register(NeoForge.EVENT_BUS);

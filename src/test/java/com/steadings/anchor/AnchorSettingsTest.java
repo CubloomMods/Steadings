@@ -63,7 +63,7 @@ class AnchorSettingsTest {
 
         assertTrue(fine.isReal());
         assertEquals(List.of(), fine.needsCopy());
-        assertEquals(List.of("light", "quicksand"), not.needsCopy());
+        assertEquals(List.of("light"), not.needsCopy());
         assertFalse(not.asCopy().isReal());
         assertEquals(not.quicksand(), not.asCopy().quicksand());
     }

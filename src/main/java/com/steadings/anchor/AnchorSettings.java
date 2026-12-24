@@ -59,7 +59,6 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         particle.ifPresent(value -> needs.add("particle"));
         sink.ifPresent(value -> needs.add("sink"));
         flammable.ifPresent(value -> needs.add("flammable"));
-        if (isQuicksand()) needs.add("quicksand");
         return needs;
     }
 

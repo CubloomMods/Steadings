@@ -9,6 +9,9 @@ displayName = "${mod_name}"
 authors = "Steadings contributors"
 description = '''Inhabited landmarks for modpack creators: structure templates, world generation and residents, all from config files.'''
 
+[[mixins]]
+config = "steadings.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
