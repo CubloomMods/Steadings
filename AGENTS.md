@@ -1,12 +1,24 @@
 # Steadings — Agent instructions
 
-Inspect the actual branch before editing. Planned features are not implemented features.
+Read the rules before changing files. Existing code is not a reason to break a rule.
 
-- All coding: [General](ai/conventions/GENERAL.md), [Java](ai/conventions/JAVA.md), [Minecraft](ai/conventions/MINECRAFT.md).
-- Tests: [Java testing](ai/conventions/JAVA_TESTING.md).
-- Implementation: [Implementation workflow](ai/workflows/IMPLEMENTATION.md).
-- Independent review: [PR review](ai/workflows/PR_REVIEW.md).
-- Product: [Product](docs/product.md), [Architecture](docs/architecture.md), [Roadmap](docs/roadmap.md), [Guide](docs/guide/README.md).
-- Build and release: [Development](docs/development.md).
+## Shared rules
 
-Read relevant rules before changing files. Existing code is not precedent for violating approved conventions. The owner approves scope, architecture and exceptions. One task, one branch, one PR; corrections stay on that branch. Direct main changes, commits, pushes, merges and releases require owner authorization. Never claim unrun checks. Keep README player-facing.
+Synced from [engineering-standards](https://github.com/Soneka96/engineering-standards). Never edit `ai/standards/` by hand.
+
+The full list for this mod is the [NeoForge profile](ai/standards/profiles/java-neoforge.md).
+
+| When you | Read |
+| --- | --- |
+| Write code | [Engineering](ai/standards/generic/engineering.md), [Style](ai/standards/generic/style.md), [Java](ai/standards/languages/java.md), [NeoForge](ai/standards/frameworks/neoforge.md) |
+| Design or move code | [Feature-first](ai/standards/architectures/feature-first.md), [Clean](ai/standards/architectures/clean.md), [State and contracts](ai/standards/architectures/state-and-contracts.md) |
+| Write tests | [Testing](ai/standards/generic/testing.md) |
+| Do a task | [Implementation](ai/standards/generic/implementation.md), [Git](ai/standards/generic/git.md), [Commit checks](ai/standards/generic/commit-checks.md) |
+| Review a change | [Review](ai/standards/generic/review.md) |
+| Write docs or the changelog | [Documentation](ai/standards/generic/documentation.md) |
+
+## This project
+
+- [Project rules](ai/project/rules.md) and [exceptions](ai/project/exceptions.md).
+- [Product](docs/product.md), [Architecture](docs/architecture.md), [Roadmap](docs/roadmap.md), [Guide](docs/guide/README.md).
+- [Development](docs/development.md): build and release.

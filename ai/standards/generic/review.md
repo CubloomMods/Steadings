@@ -1,0 +1,18 @@
+# Reviewing a change
+
+How to review a pull request or a branch that someone else wrote.
+
+<!-- standards-requires: generic/git.md, generic/implementation.md, generic/testing.md -->
+
+**REVIEW-001 — Read the whole change (MUST).**
+- Read the diff between the base and the head, the rules it touches and the code that calls it.
+- Compare behavior before and after.
+
+**REVIEW-002 — Report evidence (MUST).**
+- Look first for wrong behavior, data loss, lifecycle and concurrency errors, and broken boundaries.
+- Each finding names the file and line, what goes wrong and a concrete fix.
+- Mark each finding as a confirmed defect, a risk or a preference.
+- List blockers first, then other findings, then what was not verified.
+- When nothing is wrong, say so.
+
+**REVIEW-003 — A review only reads (MUST).** Do not edit or merge during a review unless the task asks for it.

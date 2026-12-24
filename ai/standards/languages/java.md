@@ -1,0 +1,25 @@
+# Java
+
+Only what Java does differently.
+
+<!-- standards-requires: generic/style.md, generic/testing.md -->
+
+**JAVA-001 — Types (MUST).**
+- Each public top-level type has its own file.
+- Use records for immutable values, and copy mutable members defensively.
+- Use enums for a fixed set of modes and sealed types for outcomes that differ in shape.
+
+**JAVA-002 — Naming and layout (MUST).**
+- PascalCase for types, lowerCamelCase for members, UPPER_SNAKE_CASE for constants, lowercase for packages.
+- Interfaces have no `I` prefix.
+- Indent with four spaces and import each type explicitly, without wildcards.
+
+**JAVA-003 — Visibility and values (MUST).**
+- Use the narrowest visibility that works, and make a field `final` when it is not reassigned.
+- Use `Optional` for a return value that may be absent, not for fields or parameters.
+- Doc comments use `/** */`.
+
+**JAVA-004 — JUnit 5 (MUST).**
+- Tests use JUnit 5 under `src/test/java`, in a `ClassNameTest` for the class they test.
+- A group is a `@Nested` class with a `@DisplayName`.
+- Write test doubles by hand until that costs more than a library.

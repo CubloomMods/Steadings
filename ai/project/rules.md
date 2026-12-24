@@ -1,0 +1,41 @@
+# Project rules
+
+Rules that only Steadings has. The shared rules are in `ai/standards/`.
+
+**STEAD-001 — Verified platform (MUST).**
+- Target Minecraft 1.21.1 and NeoForge 21.1.x.
+- Check the exact versions in `gradle.properties` and the actual APIs before implementing.
+
+**STEAD-002 — Native first (MUST).**
+- Use registries, codecs, structure placement, entity AI, persistence and NeoForge events before custom equivalents.
+- Use a mixin only when a needed extension point does not exist and the owner approves it.
+- Keep native entity behavior by default. Do not build workarounds for one mod's AI without approval.
+- Document third-party AI that is not supported.
+
+**STEAD-003 — World safety (MUST).**
+- Never mutate a frozen registry, and do not assume world generation runs on the server thread.
+- Never carry state from one world to another.
+- A chunk unload is not a death. Do not force-load chunks to maintain residents.
+- Keep native structure records intact. Do not promise that native `/locate` or other mods' compasses skip destroyed landmarks.
+
+**STEAD-004 — Bounded runtime work (MUST).**
+- Do no global entity or world scans and no filesystem reads in hot paths.
+- Cache validated configuration, and document when it is reloaded.
+- A missing optional mod or an invalid entry fails predictably, with a message that says what to do.
+
+**STEAD-005 — Early development (MUST).**
+- Replace a superseded contract directly. Add no legacy alias or migration code without an approved need.
+- Never delete or corrupt an existing world. Report compatibility risks and get approval for destructive changes.
+
+**STEAD-006 — Tests (MUST).**
+- Unit tests run without Minecraft: the game libraries are not on the test classpath.
+- Check world generation, chunk reload, restart, duplicates, anchor destruction and AI in disposable worlds when the change touches them.
+- Never read or change the owner's saves.
+- Run `./gradlew build` before reporting a change as done.
+
+**STEAD-007 — Work and releases (MUST).**
+- Planned features in the docs are not implemented features. Inspect the branch before editing.
+- The owner approves scope, architecture and exceptions.
+- Do not push, merge, tag, release or create issues without the owner's approval.
+- A pull request does not change the mod version.
+- Keep `README.md` written for players and modpack creators.
