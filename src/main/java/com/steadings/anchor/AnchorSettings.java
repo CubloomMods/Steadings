@@ -18,13 +18,14 @@ import java.util.Optional;
  * @param contactDamage   damage to a living thing that stands on or against it
  * @param sink            how deep, in sixteenths of a block, one sinks into its top
  * @param drops           loot table that says what it drops, in place of what {@code block} drops
+ * @param flammable       whether fire takes it, in place of what {@code block} does
  */
 public record AnchorSettings(Optional<String> block, Optional<Float> hardness, Optional<Float> blastResistance,
                              Optional<AnchorTool> tool, Optional<Integer> light, Optional<String> soundsLike,
                              Optional<String> ambientSound, Optional<String> particle, Optional<Float> contactDamage,
-                             Optional<Integer> sink, Optional<String> drops) {
+                             Optional<Integer> sink, Optional<String> drops, Optional<Boolean> flammable) {
     public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
 
     public boolean isEmpty() {
         return equals(NONE);
@@ -45,6 +46,18 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         return burningDisguise ? AnchorHazard.BURN : AnchorHazard.NONE;
     }
 
+    /**
+     * One of fire's numbers for the anchor: how readily it burns away, or how fast fire spreads from it.
+     *
+     * @param disguise the disguise's number, 0 for one fire leaves alone
+     * @param burnable the number for {@code "flammable": true} on a disguise that would not burn
+     */
+    public int fire(int disguise, int burnable) {
+        if (flammable.isEmpty()) return disguise;
+        if (!flammable.get()) return 0;
+        return disguise > 0 ? disguise : burnable;
+    }
+
     /** The landmark file's form of these settings, holding only what is set. */
     public String json() {
         JsonObject json = new JsonObject();
@@ -59,6 +72,7 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         contactDamage.ifPresent(value -> json.addProperty("contactDamage", value));
         sink.ifPresent(value -> json.addProperty("sink", value));
         drops.ifPresent(value -> json.addProperty("drops", value));
+        flammable.ifPresent(value -> json.addProperty("flammable", value));
         return json.toString();
     }
 
@@ -72,16 +86,16 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
 
     private AnchorSettings withBlock(Optional<String> changed) {
         return new AnchorSettings(changed, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
-                contactDamage, sink, drops);
+                contactDamage, sink, drops, flammable);
     }
 
     public AnchorSettings withoutSoundsLike() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, Optional.empty(), ambientSound, particle,
-                contactDamage, sink, drops);
+                contactDamage, sink, drops, flammable);
     }
 
     public AnchorSettings withoutParticle() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, Optional.empty(),
-                contactDamage, sink, drops);
+                contactDamage, sink, drops, flammable);
     }
 }

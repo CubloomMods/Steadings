@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  */
 public final class AnchorSettingsParser {
     private static final Set<String> FIELDS = Set.of("block", "hardness", "blastResistance", "tool", "light", "soundsLike",
-            "ambientSound", "particle", "contactDamage", "sink", "drops");
+            "ambientSound", "particle", "contactDamage", "sink", "drops", "flammable");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STATE = Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
@@ -53,7 +53,8 @@ public final class AnchorSettingsParser {
                 text(anchor, "particle", ID, "a particle id such as \"minecraft:end_rod\""),
                 number(anchor, "contactDamage", 0.0F, MAX_CONTACT_DAMAGE),
                 whole(anchor, "sink", MAX_SINK),
-                text(anchor, "drops", ID, "a loot table id such as \"minecraft:chests/simple_dungeon\""));
+                text(anchor, "drops", ID, "a loot table id such as \"minecraft:chests/simple_dungeon\""),
+                flag(anchor, "flammable"));
     }
 
     /** Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world data, means a plain anchor. */
@@ -103,6 +104,15 @@ public final class AnchorSettingsParser {
             if (number >= 0 && number <= max && number == (int) number) return Optional.of((int) number);
         }
         throw new IllegalArgumentException("anchor: \"" + field + "\" must be a whole number from 0 to " + max);
+    }
+
+    private static Optional<Boolean> flag(JsonObject anchor, String field) {
+        JsonElement value = anchor.get(field);
+        if (value == null) return Optional.empty();
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new IllegalArgumentException("anchor: \"" + field + "\" must be true or false");
+        }
+        return Optional.of(value.getAsBoolean());
     }
 
     private static boolean isNumber(JsonElement value) {

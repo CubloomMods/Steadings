@@ -17,7 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AnchorSettingsParserTest {
     private static final String EVERYTHING = "{\"block\":\"minecraft:oak_log[axis=x]\",\"hardness\":10.0,\"blastResistance\":6.0,"
             + "\"tool\":\"axe\",\"light\":7,\"soundsLike\":\"minecraft:white_wool\",\"ambientSound\":\"minecraft:block.beacon.ambient\","
-            + "\"particle\":\"minecraft:end_rod\",\"contactDamage\":2.0,\"sink\":2,\"drops\":\"steadings:camp/spoils\"}";
+            + "\"particle\":\"minecraft:end_rod\",\"contactDamage\":2.0,\"sink\":2,\"drops\":\"steadings:camp/spoils\","
+            + "\"flammable\":false}";
 
     private final List<String> problems = new ArrayList<>();
 
@@ -34,6 +35,7 @@ class AnchorSettingsParserTest {
         assertEquals(Optional.of(10.0F), settings.hardness());
         assertEquals(Optional.of(2), settings.sink());
         assertEquals(Optional.of("steadings:camp/spoils"), settings.drops());
+        assertEquals(Optional.of(false), settings.flammable());
         assertEquals(EVERYTHING, settings.json());
         assertEquals(List.of(), problems);
     }
@@ -75,7 +77,7 @@ class AnchorSettingsParserTest {
             "{\"light\":16}", "{\"light\":-1}", "{\"light\":1.5}",
             "{\"soundsLike\":\"wool\"}", "{\"ambientSound\":true}", "{\"particle\":\"End Rod\"}",
             "{\"contactDamage\":101}", "{\"contactDamage\":-1}", "{\"sink\":17}", "{\"sink\":0.5}",
-            "{\"drops\":\"no_namespace\"}", "{\"drops\":true}"})
+            "{\"drops\":\"no_namespace\"}", "{\"drops\":true}", "{\"flammable\":\"no\"}"})
     void aValueThatCannotBeMeantIsRefused(String json) {
         assertThrows(IllegalArgumentException.class, () -> parse(json));
     }

@@ -59,6 +59,9 @@ public final class AnchorBlock extends Block implements EntityBlock {
     /** As a magma block's and a hay bale's. */
     private static final float BURN_DAMAGE = 1.0F;
     private static final float HAY_FALL_DAMAGE = 0.2F;
+    /** Planks', for an anchor told to burn whose disguise would not. */
+    private static final int PLANK_FLAMMABILITY = 20;
+    private static final int PLANK_SPREAD_SPEED = 5;
     /** What Minecraft gives a full block. */
     private static final float FULL_BLOCK_SHADE = 0.2F;
     private static final int PARTICLES = 4;
@@ -302,6 +305,36 @@ public final class AnchorBlock extends Block implements EntityBlock {
     public boolean onTreeGrow(BlockState state, LevelReader level, BiConsumer<BlockPos, BlockState> place, RandomSource random,
                               BlockPos pos, TreeConfiguration config) {
         return true;
+    }
+
+    /** How readily fire burns it away, which destroys the landmark like any removal. */
+    @Override
+    public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.getFlammability(state, level, pos, side);
+        return anchor.settings().fire(anchor.disguise().map(disguise -> disguise.getFlammability(level, pos, side)).orElse(0),
+                PLANK_FLAMMABILITY);
+    }
+
+    @Override
+    public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.getFireSpreadSpeed(state, level, pos, side);
+        return anchor.settings().fire(anchor.disguise().map(disguise -> disguise.getFireSpreadSpeed(level, pos, side)).orElse(0),
+                PLANK_SPREAD_SPEED);
+    }
+
+    /** Whether fire on it burns for ever, as on netherrack. */
+    @Override
+    public boolean isFireSource(BlockState state, LevelReader level, BlockPos pos, Direction side) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.isFireSource(state, level, pos, side);
+        return anchor.disguise().map(disguise -> disguise.isFireSource(level, pos, side))
+                .orElseGet(() -> super.isFireSource(state, level, pos, side));
+    }
+
+    @Override
+    public boolean ignitedByLava(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.ignitedByLava(state, level, pos, side);
+        return anchor.settings().flammable()
+                .orElseGet(() -> anchor.disguise().map(disguise -> disguise.ignitedByLava(level, pos, side)).orElse(false));
     }
 
     /** Minecraft calls this on clients only, now and then, for blocks near the player. */

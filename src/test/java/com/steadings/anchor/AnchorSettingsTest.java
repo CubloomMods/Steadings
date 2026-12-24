@@ -28,6 +28,25 @@ class AnchorSettingsTest {
     }
 
     @ParameterizedTest
+    @ValueSource(ints = {0, 5, 60})
+    void fireFollowsTheDisguiseWithoutASetting(int disguise) {
+        assertEquals(disguise, AnchorSettings.NONE.fire(disguise, 20));
+    }
+
+    @Test
+    void flammableFalseKeepsFireOffABurningDisguise() {
+        assertEquals(0, AnchorSettingsParser.saved("{\"flammable\":false}").fire(60, 20));
+    }
+
+    @Test
+    void flammableTrueKeepsTheDisguisesNumberAndGivesOneToADisguiseWithout() {
+        AnchorSettings burns = AnchorSettingsParser.saved("{\"flammable\":true}");
+
+        assertEquals(60, burns.fire(60, 20));
+        assertEquals(20, burns.fire(0, 20));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"block\":\"minecraft:crying_obsidian\"}", "{\"light\":3,\"soundsLike\":\"minecraft:stone\"}"})
     void theDisguisesAmbienceStaysWhenNoneIsWritten(String json) {
         assertTrue(AnchorSettingsParser.saved(json).keepsOwnAmbience());
