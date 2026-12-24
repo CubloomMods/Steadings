@@ -16,8 +16,9 @@ import com.steadings.features.reaction.domain.CommandText;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.reaction.domain.Targets;
 import com.steadings.features.reaction.domain.Trigger;
-import com.steadings.features.reaction.usecases.ReactionEngine;
 import com.steadings.features.reaction.usecases.ReactionStage;
+import com.steadings.features.reaction.usecases.RunReactionsParams;
+import com.steadings.features.reaction.usecases.RunReactionsUseCase;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.features.resident.integration.Departure;
@@ -43,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Carries out a landmark's reactions to an event. Server thread only; loads no chunk. */
 public final class ReactionRunner {
+    private final RunReactionsUseCase runReactions = new RunReactionsUseCase();
 
     /** Runs the rules of the landmark an event belongs to. Server thread only. */
     public void react(MinecraftServer server, LandmarkEvent event) {
@@ -57,17 +59,18 @@ public final class ReactionRunner {
                 .filter(record -> !record.reactions().isEmpty())
                 .ifPresent(record -> {
                     Scene scene = new Scene(server, level, data, record, event);
-                    ReactionEngine.run(
-                            record.reactions(),
-                            record.memory(),
-                            scene.trigger(),
-                            scene,
-                            (action, failed) ->
-                                    Steadings.LOG.error(
-                                            "Landmark '{}': {} failed",
-                                            record.type(),
-                                            action,
-                                            failed));
+                    runReactions.execute(
+                            new RunReactionsParams(
+                                    record.reactions(),
+                                    record.memory(),
+                                    scene.trigger(),
+                                    scene,
+                                    (action, failed) ->
+                                            Steadings.LOG.error(
+                                                    "Landmark '{}': {} failed",
+                                                    record.type(),
+                                                    action,
+                                                    failed)));
                 });
     }
 

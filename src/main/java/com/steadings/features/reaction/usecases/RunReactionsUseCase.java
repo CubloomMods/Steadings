@@ -20,20 +20,16 @@ import java.util.function.BiConsumer;
  * must not happen twice, and only then acts. Rules run in the order the creator wrote them, and all
  * of them see the standing from before the event. Nothing is retried.
  */
-public final class ReactionEngine {
+public final class RunReactionsUseCase {
     private record Planned(Action action, Step step) {}
 
-    private ReactionEngine() {}
-
-    /**
-     * @param failed told of an action that threw while acting; the actions after it still run
-     */
-    public static void run(
-            Reactions reactions,
-            LandmarkMemory memory,
-            Trigger trigger,
-            ReactionStage stage,
-            BiConsumer<Action, RuntimeException> failed) {
+    /** Matches the rules of one event, records what they change, saves it and then acts. */
+    public void execute(RunReactionsParams params) {
+        Reactions reactions = params.reactions();
+        LandmarkMemory memory = params.memory();
+        Trigger trigger = params.trigger();
+        ReactionStage stage = params.stage();
+        BiConsumer<Action, RuntimeException> failed = params.failed();
         List<Rule> rules = reactions.on(trigger.kind());
         if (rules.isEmpty()) return;
         memory.forgetCooled(trigger.now());

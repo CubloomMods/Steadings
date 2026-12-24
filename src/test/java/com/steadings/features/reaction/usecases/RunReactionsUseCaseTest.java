@@ -22,7 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class ReactionEngineTest {
+class RunReactionsUseCaseTest {
     private static final String REWARD =
             "{'once': 'player', 'then': [{'do': 'favor', 'amount': 10},"
                     + " {'do': 'command', 'command': 'give {player} stick'}]}";
@@ -97,12 +97,20 @@ class ReactionEngineTest {
     }
 
     private void run(Reactions reactions, Optional<UUID> who, Optional<String> name, long now) {
-        ReactionEngine.run(
-                reactions,
-                memory,
-                new Trigger(LandmarkEventKind.DIED, Optional.of("bully"), who, name, false, now),
-                stage,
-                (action, failed) -> failures.add(action));
+        new RunReactionsUseCase()
+                .execute(
+                        new RunReactionsParams(
+                                reactions,
+                                memory,
+                                new Trigger(
+                                        LandmarkEventKind.DIED,
+                                        Optional.of("bully"),
+                                        who,
+                                        name,
+                                        false,
+                                        now),
+                                stage,
+                                (action, failed) -> failures.add(action)));
     }
 
     private void run(Reactions reactions) {
@@ -110,10 +118,10 @@ class ReactionEngineTest {
     }
 
     @Nested
-    @DisplayName("Method run() behaves correctly")
-    class RunMethod {
+    @DisplayName("Method execute() behaves correctly")
+    class ExecuteMethod {
         @Test
-        void runFollowsTheOrderOfRulesAndActionsAsWritten() {
+        void executeFollowsTheOrderOfRulesAndActionsAsWritten() {
             run(
                     died(
                             say("one"),
@@ -124,14 +132,14 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runSavesEverythingBeforeDoingAnything() {
+        void executeSavesEverythingBeforeDoingAnything() {
             run(died(say("hello"), REWARD));
 
             assertEquals(List.of("save", "hello", "give {player} stick"), stage.log);
         }
 
         @Test
-        void runGivesAOnceOnlyRewardOnce() {
+        void executeGivesAOnceOnlyRewardOnce() {
             run(died(REWARD));
             run(died(REWARD));
 
@@ -140,7 +148,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runDoesNothingAndUsesNothingUpAfterAFailedSave() {
+        void executeDoesNothingAndUsesNothingUpAfterAFailedSave() {
             stage.saves = false;
             run(died(say("hello"), REWARD));
 
@@ -157,7 +165,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runContinuesPastAThrowingActionWithoutApplyingAnythingTwice() {
+        void executeContinuesPastAThrowingActionWithoutApplyingAnythingTwice() {
             stage.breaks = "boom";
             String rule =
                     "{'once': 'landmark', 'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'boom'},"
@@ -173,7 +181,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runRecordsNothingAfterAnErrorWhilePreparing() {
+        void executeRecordsNothingAfterAnErrorWhilePreparing() {
             assertThrows(IllegalStateException.class, () -> run(died(REWARD, say("unpreparable"))));
 
             assertEquals(List.of(), stage.log);
@@ -183,7 +191,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runShowsEveryRuleTheStandingFromBeforeTheEvent() {
+        void executeShowsEveryRuleTheStandingFromBeforeTheEvent() {
             Reactions reactions =
                     died(
                             "{'then': [{'do': 'favor', 'amount': -10}]}",
@@ -196,7 +204,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runSharesACooldownAsTheRuleSays() {
+        void executeSharesACooldownAsTheRuleSays() {
             Reactions reactions =
                     died(
                             "{'cooldownSeconds': 10, 'then': [{'do': 'say', 'text': 'mine'}]}",
@@ -210,7 +218,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runDoesOnlyWhatNeedsNoPlayerWhenThereIsNone() {
+        void executeDoesOnlyWhatNeedsNoPlayerWhenThereIsNone() {
             run(
                     died(
                             REWARD,
@@ -225,7 +233,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runKeepsAnOfflinePlayersRewardButStillChangesFavor() {
+        void executeKeepsAnOfflinePlayersRewardButStillChangesFavor() {
             run(
                     died(REWARD, "{'then': [{'do': 'favor', 'amount': 5}]}"),
                     Optional.of(player),
@@ -237,7 +245,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runDoesNotUseUpARuleThatCouldDoNothing() {
+        void executeDoesNotUseUpARuleThatCouldDoNothing() {
             stage.impossible = "hello";
             Reactions reactions =
                     died(
@@ -250,7 +258,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runUsesNothingUpWhenSavingThrows() {
+        void executeUsesNothingUpWhenSavingThrows() {
             stage.saveThrows = true;
 
             assertThrows(IllegalStateException.class, () -> run(died(REWARD)));
@@ -262,14 +270,14 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runSavesNothingAtOnceForWhatMayRepeat() {
+        void executeSavesNothingAtOnceForWhatMayRepeat() {
             run(died(say("hello")));
 
             assertEquals(List.of("hello"), stage.log);
         }
 
         @Test
-        void runFiresOnceForEverybodyWhenOncePerLandmark() {
+        void executeFiresOnceForEverybodyWhenOncePerLandmark() {
             Reactions reactions =
                     died("{'once': 'landmark', 'then': [{'do': 'say', 'text': 'first'}]}");
 
@@ -280,30 +288,32 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runTellsASurvivorsRuleThatTheDestructionHappened() {
+        void executeTellsASurvivorsRuleThatTheDestructionHappened() {
             Reactions reactions =
                     died(
                             "{'if': {'destroyed': true}, 'then': [{'do': 'say', 'text': 'ruins'}]}",
                             "{'if': {'destroyed': false}, 'then': [{'do': 'say', 'text': 'standing'}]}");
 
-            ReactionEngine.run(
-                    reactions,
-                    memory,
-                    new Trigger(
-                            LandmarkEventKind.DIED,
-                            Optional.of("bully"),
-                            Optional.of(player),
-                            Optional.of("Alex"),
-                            true,
-                            0),
-                    stage,
-                    (action, failed) -> failures.add(action));
+            new RunReactionsUseCase()
+                    .execute(
+                            new RunReactionsParams(
+                                    reactions,
+                                    memory,
+                                    new Trigger(
+                                            LandmarkEventKind.DIED,
+                                            Optional.of("bully"),
+                                            Optional.of(player),
+                                            Optional.of("Alex"),
+                                            true,
+                                            0),
+                                    stage,
+                                    (action, failed) -> failures.add(action)));
 
             assertEquals(List.of("ruins"), stage.log);
         }
 
         @Test
-        void runGivesEveryActionItsOwnPlace() {
+        void executeGivesEveryActionItsOwnPlace() {
             run(
                     died(
                             say("one"),
@@ -313,7 +323,7 @@ class ReactionEngineTest {
         }
 
         @Test
-        void runKeepsARuleForAnotherSlotQuiet() {
+        void executeKeepsARuleForAnotherSlotQuiet() {
             run(
                     died(
                             "{'of': 'guard', 'then': [{'do': 'say', 'text': 'no'}]}",
