@@ -6,6 +6,8 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+# Windows refuses command lines of about 8000 characters through a .bat file.
+LIMIT = 6000
 
 
 def git(root, *args):
@@ -17,10 +19,26 @@ def names(root, *args):
     return [n for n in git(root, "diff", "--name-only", "-z", *args).split("\0") if n]
 
 
+def batches(paths):
+    """Join paths with commas into pieces that fit on a command line."""
+    joined = ""
+    for path in paths:
+        if joined and len(joined) + len(path) + 1 > LIMIT:
+            yield joined
+            joined = ""
+        joined += ("," if joined else "") + path
+    yield joined
+
+
 def run(root, command, files):
+    """Run a command, once for each batch of files when it takes them. Stops at the first failure."""
     gradlew = str(root / ("gradlew.bat" if os.name == "nt" else "gradlew"))
-    joined = ",".join(str(root / f) for f in files)
-    return subprocess.run([a.replace("{gradlew}", gradlew).replace("{files}", joined) for a in command], cwd=root).returncode
+    takes_files = any("{files}" in a for a in command)
+    for joined in batches([str(root / f) for f in files]) if takes_files else [""]:
+        code = subprocess.run([a.replace("{gradlew}", gradlew).replace("{files}", joined) for a in command], cwd=root).returncode
+        if code:
+            return code
+    return 0
 
 
 def stop(message):
