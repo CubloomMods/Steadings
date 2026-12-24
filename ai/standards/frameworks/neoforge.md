@@ -8,7 +8,8 @@ Only what a Minecraft NeoForge mod forces, where compatible with its Minecraft a
 - Clean Architecture is feature-first, not as top-level presentation/domain/data folders.
 - Put real capabilities under `features/`, reusable independent capabilities/infrastructure under `shared/`, and composition/entry points at `app/` or an equivalent mod root.
 - Each implemented feature groups its domain rules, data/persistence adapters, platform integration or API only as needed.
-- A cohesive feature may group components by responsibility (domain/, data/, integration/) inside it, never at the top level.
+- A feature with more than eight files groups them into `domain/`, `usecases/`, `data/` and `integration/`, with `client/` for client-only code. A smaller one stays flat.
+- `domain/` holds plain objects and their rules without Minecraft. `integration/` holds what talks to the game.
 - Respect dependency direction into business contracts.
 - Avoid cyclic feature imports.
 - A published API package that other mods compile against keeps its name and place.
@@ -24,6 +25,8 @@ src/main/java/com/example/mod/
       domain/
         Landmark.java
         LandmarkPolicy.java
+      usecases/
+        ClaimLandmarkUseCase.java
       data/
         LandmarkSavedData.java
         LandmarkCodec.java
@@ -33,6 +36,8 @@ src/main/java/com/example/mod/
       domain/
       data/
       integration/
+  core/
+    constants/
   shared/
     api/
     persistence/
