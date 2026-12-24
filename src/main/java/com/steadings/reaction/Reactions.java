@@ -1,7 +1,6 @@
 package com.steadings.reaction;
 
 import com.steadings.event.LandmarkEvent;
-
 import java.util.List;
 
 /**

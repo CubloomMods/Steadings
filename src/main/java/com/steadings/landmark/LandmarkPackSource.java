@@ -1,6 +1,9 @@
 package com.steadings.landmark;
 
 import com.steadings.Steadings;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
@@ -12,14 +15,11 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
 
-import java.util.Optional;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-
 /**
- * Offers the configured landmarks as a required datapack. Minecraft makes a new pack repository for every world it loads, and with it a
- * new source; the source reads the configuration the first time its pack is opened and keeps that snapshot, so world generation and
- * residents agree, nothing is read while generating, and /reload changes nothing.
+ * Offers the configured landmarks as a required datapack. Minecraft makes a new pack repository for
+ * every world it loads, and with it a new source; the source reads the configuration the first time
+ * its pack is opened and keeps that snapshot, so world generation and residents agree, nothing is
+ * read while generating, and /reload changes nothing.
  */
 public final class LandmarkPackSource implements RepositorySource {
     private final String namespace;
@@ -35,21 +35,33 @@ public final class LandmarkPackSource implements RepositorySource {
 
     @Override
     public void loadPacks(Consumer<Pack> packs) {
-        // The "known pack" identity is what mod datapacks carry; with it Minecraft treats the world generation as stable.
-        PackLocationInfo location = new PackLocationInfo(namespace + ":landmarks", Component.literal("Steadings landmarks"),
-                PackSource.BUILT_IN, Optional.of(new KnownPack(namespace, "landmarks", version)));
+        // The "known pack" identity is what mod datapacks carry; with it Minecraft treats the world
+        // generation as stable.
+        PackLocationInfo location =
+                new PackLocationInfo(
+                        namespace + ":landmarks",
+                        Component.literal("Steadings landmarks"),
+                        PackSource.BUILT_IN,
+                        Optional.of(new KnownPack(namespace, "landmarks", version)));
         int format = SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA);
-        Pack pack = Pack.readMetaAndCreate(location, new Pack.ResourcesSupplier() {
-            @Override
-            public PackResources openPrimary(PackLocationInfo info) {
-                return LandmarkPackResources.metadataOnly(info, namespace, format);
-            }
+        Pack pack =
+                Pack.readMetaAndCreate(
+                        location,
+                        new Pack.ResourcesSupplier() {
+                            @Override
+                            public PackResources openPrimary(PackLocationInfo info) {
+                                return LandmarkPackResources.metadataOnly(info, namespace, format);
+                            }
 
-            @Override
-            public PackResources openFull(PackLocationInfo info, Pack.Metadata metadata) {
-                return LandmarkPackResources.of(info, namespace, format, snapshot());
-            }
-        }, PackType.SERVER_DATA, new PackSelectionConfig(true, Pack.Position.BOTTOM, false));
+                            @Override
+                            public PackResources openFull(
+                                    PackLocationInfo info, Pack.Metadata metadata) {
+                                return LandmarkPackResources.of(
+                                        info, namespace, format, snapshot());
+                            }
+                        },
+                        PackType.SERVER_DATA,
+                        new PackSelectionConfig(true, Pack.Position.BOTTOM, false));
         if (pack != null) packs.accept(pack);
     }
 

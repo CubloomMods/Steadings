@@ -1,15 +1,14 @@
 package com.steadings.reaction;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 class LandmarkMemoryTest {
     private final LandmarkMemory memory = new LandmarkMemory();
@@ -46,7 +45,8 @@ class LandmarkMemoryTest {
     }
 
     private static Reinforcement one(String group) {
-        return new Reinforcement(UUID.randomUUID(), group, "minecraft:overworld", 0, Optional.empty());
+        return new Reinforcement(
+                UUID.randomUUID(), group, "minecraft:overworld", 0, Optional.empty());
     }
 
     @Test
@@ -88,9 +88,14 @@ class LandmarkMemoryTest {
         assertTrue(memory.arrive(accepted.id(), () -> true));
         assertFalse(memory.arrive(refused.id(), () -> false));
         // Thrown after the game already had it, as a listener or a rider can: it must stay counted.
-        assertThrows(IllegalStateException.class, () -> memory.arrive(failed.id(), () -> {
-            throw new IllegalStateException();
-        }));
+        assertThrows(
+                IllegalStateException.class,
+                () ->
+                        memory.arrive(
+                                failed.id(),
+                                () -> {
+                                    throw new IllegalStateException();
+                                }));
 
         assertEquals(java.util.List.of(accepted, failed), memory.reinforcements());
     }

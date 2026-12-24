@@ -1,6 +1,8 @@
 package com.steadings.generation;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -8,10 +10,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 class SpacingTest {
     private static Candidate at(String landmark, int x, int z, int minDistance, long priority) {
@@ -44,7 +43,11 @@ class SpacingTest {
         Candidate self = at("a", 0, 0, 4, 1);
         List<Candidate> asked = new ArrayList<>();
 
-        assertFalse(Spacing.yields(self, List.of(at("a", 1, 0, 4, 2), at("a", 0, 0, 4, 3)).stream(), asked::add));
+        assertFalse(
+                Spacing.yields(
+                        self,
+                        List.of(at("a", 1, 0, 4, 2), at("a", 0, 0, 4, 3)).stream(),
+                        asked::add));
         assertEquals(List.of(), asked);
     }
 
@@ -72,7 +75,11 @@ class SpacingTest {
         Candidate self = at("b", 0, 0, 4, 5);
         List<Candidate> asked = new ArrayList<>();
 
-        Spacing.yields(self, List.of(self, at("c", 1, 0, 4, 1), at("d", 40, 0, 4, 9), at("e", 2, 0, 4, 9)).stream(), asked::add);
+        Spacing.yields(
+                self,
+                List.of(self, at("c", 1, 0, 4, 1), at("d", 40, 0, 4, 9), at("e", 2, 0, 4, 9))
+                        .stream(),
+                asked::add);
 
         assertEquals(List.of(at("e", 2, 0, 4, 9)), asked);
     }
@@ -81,7 +88,8 @@ class SpacingTest {
     void equalPrioritiesStillHaveOneWinner() {
         Candidate first = at("a", 0, 0, 4, 5);
 
-        for (Candidate other : List.of(at("b", 0, 0, 4, 5), at("a", 1, 0, 4, 5), at("a", 0, 1, 4, 5))) {
+        for (Candidate other :
+                List.of(at("b", 0, 0, 4, 5), at("a", 1, 0, 4, 5), at("a", 0, 1, 4, 5))) {
             assertTrue(first.outranks(other));
             assertFalse(other.outranks(first));
         }
@@ -92,7 +100,13 @@ class SpacingTest {
         Random random = new Random(7);
         List<Candidate> field = new ArrayList<>();
         for (int i = 0; i < 300; i++) {
-            field.add(at("landmark" + i % 5, random.nextInt(80), random.nextInt(80), i % 5 + 2, random.nextLong()));
+            field.add(
+                    at(
+                            "landmark" + i % 5,
+                            random.nextInt(80),
+                            random.nextInt(80),
+                            i % 5 + 2,
+                            random.nextLong()));
         }
         Set<Candidate> winners = winners(field, field);
 
@@ -101,12 +115,17 @@ class SpacingTest {
         assertEquals(winners, winners(field, field.reversed()));
         assertFalse(winners.isEmpty());
         for (Candidate one : winners) {
-            for (Candidate other : winners) assertTrue(one.landmark().equals(other.landmark()) || !one.tooClose(other), one + " " + other);
+            for (Candidate other : winners)
+                assertTrue(
+                        one.landmark().equals(other.landmark()) || !one.tooClose(other),
+                        one + " " + other);
         }
     }
 
     private static Set<Candidate> winners(List<Candidate> asked, List<Candidate> rivals) {
-        return asked.stream().filter(self -> !Spacing.yields(self, rivals.stream(), rival -> true)).collect(Collectors.toSet());
+        return asked.stream()
+                .filter(self -> !Spacing.yields(self, rivals.stream(), rival -> true))
+                .collect(Collectors.toSet());
     }
 
     @Test

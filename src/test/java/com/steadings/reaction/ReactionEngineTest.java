@@ -1,34 +1,38 @@
 package com.steadings.reaction;
 
-import com.google.gson.JsonParser;
-import com.steadings.event.LandmarkEvent;
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
+import com.steadings.event.LandmarkEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
 class ReactionEngineTest {
-    private static final String REWARD = "{'once': 'player', 'then': [{'do': 'favor', 'amount': 10},"
-            + " {'do': 'command', 'command': 'give {player} stick'}]}";
+    private static final String REWARD =
+            "{'once': 'player', 'then': [{'do': 'favor', 'amount': 10},"
+                    + " {'do': 'command', 'command': 'give {player} stick'}]}";
 
     private final LandmarkMemory memory = new LandmarkMemory();
     private final UUID player = UUID.randomUUID();
     private final Stage stage = new Stage();
     private final List<Action> failures = new ArrayList<>();
 
-    /** Records what was asked of it; "say" texts and commands appear in the log as they are done. */
+    /**
+     * Records what was asked of it; "say" texts and commands appear in the log as they are done.
+     */
     private static final class Stage implements ReactionStage {
         final List<String> log = new ArrayList<>();
+
         /** Stands for state outside the memory that recording changes, such as a closed slot. */
         final List<String> recorded = new ArrayList<>();
+
         final List<String> places = new ArrayList<>();
         boolean saves = true;
         boolean saveThrows;
@@ -38,13 +42,20 @@ class ReactionEngineTest {
         @Override
         public Optional<Step> prepare(String place, Action action) {
             places.add(place);
-            String name = action instanceof Action.Say say ? say.text() : ((Action.Command) action).command();
+            String name =
+                    action instanceof Action.Say say
+                            ? say.text()
+                            : ((Action.Command) action).command();
             if (name.equals(impossible)) return Optional.empty();
             if (name.equals("unpreparable")) throw new IllegalStateException();
-            return Optional.of(new Step(() -> recorded.add(name), () -> {
-                if (name.equals(breaks)) throw new IllegalStateException();
-                log.add(name);
-            }, action instanceof Action.Command));
+            return Optional.of(
+                    new Step(
+                            () -> recorded.add(name),
+                            () -> {
+                                if (name.equals(breaks)) throw new IllegalStateException();
+                                log.add(name);
+                            },
+                            action instanceof Action.Command));
         }
 
         @Override
@@ -78,7 +89,11 @@ class ReactionEngineTest {
     }
 
     private void run(Reactions reactions, Optional<UUID> who, Optional<String> name, long now) {
-        ReactionEngine.run(reactions, memory, new Trigger(LandmarkEvent.Kind.DIED, Optional.of("bully"), who, name, false, now), stage,
+        ReactionEngine.run(
+                reactions,
+                memory,
+                new Trigger(LandmarkEvent.Kind.DIED, Optional.of("bully"), who, name, false, now),
+                stage,
                 (action, failed) -> failures.add(action));
     }
 
@@ -88,7 +103,11 @@ class ReactionEngineTest {
 
     @Test
     void rulesAndActionsRunInTheOrderWritten() {
-        run(died(say("one"), "{'then': [{'do': 'say', 'text': 'two'}, {'do': 'say', 'text': 'three'}]}", say("four")));
+        run(
+                died(
+                        say("one"),
+                        "{'then': [{'do': 'say', 'text': 'two'}, {'do': 'say', 'text': 'three'}]}",
+                        say("four")));
 
         assertEquals(List.of("one", "two", "three", "four"), stage.log);
     }
@@ -129,8 +148,9 @@ class ReactionEngineTest {
     @Test
     void anActionThatThrowsLeavesTheOthersAndAppliesNothingTwice() {
         stage.breaks = "boom";
-        String rule = "{'once': 'landmark', 'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'boom'},"
-                + " {'do': 'say', 'text': 'after'}]}";
+        String rule =
+                "{'once': 'landmark', 'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'boom'},"
+                        + " {'do': 'say', 'text': 'after'}]}";
 
         run(died(rule));
         run(died(rule));
@@ -153,8 +173,10 @@ class ReactionEngineTest {
 
     @Test
     void everyRuleSeesTheStandingFromBeforeTheEvent() {
-        Reactions reactions = died("{'then': [{'do': 'favor', 'amount': -10}]}",
-                "{'if': {'standing': {'atMost': -10}}, 'then': [{'do': 'say', 'text': 'enough'}]}");
+        Reactions reactions =
+                died(
+                        "{'then': [{'do': 'favor', 'amount': -10}]}",
+                        "{'if': {'standing': {'atMost': -10}}, 'then': [{'do': 'say', 'text': 'enough'}]}");
 
         run(reactions);
         assertFalse(stage.log.contains("enough"));
@@ -164,8 +186,10 @@ class ReactionEngineTest {
 
     @Test
     void aCooldownIsSharedAsTheRuleSays() {
-        Reactions reactions = died("{'cooldownSeconds': 10, 'then': [{'do': 'say', 'text': 'mine'}]}",
-                "{'cooldownSeconds': 10, 'cooldownPer': 'landmark', 'then': [{'do': 'say', 'text': 'ours'}]}");
+        Reactions reactions =
+                died(
+                        "{'cooldownSeconds': 10, 'then': [{'do': 'say', 'text': 'mine'}]}",
+                        "{'cooldownSeconds': 10, 'cooldownPer': 'landmark', 'then': [{'do': 'say', 'text': 'ours'}]}");
 
         run(reactions, Optional.of(player), Optional.of("Alex"), 1000);
         run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 1199);
@@ -176,8 +200,14 @@ class ReactionEngineTest {
 
     @Test
     void withoutAPlayerOnlyWhatNeedsNoneRuns() {
-        run(died(REWARD, "{'if': {'standing': {'atMost': 0}}, 'then': [{'do': 'say', 'text': 'no'}]}",
-                "{'then': [{'do': 'favor', 'amount': -1}, {'do': 'say', 'text': 'yes'}]}"), Optional.empty(), Optional.empty(), 0);
+        run(
+                died(
+                        REWARD,
+                        "{'if': {'standing': {'atMost': 0}}, 'then': [{'do': 'say', 'text': 'no'}]}",
+                        "{'then': [{'do': 'favor', 'amount': -1}, {'do': 'say', 'text': 'yes'}]}"),
+                Optional.empty(),
+                Optional.empty(),
+                0);
 
         assertEquals(List.of("yes"), stage.log);
         assertTrue(memory.used().isEmpty());
@@ -185,7 +215,11 @@ class ReactionEngineTest {
 
     @Test
     void anOfflinePlayerDoesNotUseUpARewardButKeepsGettingFavor() {
-        run(died(REWARD, "{'then': [{'do': 'favor', 'amount': 5}]}"), Optional.of(player), Optional.empty(), 0);
+        run(
+                died(REWARD, "{'then': [{'do': 'favor', 'amount': 5}]}"),
+                Optional.of(player),
+                Optional.empty(),
+                0);
 
         assertEquals(5, memory.standing(player));
         assertTrue(memory.used().isEmpty());
@@ -194,7 +228,9 @@ class ReactionEngineTest {
     @Test
     void aRuleThatCouldDoNothingIsNotUsedUp() {
         stage.impossible = "hello";
-        Reactions reactions = died("{'once': 'landmark', 'cooldownSeconds': 9, 'then': [{'do': 'say', 'text': 'hello'}]}");
+        Reactions reactions =
+                died(
+                        "{'once': 'landmark', 'cooldownSeconds': 9, 'then': [{'do': 'say', 'text': 'hello'}]}");
 
         run(reactions);
 
@@ -223,7 +259,8 @@ class ReactionEngineTest {
 
     @Test
     void onceForTheLandmarkIsOnceForEverybody() {
-        Reactions reactions = died("{'once': 'landmark', 'then': [{'do': 'say', 'text': 'first'}]}");
+        Reactions reactions =
+                died("{'once': 'landmark', 'then': [{'do': 'say', 'text': 'first'}]}");
 
         run(reactions);
         run(reactions, Optional.of(UUID.randomUUID()), Optional.of("Sam"), 2000);
@@ -233,25 +270,43 @@ class ReactionEngineTest {
 
     @Test
     void aRuleForASurvivorOfTheDestructionSeesThatItHappened() {
-        Reactions reactions = died("{'if': {'destroyed': true}, 'then': [{'do': 'say', 'text': 'ruins'}]}",
-                "{'if': {'destroyed': false}, 'then': [{'do': 'say', 'text': 'standing'}]}");
+        Reactions reactions =
+                died(
+                        "{'if': {'destroyed': true}, 'then': [{'do': 'say', 'text': 'ruins'}]}",
+                        "{'if': {'destroyed': false}, 'then': [{'do': 'say', 'text': 'standing'}]}");
 
-        ReactionEngine.run(reactions, memory, new Trigger(LandmarkEvent.Kind.DIED, Optional.of("bully"), Optional.of(player),
-                Optional.of("Alex"), true, 0), stage, (action, failed) -> failures.add(action));
+        ReactionEngine.run(
+                reactions,
+                memory,
+                new Trigger(
+                        LandmarkEvent.Kind.DIED,
+                        Optional.of("bully"),
+                        Optional.of(player),
+                        Optional.of("Alex"),
+                        true,
+                        0),
+                stage,
+                (action, failed) -> failures.add(action));
 
         assertEquals(List.of("ruins"), stage.log);
     }
 
     @Test
     void everyActionHasItsOwnPlace() {
-        run(died(say("one"), "{'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'two'}]}"));
+        run(
+                died(
+                        say("one"),
+                        "{'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'two'}]}"));
 
         assertEquals(List.of("died/0/0", "died/1/1"), stage.places);
     }
 
     @Test
     void aRuleForAnotherSlotStaysQuiet() {
-        run(died("{'of': 'guard', 'then': [{'do': 'say', 'text': 'no'}]}", "{'of': 'bully', 'then': [{'do': 'say', 'text': 'yes'}]}"));
+        run(
+                died(
+                        "{'of': 'guard', 'then': [{'do': 'say', 'text': 'no'}]}",
+                        "{'of': 'bully', 'then': [{'do': 'say', 'text': 'yes'}]}"));
 
         assertEquals(List.of("yes"), stage.log);
     }

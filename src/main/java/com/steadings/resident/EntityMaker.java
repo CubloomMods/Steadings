@@ -2,6 +2,7 @@ package com.steadings.resident;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.Steadings;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -16,18 +17,26 @@ import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.neoforged.neoforge.event.EventHooks;
 
-import java.util.Optional;
-
-/** Makes a configured entity ready to be added: the game's own spawn setup, then what the creator's nbt says. */
+/**
+ * Makes a configured entity ready to be added: the game's own spawn setup, then what the creator's
+ * nbt says.
+ */
 public final class EntityMaker {
     private EntityMaker() {}
 
     /**
      * @param label what to call it in the log
-     * @return the entity, not yet in the world, or empty when there is no such entity or it cannot be made
+     * @return the entity, not yet in the world, or empty when there is no such entity or it cannot
+     *     be made
      */
-    public static Optional<Entity> make(ServerLevel level, String id, Optional<String> nbt, BlockPos pos, float yaw, MobSpawnType reason,
-                                        String label) {
+    public static Optional<Entity> make(
+            ServerLevel level,
+            String id,
+            Optional<String> nbt,
+            BlockPos pos,
+            float yaw,
+            MobSpawnType reason,
+            String label) {
         var type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(id));
         if (type.isEmpty()) {
             Steadings.LOG.warn("{}: there is no entity '{}' (is its mod installed?)", label, id);
@@ -40,9 +49,11 @@ public final class EntityMaker {
         }
         stand(entity, pos, yaw);
         if (entity instanceof Mob mob) {
-            EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), reason, null);
+            EventHooks.finalizeMobSpawn(
+                    mob, level, level.getCurrentDifficultyAt(pos), reason, null);
         }
-        // After the game's own spawn setup, so that what the pack creator asked for wins over its random choices.
+        // After the game's own spawn setup, so that what the pack creator asked for wins over its
+        // random choices.
         nbt.ifPresent(snbt -> apply(entity, label, snbt));
         stand(entity, pos, yaw);
         return Optional.of(entity);
@@ -61,15 +72,17 @@ public final class EntityMaker {
             CompoundTag tag = entity.saveWithoutId(new CompoundTag());
             tag.merge(extra);
             entity.load(tag);
-            if (!extra.contains("Offers") && entity instanceof Villager villager) forgetOffers(villager);
+            if (!extra.contains("Offers") && entity instanceof Villager villager)
+                forgetOffers(villager);
         } catch (CommandSyntaxException invalid) {
             Steadings.LOG.warn("{}: bad nbt ({})", label, invalid.getMessage());
         }
     }
 
     /**
-     * Saving a villager above builds its trades for the profession it had before the nbt, usually none, and loading
-     * keeps that empty list. A change of profession is the game's way to drop it, so the next look builds it again.
+     * Saving a villager above builds its trades for the profession it had before the nbt, usually
+     * none, and loading keeps that empty list. A change of profession is the game's way to drop it,
+     * so the next look builds it again.
      */
     private static void forgetOffers(Villager villager) {
         VillagerData data = villager.getVillagerData();

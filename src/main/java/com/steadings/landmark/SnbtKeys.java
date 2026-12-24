@@ -1,9 +1,8 @@
 package com.steadings.landmark;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.nbt.TagParser;
-
 import java.util.Set;
+import net.minecraft.nbt.TagParser;
 
 /** The top-level keys of an SNBT compound, read by Minecraft's own parser. */
 public final class SnbtKeys {

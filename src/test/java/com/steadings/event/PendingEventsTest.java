@@ -1,28 +1,44 @@
 package com.steadings.event;
 
-import com.steadings.instance.Point;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.steadings.instance.Point;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 class PendingEventsTest {
     private final PendingEvents pending = new PendingEvents();
     private final List<String> committed = new ArrayList<>();
 
     private LandmarkEvent add(LandmarkEvent.Kind kind, String dimension) {
-        LandmarkEvent event = new LandmarkEvent(kind, dimension, "steadings:camp", 0, Optional.empty(), Optional.empty(), false);
+        LandmarkEvent event =
+                new LandmarkEvent(
+                        kind,
+                        dimension,
+                        "steadings:camp",
+                        0,
+                        Optional.empty(),
+                        Optional.empty(),
+                        false);
         pending.add(event);
         return event;
     }
 
     private LandmarkEvent add(LandmarkEvent.Kind kind, UUID resident) {
-        LandmarkEvent event = new LandmarkEvent(kind, "a", "steadings:camp", 0,
-                Optional.of(new LandmarkEvent.ResidentRef("guard", new Point(0, 64, 0), resident)), Optional.empty(), false);
+        LandmarkEvent event =
+                new LandmarkEvent(
+                        kind,
+                        "a",
+                        "steadings:camp",
+                        0,
+                        Optional.of(
+                                new LandmarkEvent.ResidentRef(
+                                        "guard", new Point(0, 64, 0), resident)),
+                        Optional.empty(),
+                        false);
         pending.add(event);
         return event;
     }
@@ -112,10 +128,13 @@ class PendingEventsTest {
         List<Integer> handled = new ArrayList<>();
 
         for (int round = 0; round < 5; round++) {
-            pending.deliver(take(), event -> {
-                handled.add(event.depth());
-                add(LandmarkEvent.Kind.ATTACKED, "a");
-            }, (event, failed) -> {});
+            pending.deliver(
+                    take(),
+                    event -> {
+                        handled.add(event.depth());
+                        add(LandmarkEvent.Kind.ATTACKED, "a");
+                    },
+                    (event, failed) -> {});
         }
 
         assertEquals(List.of(0, 1), handled);
@@ -126,20 +145,34 @@ class PendingEventsTest {
         add(LandmarkEvent.Kind.ATTACKED, "a");
         add(LandmarkEvent.Kind.ATTACKED, "a");
         List<LandmarkEvent.Kind> handled = new ArrayList<>();
-        pending.deliver(take(), event -> {
-            add(LandmarkEvent.Kind.ATTACKED, "a");
-            throw new IllegalStateException();
-        }, (event, failed) -> handled.add(event.kind()));
+        pending.deliver(
+                take(),
+                event -> {
+                    add(LandmarkEvent.Kind.ATTACKED, "a");
+                    throw new IllegalStateException();
+                },
+                (event, failed) -> handled.add(event.kind()));
         assertEquals(2, handled.size());
         assertEquals(List.of(1, 1), take().stream().map(LandmarkEvent::depth).toList());
 
         add(LandmarkEvent.Kind.ATTACKED, "a");
-        pending.deliver(take(), event -> pending.deliver(List.of(), next -> {}, (next, failed) -> {}), (event, failed) -> {});
+        pending.deliver(
+                take(),
+                event -> pending.deliver(List.of(), next -> {}, (next, failed) -> {}),
+                (event, failed) -> {});
         add(LandmarkEvent.Kind.DIED, "a");
         assertEquals(List.of(0), take().stream().map(LandmarkEvent::depth).toList());
 
-        LandmarkEvent deep = new LandmarkEvent(LandmarkEvent.Kind.DESTROYED, "a", "steadings:camp", 0, Optional.empty(),
-                Optional.empty(), false, 3);
+        LandmarkEvent deep =
+                new LandmarkEvent(
+                        LandmarkEvent.Kind.DESTROYED,
+                        "a",
+                        "steadings:camp",
+                        0,
+                        Optional.empty(),
+                        Optional.empty(),
+                        false,
+                        3);
         pending.deliver(List.of(deep), event -> handled.add(event.kind()), (event, failed) -> {});
         assertEquals(LandmarkEvent.Kind.DESTROYED, handled.get(2));
     }

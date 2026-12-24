@@ -1,5 +1,11 @@
 package com.steadings.resident;
 
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -8,16 +14,10 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
-
 /**
- * Keeps a mob's target on a player its slot holds a grudge against. It only names the target: whether and how the mob attacks is its own
- * AI's business. Set again every tick, because a mob's own goals and memories would let it go.
+ * Keeps a mob's target on a player its slot holds a grudge against. It only names the target:
+ * whether and how the mob attacks is its own AI's business. Set again every tick, because a mob's
+ * own goals and memories would let it go.
  */
 public final class GrudgeAttackGoal extends Goal {
     private static final double LEAST_RANGE = 16;
@@ -26,8 +26,10 @@ public final class GrudgeAttackGoal extends Goal {
     private final Supplier<List<Grudge>> grudges;
     private final BooleanSupplier mayAct;
     private Player target;
+
     /** The home area while it is lifted for a chase. */
     private BlockPos home;
+
     private float homeRadius;
 
     private GrudgeAttackGoal(Mob mob, Supplier<List<Grudge>> grudges, BooleanSupplier mayAct) {
@@ -39,18 +41,27 @@ public final class GrudgeAttackGoal extends Goal {
 
     /** For a resident: what its slot holds, while it is the one standing in it. */
     static GrudgeAttackGoal of(Mob mob, ResidentSlot slot) {
-        return new GrudgeAttackGoal(mob, slot::grudges, () -> slot.occupant().filter(mob.getUUID()::equals).isPresent());
+        return new GrudgeAttackGoal(
+                mob,
+                slot::grudges,
+                () -> slot.occupant().filter(mob.getUUID()::equals).isPresent());
     }
 
     /** Sends a mob that is no resident after a player, for as long as it lives. Safe to repeat. */
     public static void hunt(Mob mob, UUID player) {
-        if (mob.targetSelector.getAvailableGoals().stream().anyMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) return;
-        List<Grudge> grudge = List.of(new Grudge(player, Grudge.Stance.ATTACK, Grudge.FOREVER, false));
-        mob.targetSelector.addGoal(ResidentPolicies.GRUDGE_PRIORITY, new GrudgeAttackGoal(mob, () -> grudge, () -> true));
+        if (mob.targetSelector.getAvailableGoals().stream()
+                .anyMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) return;
+        List<Grudge> grudge =
+                List.of(new Grudge(player, Grudge.Stance.ATTACK, Grudge.FOREVER, false));
+        mob.targetSelector.addGoal(
+                ResidentPolicies.GRUDGE_PRIORITY,
+                new GrudgeAttackGoal(mob, () -> grudge, () -> true));
     }
 
     private Optional<Grudge> grudge(Player player) {
-        return grudges.get().stream().filter(grudge -> grudge.player().equals(player.getUUID())).findFirst();
+        return grudges.get().stream()
+                .filter(grudge -> grudge.player().equals(player.getUUID()))
+                .findFirst();
     }
 
     @Override
@@ -107,22 +118,31 @@ public final class GrudgeAttackGoal extends Goal {
         home = null;
     }
 
-    /** The nearest one it may go after: online, in this world, not creative, within its follow range and, unless allowed, its home. */
+    /**
+     * The nearest one it may go after: online, in this world, not creative, within its follow range
+     * and, unless allowed, its home.
+     */
     private Player find() {
         List<Grudge> held = grudges.get();
         if (held.isEmpty() || !mayAct.getAsBoolean()) return null;
         long now = mob.getServer().overworld().getGameTime();
-        double range = mob.getAttributes().hasAttribute(Attributes.FOLLOW_RANGE)
-                ? Math.max(LEAST_RANGE, mob.getAttributeValue(Attributes.FOLLOW_RANGE)) : LEAST_RANGE;
+        double range =
+                mob.getAttributes().hasAttribute(Attributes.FOLLOW_RANGE)
+                        ? Math.max(LEAST_RANGE, mob.getAttributeValue(Attributes.FOLLOW_RANGE))
+                        : LEAST_RANGE;
         Player nearest = null;
         double best = range * range;
         for (Grudge grudge : held) {
             if (grudge.stance() != Grudge.Stance.ATTACK || !grudge.active(now)) continue;
             Player player = mob.level().getPlayerByUUID(grudge.player());
-            if (player == null || !mob.canAttack(player) || mob.distanceToSqr(player) > best) continue;
+            if (player == null || !mob.canAttack(player) || mob.distanceToSqr(player) > best)
+                continue;
             // A lifted home area does not count against anyone.
-            boolean outside = home != null ? !home.closerThan(player.blockPosition(), homeRadius)
-                    : mob.hasRestriction() && !mob.isWithinRestriction(player.blockPosition());
+            boolean outside =
+                    home != null
+                            ? !home.closerThan(player.blockPosition(), homeRadius)
+                            : mob.hasRestriction()
+                                    && !mob.isWithinRestriction(player.blockPosition());
             if (outside && !grudge.ignoreHome()) continue;
             nearest = player;
             best = mob.distanceToSqr(player);

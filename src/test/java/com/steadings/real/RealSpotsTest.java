@@ -1,19 +1,19 @@
 package com.steadings.real;
 
-import com.steadings.anchor.AnchorSettings;
-import com.steadings.anchor.AnchorSettingsParser;
-import org.junit.jupiter.api.Test;
-
-import java.util.Map;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.steadings.anchor.AnchorSettings;
+import com.steadings.anchor.AnchorSettingsParser;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
 class RealSpotsTest {
-    private static final AnchorSettings SWALLOWS = AnchorSettingsParser.saved("{\"quicksand\":true}");
+    private static final AnchorSettings SWALLOWS =
+            AnchorSettingsParser.saved("{\"quicksand\":true}");
     private static final AnchorSettings GLOWS = AnchorSettingsParser.saved("{\"light\":12}");
     private static final AnchorSettings DARK = AnchorSettingsParser.saved("{\"light\":0}");
 
@@ -38,7 +38,8 @@ class RealSpotsTest {
         assertEquals(Set.of(7L, 8L), spots.set("overworld", Map.of(7L, SWALLOWS, 8L, GLOWS)));
 
         assertEquals(Set.of(), spots.set("overworld", Map.of(7L, SWALLOWS, 8L, GLOWS)));
-        assertEquals(Set.of(8L, 9L), spots.set("overworld", Map.of(7L, SWALLOWS, 8L, DARK, 9L, GLOWS)));
+        assertEquals(
+                Set.of(8L, 9L), spots.set("overworld", Map.of(7L, SWALLOWS, 8L, DARK, 9L, GLOWS)));
         assertEquals(Set.of(7L, 8L, 9L), spots.set("overworld", Map.of()));
         assertTrue(spots.none());
     }
@@ -47,7 +48,8 @@ class RealSpotsTest {
     void replacingOnePartKeepsTheRest() {
         spots.set("overworld", Map.of(7L, SWALLOWS, 8L, GLOWS, 100L, GLOWS));
 
-        assertEquals(Set.of(7L, 8L, 9L), spots.replace("overworld", pos -> pos < 100, Map.of(9L, DARK)));
+        assertEquals(
+                Set.of(7L, 8L, 9L), spots.replace("overworld", pos -> pos < 100, Map.of(9L, DARK)));
 
         assertEquals(Map.of(9L, DARK, 100L, GLOWS), spots.in("overworld"));
     }

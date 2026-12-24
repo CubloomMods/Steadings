@@ -6,6 +6,9 @@ import com.steadings.event.LandmarkEvents;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -22,14 +25,11 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-
 /**
- * Hands generated structures over to the landmark state. A chunk load only queues the chunk, because the world must not be touched from
- * that event; the next server tick registers the landmarks that start in it, confirms the anchors that are in it and passes its waiting
- * resident slots on.
+ * Hands generated structures over to the landmark state. A chunk load only queues the chunk,
+ * because the world must not be touched from that event; the next server tick registers the
+ * landmarks that start in it, confirms the anchors that are in it and passes its waiting resident
+ * slots on.
  */
 public final class LandmarkLifecycle {
     private final Map<ResourceKey<Level>, LongLinkedOpenHashSet> loaded = new HashMap<>();
@@ -52,7 +52,8 @@ public final class LandmarkLifecycle {
 
     private void chunkLoaded(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        loaded.computeIfAbsent(level.dimension(), dimension -> new LongLinkedOpenHashSet()).add(event.getChunk().getPos().toLong());
+        loaded.computeIfAbsent(level.dimension(), dimension -> new LongLinkedOpenHashSet())
+                .add(event.getChunk().getPos().toLong());
     }
 
     private void chunkUnloaded(ChunkEvent.Unload event) {
@@ -68,9 +69,13 @@ public final class LandmarkLifecycle {
                 return;
             }
             for (long key : chunks.toLongArray()) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
-                // Still being promoted: try again. Unloaded meanwhile: its next load queues it again.
-                if (chunk == null && level.getChunkSource().hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key))) continue;
+                LevelChunk chunk =
+                        level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
+                // Still being promoted: try again. Unloaded meanwhile: its next load queues it
+                // again.
+                if (chunk == null
+                        && level.getChunkSource().hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key)))
+                    continue;
                 chunks.remove(key);
                 if (chunk != null) handle(level, chunk);
             }
@@ -81,61 +86,103 @@ public final class LandmarkLifecycle {
         chunk.getAllStarts().values().forEach(start -> register(level, start));
         LandmarkSavedData data = LandmarkSavedData.of(level);
         data.index().chunkLoaded(chunk.getPos().toLong());
-        data.index().anchoredIn(chunk.getPos().toLong()).forEach(record -> confirm(level, chunk, record));
-        data.index().markedIn(chunk.getPos().toLong())
+        data.index()
+                .anchoredIn(chunk.getPos().toLong())
+                .forEach(record -> confirm(level, chunk, record));
+        data.index()
+                .markedIn(chunk.getPos().toLong())
                 .forEach(record -> residents.chunkLoaded(level, record, chunk.getPos().toLong()));
     }
 
-    /** An anchor that is gone without Minecraft having said so (edited by a tool, or removed before the landmark was known). */
+    /**
+     * An anchor that is gone without Minecraft having said so (edited by a tool, or removed before
+     * the landmark was known).
+     */
     private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecord record) {
-        if (record.real().isPresent()) return;   // RealAnchors looks after these.
+        if (record.real().isPresent()) return; // RealAnchors looks after these.
         BlockPos anchor = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
-        if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get())) events.anchorLost(level, anchor);
+        if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get()))
+            events.anchorLost(level, anchor);
     }
 
     private void register(ServerLevel level, StructureStart start) {
         if (!start.isValid()) return;
-        ResourceLocation type = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
+        ResourceLocation type =
+                level.registryAccess()
+                        .registryOrThrow(Registries.STRUCTURE)
+                        .getKey(start.getStructure());
         if (type == null || !type.getNamespace().equals(Steadings.MOD_ID)) return;
         LandmarkSavedData data = LandmarkSavedData.of(level);
         long startChunk = start.getChunkPos().toLong();
         if (data.index().get(type.toString(), startChunk).isPresent()) return;
         for (StructurePiece piece : start.getPieces()) {
-            if (piece instanceof PoolElementStructurePiece element && element.getElement() instanceof ResidentElement residents) {
+            if (piece instanceof PoolElementStructurePiece element
+                    && element.getElement() instanceof ResidentElement residents) {
                 register(level, data, type.toString(), startChunk, element, residents);
                 return;
             }
         }
     }
 
-    private void register(ServerLevel level, LandmarkSavedData data, String type, long startChunk, PoolElementStructurePiece piece,
-                          ResidentElement element) {
-        Optional<BlockPos> anchor = element.positions(level.getStructureManager(), piece.getPosition(), piece.getRotation(),
-                Steadings.ANCHOR.get()).stream().findFirst();
+    private void register(
+            ServerLevel level,
+            LandmarkSavedData data,
+            String type,
+            long startChunk,
+            PoolElementStructurePiece piece,
+            ResidentElement element) {
+        Optional<BlockPos> anchor =
+                element
+                        .positions(
+                                level.getStructureManager(),
+                                piece.getPosition(),
+                                piece.getRotation(),
+                                Steadings.ANCHOR.get())
+                        .stream()
+                        .findFirst();
         BlockPos position = anchor.orElseGet(() -> piece.getBoundingBox().getCenter());
-        LandmarkRecord record = new LandmarkRecord(type, startChunk, LandmarkSavedData.point(position),
-                anchor.map(LandmarkSavedData::point), false,
-                element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()),
-                LandmarkSavedData.reactions(type, element.reactions()));
+        LandmarkRecord record =
+                new LandmarkRecord(
+                        type,
+                        startChunk,
+                        LandmarkSavedData.point(position),
+                        anchor.map(LandmarkSavedData::point),
+                        false,
+                        element.slots(
+                                level.getStructureManager(),
+                                piece.getPosition(),
+                                piece.getRotation()),
+                        LandmarkSavedData.reactions(type, element.reactions()));
         // Its walls turn with the building, as its block does.
         AnchorSettings settings = element.anchor().turned(piece.getRotation().ordinal());
         if (anchor.isPresent() && !settings.isEmpty()) {
-            String block = settings.block().map(named -> named.split("\\[")[0])
-                    .orElseGet(() -> Steadings.ANCHOR.getId().toString());
+            String block =
+                    settings.block()
+                            .map(named -> named.split("\\[")[0])
+                            .orElseGet(() -> Steadings.ANCHOR.getId().toString());
             record.anchoredBy(new RealAnchor(settings, block, Optional.empty(), Optional.empty()));
         }
         data.index().register(record);
         data.setDirty();
-        Steadings.LOG.info("Landmark '{}' registered at {} from template '{}', rotation {}", type, position.toShortString(),
-                element.templateId().map(ResourceLocation::toString).orElse("?"), piece.getRotation());
+        Steadings.LOG.info(
+                "Landmark '{}' registered at {} from template '{}', rotation {}",
+                type,
+                position.toShortString(),
+                element.templateId().map(ResourceLocation::toString).orElse("?"),
+                piece.getRotation());
         // Its anchor may be in a chunk that was loaded and handled earlier.
         anchor.ifPresent(pos -> {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk != null) confirm(level, chunk, record);
         });
         // Likewise its markers.
-        record.slots().stream().mapToLong(slot -> slot.marker().chunk()).distinct()
-                .filter(chunk -> level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) != null)
+        record.slots().stream()
+                .mapToLong(slot -> slot.marker().chunk())
+                .distinct()
+                .filter(chunk ->
+                        level.getChunkSource()
+                                        .getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))
+                                != null)
                 .forEach(chunk -> residents.chunkLoaded(level, record, chunk));
     }
 }

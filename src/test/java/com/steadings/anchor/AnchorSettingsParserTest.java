@@ -1,25 +1,25 @@
 package com.steadings.anchor;
 
-import com.google.gson.JsonParser;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
 class AnchorSettingsParserTest {
-    private static final String EVERYTHING = "{\"block\":\"minecraft:oak_log[axis=x]\",\"hardness\":10.0,\"blastResistance\":6.0,"
-            + "\"tool\":\"axe\",\"light\":7,\"soundsLike\":\"minecraft:white_wool\",\"ambientSound\":\"minecraft:block.beacon.ambient\","
-            + "\"particle\":\"minecraft:end_rod\",\"contact\":{\"top\":{\"type\":\"fire\",\"damage\":2.0}},\"sink\":2,\"drops\":\"steadings:camp/spoils\","
-            + "\"flammable\":false,\"quicksand\":true"
-            + "}";
+    private static final String EVERYTHING =
+            "{\"block\":\"minecraft:oak_log[axis=x]\",\"hardness\":10.0,\"blastResistance\":6.0,"
+                    + "\"tool\":\"axe\",\"light\":7,\"soundsLike\":\"minecraft:white_wool\",\"ambientSound\":\"minecraft:block.beacon.ambient\","
+                    + "\"particle\":\"minecraft:end_rod\",\"contact\":{\"top\":{\"type\":\"fire\",\"damage\":2.0}},\"sink\":2,\"drops\":\"steadings:camp/spoils\","
+                    + "\"flammable\":false,\"quicksand\":true"
+                    + "}";
 
     private final List<String> problems = new ArrayList<>();
 
@@ -51,8 +51,12 @@ class AnchorSettingsParserTest {
 
     @Test
     void theLimitsAreAccepted() {
-        AnchorSettings low = parse("{\"hardness\":-1,\"blastResistance\":0,\"light\":0,\"contact\":{\"all\":{\"damage\":0}},\"sink\":0}");
-        AnchorSettings high = parse("{\"hardness\":1000,\"blastResistance\":3600000,\"light\":15,\"contact\":{\"all\":{\"damage\":100}},\"sink\":16}");
+        AnchorSettings low =
+                parse(
+                        "{\"hardness\":-1,\"blastResistance\":0,\"light\":0,\"contact\":{\"all\":{\"damage\":0}},\"sink\":0}");
+        AnchorSettings high =
+                parse(
+                        "{\"hardness\":1000,\"blastResistance\":3600000,\"light\":15,\"contact\":{\"all\":{\"damage\":100}},\"sink\":16}");
 
         assertEquals(Optional.of(-1.0F), low.hardness());
         assertEquals(Optional.of(16), high.sink());
@@ -62,7 +66,9 @@ class AnchorSettingsParserTest {
     @Test
     void everyToolAndSeveralBlockPropertiesAreAccepted() {
         for (AnchorTool tool : AnchorTool.values()) {
-            assertEquals(Optional.of(tool), parse("{\"tool\":\"" + tool.name().toLowerCase(Locale.ROOT) + "\"}").tool());
+            assertEquals(
+                    Optional.of(tool),
+                    parse("{\"tool\":\"" + tool.name().toLowerCase(Locale.ROOT) + "\"}").tool());
         }
         String state = "minecraft:oak_stairs[facing=north,half=top]";
         assertEquals(Optional.of(state), parse("{\"block\":\"" + state + "\"}").block());
@@ -70,18 +76,49 @@ class AnchorSettingsParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "null", "{\"light\":15.0000001}", "{\"hardness\":-1.0000001}", "{\"tool\":\"AXE\"}", "{\"block\":null}", "{\"tool\":null}", "{\"light\":\"7\"}", "{\"hardness\":1e40}",
-            "[]", "\"minecraft:stone\"",
-            "{\"block\":\"stone\"}", "{\"block\":\"minecraft:oak_log[axis]\"}", "{\"block\":\"minecraft:oak_log[]\"}", "{\"block\":1}",
-            "{\"hardness\":-0.5}", "{\"hardness\":1001}", "{\"hardness\":\"5\"}",
-            "{\"blastResistance\":-1}", "{\"blastResistance\":3700000}",
-            "{\"tool\":\"sword\"}", "{\"tool\":1}", "{\"tool\":{}}",
-            "{\"light\":16}", "{\"light\":-1}", "{\"light\":1.5}",
-            "{\"soundsLike\":\"wool\"}", "{\"ambientSound\":true}", "{\"particle\":\"End Rod\"}",
-            "{\"contact\":{\"top\":{\"damage\":101}}}", "{\"contact\":{\"top\":{\"damage\":-1}}}", "{\"sink\":17}", "{\"sink\":0.5}",
-            "{\"drops\":\"no_namespace\"}", "{\"drops\":true}", "{\"flammable\":\"no\"}", "{\"quicksand\":1}", "{\"flammable\":null}", "{\"contact\":\"lava\"}", "{\"contact\":{\"top\":\"acid\"}}",
-            "{\"contact\":{\"top\":3}}"})
+    @ValueSource(
+            strings = {
+                "null",
+                "{\"light\":15.0000001}",
+                "{\"hardness\":-1.0000001}",
+                "{\"tool\":\"AXE\"}",
+                "{\"block\":null}",
+                "{\"tool\":null}",
+                "{\"light\":\"7\"}",
+                "{\"hardness\":1e40}",
+                "[]",
+                "\"minecraft:stone\"",
+                "{\"block\":\"stone\"}",
+                "{\"block\":\"minecraft:oak_log[axis]\"}",
+                "{\"block\":\"minecraft:oak_log[]\"}",
+                "{\"block\":1}",
+                "{\"hardness\":-0.5}",
+                "{\"hardness\":1001}",
+                "{\"hardness\":\"5\"}",
+                "{\"blastResistance\":-1}",
+                "{\"blastResistance\":3700000}",
+                "{\"tool\":\"sword\"}",
+                "{\"tool\":1}",
+                "{\"tool\":{}}",
+                "{\"light\":16}",
+                "{\"light\":-1}",
+                "{\"light\":1.5}",
+                "{\"soundsLike\":\"wool\"}",
+                "{\"ambientSound\":true}",
+                "{\"particle\":\"End Rod\"}",
+                "{\"contact\":{\"top\":{\"damage\":101}}}",
+                "{\"contact\":{\"top\":{\"damage\":-1}}}",
+                "{\"sink\":17}",
+                "{\"sink\":0.5}",
+                "{\"drops\":\"no_namespace\"}",
+                "{\"drops\":true}",
+                "{\"flammable\":\"no\"}",
+                "{\"quicksand\":1}",
+                "{\"flammable\":null}",
+                "{\"contact\":\"lava\"}",
+                "{\"contact\":{\"top\":\"acid\"}}",
+                "{\"contact\":{\"top\":3}}"
+            })
     void aValueThatCannotBeMeantIsRefused(String json) {
         assertThrows(IllegalArgumentException.class, () -> parse(json));
     }
@@ -114,7 +151,8 @@ class AnchorSettingsParserTest {
 
     @Test
     void droppingWhatTheGameLacksKeepsTheRest() {
-        AnchorSettings settings = parse(EVERYTHING).withoutBlock().withoutSoundsLike().withoutParticle();
+        AnchorSettings settings =
+                parse(EVERYTHING).withoutBlock().withoutSoundsLike().withoutParticle();
 
         assertEquals(Optional.empty(), settings.block());
         assertEquals(Optional.empty(), settings.soundsLike());

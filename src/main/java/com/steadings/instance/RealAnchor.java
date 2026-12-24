@@ -1,24 +1,38 @@
 package com.steadings.instance;
 
 import com.steadings.anchor.AnchorSettings;
-
 import java.util.Optional;
 import java.util.UUID;
 
-/** A landmark's anchor that is an ordinary block of the world: what it is now, what its landmark asks of it, and whether it is falling. */
+/**
+ * A landmark's anchor that is an ordinary block of the world: what it is now, what its landmark
+ * asks of it, and whether it is falling.
+ */
 public final class RealAnchor {
-    /** How many ticks in a row a falling entity has to be missing from where it would be found before it is given up. */
+    /**
+     * How many ticks in a row a falling entity has to be missing from where it would be found
+     * before it is given up.
+     */
     static final int TICKS_TO_GIVE_UP = 20;
 
     private final AnchorSettings settings;
     private String block;
     private UUID falling;
-    /** The player who set it falling, if one did, until it has come down. Not saved, and only their id is kept. */
+
+    /**
+     * The player who set it falling, if one did, until it has come down. Not saved, and only their
+     * id is kept.
+     */
     private UUID feller;
+
     private Point fallingAt;
     private int missing;
 
-    public RealAnchor(AnchorSettings settings, String block, Optional<UUID> falling, Optional<Point> fallingAt) {
+    public RealAnchor(
+            AnchorSettings settings,
+            String block,
+            Optional<UUID> falling,
+            Optional<Point> fallingAt) {
         this.settings = settings;
         this.block = block;
         this.falling = falling.orElse(null);
@@ -29,9 +43,14 @@ public final class RealAnchor {
         return settings;
     }
 
-    /** What is to be answered for by position: nothing while it is in the air, when nothing of it is where it was. */
+    /**
+     * What is to be answered for by position: nothing while it is in the air, when nothing of it is
+     * where it was.
+     */
     Optional<AnchorSettings> askedByPosition() {
-        return falling == null && settings.asksByPosition() ? Optional.of(settings) : Optional.empty();
+        return falling == null && settings.asksByPosition()
+                ? Optional.of(settings)
+                : Optional.empty();
     }
 
     /** The id of the block that stands there, or is falling. */
@@ -44,7 +63,9 @@ public final class RealAnchor {
         return Optional.ofNullable(falling);
     }
 
-    /** Where the falling entity was last known to be; absent in a world saved before this was kept. */
+    /**
+     * Where the falling entity was last known to be; absent in a world saved before this was kept.
+     */
     public Optional<Point> fallingAt() {
         return Optional.ofNullable(fallingAt);
     }
@@ -76,7 +97,8 @@ public final class RealAnchor {
     /**
      * One more tick without the falling entity.
      *
-     * @param readable whether it would have been found where it was last, without which the count starts over
+     * @param readable whether it would have been found where it was last, without which the count
+     *     starts over
      * @return whether it has been missing long enough to be given up
      */
     boolean missed(boolean readable) {

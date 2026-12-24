@@ -1,7 +1,8 @@
 package com.steadings.landmark;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -10,26 +11,32 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LandmarkLoaderTest {
-    @TempDir
-    Path directory;
+    @TempDir Path directory;
 
     private final LandmarkParser parser = new LandmarkParser(snbt -> Set.of());
 
     /** A template whose first byte is 'x' is broken; every other one marks the slot "trainer". */
     private LandmarkSnapshot load() {
-        return new LandmarkLoader(directory, parser, bytes -> bytes.length > 0 && bytes[0] == 'x'
-                ? TemplateCheck.unusable("broken")
-                : TemplateCheck.usable(Set.of("trainer"), Map.of("supplies", Set.of("minecraft:chest"))), "minecraft:villages"::equals, (anchor, warnings) -> {
-            if (anchor.block().filter("mod:gone"::equals).isEmpty()) return anchor;
-            warnings.accept("no such block");
-            return anchor.withoutBlock();
-        }).load();
+        return new LandmarkLoader(
+                        directory,
+                        parser,
+                        bytes ->
+                                bytes.length > 0 && bytes[0] == 'x'
+                                        ? TemplateCheck.unusable("broken")
+                                        : TemplateCheck.usable(
+                                                Set.of("trainer"),
+                                                Map.of("supplies", Set.of("minecraft:chest"))),
+                        "minecraft:villages"::equals,
+                        (anchor, warnings) -> {
+                            if (anchor.block().filter("mod:gone"::equals).isEmpty()) return anchor;
+                            warnings.accept("no such block");
+                            return anchor.withoutBlock();
+                        })
+                .load();
     }
 
     private void write(String file, String content) throws IOException {
@@ -74,15 +81,28 @@ class LandmarkLoaderTest {
         LandmarkSnapshot snapshot = load();
 
         assertEquals(List.of("good"), ids(snapshot));
-        assertArrayEquals("ok".getBytes(StandardCharsets.UTF_8), snapshot.landmarks().get(0).templates().get("good.nbt"));
-        for (String file : List.of("a_text", "b_list", "c_missing", "d_broken", "e_outside", "f_folder", "g_folder")) {
-            assertTrue(snapshot.problems().stream().anyMatch(problem -> problem.contains(file)), file);
+        assertArrayEquals(
+                "ok".getBytes(StandardCharsets.UTF_8),
+                snapshot.landmarks().get(0).templates().get("good.nbt"));
+        for (String file :
+                List.of(
+                        "a_text",
+                        "b_list",
+                        "c_missing",
+                        "d_broken",
+                        "e_outside",
+                        "f_folder",
+                        "g_folder")) {
+            assertTrue(
+                    snapshot.problems().stream().anyMatch(problem -> problem.contains(file)), file);
         }
     }
 
     @Test
     void aDisabledLandmarkIsLeftOutWithoutLookingAtItsTemplate() throws IOException {
-        write("landmarks/off.json", "{\"enabled\": false, \"template\": \"absent.nbt\", \"biomes\": [\"minecraft:plains\"]}");
+        write(
+                "landmarks/off.json",
+                "{\"enabled\": false, \"template\": \"absent.nbt\", \"biomes\": [\"minecraft:plains\"]}");
 
         LandmarkSnapshot snapshot = load();
 
@@ -93,8 +113,10 @@ class LandmarkLoaderTest {
     @Test
     void aSlotTheTemplateDoesNotMarkIsReported() throws IOException {
         write("templates/a.nbt", "ok");
-        write("landmarks/a.json", "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
-                + " \"residents\": {\"trainer\": {\"entity\": \"a:b\"}, \"cook\": {\"entity\": \"a:b\"}}}");
+        write(
+                "landmarks/a.json",
+                "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
+                        + " \"residents\": {\"trainer\": {\"entity\": \"a:b\"}, \"cook\": {\"entity\": \"a:b\"}}}");
 
         LandmarkSnapshot snapshot = load();
 
@@ -104,8 +126,10 @@ class LandmarkLoaderTest {
     }
 
     private static String variants(String... templates) {
-        String list = java.util.Arrays.stream(templates).map(template -> "{\"template\": \"" + template + "\"}")
-                .collect(java.util.stream.Collectors.joining(","));
+        String list =
+                java.util.Arrays.stream(templates)
+                        .map(template -> "{\"template\": \"" + template + "\"}")
+                        .collect(java.util.stream.Collectors.joining(","));
         return "{\"variants\": [" + list + "], \"biomes\": [\"minecraft:plains\"]}";
     }
 
@@ -131,18 +155,35 @@ class LandmarkLoaderTest {
         LandmarkSnapshot snapshot = load();
 
         assertEquals(List.of(), snapshot.landmarks());
-        assertTrue(snapshot.problems().get(0).startsWith("landmarks/a_missing.json: cannot read template 'gone.nbt'"));
-        assertTrue(snapshot.problems().get(1).startsWith("landmarks/b_broken.json: template 'bad.nbt' cannot be used"));
+        assertTrue(
+                snapshot.problems()
+                        .get(0)
+                        .startsWith("landmarks/a_missing.json: cannot read template 'gone.nbt'"));
+        assertTrue(
+                snapshot.problems()
+                        .get(1)
+                        .startsWith("landmarks/b_broken.json: template 'bad.nbt' cannot be used"));
     }
 
     @Test
     void aSlotMarkedByOnlySomeVariantsIsNotReported() throws IOException {
         write("templates/a.nbt", "ok");
         write("templates/b.nbt", "bare");
-        write("landmarks/a.json", variants("a.nbt", "b.nbt").replace("]}", "], \"residents\": {\"trainer\": {\"entity\": \"a:b\"}}}"));
+        write(
+                "landmarks/a.json",
+                variants("a.nbt", "b.nbt")
+                        .replace("]}", "], \"residents\": {\"trainer\": {\"entity\": \"a:b\"}}}"));
 
-        LandmarkSnapshot snapshot = new LandmarkLoader(directory, parser,
-                bytes -> TemplateCheck.usable(bytes[0] == 'o' ? Set.of("trainer") : Set.of()), set -> false, (anchor, warnings) -> anchor).load();
+        LandmarkSnapshot snapshot =
+                new LandmarkLoader(
+                                directory,
+                                parser,
+                                bytes ->
+                                        TemplateCheck.usable(
+                                                bytes[0] == 'o' ? Set.of("trainer") : Set.of()),
+                                set -> false,
+                                (anchor, warnings) -> anchor)
+                        .load();
 
         assertEquals(List.of("a"), ids(snapshot));
         assertEquals(List.of(), snapshot.problems());
@@ -161,7 +202,8 @@ class LandmarkLoaderTest {
     @Test
     void anExclusionZoneStaysOnlyWhenItsStructureSetIsCertainToExist() throws IOException {
         write("templates/a.nbt", "ok");
-        String zone = "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"exclusionZone\": {\"chunkCount\": 8, \"otherSet\": ";
+        String zone =
+                "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"exclusionZone\": {\"chunkCount\": 8, \"otherSet\": ";
         write("landmarks/known.json", zone + "\"minecraft:villages\"}}");
         write("landmarks/unknown.json", zone + "\"nomod:towns\"}}");
 
@@ -175,7 +217,9 @@ class LandmarkLoaderTest {
     }
 
     private static String looting(String table) {
-        return "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\": {\"supplies\": \"" + table + "\"}}";
+        return "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\": {\"supplies\": \""
+                + table
+                + "\"}}";
     }
 
     @Test
@@ -190,7 +234,9 @@ class LandmarkLoaderTest {
 
         assertEquals(List.of("a"), ids(snapshot));
         assertEquals(Set.of("camp/supplies", "unused"), snapshot.lootTables().keySet());
-        assertArrayEquals("{\"pools\": []}".getBytes(StandardCharsets.UTF_8), snapshot.lootTables().get("camp/supplies"));
+        assertArrayEquals(
+                "{\"pools\": []}".getBytes(StandardCharsets.UTF_8),
+                snapshot.lootTables().get("camp/supplies"));
         assertEquals(List.of(), snapshot.problems());
     }
 
@@ -214,11 +260,19 @@ class LandmarkLoaderTest {
         assertEquals(List.of("fine"), ids(snapshot));
         assertEquals(Set.of(), snapshot.lootTables().keySet());
         for (String file : List.of("Upper", "text", "list", "lenient", "two")) {
-            assertTrue(snapshot.problems().stream().anyMatch(problem -> problem.startsWith("loot_tables/" + file + ".json")), file);
+            assertTrue(
+                    snapshot.problems().stream()
+                            .anyMatch(
+                                    problem -> problem.startsWith("loot_tables/" + file + ".json")),
+                    file);
         }
         for (String id : List.of("a_missing", "b_text", "c_list", "d_lenient", "e_two")) {
-            assertTrue(snapshot.problems().stream()
-                    .anyMatch(problem -> problem.startsWith("landmarks/" + id + ".json") && problem.endsWith("landmark skipped")), id);
+            assertTrue(
+                    snapshot.problems().stream()
+                            .anyMatch(problem ->
+                                    problem.startsWith("landmarks/" + id + ".json")
+                                            && problem.endsWith("landmark skipped")),
+                    id);
         }
     }
 
@@ -226,15 +280,25 @@ class LandmarkLoaderTest {
     void anAnchorsOwnDropsTableMustExistToo() throws IOException {
         write("templates/a.nbt", "ok");
         write("loot_tables/spoils.json", "{}");
-        write("landmarks/has.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"steadings:spoils\"}}"));
-        write("landmarks/lacks.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"steadings:gone\"}}"));
-        write("landmarks/theirs.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"some_mod:gone\"}}"));
+        write(
+                "landmarks/has.json",
+                landmark("a.nbt")
+                        .replace("]}", "], \"anchor\": {\"drops\": \"steadings:spoils\"}}"));
+        write(
+                "landmarks/lacks.json",
+                landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"steadings:gone\"}}"));
+        write(
+                "landmarks/theirs.json",
+                landmark("a.nbt").replace("]}", "], \"anchor\": {\"drops\": \"some_mod:gone\"}}"));
 
         LandmarkSnapshot snapshot = load();
 
         assertEquals(List.of("has", "theirs"), ids(snapshot));
-        assertTrue(snapshot.problems().stream().anyMatch(problem -> problem.startsWith("landmarks/lacks.json")
-                && problem.contains("'steadings:gone'")));
+        assertTrue(
+                snapshot.problems().stream()
+                        .anyMatch(problem ->
+                                problem.startsWith("landmarks/lacks.json")
+                                        && problem.contains("'steadings:gone'")));
     }
 
     @Test
@@ -252,25 +316,38 @@ class LandmarkLoaderTest {
     void everyUnusableOwnTableIsNamedOnce() throws IOException {
         write("templates/a.nbt", "ok");
         write("loot_tables/empty.json", "");
-        write("landmarks/a.json", "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\": {"
-                + "\"a\": \"steadings:empty\", \"b\": \"steadings:empty\", \"c\": \"steadings:../out\"}}");
+        write(
+                "landmarks/a.json",
+                "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\": {"
+                        + "\"a\": \"steadings:empty\", \"b\": \"steadings:empty\", \"c\": \"steadings:../out\"}}");
 
         LandmarkSnapshot snapshot = load();
 
         assertEquals(List.of(), ids(snapshot));
-        assertEquals(1, snapshot.problems().stream().filter(problem -> problem.contains("'steadings:empty'")).count());
-        assertEquals(1, snapshot.problems().stream().filter(problem -> problem.contains("'steadings:../out'")).count());
+        assertEquals(
+                1,
+                snapshot.problems().stream()
+                        .filter(problem -> problem.contains("'steadings:empty'"))
+                        .count());
+        assertEquals(
+                1,
+                snapshot.problems().stream()
+                        .filter(problem -> problem.contains("'steadings:../out'"))
+                        .count());
     }
 
     @Test
     void aDisabledLandmarksTablesAreNotLookedFor() throws IOException {
-        write("landmarks/off.json", looting("steadings:gone").replaceFirst("\\{", "{\"enabled\": false, "));
+        write(
+                "landmarks/off.json",
+                looting("steadings:gone").replaceFirst("\\{", "{\"enabled\": false, "));
 
         assertEquals(List.of(), load().problems());
     }
 
     @Test
-    void aLootTableFolderThatCannotBeUsedIsReportedAndLandmarksWithoutLootStillLoad() throws IOException {
+    void aLootTableFolderThatCannotBeUsedIsReportedAndLandmarksWithoutLootStillLoad()
+            throws IOException {
         write("loot_tables", "a file where the folder should be");
         write("templates/a.nbt", "ok");
         write("landmarks/a.json", landmark("a.nbt"));
@@ -282,24 +359,53 @@ class LandmarkLoaderTest {
         assertTrue(snapshot.problems().get(0).startsWith("could not read the loot tables"));
     }
 
-    /** Every template marks a chest "supplies" and a barrel "Bad"; the second also marks a pot "rare". */
+    /**
+     * Every template marks a chest "supplies" and a barrel "Bad"; the second also marks a pot
+     * "rare".
+     */
     private LandmarkSnapshot loadMarked() {
-        return new LandmarkLoader(directory, parser, bytes -> TemplateCheck.usable(Set.of(), bytes[0] == 'o'
-                ? Map.of("supplies", Set.of("minecraft:chest"), "Bad", Set.of("minecraft:barrel"))
-                : Map.of("supplies", Set.of("minecraft:barrel"), "rare", Set.of("minecraft:decorated_pot"))), set -> false, (anchor, warnings) -> anchor).load();
+        return new LandmarkLoader(
+                        directory,
+                        parser,
+                        bytes ->
+                                TemplateCheck.usable(
+                                        Set.of(),
+                                        bytes[0] == 'o'
+                                                ? Map.of(
+                                                        "supplies",
+                                                        Set.of("minecraft:chest"),
+                                                        "Bad",
+                                                        Set.of("minecraft:barrel"))
+                                                : Map.of(
+                                                        "supplies",
+                                                        Set.of("minecraft:barrel"),
+                                                        "rare",
+                                                        Set.of("minecraft:decorated_pot"))),
+                        set -> false,
+                        (anchor, warnings) -> anchor)
+                .load();
     }
 
     @Test
     void theContainersOfEveryVariantAreKeptAndAMistypedNameIsReported() throws IOException {
         write("templates/a.nbt", "ok");
         write("templates/b.nbt", "second");
-        write("landmarks/a.json", variants("a.nbt", "b.nbt").replace("]}",
-                "], \"loot\": {\"supplies\": \"a:b\", \"rare\": \"a:b\"}}"));
+        write(
+                "landmarks/a.json",
+                variants("a.nbt", "b.nbt")
+                        .replace("]}", "], \"loot\": {\"supplies\": \"a:b\", \"rare\": \"a:b\"}}"));
 
         LandmarkSnapshot snapshot = loadMarked();
 
-        assertEquals(Map.of("supplies", Set.of("minecraft:chest", "minecraft:barrel"), "Bad", Set.of("minecraft:barrel"),
-                "rare", Set.of("minecraft:decorated_pot")), snapshot.landmarks().get(0).containers());
+        assertEquals(
+                Map.of(
+                        "supplies",
+                        Set.of("minecraft:chest", "minecraft:barrel"),
+                        "Bad",
+                        Set.of("minecraft:barrel"),
+                        "rare",
+                        Set.of("minecraft:decorated_pot")),
+                snapshot.landmarks().get(0).containers());
         assertEquals(1, snapshot.problems().size());
         assertTrue(snapshot.problems().get(0).contains("'steadings:Bad'"));
     }
@@ -307,8 +413,10 @@ class LandmarkLoaderTest {
     @Test
     void aLootNameThatNoTemplateHasIsReported() throws IOException {
         write("templates/a.nbt", "second");
-        write("landmarks/a.json", "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
-                + " \"loot\": {\"supplies\": \"a:b\", \"treasure\": \"a:b\"}}");
+        write(
+                "landmarks/a.json",
+                "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
+                        + " \"loot\": {\"supplies\": \"a:b\", \"treasure\": \"a:b\"}}");
 
         LandmarkSnapshot snapshot = loadMarked();
 
@@ -318,9 +426,13 @@ class LandmarkLoaderTest {
     }
 
     @Test
-    void anAnchorTheGameCannotShowIsLeftPlainAndReportedWithoutSkippingTheLandmark() throws IOException {
+    void anAnchorTheGameCannotShowIsLeftPlainAndReportedWithoutSkippingTheLandmark()
+            throws IOException {
         write("templates/a.nbt", "ok");
-        write("landmarks/a.json", landmark("a.nbt").replace("]}", "], \"anchor\": {\"block\": \"mod:gone\", \"light\": 3}}"));
+        write(
+                "landmarks/a.json",
+                landmark("a.nbt")
+                        .replace("]}", "], \"anchor\": {\"block\": \"mod:gone\", \"light\": 3}}"));
 
         LandmarkSnapshot snapshot = load();
 

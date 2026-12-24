@@ -1,6 +1,9 @@
 package com.steadings.anchor;
 
-/** A face of the anchor. The four walls are in the order a quarter turn clockwise, seen from above, takes each to the next. */
+/**
+ * A face of the anchor. The four walls are in the order a quarter turn clockwise, seen from above,
+ * takes each to the next.
+ */
 public enum Side {
     NORTH,
     EAST,

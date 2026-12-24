@@ -3,6 +3,7 @@ package com.steadings.loot;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.steadings.Steadings;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -13,29 +14,36 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
-import java.util.Map;
-
 /**
- * Gives each marked container its loot table as the template is placed: the marker name goes and "LootTable" is set, nothing else.
- * Minecraft does the rest, as for its own structures: it adds the seed, places the block with the chunk that holds it and fills the
- * container when it is first used. It is saved with the generated structure as part of its piece's processors.
+ * Gives each marked container its loot table as the template is placed: the marker name goes and
+ * "LootTable" is set, nothing else. Minecraft does the rest, as for its own structures: it adds the
+ * seed, places the block with the chunk that holds it and fills the container when it is first
+ * used. It is saved with the generated structure as part of its piece's processors.
  */
 public final class LootContainerProcessor extends StructureProcessor {
-    public static final MapCodec<LootContainerProcessor> CODEC = Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
-            .fieldOf("loot").xmap(LootContainerProcessor::new, processor -> processor.loot);
+    public static final MapCodec<LootContainerProcessor> CODEC =
+            Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
+                    .fieldOf("loot")
+                    .xmap(LootContainerProcessor::new, processor -> processor.loot);
 
     private final Map<String, ResourceLocation> loot;
 
-    /** @param loot loot table ids by marker name */
+    /**
+     * @param loot loot table ids by marker name
+     */
     public LootContainerProcessor(Map<String, ResourceLocation> loot) {
         this.loot = Map.copyOf(loot);
     }
 
     @Override
-    public StructureTemplate.StructureBlockInfo process(LevelReader level, BlockPos offset, BlockPos pivot,
-                                                        StructureTemplate.StructureBlockInfo original,
-                                                        StructureTemplate.StructureBlockInfo current, StructurePlaceSettings settings,
-                                                        StructureTemplate template) {
+    public StructureTemplate.StructureBlockInfo process(
+            LevelReader level,
+            BlockPos offset,
+            BlockPos pivot,
+            StructureTemplate.StructureBlockInfo original,
+            StructureTemplate.StructureBlockInfo current,
+            StructurePlaceSettings settings,
+            StructureTemplate template) {
         CompoundTag data = current.nbt();
         if (data == null) return current;
         ResourceLocation table = ContainerName.marked(data).map(loot::get).orElse(null);

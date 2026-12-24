@@ -1,13 +1,13 @@
 package com.steadings.loot;
 
+import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
-import java.util.Optional;
-
 /**
- * The marker name in a block entity's saved data. Containers keep a custom name under "CustomName"; blocks that do not take the name of
- * the item they were placed from, such as decorated pots, keep it among their "components".
+ * The marker name in a block entity's saved data. Containers keep a custom name under "CustomName";
+ * blocks that do not take the name of the item they were placed from, such as decorated pots, keep
+ * it among their "components".
  */
 public final class ContainerName {
     private static final String NAME = "CustomName";
@@ -16,9 +16,14 @@ public final class ContainerName {
 
     private ContainerName() {}
 
-    /** @return what follows "steadings:", see LootMarkers.marked */
+    /**
+     * @return what follows "steadings:", see LootMarkers.marked
+     */
     public static Optional<String> marked(CompoundTag data) {
-        String name = data.contains(NAME, Tag.TAG_STRING) ? data.getString(NAME) : data.getCompound(COMPONENTS).getString(COMPONENT);
+        String name =
+                data.contains(NAME, Tag.TAG_STRING)
+                        ? data.getString(NAME)
+                        : data.getCompound(COMPONENTS).getString(COMPONENT);
         return name.isEmpty() ? Optional.empty() : LootMarkers.marked(name);
     }
 

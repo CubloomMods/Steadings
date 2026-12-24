@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import com.steadings.resident.CombatMode;
 import com.steadings.resident.Resident;
 import com.steadings.resident.ResidentPolicy;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -14,21 +13,29 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Turns landmarks into the files of an ordinary datapack, in Minecraft's own world generation format. */
+/**
+ * Turns landmarks into the files of an ordinary datapack, in Minecraft's own world generation
+ * format.
+ */
 public final class LandmarkDatapack {
     private static final Gson GSON = new Gson();
 
     private LandmarkDatapack() {}
 
-    /** @return file contents by their path under data/&lt;namespace&gt;/ */
+    /**
+     * @return file contents by their path under data/&lt;namespace&gt;/
+     */
     public static Map<String, byte[]> files(String namespace, LandmarkSnapshot snapshot) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         // Minecraft's folder is "loot_table", whatever the config folder is called.
-        snapshot.lootTables().forEach((path, bytes) -> files.put("loot_table/" + path + ".json", bytes));
+        snapshot.lootTables()
+                .forEach((path, bytes) -> files.put("loot_table/" + path + ".json", bytes));
         for (LoadedLandmark loaded : snapshot.landmarks()) {
             Landmark landmark = loaded.landmark();
             String id = landmark.id();
-            loaded.templates().forEach((template, bytes) -> files.put("structure/" + id + "/" + template, bytes));
+            loaded.templates()
+                    .forEach((template, bytes) ->
+                            files.put("structure/" + id + "/" + template, bytes));
             files.put("tags/worldgen/biome/landmark/" + id + ".json", json(biomeTag(landmark)));
             files.put("worldgen/structure/" + id + ".json", json(structure(namespace, landmark)));
             files.put("worldgen/structure_set/" + id + ".json", json(set(namespace, landmark)));
@@ -40,7 +47,10 @@ public final class LandmarkDatapack {
         return GSON.toJson(object).getBytes(StandardCharsets.UTF_8);
     }
 
-    /** Every entry is optional, so a biome of an absent mod is left out instead of stopping the world from loading. */
+    /**
+     * Every entry is optional, so a biome of an absent mod is left out instead of stopping the
+     * world from loading.
+     */
     private static JsonObject biomeTag(Landmark landmark) {
         JsonArray values = new JsonArray();
         for (String biome : landmark.biomes()) {
@@ -57,7 +67,10 @@ public final class LandmarkDatapack {
     /** Sorted, so that reordering them in the file does not change which one a place draws. */
     private static JsonArray variants(String namespace, Landmark landmark) {
         JsonArray variants = new JsonArray();
-        for (Variant variant : landmark.variants().stream().sorted(Comparator.comparing(Variant::template)).toList()) {
+        for (Variant variant :
+                landmark.variants().stream()
+                        .sorted(Comparator.comparing(Variant::template))
+                        .toList()) {
             JsonObject entry = new JsonObject();
             entry.addProperty("template", namespace + ":" + landmark.id() + "/" + variant.name());
             entry.addProperty("weight", variant.weight());
@@ -70,18 +83,22 @@ public final class LandmarkDatapack {
         JsonObject object = new JsonObject();
         object.addProperty("entity", resident.entity());
         resident.nbt().ifPresent(nbt -> object.addProperty("nbt", nbt));
-        resident.respawnSeconds().ifPresent(seconds -> object.addProperty("respawnSeconds", seconds));
+        resident.respawnSeconds()
+                .ifPresent(seconds -> object.addProperty("respawnSeconds", seconds));
         policy(resident.policy(), object);
         return object;
     }
 
     /** Only what differs from native behaviour. */
     private static void policy(ResidentPolicy policy, JsonObject resident) {
-        if (policy.combat() != CombatMode.NATIVE) resident.addProperty("combat", name(policy.combat()));
+        if (policy.combat() != CombatMode.NATIVE)
+            resident.addProperty("combat", name(policy.combat()));
         policy.homeRadius().ifPresent(radius -> resident.addProperty("homeRadius", radius));
         if (!policy.protectFrom().isEmpty()) {
             JsonArray protections = new JsonArray();
-            policy.protectFrom().stream().sorted().forEach(protection -> protections.add(name(protection)));
+            policy.protectFrom().stream()
+                    .sorted()
+                    .forEach(protection -> protections.add(name(protection)));
             resident.add("protectFrom", protections);
         }
         if (!policy.dropLoot()) resident.addProperty("dropLoot", false);
@@ -101,15 +118,18 @@ public final class LandmarkDatapack {
         structure.addProperty("terrain_adaptation", name(landmark.terrainAdaptation()));
         structure.add("variants", variants(namespace, landmark));
         JsonObject residents = new JsonObject();
-        new TreeMap<>(landmark.residents()).forEach((slot, resident) -> residents.add(slot, resident(resident)));
+        new TreeMap<>(landmark.residents())
+                .forEach((slot, resident) -> residents.add(slot, resident(resident)));
         structure.add("residents", residents);
         if (!landmark.loot().isEmpty()) {
             JsonObject loot = new JsonObject();
             new TreeMap<>(landmark.loot()).forEach(loot::addProperty);
             structure.add("loot", loot);
         }
-        if (landmark.heightmap() != SurfaceHeightmap.NONE) structure.addProperty("heightmap", landmark.heightmap().name());
-        if (!landmark.reactions().isEmpty()) structure.addProperty("reactions", landmark.reactions().source());
+        if (landmark.heightmap() != SurfaceHeightmap.NONE)
+            structure.addProperty("heightmap", landmark.heightmap().name());
+        if (!landmark.reactions().isEmpty())
+            structure.addProperty("reactions", landmark.reactions().source());
         if (!landmark.anchor().isEmpty()) structure.addProperty("anchor", landmark.anchor().json());
         structure.addProperty("y_offset", landmark.yOffset());
         structure.addProperty("max_height_difference", landmark.maxHeightDifference());
@@ -130,12 +150,13 @@ public final class LandmarkDatapack {
         placement.addProperty("separation", landmark.separation());
         placement.addProperty("salt", landmark.salt());
         placement.addProperty("frequency", landmark.frequency());
-        landmark.exclusionZone().ifPresent(zone -> {
-            JsonObject exclusion = new JsonObject();
-            exclusion.addProperty("other_set", zone.otherSet());
-            exclusion.addProperty("chunk_count", zone.chunkCount());
-            placement.add("exclusion_zone", exclusion);
-        });
+        landmark.exclusionZone()
+                .ifPresent(zone -> {
+                    JsonObject exclusion = new JsonObject();
+                    exclusion.addProperty("other_set", zone.otherSet());
+                    exclusion.addProperty("chunk_count", zone.chunkCount());
+                    placement.add("exclusion_zone", exclusion);
+                });
         JsonObject set = new JsonObject();
         set.add("structures", structures);
         set.add("placement", placement);

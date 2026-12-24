@@ -9,7 +9,10 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/** Events waiting for the end of the tick, in the order they happened. Never saved. Server thread only. */
+/**
+ * Events waiting for the end of the tick, in the order they happened. Never saved. Server thread
+ * only.
+ */
 final class PendingEvents {
     private static final int MAX_DEPTH = 1;
 
@@ -23,11 +26,15 @@ final class PendingEvents {
     }
 
     /**
-     * Hands events over one by one. What happens while one is handled counts as caused by it. A reaction may set off reactions once;
-     * what those set off is not handed over, or a rule that hurts a resident would answer itself for ever. A destruction is always
-     * handed over, as it can only happen once.
+     * Hands events over one by one. What happens while one is handled counts as caused by it. A
+     * reaction may set off reactions once; what those set off is not handed over, or a rule that
+     * hurts a resident would answer itself for ever. A destruction is always handed over, as it can
+     * only happen once.
      */
-    void deliver(List<LandmarkEvent> due, Consumer<LandmarkEvent> consumer, BiConsumer<LandmarkEvent, RuntimeException> failed) {
+    void deliver(
+            List<LandmarkEvent> due,
+            Consumer<LandmarkEvent> consumer,
+            BiConsumer<LandmarkEvent, RuntimeException> failed) {
         for (LandmarkEvent next : due) {
             if (next.depth() > MAX_DEPTH && next.kind() != LandmarkEvent.Kind.DESTROYED) continue;
             depth = next.depth() + 1;
@@ -43,26 +50,37 @@ final class PendingEvents {
 
     /** Takes back the death of one that turned out to live on as something else. */
     void withdrawDeath(UUID entity) {
-        events.removeIf(event -> event.kind() == LandmarkEvent.Kind.DIED
-                && event.resident().map(LandmarkEvent.ResidentRef::entity).filter(entity::equals).isPresent());
+        events.removeIf(event ->
+                event.kind() == LandmarkEvent.Kind.DIED
+                        && event.resident()
+                                .map(LandmarkEvent.ResidentRef::entity)
+                                .filter(entity::equals)
+                                .isPresent());
     }
 
     /**
-     * Empties the queue, so that whatever happens while the result is delivered waits for the next time.
+     * Empties the queue, so that whatever happens while the result is delivered waits for the next
+     * time.
      *
-     * @param commit saves a dimension's landmark state; asked once, and only for a dimension with a durable event
-     * @return what may be delivered: a durable event of a dimension that could not be saved is lost rather than repeated later
+     * @param commit saves a dimension's landmark state; asked once, and only for a dimension with a
+     *     durable event
+     * @return what may be delivered: a durable event of a dimension that could not be saved is lost
+     *     rather than repeated later
      */
     List<LandmarkEvent> take(Predicate<String> commit) {
         List<LandmarkEvent> taken = List.copyOf(events);
         events.clear();
         Map<String, Boolean> saved = new HashMap<>();
         return taken.stream()
-                .filter(event -> !event.kind().durable() || saved.computeIfAbsent(event.dimension(), commit::test))
+                .filter(event ->
+                        !event.kind().durable()
+                                || saved.computeIfAbsent(event.dimension(), commit::test))
                 .toList();
     }
 
-    /** @return how many events were dropped */
+    /**
+     * @return how many events were dropped
+     */
     int discard() {
         int dropped = events.size();
         events.clear();

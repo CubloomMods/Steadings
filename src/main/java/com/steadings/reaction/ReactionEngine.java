@@ -8,17 +8,24 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /**
- * Runs the rules for one event: first records everything they will change, saves it if something must not happen twice, and only then
- * acts. Rules run in the order the creator wrote them, and all of them see the standing from before the event. Nothing is retried.
+ * Runs the rules for one event: first records everything they will change, saves it if something
+ * must not happen twice, and only then acts. Rules run in the order the creator wrote them, and all
+ * of them see the standing from before the event. Nothing is retried.
  */
 public final class ReactionEngine {
     private record Planned(Action action, Step step) {}
 
     private ReactionEngine() {}
 
-    /** @param failed told of an action that threw while acting; the actions after it still run */
-    public static void run(Reactions reactions, LandmarkMemory memory, Trigger trigger, ReactionStage stage,
-                           BiConsumer<Action, RuntimeException> failed) {
+    /**
+     * @param failed told of an action that threw while acting; the actions after it still run
+     */
+    public static void run(
+            Reactions reactions,
+            LandmarkMemory memory,
+            Trigger trigger,
+            ReactionStage stage,
+            BiConsumer<Action, RuntimeException> failed) {
         List<Rule> rules = reactions.on(trigger.kind());
         if (rules.isEmpty()) return;
         memory.forgetCooled(trigger.now());
@@ -28,7 +35,8 @@ public final class ReactionEngine {
         boolean durable = false;
         boolean recorded = false;
         try {
-            // Before the event: what one rule gives or takes does not decide whether the next one matches.
+            // Before the event: what one rule gives or takes does not decide whether the next one
+            // matches.
             int standing = trigger.player().map(memory::standing).orElse(0);
             for (int i = 0; i < rules.size(); i++) {
                 Rule rule = rules.get(i);
@@ -37,8 +45,10 @@ public final class ReactionEngine {
                 boolean acted = false;
                 for (int j = 0; j < rule.then().size(); j++) {
                     Action action = rule.then().get(j);
-                    Optional<Step> step = action instanceof Action.Favor favor ? favor(favor, memory, trigger)
-                            : stage.prepare(key + "/" + j, action);
+                    Optional<Step> step =
+                            action instanceof Action.Favor favor
+                                    ? favor(favor, memory, trigger)
+                                    : stage.prepare(key + "/" + j, action);
                     if (step.isEmpty()) continue;
                     // At once, so that the next one sees what this one has taken up.
                     step.get().record().run();
@@ -54,7 +64,9 @@ public final class ReactionEngine {
                     durable = true;
                 }
                 if (rule.cooldownSeconds() > 0) {
-                    memory.cool(mark(key, rule.cooldownPer(), trigger), trigger.now() + rule.cooldownSeconds() * 20L);
+                    memory.cool(
+                            mark(key, rule.cooldownPer(), trigger),
+                            trigger.now() + rule.cooldownSeconds() * 20L);
                 }
             }
         } catch (RuntimeException broken) {
@@ -84,26 +96,37 @@ public final class ReactionEngine {
         }
     }
 
-    private static boolean matches(Rule rule, String key, LandmarkMemory memory, Trigger trigger, int standing) {
+    private static boolean matches(
+            Rule rule, String key, LandmarkMemory memory, Trigger trigger, int standing) {
         Optional<UUID> player = trigger.player();
         if (!rule.listensTo(trigger.slot())) return false;
-        if (player.isEmpty() && (rule.condition().asksStanding() || rule.once().filter(Scope.PLAYER::equals).isPresent())) return false;
+        if (player.isEmpty()
+                && (rule.condition().asksStanding()
+                        || rule.once().filter(Scope.PLAYER::equals).isPresent())) return false;
         if (!rule.condition().holds(standing, trigger.afterDestruction())) return false;
-        // A reward must not be half given, so a command that cannot name its player holds the whole rule back.
+        // A reward must not be half given, so a command that cannot name its player holds the whole
+        // rule back.
         for (Action action : rule.then()) {
             if (!(action instanceof Action.Command command)) continue;
             if (CommandText.needsPlayer(command.command()) && player.isEmpty()) return false;
-            if (CommandText.namesPlayer(command.command()) && trigger.name().isEmpty()) return false;
+            if (CommandText.namesPlayer(command.command()) && trigger.name().isEmpty())
+                return false;
         }
-        if (rule.once().isPresent() && memory.used(mark(key, rule.once().get(), trigger))) return false;
-        return rule.cooldownSeconds() == 0 || !memory.cooling(mark(key, rule.cooldownPer(), trigger), trigger.now());
+        if (rule.once().isPresent() && memory.used(mark(key, rule.once().get(), trigger)))
+            return false;
+        return rule.cooldownSeconds() == 0
+                || !memory.cooling(mark(key, rule.cooldownPer(), trigger), trigger.now());
     }
 
     private static LandmarkMemory.Mark mark(String key, Scope scope, Trigger trigger) {
-        return new LandmarkMemory.Mark(key, scope == Scope.PLAYER ? trigger.player() : Optional.empty());
+        return new LandmarkMemory.Mark(
+                key, scope == Scope.PLAYER ? trigger.player() : Optional.empty());
     }
 
-    private static Optional<Step> favor(Action.Favor favor, LandmarkMemory memory, Trigger trigger) {
-        return trigger.player().map(player -> new Step(() -> memory.favor(player, favor.amount()), Step.NOTHING, false));
+    private static Optional<Step> favor(
+            Action.Favor favor, LandmarkMemory memory, Trigger trigger) {
+        return trigger.player()
+                .map(player ->
+                        new Step(() -> memory.favor(player, favor.amount()), Step.NOTHING, false));
     }
 }

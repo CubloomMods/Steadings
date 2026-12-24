@@ -3,7 +3,10 @@ package com.steadings.resident;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/** A structure marks a resident slot with a structure block in DATA mode whose metadata is "steadings:<slot>". */
+/**
+ * A structure marks a resident slot with a structure block in DATA mode whose metadata is
+ * "steadings:<slot>".
+ */
 public final class Markers {
     public static final String PREFIX = "steadings:";
     private static final Pattern SLOT = Pattern.compile("[a-z0-9_]+");

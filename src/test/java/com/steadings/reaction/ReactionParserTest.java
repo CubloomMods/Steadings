@@ -1,23 +1,27 @@
 package com.steadings.reaction;
 
-import com.google.gson.JsonParser;
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
 class ReactionParserTest {
     private final List<String> warnings = new ArrayList<>();
-    private final ReactionParser parser = new ReactionParser(Set.of("guard", "captive")::contains, snbt -> {
-        if (!snbt.startsWith("{")) throw new IllegalArgumentException("expected a compound");
-        return Set.of();
-    }, warnings);
+    private final ReactionParser parser =
+            new ReactionParser(
+                    Set.of("guard", "captive")::contains,
+                    snbt -> {
+                        if (!snbt.startsWith("{"))
+                            throw new IllegalArgumentException("expected a compound");
+                        return Set.of();
+                    },
+                    warnings);
 
     private Reactions parse(String json) {
         return parser.parse(JsonParser.parseString(json.replace('\'', '"')));
@@ -25,7 +29,8 @@ class ReactionParserTest {
 
     private Rule rule(String kind, String fields) {
         Reactions reactions = parse("{'" + kind + "': [{" + fields + "}]}");
-        return kind.equals("attacked") ? reactions.attacked().get(0)
+        return kind.equals("attacked")
+                ? reactions.attacked().get(0)
                 : kind.equals("died") ? reactions.died().get(0) : reactions.destroyed().get(0);
     }
 
@@ -43,23 +48,38 @@ class ReactionParserTest {
         Rule spawns = rule("attacked", "'then': [{'do': 'spawn', 'entity': 'minecraft:pillager'}]");
         assertEquals(60, spawns.cooldownSeconds());
         assertEquals(Scope.LANDMARK, spawns.cooldownPer());
-        assertEquals(new Action.Spawn("minecraft:pillager", Optional.empty(), 1, 1, Optional.empty(), false), spawns.then().get(0));
+        assertEquals(
+                new Action.Spawn(
+                        "minecraft:pillager", Optional.empty(), 1, 1, Optional.empty(), false),
+                spawns.then().get(0));
     }
 
     @Test
     void everyActionIsReadInOrder() {
-        Rule rule = rule("died", "'of': 'guard', 'once': 'player', 'if': {'standing': {'atLeast': -5, 'atMost': 5}, 'destroyed': true},"
-                + " 'then': [{'do': 'say', 'speaker': 'captive', 'text': 'Thanks'}, {'do': 'command', 'command': 'say hi'},"
-                + " {'do': 'leave', 'who': 'self'}, {'do': 'attack', 'who': '*', 'permanent': true, 'ignoreHome': true},"
-                + " {'do': 'flee', 'who': ['guard', 'captive']}]");
+        Rule rule =
+                rule(
+                        "died",
+                        "'of': 'guard', 'once': 'player', 'if': {'standing': {'atLeast': -5, 'atMost': 5}, 'destroyed': true},"
+                                + " 'then': [{'do': 'say', 'speaker': 'captive', 'text': 'Thanks'}, {'do': 'command', 'command': 'say hi'},"
+                                + " {'do': 'leave', 'who': 'self'}, {'do': 'attack', 'who': '*', 'permanent': true, 'ignoreHome': true},"
+                                + " {'do': 'flee', 'who': ['guard', 'captive']}]");
 
         assertEquals(Set.of("guard"), rule.of());
         assertEquals(Optional.of(Scope.PLAYER), rule.once());
-        assertEquals(new Condition(Optional.of(-5), Optional.of(5), Optional.of(true)), rule.condition());
-        assertEquals(List.of(new Action.Say(Optional.of("captive"), "Thanks"), new Action.Command("say hi"),
-                new Action.Leave(new Targets(Set.of(), false, true)),
-                new Action.Attack(new Targets(Set.of(), true, false), Optional.empty(), true),
-                new Action.Flee(new Targets(Set.of("guard", "captive"), false, false), Optional.of(60))), rule.then());
+        assertEquals(
+                new Condition(Optional.of(-5), Optional.of(5), Optional.of(true)),
+                rule.condition());
+        assertEquals(
+                List.of(
+                        new Action.Say(Optional.of("captive"), "Thanks"),
+                        new Action.Command("say hi"),
+                        new Action.Leave(new Targets(Set.of(), false, true)),
+                        new Action.Attack(
+                                new Targets(Set.of(), true, false), Optional.empty(), true),
+                        new Action.Flee(
+                                new Targets(Set.of("guard", "captive"), false, false),
+                                Optional.of(60))),
+                rule.then());
     }
 
     @Test
@@ -105,7 +125,9 @@ class ReactionParserTest {
         refused("died", "'then': [{'do': 'say', 'speaker': 'nobody', 'text': 'a'}]");
         refused("died", "'then': [{'do': 'flee'}]");
         refused("died", "'then': [{'do': 'flee', 'who': []}]");
-        refused("died", "'then': [{'do': 'flee', 'who': 'guard', 'seconds': 5, 'permanent': true}]");
+        refused(
+                "died",
+                "'then': [{'do': 'flee', 'who': 'guard', 'seconds': 5, 'permanent': true}]");
         refused("died", "'then': [{'do': 'attack', 'who': 'guard', 'ignoreHome': true}]");
         refused("died", "'then': [{'do': 'spawn', 'entity': 'pillager'}]");
         refused("died", "'then': [{'do': 'spawn', 'entity': 'a:b', 'count': 3, 'maxAlive': 2}]");
@@ -123,8 +145,16 @@ class ReactionParserTest {
     @Test
     void unknownEventsAndTooManyRulesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> parse("{'healed': []}"));
-        assertThrows(IllegalArgumentException.class,
-                () -> parse("{'died': [" + String.join(",", java.util.Collections.nCopies(17, "{" + FAVOR + "}")) + "]}"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        parse(
+                                "{'died': ["
+                                        + String.join(
+                                                ",",
+                                                java.util.Collections.nCopies(
+                                                        17, "{" + FAVOR + "}"))
+                                        + "]}"));
     }
 
     @Test
@@ -133,7 +163,10 @@ class ReactionParserTest {
 
         assertTrue(condition.holds(-5, false));
         assertTrue(condition.holds(5, false));
-        assertTrue(!condition.holds(6, false) && !condition.holds(-6, false) && !condition.holds(0, true));
+        assertTrue(
+                !condition.holds(6, false)
+                        && !condition.holds(-6, false)
+                        && !condition.holds(0, true));
     }
 
     @Test
@@ -142,7 +175,9 @@ class ReactionParserTest {
 
         assertEquals(read, ReactionParser.stored(read.source()));
         assertEquals(Reactions.NONE, ReactionParser.stored(""));
-        assertThrows(IllegalArgumentException.class, () -> ReactionParser.stored("{'healed': []}".replace('\'', '"')));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ReactionParser.stored("{'healed': []}".replace('\'', '"')));
         assertThrows(IllegalArgumentException.class, () -> ReactionParser.stored("{"));
     }
 

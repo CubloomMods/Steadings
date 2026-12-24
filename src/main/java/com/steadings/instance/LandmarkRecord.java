@@ -3,13 +3,12 @@ package com.steadings.instance;
 import com.steadings.reaction.LandmarkMemory;
 import com.steadings.reaction.Reactions;
 import com.steadings.resident.ResidentSlot;
-
 import java.util.List;
 import java.util.Optional;
 
 /**
- * One generated landmark. Its type and start chunk identify it within a dimension, because Minecraft starts a structure at most once in
- * a chunk. Destruction is permanent.
+ * One generated landmark. Its type and start chunk identify it within a dimension, because
+ * Minecraft starts a structure at most once in a chunk. Destruction is permanent.
  */
 public final class LandmarkRecord {
     private final String type;
@@ -22,8 +21,14 @@ public final class LandmarkRecord {
     private final Reactions reactions;
     private final LandmarkMemory memory = new LandmarkMemory();
 
-    public LandmarkRecord(String type, long startChunk, Point position, Optional<Point> anchor, boolean destroyed,
-                          List<ResidentSlot> slots, Reactions reactions) {
+    public LandmarkRecord(
+            String type,
+            long startChunk,
+            Point position,
+            Optional<Point> anchor,
+            boolean destroyed,
+            List<ResidentSlot> slots,
+            Reactions reactions) {
         this.reactions = reactions;
         this.type = type;
         this.startChunk = startChunk;

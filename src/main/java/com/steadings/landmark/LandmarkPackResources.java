@@ -1,17 +1,16 @@
 package com.steadings.landmark;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.AbstractPackResources;
-import net.minecraft.server.packs.PackLocationInfo;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.resources.IoSupplier;
-
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.AbstractPackResources;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.IoSupplier;
 
 /** A datapack held in memory: the files of one snapshot under one namespace. */
 final class LandmarkPackResources extends AbstractPackResources {
@@ -20,23 +19,40 @@ final class LandmarkPackResources extends AbstractPackResources {
     private final Map<String, byte[]> files;
     private final Optional<LandmarkSnapshot> snapshot;
 
-    private LandmarkPackResources(PackLocationInfo location, String namespace, int packFormat, Map<String, byte[]> files,
-                                  Optional<LandmarkSnapshot> snapshot) {
+    private LandmarkPackResources(
+            PackLocationInfo location,
+            String namespace,
+            int packFormat,
+            Map<String, byte[]> files,
+            Optional<LandmarkSnapshot> snapshot) {
         super(location);
         this.namespace = namespace;
-        this.metadata = ("{\"pack\":{\"pack_format\":" + packFormat + ",\"description\":\"Steadings landmarks\"}}")
-                .getBytes(StandardCharsets.UTF_8);
+        this.metadata =
+                ("{\"pack\":{\"pack_format\":"
+                                + packFormat
+                                + ",\"description\":\"Steadings landmarks\"}}")
+                        .getBytes(StandardCharsets.UTF_8);
         this.files = files;
         this.snapshot = snapshot;
     }
 
     /** Only the pack description, for the pack list: nothing is read from disk. */
-    static LandmarkPackResources metadataOnly(PackLocationInfo location, String namespace, int packFormat) {
-        return new LandmarkPackResources(location, namespace, packFormat, Map.of(), Optional.empty());
+    static LandmarkPackResources metadataOnly(
+            PackLocationInfo location, String namespace, int packFormat) {
+        return new LandmarkPackResources(
+                location, namespace, packFormat, Map.of(), Optional.empty());
     }
 
-    static LandmarkPackResources of(PackLocationInfo location, String namespace, int packFormat, LandmarkSnapshot snapshot) {
-        return new LandmarkPackResources(location, namespace, packFormat, LandmarkDatapack.files(namespace, snapshot),
+    static LandmarkPackResources of(
+            PackLocationInfo location,
+            String namespace,
+            int packFormat,
+            LandmarkSnapshot snapshot) {
+        return new LandmarkPackResources(
+                location,
+                namespace,
+                packFormat,
+                LandmarkDatapack.files(namespace, snapshot),
                 Optional.of(snapshot));
     }
 
@@ -61,7 +77,9 @@ final class LandmarkPackResources extends AbstractPackResources {
         if (type != PackType.SERVER_DATA || !listed.equals(namespace)) return;
         String prefix = folder + "/";
         files.forEach((path, file) -> {
-            if (path.startsWith(prefix)) output.accept(ResourceLocation.fromNamespaceAndPath(namespace, path), supplier(file));
+            if (path.startsWith(prefix))
+                output.accept(
+                        ResourceLocation.fromNamespaceAndPath(namespace, path), supplier(file));
         });
     }
 

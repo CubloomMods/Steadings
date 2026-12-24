@@ -14,28 +14,39 @@ public final class Mining {
     private Mining() {}
 
     /**
-     * The block it is mined as, so that the tool's speed, enchantments and effects count as they do for that one.
+     * The block it is mined as, so that the tool's speed, enchantments and effects count as they do
+     * for that one.
      *
-     * @param own  the block it is
+     * @param own the block it is
      * @param bare a block no tool is for, for {@code "tool": "none"}
      */
     public static BlockState minedAs(AnchorSettings settings, BlockState own, BlockState bare) {
-        return settings.tool().map(tool -> switch (tool) {
-            case NONE -> bare;
-            case PICKAXE -> Blocks.STONE.defaultBlockState();
-            case AXE -> Blocks.OAK_PLANKS.defaultBlockState();
-            case SHOVEL -> Blocks.DIRT.defaultBlockState();
-            case HOE -> Blocks.HAY_BLOCK.defaultBlockState();
-        }).orElse(own);
+        return settings.tool()
+                .map(tool ->
+                        switch (tool) {
+                            case NONE -> bare;
+                            case PICKAXE -> Blocks.STONE.defaultBlockState();
+                            case AXE -> Blocks.OAK_PLANKS.defaultBlockState();
+                            case SHOVEL -> Blocks.DIRT.defaultBlockState();
+                            case HOE -> Blocks.HAY_BLOCK.defaultBlockState();
+                        })
+                .orElse(own);
     }
 
     /** The share of the block one tick of mining takes off, by Minecraft's own sum. */
-    public static float progress(AnchorSettings settings, BlockState own, BlockState bare, float ownHardness, Player player,
-                                 BlockGetter level, BlockPos pos) {
+    public static float progress(
+            AnchorSettings settings,
+            BlockState own,
+            BlockState bare,
+            float ownHardness,
+            Player player,
+            BlockGetter level,
+            BlockPos pos) {
         float hardness = settings.hardness().orElse(ownHardness);
         if (hardness == UNBREAKABLE) return 0.0F;
         BlockState mined = minedAs(settings, own, bare);
-        int ticksPerHardness = EventHooks.doPlayerHarvestCheck(player, mined, level, pos) ? 30 : 100;
+        int ticksPerHardness =
+                EventHooks.doPlayerHarvestCheck(player, mined, level, pos) ? 30 : 100;
         return player.getDigSpeed(mined, pos) / hardness / ticksPerHardness;
     }
 }

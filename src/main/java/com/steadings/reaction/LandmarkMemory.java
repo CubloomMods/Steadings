@@ -10,8 +10,8 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
 /**
- * What one generated landmark remembers for its reactions: standing, what has fired for good, what is cooling down and whom it brought
- * in.
+ * What one generated landmark remembers for its reactions: standing, what has fired for good, what
+ * is cooling down and whom it brought in.
  */
 public final class LandmarkMemory {
     /** One rule, for one player or, without one, for the whole landmark. */
@@ -83,10 +83,12 @@ public final class LandmarkMemory {
     }
 
     /**
-     * Adds one whose place is reserved. Only a clean refusal frees the place: after an error the one may well be in the world, so it
-     * stays counted. One that turns out not to be there is dropped later, like any that vanished.
+     * Adds one whose place is reserved. Only a clean refusal frees the place: after an error the
+     * one may well be in the world, so it stays counted. One that turns out not to be there is
+     * dropped later, like any that vanished.
      *
-     * @param add puts it into the world, saying whether it was accepted; what it throws is passed on
+     * @param add puts it into the world, saying whether it was accepted; what it throws is passed
+     *     on
      * @return whether it was accepted
      */
     public boolean arrive(UUID id, BooleanSupplier add) {
@@ -103,12 +105,16 @@ public final class LandmarkMemory {
         return (int) brought.values().stream().filter(one -> one.group().equals(group)).count();
     }
 
-    /** @return how many of this action's may still be brought */
+    /**
+     * @return how many of this action's may still be brought
+     */
     public int room(String group, int maxAlive, int landmarkLimit) {
         return Math.max(0, Math.min(maxAlive - countOf(group), landmarkLimit - brought.size()));
     }
 
-    /** @return puts everything back as it is now, for when what follows could not be saved */
+    /**
+     * @return puts everything back as it is now, for when what follows could not be saved
+     */
     public Runnable restorePoint() {
         Map<UUID, Integer> standingsNow = new LinkedHashMap<>(standings);
         Set<Mark> usedNow = used();

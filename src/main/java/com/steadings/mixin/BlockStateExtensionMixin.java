@@ -21,7 +21,10 @@ import net.neoforged.neoforge.event.EventHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** What NeoForge asks a block state by position, answered for a real anchor by its landmark: fire, mining, explosions and sounds. */
+/**
+ * What NeoForge asks a block state by position, answered for a real anchor by its landmark: fire,
+ * mining, explosions and sounds.
+ */
 @Mixin(IBlockStateExtension.class)
 public interface BlockStateExtensionMixin {
     @ModifyReturnValue(method = "getFlammability", at = @At("RETURN"))
@@ -38,7 +41,8 @@ public interface BlockStateExtensionMixin {
 
     /** Asked apart, since some blocks answer this without their numbers. */
     @ModifyReturnValue(method = "isFlammable", at = @At("RETURN"))
-    private boolean steadings$flammable(boolean own, BlockGetter level, BlockPos pos, Direction side) {
+    private boolean steadings$flammable(
+            boolean own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         return anchor == null ? own : anchor.flammable().orElse(own);
     }
@@ -54,7 +58,9 @@ public interface BlockStateExtensionMixin {
     private boolean steadings$harvest(boolean own, BlockGetter level, BlockPos pos, Player player) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         if (anchor == null || anchor.tool().isEmpty()) return own;
-        BlockState mined = Mining.minedAs(anchor, (BlockState) this, Steadings.ANCHOR.get().defaultBlockState());
+        BlockState mined =
+                Mining.minedAs(
+                        anchor, (BlockState) this, Steadings.ANCHOR.get().defaultBlockState());
         return EventHooks.doPlayerHarvestCheck(player, mined, level, pos);
     }
 
@@ -65,10 +71,13 @@ public interface BlockStateExtensionMixin {
     }
 
     @ModifyReturnValue(method = "getSoundType", at = @At("RETURN"))
-    private SoundType steadings$sound(SoundType own, LevelReader level, BlockPos pos, Entity entity) {
+    private SoundType steadings$sound(
+            SoundType own, LevelReader level, BlockPos pos, Entity entity) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         if (anchor == null || anchor.soundsLike().isEmpty()) return own;
-        return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(anchor.soundsLike().get()))
-                .map(block -> block.defaultBlockState().getSoundType()).orElse(own);
+        return BuiltInRegistries.BLOCK
+                .getOptional(ResourceLocation.parse(anchor.soundsLike().get()))
+                .map(block -> block.defaultBlockState().getSoundType())
+                .orElse(own);
     }
 }

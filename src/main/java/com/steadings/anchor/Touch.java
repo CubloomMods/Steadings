@@ -7,16 +7,18 @@ import java.util.Set;
 public final class Touch {
     /** How far off a face still counts as touching it. */
     private static final double REACH = 0.01;
+
     private static final double EPSILON = 1.0E-6;
 
     private Touch() {}
 
     /** A box by its corners, x then y then z. */
-    public record Box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {}
+    public record Box(
+            double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {}
 
     /**
-     * A face is touched from in front of it; meeting only along an edge or at a corner touches none. Something that is inside the block,
-     * as in a flower or in quicksand, touches them all.
+     * A face is touched from in front of it; meeting only along an edge or at a corner touches
+     * none. Something that is inside the block, as in a flower or in quicksand, touches them all.
      */
     public static Set<Side> sides(Box thing, Box block) {
         boolean alongX = overlap(thing.minX, thing.maxX, block.minX, block.maxX);

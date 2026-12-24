@@ -1,7 +1,6 @@
 package com.steadings.resident;
 
 import com.steadings.instance.Point;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,23 +8,30 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * One resident marker of one generated landmark. It is identified by its marker, not by whoever stands in it. It is waiting for a spawn,
- * occupied, or empty for good. One that has left is empty for good, whoever still carries its mark.
+ * One resident marker of one generated landmark. It is identified by its marker, not by whoever
+ * stands in it. It is waiting for a spawn, occupied, or empty for good. One that has left is empty
+ * for good, whoever still carries its mark.
  */
 public final class ResidentSlot {
     /** The due time of a slot that waits for nothing. */
     public static final long NOTHING_DUE = -1;
+
     private static final long TICKS_PER_SECOND = 20;
 
     private final String name;
     private final Point marker;
     private final int rotation;
     private final Resident resident;
-    /** The last one to stand here; kept after death, because a mob can turn into another as it dies. */
+
+    /**
+     * The last one to stand here; kept after death, because a mob can turn into another as it dies.
+     */
     private UUID occupant;
+
     private boolean alive;
     private long due;
     private boolean departed;
+
     /** One per player: the newest wins. */
     private final Map<UUID, Grudge> grudges = new LinkedHashMap<>();
 
@@ -35,7 +41,14 @@ public final class ResidentSlot {
     }
 
     /** A saved slot. */
-    public ResidentSlot(String name, Point marker, int rotation, Resident resident, Optional<UUID> occupant, boolean alive, long due) {
+    public ResidentSlot(
+            String name,
+            Point marker,
+            int rotation,
+            Resident resident,
+            Optional<UUID> occupant,
+            boolean alive,
+            long due) {
         this.name = name;
         this.marker = marker;
         this.rotation = rotation;
@@ -90,12 +103,17 @@ public final class ResidentSlot {
         due = NOTHING_DUE;
     }
 
-    /** The game or a mod would not have the resident: try again after the respawn delay, if there is one. */
+    /**
+     * The game or a mod would not have the resident: try again after the respawn delay, if there is
+     * one.
+     */
     public void refused(long now) {
         due = afterDelay(now);
     }
 
-    /** @return whether this was the death of the one standing here */
+    /**
+     * @return whether this was the death of the one standing here
+     */
     public boolean died(UUID who, long now, boolean mayRespawn) {
         if (!alive || !who.equals(occupant)) return false;
         alive = false;
@@ -104,10 +122,12 @@ public final class ResidentSlot {
     }
 
     /**
-     * A conversion can follow the death of the one converting. If the outcome then did not join the world, the death was final. A living
-     * resident's outcome is not asked about, because the game may announce it before adding it.
+     * A conversion can follow the death of the one converting. If the outcome then did not join the
+     * world, the death was final. A living resident's outcome is not asked about, because the game
+     * may announce it before adding it.
      *
-     * @return whether the one who turned into another was this slot's resident, who now lives on as the outcome
+     * @return whether the one who turned into another was this slot's resident, who now lives on as
+     *     the outcome
      */
     public boolean converted(UUID from, UUID to, boolean outcomeInWorld) {
         if (departed || !from.equals(occupant) || (!alive && !outcomeInWorld)) return false;
@@ -149,7 +169,9 @@ public final class ResidentSlot {
         due = NOTHING_DUE;
     }
 
-    /** @return puts back what reactions can change, for when it could not be saved */
+    /**
+     * @return puts back what reactions can change, for when it could not be saved
+     */
     public Runnable restorePoint() {
         Map<UUID, Grudge> grudgesNow = new LinkedHashMap<>(grudges);
         boolean departedNow = departed;
@@ -169,6 +191,8 @@ public final class ResidentSlot {
     }
 
     private long afterDelay(long now) {
-        return resident.respawnSeconds().map(seconds -> now + seconds * TICKS_PER_SECOND).orElse(NOTHING_DUE);
+        return resident.respawnSeconds()
+                .map(seconds -> now + seconds * TICKS_PER_SECOND)
+                .orElse(NOTHING_DUE);
     }
 }

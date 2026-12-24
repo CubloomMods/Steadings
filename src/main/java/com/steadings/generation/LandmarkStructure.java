@@ -7,9 +7,13 @@ import com.steadings.Steadings;
 import com.steadings.resident.Resident;
 import com.steadings.resident.ResidentCodec;
 import com.steadings.resident.ResidentElement;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -25,42 +29,67 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Stream;
-
 /**
- * A landmark as a structure: one template out of its variants, centred on the start chunk. Minecraft's structure set decides which chunks
- * are asked; this decides whether something generates there and what.
+ * A landmark as a structure: one template out of its variants, centred on the start chunk.
+ * Minecraft's structure set decides which chunks are asked; this decides whether something
+ * generates there and what.
  *
- * <p>Everything is worked out from the world seed, the registries, the biome source and the terrain noise. No chunk is read and nothing
- * is remembered, so the answer is the same whenever it is asked, on any thread, and a neighbour's answer can be worked out from here.
+ * <p>Everything is worked out from the world seed, the registries, the biome source and the terrain
+ * noise. No chunk is read and nothing is remembered, so the answer is the same whenever it is
+ * asked, on any thread, and a neighbour's answer can be worked out from here.
  */
 public final class LandmarkStructure extends Structure {
     private record Variant(ResourceLocation template, int weight) {
-        private static final Codec<Variant> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ResourceLocation.CODEC.fieldOf("template").forGetter(Variant::template),
-                ExtraCodecs.POSITIVE_INT.fieldOf("weight").forGetter(Variant::weight)).apply(i, Variant::new));
+        private static final Codec<Variant> CODEC =
+                RecordCodecBuilder.create(i ->
+                        i.group(
+                                        ResourceLocation.CODEC
+                                                .fieldOf("template")
+                                                .forGetter(Variant::template),
+                                        ExtraCodecs.POSITIVE_INT
+                                                .fieldOf("weight")
+                                                .forGetter(Variant::weight))
+                                .apply(i, Variant::new));
     }
 
     /** Where and how one landmark would generate in one chunk. */
     private record Site(BlockPos centre, PoolElementStructurePiece piece) {}
 
-    public static final MapCodec<LandmarkStructure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-            settingsCodec(i),
-            ExtraCodecs.nonEmptyList(Variant.CODEC.listOf()).fieldOf("variants").forGetter(structure -> structure.variants),
-            Codec.unboundedMap(Codec.STRING, ResidentCodec.CODEC).fieldOf("residents").forGetter(structure -> structure.residents),
-            Heightmap.Types.CODEC.optionalFieldOf("heightmap").forGetter(structure -> structure.heightmap),
-            Codec.INT.fieldOf("y_offset").forGetter(structure -> structure.yOffset),
-            Codec.INT.fieldOf("max_height_difference").forGetter(structure -> structure.maxHeightDifference),
-            Codec.BOOL.fieldOf("allow_water").forGetter(structure -> structure.allowWater),
-            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("min_distance").forGetter(structure -> structure.minDistance),
-            Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).optionalFieldOf("loot", Map.of())
-                    .forGetter(structure -> structure.loot),
-            Codec.STRING.optionalFieldOf("reactions", "").forGetter(structure -> structure.reactions),
-            Codec.STRING.optionalFieldOf("anchor", "").forGetter(structure -> structure.anchor))
-            .apply(i, LandmarkStructure::new));
+    public static final MapCodec<LandmarkStructure> CODEC =
+            RecordCodecBuilder.mapCodec(i ->
+                    i.group(
+                                    settingsCodec(i),
+                                    ExtraCodecs.nonEmptyList(Variant.CODEC.listOf())
+                                            .fieldOf("variants")
+                                            .forGetter(structure -> structure.variants),
+                                    Codec.unboundedMap(Codec.STRING, ResidentCodec.CODEC)
+                                            .fieldOf("residents")
+                                            .forGetter(structure -> structure.residents),
+                                    Heightmap.Types.CODEC
+                                            .optionalFieldOf("heightmap")
+                                            .forGetter(structure -> structure.heightmap),
+                                    Codec.INT
+                                            .fieldOf("y_offset")
+                                            .forGetter(structure -> structure.yOffset),
+                                    Codec.INT
+                                            .fieldOf("max_height_difference")
+                                            .forGetter(structure -> structure.maxHeightDifference),
+                                    Codec.BOOL
+                                            .fieldOf("allow_water")
+                                            .forGetter(structure -> structure.allowWater),
+                                    ExtraCodecs.NON_NEGATIVE_INT
+                                            .fieldOf("min_distance")
+                                            .forGetter(structure -> structure.minDistance),
+                                    Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
+                                            .optionalFieldOf("loot", Map.of())
+                                            .forGetter(structure -> structure.loot),
+                                    Codec.STRING
+                                            .optionalFieldOf("reactions", "")
+                                            .forGetter(structure -> structure.reactions),
+                                    Codec.STRING
+                                            .optionalFieldOf("anchor", "")
+                                            .forGetter(structure -> structure.anchor))
+                            .apply(i, LandmarkStructure::new));
 
     private final List<Variant> variants;
     private final Map<String, Resident> residents;
@@ -72,13 +101,22 @@ public final class LandmarkStructure extends Structure {
     private final Map<String, ResourceLocation> loot;
     private final String reactions;
     private final String anchor;
+
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
-    private LandmarkStructure(StructureSettings settings, List<Variant> variants, Map<String, Resident> residents,
-                              Optional<Heightmap.Types> heightmap, int yOffset, int maxHeightDifference,
-                              boolean allowWater, int minDistance, Map<String, ResourceLocation> loot,
-                              String reactions, String anchor) {
+    private LandmarkStructure(
+            StructureSettings settings,
+            List<Variant> variants,
+            Map<String, Resident> residents,
+            Optional<Heightmap.Types> heightmap,
+            int yOffset,
+            int maxHeightDifference,
+            boolean allowWater,
+            int minDistance,
+            Map<String, ResourceLocation> loot,
+            String reactions,
+            String anchor) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -93,8 +131,9 @@ public final class LandmarkStructure extends Structure {
     }
 
     /**
-     * Keeps this world's landmark from generating, for a mistake in the creator's files that only shows once the game has read them.
-     * Like a landmark skipped at load, it then takes no space from others either.
+     * Keeps this world's landmark from generating, for a mistake in the creator's files that only
+     * shows once the game has read them. Like a landmark skipped at load, it then takes no space
+     * from others either.
      */
     public void suspend() {
         suspended = true;
@@ -102,11 +141,14 @@ public final class LandmarkStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        Registry<Structure> structures = context.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Registry<Structure> structures =
+                context.registryAccess().registryOrThrow(Registries.STRUCTURE);
         String id = structures.getKey(this).toString();
         return site(context, id)
-                .filter(site -> !crowded(context, structures, candidate(context, id, context.chunkPos())))
-                .map(site -> new GenerationStub(site.centre(), pieces -> pieces.addPiece(site.piece())));
+                .filter(site ->
+                        !crowded(context, structures, candidate(context, id, context.chunkPos())))
+                .map(site ->
+                        new GenerationStub(site.centre(), pieces -> pieces.addPiece(site.piece())));
     }
 
     @Override
@@ -114,16 +156,28 @@ public final class LandmarkStructure extends Structure {
         return Steadings.LANDMARK_STRUCTURE.get();
     }
 
-    /** What would generate in the context's chunk if there were no other landmarks: empty when the place does not suit. */
+    /**
+     * What would generate in the context's chunk if there were no other landmarks: empty when the
+     * place does not suit.
+     */
     private Optional<Site> site(GenerationContext context, String id) {
         if (suspended) return Optional.empty();
         ChunkPos chunk = context.chunkPos();
-        Variant variant = PlacementDraw.variant(context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
+        Variant variant =
+                PlacementDraw.variant(
+                        context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
         int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
         Rotation rotation = Rotation.values()[turns];
-        ResidentElement element = ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
+        ResidentElement element =
+                ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
         Vec3i size = element.size(context.structureTemplateManager());
-        Footprint footprint = Footprint.centred(chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), size.getX(), size.getZ(), turns);
+        Footprint footprint =
+                Footprint.centred(
+                        chunk.getMiddleBlockX(),
+                        chunk.getMiddleBlockZ(),
+                        size.getX(),
+                        size.getZ(),
+                        turns);
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
         // The template's bottom layer replaces the top block of the ground under the middle.
@@ -133,66 +187,136 @@ public final class LandmarkStructure extends Structure {
             return Optional.empty();
         }
         BlockPos centre = new BlockPos(x, bottom + 1, z);
-        if (!context.validBiome().test(context.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(bottom + 1),
-                QuartPos.fromBlock(z), context.randomState().sampler()))) {
+        if (!context.validBiome()
+                .test(
+                        context.biomeSource()
+                                .getNoiseBiome(
+                                        QuartPos.fromBlock(x),
+                                        QuartPos.fromBlock(bottom + 1),
+                                        QuartPos.fromBlock(z),
+                                        context.randomState().sampler()))) {
             return Optional.empty();
         }
-        if (maxHeightDifference >= 0 && heightmap.isPresent()
-                && !footprint.level(maxHeightDifference, (column, row) -> ground(context, heightmap.get(), column, row))) {
+        if (maxHeightDifference >= 0
+                && heightmap.isPresent()
+                && !footprint.level(
+                        maxHeightDifference,
+                        (column, row) -> ground(context, heightmap.get(), column, row))) {
             return Optional.empty();
         }
         // The two heightmaps differ exactly where there is fluid above the ground.
-        if (!allowWater && !footprint.dry((column, row) -> ground(context, Heightmap.Types.WORLD_SURFACE_WG, column, row),
-                (column, row) -> ground(context, Heightmap.Types.OCEAN_FLOOR_WG, column, row))) {
+        if (!allowWater
+                && !footprint.dry(
+                        (column, row) ->
+                                ground(context, Heightmap.Types.WORLD_SURFACE_WG, column, row),
+                        (column, row) ->
+                                ground(context, Heightmap.Types.OCEAN_FLOOR_WG, column, row))) {
             return Optional.empty();
         }
-        // A rotated template does not extend from its origin towards positive x and z, so move the origin until it covers the footprint.
-        BoundingBox turned = element.getBoundingBox(context.structureTemplateManager(), BlockPos.ZERO, rotation);
-        BlockPos origin = new BlockPos(footprint.minX() - turned.minX(), bottom, footprint.minZ() - turned.minZ());
-        return Optional.of(new Site(centre, new PoolElementStructurePiece(context.structureTemplateManager(), element, origin,
-                element.getGroundLevelDelta(), rotation, element.getBoundingBox(context.structureTemplateManager(), origin, rotation),
-                JigsawStructure.DEFAULT_LIQUID_SETTINGS)));
+        // A rotated template does not extend from its origin towards positive x and z, so move the
+        // origin until it covers the footprint.
+        BoundingBox turned =
+                element.getBoundingBox(context.structureTemplateManager(), BlockPos.ZERO, rotation);
+        BlockPos origin =
+                new BlockPos(
+                        footprint.minX() - turned.minX(), bottom, footprint.minZ() - turned.minZ());
+        return Optional.of(
+                new Site(
+                        centre,
+                        new PoolElementStructurePiece(
+                                context.structureTemplateManager(),
+                                element,
+                                origin,
+                                element.getGroundLevelDelta(),
+                                rotation,
+                                element.getBoundingBox(
+                                        context.structureTemplateManager(), origin, rotation),
+                                JigsawStructure.DEFAULT_LIQUID_SETTINGS)));
     }
 
     private static int ground(GenerationContext context, Heightmap.Types type, int x, int z) {
-        return context.chunkGenerator().getFirstOccupiedHeight(x, z, type, context.heightAccessor(), context.randomState());
+        return context.chunkGenerator()
+                .getFirstOccupiedHeight(
+                        x, z, type, context.heightAccessor(), context.randomState());
     }
 
     private Candidate candidate(GenerationContext context, String id, ChunkPos chunk) {
-        return new Candidate(id, chunk.x, chunk.z, minDistance, PlacementDraw.priority(context.seed(), id, chunk.x, chunk.z));
+        return new Candidate(
+                id,
+                chunk.x,
+                chunk.z,
+                minDistance,
+                PlacementDraw.priority(context.seed(), id, chunk.x, chunk.z));
     }
 
     /** Whether another landmark has the better claim to this place. */
-    private boolean crowded(GenerationContext context, Registry<Structure> structures, Candidate self) {
-        Stream<Candidate> rivals = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).stream()
-                .flatMap(set -> rivals(context, structures, set, self));
-        return Spacing.yields(self, rivals, rival -> {
-            LandmarkStructure other = (LandmarkStructure) structures.get(ResourceLocation.parse(rival.landmark()));
-            return other.site(at(context, other, new ChunkPos(rival.chunkX(), rival.chunkZ())), rival.landmark()).isPresent();
-        });
+    private boolean crowded(
+            GenerationContext context, Registry<Structure> structures, Candidate self) {
+        Stream<Candidate> rivals =
+                context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).stream()
+                        .flatMap(set -> rivals(context, structures, set, self));
+        return Spacing.yields(
+                self,
+                rivals,
+                rival -> {
+                    LandmarkStructure other =
+                            (LandmarkStructure)
+                                    structures.get(ResourceLocation.parse(rival.landmark()));
+                    return other.site(
+                                    at(
+                                            context,
+                                            other,
+                                            new ChunkPos(rival.chunkX(), rival.chunkZ())),
+                                    rival.landmark())
+                            .isPresent();
+                });
     }
 
     /** The chunks near a candidate where the landmarks of one structure set could start. */
-    private Stream<Candidate> rivals(GenerationContext context, Registry<Structure> structures, StructureSet set, Candidate self) {
-        if (!(set.placement() instanceof RandomSpreadStructurePlacement spread)) return Stream.empty();
-        return set.structures().stream().map(entry -> entry.structure().value())
-                .filter(LandmarkStructure.class::isInstance).map(LandmarkStructure.class::cast)
+    private Stream<Candidate> rivals(
+            GenerationContext context,
+            Registry<Structure> structures,
+            StructureSet set,
+            Candidate self) {
+        if (!(set.placement() instanceof RandomSpreadStructurePlacement spread))
+            return Stream.empty();
+        return set.structures().stream()
+                .map(entry -> entry.structure().value())
+                .filter(LandmarkStructure.class::isInstance)
+                .map(LandmarkStructure.class::cast)
                 .flatMap(other -> {
                     int reach = Math.max(minDistance, other.minDistance) - 1;
                     if (reach < 0) return Stream.empty();
                     String id = structures.getKey(other).toString();
                     // Spacing would drop them all; working out where they are is wasted.
                     if (id.equals(self.landmark())) return Stream.empty();
-                    return Spacing.cells(self.chunkX(), reach, spread.spacing()).boxed()
-                            .flatMap(cellX -> Spacing.cells(self.chunkZ(), reach, spread.spacing()).mapToObj(cellZ ->
-                                    spread.getPotentialStructureChunk(context.seed(), cellX * spread.spacing(), cellZ * spread.spacing())))
-                            .filter(chunk -> spread.applyAdditionalChunkRestrictions(chunk.x, chunk.z, context.seed()))
+                    return Spacing.cells(self.chunkX(), reach, spread.spacing())
+                            .boxed()
+                            .flatMap(cellX ->
+                                    Spacing.cells(self.chunkZ(), reach, spread.spacing())
+                                            .mapToObj(cellZ ->
+                                                    spread.getPotentialStructureChunk(
+                                                            context.seed(),
+                                                            cellX * spread.spacing(),
+                                                            cellZ * spread.spacing())))
+                            .filter(chunk ->
+                                    spread.applyAdditionalChunkRestrictions(
+                                            chunk.x, chunk.z, context.seed()))
                             .map(chunk -> other.candidate(context, id, chunk));
                 });
     }
 
-    private static GenerationContext at(GenerationContext context, Structure structure, ChunkPos chunk) {
-        return new GenerationContext(context.registryAccess(), context.chunkGenerator(), context.biomeSource(), context.randomState(),
-                context.structureTemplateManager(), context.seed(), chunk, context.heightAccessor(), structure.biomes()::contains);
+    private static GenerationContext at(
+            GenerationContext context, Structure structure, ChunkPos chunk) {
+        return new GenerationContext(
+                context.registryAccess(),
+                context.chunkGenerator(),
+                context.biomeSource(),
+                context.randomState(),
+                context.structureTemplateManager(),
+                context.seed(),
+                chunk,
+                context.heightAccessor(),
+                structure.biomes()::contains);
     }
 }

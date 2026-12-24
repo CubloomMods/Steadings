@@ -1,10 +1,9 @@
 package com.steadings.instance;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 class ShortMemoryTest {
     private final ShortMemory<String, String> memory = new ShortMemory<>(20);

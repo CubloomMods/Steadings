@@ -42,21 +42,28 @@ public final class Quicksand {
     public static VoxelShape shape(BlockPos pos, CollisionContext context, Entity entity) {
         if (entity == null) return Shapes.empty();
         if (entity.fallDistance > CUSHIONED_FALL) return CUSHION;
-        boolean walksOnIt = entity instanceof FallingBlockEntity || PowderSnowBlock.canEntityWalkOnPowderSnow(entity)
-                && context.isAbove(Shapes.block(), pos, false) && !context.isDescending();
+        boolean walksOnIt =
+                entity instanceof FallingBlockEntity
+                        || PowderSnowBlock.canEntityWalkOnPowderSnow(entity)
+                                && context.isAbove(Shapes.block(), pos, false)
+                                && !context.isDescending();
         return walksOnIt ? Shapes.block() : Shapes.empty();
     }
 
     /** Powder snow takes no fall damage, and the block under a real one would give it. */
     public static void register(IEventBus gameBus) {
         gameBus.addListener((LivingFallEvent event) -> {
-            if (anywhere() && (holds(event.getEntity()) || at(event.getEntity().level(), event.getEntity().getOnPos()))) {
+            if (anywhere()
+                    && (holds(event.getEntity())
+                            || at(event.getEntity().level(), event.getEntity().getOnPos()))) {
                 event.setCanceled(true);
             }
         });
     }
 
-    /** Slows whatever is inside it, as powder snow does: a living thing only by the block it is in. */
+    /**
+     * Slows whatever is inside it, as powder snow does: a living thing only by the block it is in.
+     */
     public static void catchIn(Level level, BlockPos pos, Entity entity) {
         if (!(entity instanceof LivingEntity) || entity.blockPosition().equals(pos)) {
             entity.makeStuckInBlock(level.getBlockState(pos), STUCK);

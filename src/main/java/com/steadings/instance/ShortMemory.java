@@ -4,14 +4,19 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** What was noted about something a few ticks ago. Once it is too old it is dropped, so that nothing keeps it in memory. */
+/**
+ * What was noted about something a few ticks ago. Once it is too old it is dropped, so that nothing
+ * keeps it in memory.
+ */
 final class ShortMemory<K, V> {
     private record Noted<V>(V value, long when) {}
 
     private final Map<K, Noted<V>> noted = new HashMap<>();
     private final long ticks;
 
-    /** @param ticks how long after it was noted a value is still given */
+    /**
+     * @param ticks how long after it was noted a value is still given
+     */
     ShortMemory(long ticks) {
         this.ticks = ticks;
     }
@@ -21,7 +26,9 @@ final class ShortMemory<K, V> {
     }
 
     Optional<V> recall(K key, long now) {
-        return Optional.ofNullable(noted.get(key)).filter(held -> now - held.when() <= ticks).map(Noted::value);
+        return Optional.ofNullable(noted.get(key))
+                .filter(held -> now - held.when() <= ticks)
+                .map(Noted::value);
     }
 
     void forgetOld(long now) {

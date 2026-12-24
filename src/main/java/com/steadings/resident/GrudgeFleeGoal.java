@@ -1,5 +1,6 @@
 package com.steadings.resident;
 
+import java.util.EnumSet;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -9,11 +10,9 @@ import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.EnumSet;
-
 /**
- * Walks a mob away from a nearby player its slot is to flee, with Minecraft's own path finding. A mob that moves by memory gets a walk
- * target instead, or its brain would steer it back.
+ * Walks a mob away from a nearby player its slot is to flee, with Minecraft's own path finding. A
+ * mob that moves by memory gets a walk target instead, or its brain would steer it back.
  */
 final class GrudgeFleeGoal extends Goal {
     private static final double NEAR = 16;
@@ -24,8 +23,12 @@ final class GrudgeFleeGoal extends Goal {
 
     private final PathfinderMob mob;
     private final ResidentSlot slot;
-    /** The walk target this goal wrote last: a brain mob's other behaviours write the same memory. */
+
+    /**
+     * The walk target this goal wrote last: a brain mob's other behaviours write the same memory.
+     */
     private final Claim<WalkTarget> walking = new Claim<>();
+
     private Player threat;
     private Vec3 destination;
 
@@ -63,7 +66,9 @@ final class GrudgeFleeGoal extends Goal {
     public void tick() {
         if (mob.getTarget() == threat) mob.setTarget(null);
         mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-        if (destination == null || mob.position().closerThan(destination, 2) || !byBrain() && mob.getNavigation().isDone()) {
+        if (destination == null
+                || mob.position().closerThan(destination, 2)
+                || !byBrain() && mob.getNavigation().isDone()) {
             destination = away();
         }
         walk();
@@ -75,7 +80,8 @@ final class GrudgeFleeGoal extends Goal {
         if (!byBrain()) {
             mob.getNavigation().stop();
         } else if (walking.release(mob.getBrain().getMemory(MemoryModuleType.WALK_TARGET))) {
-            // Only then: stopping the path under another behaviour's target would make the brain drop that target too.
+            // Only then: stopping the path under another behaviour's target would make the brain
+            // drop that target too.
             mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             mob.getNavigation().stop();
         }
@@ -88,7 +94,10 @@ final class GrudgeFleeGoal extends Goal {
     private void walk() {
         if (destination == null) return;
         if (byBrain()) {
-            mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, walking.claim(new WalkTarget(destination, BRAIN_SPEED, 0)));
+            mob.getBrain()
+                    .setMemory(
+                            MemoryModuleType.WALK_TARGET,
+                            walking.claim(new WalkTarget(destination, BRAIN_SPEED, 0)));
         } else if (mob.getNavigation().isDone()) {
             mob.getNavigation().moveTo(destination.x, destination.y, destination.z, GOAL_SPEED);
         }
@@ -99,12 +108,16 @@ final class GrudgeFleeGoal extends Goal {
     }
 
     private Player find() {
-        if (slot.grudges().isEmpty() || !slot.occupant().filter(mob.getUUID()::equals).isPresent()) return null;
+        if (slot.grudges().isEmpty() || !slot.occupant().filter(mob.getUUID()::equals).isPresent())
+            return null;
         long now = mob.getServer().overworld().getGameTime();
         for (Grudge grudge : slot.grudges()) {
             if (grudge.stance() != Grudge.Stance.FLEE || !grudge.active(now)) continue;
             Player player = mob.level().getPlayerByUUID(grudge.player());
-            if (player != null && player.isAlive() && !player.isCreative() && !player.isSpectator()
+            if (player != null
+                    && player.isAlive()
+                    && !player.isCreative()
+                    && !player.isSpectator()
                     && mob.distanceToSqr(player) <= NEAR * NEAR) {
                 return player;
             }

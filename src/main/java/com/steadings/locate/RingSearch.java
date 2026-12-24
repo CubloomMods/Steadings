@@ -5,8 +5,9 @@ import java.util.Optional;
 import java.util.function.ToLongFunction;
 
 /**
- * The order in which Minecraft's /locate looks for a structure: square rings of placement cells, outwards from the searcher's. Within a
- * ring each placement gives its first hit, the closest of those wins, and no later ring is looked at.
+ * The order in which Minecraft's /locate looks for a structure: square rings of placement cells,
+ * outwards from the searcher's. Within a ring each placement gives its first hit, the closest of
+ * those wins, and no later ring is looked at.
  */
 final class RingSearch {
     /** What a placement has in the cell this many cells away, if it counts. */
@@ -17,12 +18,16 @@ final class RingSearch {
 
     private RingSearch() {}
 
-    static <P, T> Optional<T> first(int rings, List<P> placements, Cells<P, T> cells, ToLongFunction<T> distance) {
+    static <P, T> Optional<T> first(
+            int rings, List<P> placements, Cells<P, T> cells, ToLongFunction<T> distance) {
         for (int ring = 0; ring <= rings; ring++) {
             T best = null;
             for (P placement : placements) {
                 Optional<T> found = onRing(ring, placement, cells);
-                if (found.isPresent() && (best == null || distance.applyAsLong(found.get()) < distance.applyAsLong(best))) {
+                if (found.isPresent()
+                        && (best == null
+                                || distance.applyAsLong(found.get())
+                                        < distance.applyAsLong(best))) {
                     best = found.get();
                 }
             }

@@ -4,7 +4,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
-
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -20,8 +19,9 @@ public final class LootMarkers {
     }
 
     /**
-     * What follows "steadings:" in a custom name, saved by Minecraft as JSON text: "x" or {"text": "x"}. It may not be a valid marker
-     * name, so that a mistake can be reported. Empty for any other name.
+     * What follows "steadings:" in a custom name, saved by Minecraft as JSON text: "x" or {"text":
+     * "x"}. It may not be a valid marker name, so that a mistake can be reported. Empty for any
+     * other name.
      */
     public static Optional<String> marked(String customName) {
         try {
@@ -29,7 +29,9 @@ public final class LootMarkers {
             if (json.isJsonObject()) json = text(json.getAsJsonObject()).orElse(null);
             if (json == null || !json.isJsonPrimitive()) return Optional.empty();
             String name = json.getAsString();
-            return name.startsWith(PREFIX) ? Optional.of(name.substring(PREFIX.length())) : Optional.empty();
+            return name.startsWith(PREFIX)
+                    ? Optional.of(name.substring(PREFIX.length()))
+                    : Optional.empty();
         } catch (JsonParseException unreadable) {
             return Optional.empty();
         }
@@ -37,6 +39,8 @@ public final class LootMarkers {
 
     /** The literal text of a component, unless other components are appended to it. */
     private static Optional<JsonElement> text(JsonObject component) {
-        return component.has("extra") ? Optional.empty() : Optional.ofNullable(component.get("text"));
+        return component.has("extra")
+                ? Optional.empty()
+                : Optional.ofNullable(component.get("text"));
     }
 }

@@ -1,10 +1,9 @@
 package com.steadings.resident;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 class DueQueueTest {
     private final DueQueue<String> queue = new DueQueue<>();

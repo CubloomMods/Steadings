@@ -6,11 +6,15 @@ import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
 
-/** Things to look at once their time has come. Looking at an idle queue costs one comparison; the same entry is held only once. */
+/**
+ * Things to look at once their time has come. Looking at an idle queue costs one comparison; the
+ * same entry is held only once.
+ */
 final class DueQueue<T> {
     private record Entry<T>(long due, T item) {}
 
-    private final PriorityQueue<Entry<T>> order = new PriorityQueue<>(Comparator.comparingLong(Entry::due));
+    private final PriorityQueue<Entry<T>> order =
+            new PriorityQueue<>(Comparator.comparingLong(Entry::due));
     private final Set<Entry<T>> held = new HashSet<>();
 
     void add(long due, T item) {

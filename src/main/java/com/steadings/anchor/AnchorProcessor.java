@@ -11,30 +11,39 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
- * Puts the block a landmark names where its template has the anchor, turned with the building. It is saved with the generated
- * structure as part of its piece's processors.
+ * Puts the block a landmark names where its template has the anchor, turned with the building. It
+ * is saved with the generated structure as part of its piece's processors.
  */
 public final class AnchorProcessor extends StructureProcessor {
-    public static final MapCodec<AnchorProcessor> CODEC = Codec.STRING.fieldOf("anchor")
-            .xmap(AnchorProcessor::new, processor -> processor.saved);
+    public static final MapCodec<AnchorProcessor> CODEC =
+            Codec.STRING.fieldOf("anchor").xmap(AnchorProcessor::new, processor -> processor.saved);
 
     private final String saved;
     private final AnchorSettings settings;
 
-    /** @param saved the text of the landmark's anchor settings, empty without any */
+    /**
+     * @param saved the text of the landmark's anchor settings, empty without any
+     */
     public AnchorProcessor(String saved) {
         this.saved = saved;
         this.settings = AnchorSettingsParser.saved(saved);
     }
 
     @Override
-    public StructureTemplate.StructureBlockInfo process(LevelReader level, BlockPos offset, BlockPos pivot,
-                                                        StructureTemplate.StructureBlockInfo original,
-                                                        StructureTemplate.StructureBlockInfo current,
-                                                        StructurePlaceSettings placement, StructureTemplate template) {
+    public StructureTemplate.StructureBlockInfo process(
+            LevelReader level,
+            BlockPos offset,
+            BlockPos pivot,
+            StructureTemplate.StructureBlockInfo original,
+            StructureTemplate.StructureBlockInfo current,
+            StructurePlaceSettings placement,
+            StructureTemplate template) {
         if (!current.state().is(Steadings.ANCHOR.get())) return current;
-        return settings.block().flatMap(AnchorInspector::block)
-                .map(state -> new StructureTemplate.StructureBlockInfo(current.pos(), state.rotate(placement.getRotation()), null))
+        return settings.block()
+                .flatMap(AnchorInspector::block)
+                .map(state ->
+                        new StructureTemplate.StructureBlockInfo(
+                                current.pos(), state.rotate(placement.getRotation()), null))
                 .orElse(current);
     }
 

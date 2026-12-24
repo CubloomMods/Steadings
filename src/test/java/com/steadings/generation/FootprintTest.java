@@ -1,14 +1,13 @@
 package com.steadings.generation;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntBinaryOperator;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 class FootprintTest {
     @Test
@@ -49,10 +48,13 @@ class FootprintTest {
     @Test
     void samplingIsBoundedAndCoversTheCorners() {
         List<String> sampled = new ArrayList<>();
-        new Footprint(0, 0, 127, 2).level(0, (x, z) -> {
-            sampled.add(x + "," + z);
-            return 0;
-        });
+        new Footprint(0, 0, 127, 2)
+                .level(
+                        0,
+                        (x, z) -> {
+                            sampled.add(x + "," + z);
+                            return 0;
+                        });
 
         assertEquals(10, sampled.size());
         assertTrue(sampled.containsAll(List.of("0,0", "127,0", "0,2", "127,2")));
@@ -65,10 +67,13 @@ class FootprintTest {
         assertEquals(1, sampled.size());
 
         sampled.clear();
-        new Footprint(0, 0, 47, 47).level(0, (x, z) -> {
-            sampled.add(x);
-            return sampled.size();
-        });
+        new Footprint(0, 0, 47, 47)
+                .level(
+                        0,
+                        (x, z) -> {
+                            sampled.add(x);
+                            return sampled.size();
+                        });
         assertEquals(2, sampled.size());
     }
 
@@ -77,6 +82,9 @@ class FootprintTest {
         Footprint footprint = Footprint.centred(0, 0, 16, 16, 0);
 
         assertTrue(footprint.dry((x, z) -> 63, (x, z) -> 63));
-        assertFalse(footprint.dry((x, z) -> 63, (x, z) -> x == footprint.maxX() && z == footprint.maxZ() ? 60 : 63));
+        assertFalse(
+                footprint.dry(
+                        (x, z) -> 63,
+                        (x, z) -> x == footprint.maxX() && z == footprint.maxZ() ? 60 : 63));
     }
 }

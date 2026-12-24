@@ -7,10 +7,15 @@ import java.util.Set;
  * What a landmark changes about a resident's behaviour. NATIVE changes nothing.
  *
  * @param homeRadius how far from its marker the resident likes to stay
- * @param dropLoot   false when its death drops neither items nor experience
+ * @param dropLoot false when its death drops neither items nor experience
  */
-public record ResidentPolicy(CombatMode combat, Optional<Integer> homeRadius, Set<Protection> protectFrom, boolean dropLoot) {
-    public static final ResidentPolicy NATIVE = new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true);
+public record ResidentPolicy(
+        CombatMode combat,
+        Optional<Integer> homeRadius,
+        Set<Protection> protectFrom,
+        boolean dropLoot) {
+    public static final ResidentPolicy NATIVE =
+            new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true);
 
     public ResidentPolicy {
         protectFrom = Set.copyOf(protectFrom);

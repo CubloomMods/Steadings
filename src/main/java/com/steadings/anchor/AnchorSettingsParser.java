@@ -4,7 +4,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -17,18 +16,32 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
- * Reads the {@code anchor} object of a landmark file. Only the form is checked here; whether a block, sound or particle exists is for
- * AnchorInspector, which has the game.
+ * Reads the {@code anchor} object of a landmark file. Only the form is checked here; whether a
+ * block, sound or particle exists is for AnchorInspector, which has the game.
  */
 public final class AnchorSettingsParser {
-    private static final Set<String> FIELDS = Set.of("block", "hardness", "blastResistance", "tool", "light", "soundsLike",
-            "ambientSound", "particle", "contact", "sink", "drops", "flammable", "quicksand");
+    private static final Set<String> FIELDS =
+            Set.of(
+                    "block",
+                    "hardness",
+                    "blastResistance",
+                    "tool",
+                    "light",
+                    "soundsLike",
+                    "ambientSound",
+                    "particle",
+                    "contact",
+                    "sink",
+                    "drops",
+                    "flammable",
+                    "quicksand");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
-    private static final Pattern STATE = Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
+    private static final Pattern STATE =
+            Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
     private static final float UNBREAKABLE = -1.0F;
     private static final float MAX_HARDNESS = 1000.0F;
-    private static final float MAX_BLAST_RESISTANCE = 3_600_000.0F;   // bedrock's
+    private static final float MAX_BLAST_RESISTANCE = 3_600_000.0F; // bedrock's
     private static final int MAX_LIGHT = 15;
     private static final float MAX_CONTACT_DAMAGE = 100.0F;
     private static final int MAX_SINK = 16;
@@ -41,27 +54,42 @@ public final class AnchorSettingsParser {
      */
     public static AnchorSettings parse(JsonElement value, Consumer<String> problems) {
         if (!value.isJsonObject()) {
-            throw new IllegalArgumentException("\"anchor\" must be an object, such as {\"block\": \"minecraft:stone\"}");
+            throw new IllegalArgumentException(
+                    "\"anchor\" must be an object, such as {\"block\": \"minecraft:stone\"}");
         }
         JsonObject anchor = value.getAsJsonObject();
-        anchor.keySet().stream().filter(field -> !FIELDS.contains(field))
-                .forEach(field -> problems.accept("anchor: unknown field \"" + field + "\" is ignored"));
-        return new AnchorSettings(text(anchor, "block", STATE, "a block such as \"minecraft:oak_log[axis=x]\""),
+        anchor.keySet().stream()
+                .filter(field -> !FIELDS.contains(field))
+                .forEach(field ->
+                        problems.accept("anchor: unknown field \"" + field + "\" is ignored"));
+        return new AnchorSettings(
+                text(anchor, "block", STATE, "a block such as \"minecraft:oak_log[axis=x]\""),
                 hardness(anchor),
                 number(anchor, "blastResistance", 0.0F, MAX_BLAST_RESISTANCE),
                 choice(anchor, "tool", AnchorTool.values()),
                 whole(anchor, "light", MAX_LIGHT),
                 text(anchor, "soundsLike", ID, "a block id such as \"minecraft:white_wool\""),
-                text(anchor, "ambientSound", ID, "a sound id such as \"minecraft:block.beacon.ambient\""),
+                text(
+                        anchor,
+                        "ambientSound",
+                        ID,
+                        "a sound id such as \"minecraft:block.beacon.ambient\""),
                 text(anchor, "particle", ID, "a particle id such as \"minecraft:end_rod\""),
                 contact(anchor, problems),
                 whole(anchor, "sink", MAX_SINK),
-                text(anchor, "drops", ID, "a loot table id such as \"minecraft:chests/simple_dungeon\""),
+                text(
+                        anchor,
+                        "drops",
+                        ID,
+                        "a loot table id such as \"minecraft:chests/simple_dungeon\""),
                 flag(anchor, "flammable"),
                 flag(anchor, "quicksand"));
     }
 
-    /** Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world data, means a plain anchor. */
+    /**
+     * Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world
+     * data, means a plain anchor.
+     */
     public static AnchorSettings saved(String text) {
         if (text.isEmpty()) return AnchorSettings.NONE;
         try {
@@ -71,22 +99,36 @@ public final class AnchorSettingsParser {
         }
     }
 
-    /** Each face is named, else one of the walls has what "sides" says, else what "all" says, else nothing. */
+    /**
+     * Each face is named, else one of the walls has what "sides" says, else what "all" says, else
+     * nothing.
+     */
     private static Map<Side, Contact> contact(JsonObject anchor, Consumer<String> problems) {
         JsonElement value = anchor.get("contact");
         if (value == null) return Map.of();
         if (!value.isJsonObject()) {
-            throw new IllegalArgumentException("anchor: \"contact\" must be an object of sides, such as {\"top\": \"lava\"}");
+            throw new IllegalArgumentException(
+                    "anchor: \"contact\" must be an object of sides, such as {\"top\": \"lava\"}");
         }
         JsonObject written = value.getAsJsonObject();
-        written.keySet().stream().filter(key -> !key.equals("all") && !key.equals("sides")
-                        && Arrays.stream(Side.values()).noneMatch(side -> name(side).equals(key)))
-                .forEach(key -> problems.accept("anchor: contact: there is no side \"" + key + "\", it is ignored"));
+        written.keySet().stream()
+                .filter(key ->
+                        !key.equals("all")
+                                && !key.equals("sides")
+                                && Arrays.stream(Side.values())
+                                        .noneMatch(side -> name(side).equals(key)))
+                .forEach(key ->
+                        problems.accept(
+                                "anchor: contact: there is no side \""
+                                        + key
+                                        + "\", it is ignored"));
         Optional<Contact> all = face(written, "all");
         Optional<Contact> walls = face(written, "sides");
         Map<Side, Contact> faces = new EnumMap<>(Side.class);
         for (Side side : Side.values()) {
-            face(written, name(side)).or(() -> side.isWall() ? walls : Optional.empty()).or(() -> all)
+            face(written, name(side))
+                    .or(() -> side.isWall() ? walls : Optional.empty())
+                    .or(() -> all)
                     .ifPresent(what -> faces.put(side, what));
         }
         return faces;
@@ -108,10 +150,13 @@ public final class AnchorSettingsParser {
         return side.name().toLowerCase(Locale.ROOT);
     }
 
-    private static Optional<String> text(JsonObject anchor, String field, Pattern form, String expected) {
+    private static Optional<String> text(
+            JsonObject anchor, String field, Pattern form, String expected) {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString() || !form.matcher(value.getAsString()).matches()) {
+        if (!value.isJsonPrimitive()
+                || !value.getAsJsonPrimitive().isString()
+                || !form.matcher(value.getAsString()).matches()) {
             throw new IllegalArgumentException("anchor: \"" + field + "\" must be " + expected);
         }
         return Optional.of(value.getAsString());
@@ -122,9 +167,12 @@ public final class AnchorSettingsParser {
         if (value == null) return Optional.empty();
         if (isNumber(value)) {
             double number = value.getAsDouble();
-            if (number == UNBREAKABLE || number >= 0.0 && number <= MAX_HARDNESS) return Optional.of((float) number);
+            if (number == UNBREAKABLE || number >= 0.0 && number <= MAX_HARDNESS)
+                return Optional.of((float) number);
         }
-        throw new IllegalArgumentException("anchor: \"hardness\" must be -1 (unbreakable) or a number from 0 to " + (int) MAX_HARDNESS);
+        throw new IllegalArgumentException(
+                "anchor: \"hardness\" must be -1 (unbreakable) or a number from 0 to "
+                        + (int) MAX_HARDNESS);
     }
 
     private static Optional<Float> number(JsonObject anchor, String field, float min, float max) {
@@ -134,7 +182,13 @@ public final class AnchorSettingsParser {
             double number = value.getAsDouble();
             if (number >= min && number <= max) return Optional.of((float) number);
         }
-        throw new IllegalArgumentException("anchor: \"" + field + "\" must be a number from " + (long) min + " to " + (long) max);
+        throw new IllegalArgumentException(
+                "anchor: \""
+                        + field
+                        + "\" must be a number from "
+                        + (long) min
+                        + " to "
+                        + (long) max);
     }
 
     private static Optional<Integer> whole(JsonObject anchor, String field, int max) {
@@ -142,9 +196,11 @@ public final class AnchorSettingsParser {
         if (value == null) return Optional.empty();
         if (isNumber(value)) {
             double number = value.getAsDouble();
-            if (number >= 0 && number <= max && number == (int) number) return Optional.of((int) number);
+            if (number >= 0 && number <= max && number == (int) number)
+                return Optional.of((int) number);
         }
-        throw new IllegalArgumentException("anchor: \"" + field + "\" must be a whole number from 0 to " + max);
+        throw new IllegalArgumentException(
+                "anchor: \"" + field + "\" must be a whole number from 0 to " + max);
     }
 
     private static Optional<Boolean> flag(JsonObject anchor, String field) {
@@ -160,15 +216,18 @@ public final class AnchorSettingsParser {
         return value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber();
     }
 
-    private static <E extends Enum<E>> Optional<E> choice(JsonObject anchor, String field, E[] choices) {
+    private static <E extends Enum<E>> Optional<E> choice(
+            JsonObject anchor, String field, E[] choices) {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
         List<String> allowed = new ArrayList<>();
         for (E choice : choices) {
             String name = choice.name().toLowerCase(Locale.ROOT);
-            if (value.isJsonPrimitive() && value.getAsString().equals(name)) return Optional.of(choice);
+            if (value.isJsonPrimitive() && value.getAsString().equals(name))
+                return Optional.of(choice);
             allowed.add(name);
         }
-        throw new IllegalArgumentException("anchor: \"" + field + "\" must be one of " + String.join(", ", allowed));
+        throw new IllegalArgumentException(
+                "anchor: \"" + field + "\" must be one of " + String.join(", ", allowed));
     }
 }

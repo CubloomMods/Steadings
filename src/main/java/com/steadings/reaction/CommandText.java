@@ -21,17 +21,26 @@ public final class CommandText {
         return command.contains(PLAYER) || command.contains(UUID_OF_PLAYER);
     }
 
-    /** Whether a name can go into a command without changing what the command does. Mods may allow names Minecraft does not. */
+    /**
+     * Whether a name can go into a command without changing what the command does. Mods may allow
+     * names Minecraft does not.
+     */
     public static boolean safeName(String name) {
         return NAME.matcher(name).matches();
     }
 
-    /** Fills every placeholder there is a value for, in one pass, so that a value is never read as a placeholder. */
+    /**
+     * Fills every placeholder there is a value for, in one pass, so that a value is never read as a
+     * placeholder.
+     */
     public static String fill(String command, Map<String, String> values) {
         Matcher matcher = PLACEHOLDER.matcher(command);
         StringBuilder filled = new StringBuilder();
         while (matcher.find()) {
-            matcher.appendReplacement(filled, Matcher.quoteReplacement(values.getOrDefault(matcher.group(1), matcher.group())));
+            matcher.appendReplacement(
+                    filled,
+                    Matcher.quoteReplacement(
+                            values.getOrDefault(matcher.group(1), matcher.group())));
         }
         matcher.appendTail(filled);
         return filled.toString();

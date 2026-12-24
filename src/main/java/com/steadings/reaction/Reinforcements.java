@@ -4,6 +4,8 @@ import com.steadings.Steadings;
 import com.steadings.instance.LandmarkRecord;
 import com.steadings.instance.LandmarkSavedData;
 import com.steadings.resident.GrudgeAttackGoal;
+import java.util.Optional;
+import java.util.function.BiConsumer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -20,12 +22,10 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
-import java.util.Optional;
-import java.util.function.BiConsumer;
-
 /**
- * Keeps the count of those reactions brought: a death or removal frees a place, unloading does not. Each carries what it needs to be
- * counted again should the list and the world disagree, as after a crash. They are not residents.
+ * Keeps the count of those reactions brought: a death or removal frees a place, unloading does not.
+ * Each carries what it needs to be counted again should the list and the world disagree, as after a
+ * crash. They are not residents.
  */
 public final class Reinforcements {
     private static final String TAG = Steadings.MOD_ID + "_reinforcement";
@@ -39,7 +39,12 @@ public final class Reinforcements {
     }
 
     /** What one carries to be known again, wherever it has gone. */
-    static void mark(Entity entity, ResourceKey<Level> home, LandmarkRecord record, String group, Optional<java.util.UUID> target) {
+    static void mark(
+            Entity entity,
+            ResourceKey<Level> home,
+            LandmarkRecord record,
+            String group,
+            Optional<java.util.UUID> target) {
         CompoundTag tag = new CompoundTag();
         tag.putString("dimension", home.location().toString());
         tag.putString("type", record.type());
@@ -52,11 +57,14 @@ public final class Reinforcements {
     private void joined(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
         Entity entity = event.getEntity();
-        with(entity, (data, record) -> {
-            list(entity, data, record);
-            CompoundTag tag = entity.getPersistentData().getCompound(TAG);
-            if (tag.hasUUID("target") && entity instanceof Mob mob) GrudgeAttackGoal.hunt(mob, tag.getUUID("target"));
-        });
+        with(
+                entity,
+                (data, record) -> {
+                    list(entity, data, record);
+                    CompoundTag tag = entity.getPersistentData().getCompound(TAG);
+                    if (tag.hasUUID("target") && entity instanceof Mob mob)
+                        GrudgeAttackGoal.hunt(mob, tag.getUUID("target"));
+                });
     }
 
     private void died(LivingDeathEvent event) {
@@ -66,35 +74,60 @@ public final class Reinforcements {
     private void left(EntityLeaveLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
         Entity entity = event.getEntity();
-        with(entity, (data, record) -> {
-            if (entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy()) {
-                forget(entity, data, record);
-            } else {
-                record.memory().reinforcement(entity.getUUID()).ifPresent(known -> {
-                    record.memory().count(known.seen(entity.level().dimension().location().toString(), entity.chunkPosition().toLong()));
-                    data.setDirty();
+        with(
+                entity,
+                (data, record) -> {
+                    if (entity.getRemovalReason() != null
+                            && entity.getRemovalReason().shouldDestroy()) {
+                        forget(entity, data, record);
+                    } else {
+                        record.memory()
+                                .reinforcement(entity.getUUID())
+                                .ifPresent(known -> {
+                                    record.memory()
+                                            .count(
+                                                    known.seen(
+                                                            entity.level()
+                                                                    .dimension()
+                                                                    .location()
+                                                                    .toString(),
+                                                            entity.chunkPosition().toLong()));
+                                    data.setDirty();
+                                });
+                    }
                 });
-            }
-        });
     }
 
-    /** What one turns into is still one of them. Listed here if it is already in the world, otherwise when it joins. */
+    /**
+     * What one turns into is still one of them. Listed here if it is already in the world,
+     * otherwise when it joins.
+     */
     private void converted(LivingConversionEvent.Post event) {
         Entity from = event.getEntity();
         Entity to = event.getOutcome();
-        with(from, (data, record) -> {
-            to.getPersistentData().put(TAG, from.getPersistentData().getCompound(TAG).copy());
-            forget(from, data, record);
-            if (to.isAddedToLevel()) list(to, data, record);
-        });
+        with(
+                from,
+                (data, record) -> {
+                    to.getPersistentData()
+                            .put(TAG, from.getPersistentData().getCompound(TAG).copy());
+                    forget(from, data, record);
+                    if (to.isAddedToLevel()) list(to, data, record);
+                });
     }
 
     private void list(Entity entity, LandmarkSavedData data, LandmarkRecord record) {
         if (record.memory().reinforcement(entity.getUUID()).isPresent()) return;
         CompoundTag tag = entity.getPersistentData().getCompound(TAG);
-        record.memory().count(new Reinforcement(entity.getUUID(), tag.getString("group"),
-                entity.level().dimension().location().toString(), entity.chunkPosition().toLong(),
-                tag.hasUUID("target") ? Optional.of(tag.getUUID("target")) : Optional.empty()));
+        record.memory()
+                .count(
+                        new Reinforcement(
+                                entity.getUUID(),
+                                tag.getString("group"),
+                                entity.level().dimension().location().toString(),
+                                entity.chunkPosition().toLong(),
+                                tag.hasUUID("target")
+                                        ? Optional.of(tag.getUUID("target"))
+                                        : Optional.empty()));
         data.setDirty();
     }
 
@@ -112,6 +145,8 @@ public final class Reinforcements {
         ServerLevel home = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
         if (home == null) return;
         LandmarkSavedData data = LandmarkSavedData.of(home);
-        data.index().get(tag.getString("type"), tag.getLong("start")).ifPresent(record -> action.accept(data, record));
+        data.index()
+                .get(tag.getString("type"), tag.getLong("start"))
+                .ifPresent(record -> action.accept(data, record));
     }
 }

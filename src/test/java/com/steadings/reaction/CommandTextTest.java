@@ -1,17 +1,19 @@
 package com.steadings.reaction;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
 class CommandTextTest {
     @Test
     void placeholdersAreFilledOnceAndOtherBracesStay() {
-        String filled = CommandText.fill("give {player} stick[custom_data={a:1}] {x} {other}", Map.of("player", "{x}", "x", "5"));
+        String filled =
+                CommandText.fill(
+                        "give {player} stick[custom_data={a:1}] {x} {other}",
+                        Map.of("player", "{x}", "x", "5"));
 
         assertEquals("give {x} stick[custom_data={a:1}] 5 {other}", filled);
     }

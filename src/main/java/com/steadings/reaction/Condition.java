@@ -5,12 +5,14 @@ import java.util.Optional;
 /**
  * What must hold for a rule to fire.
  *
- * @param atLeast   least standing the responsible player needs
- * @param atMost    most standing the responsible player may have
+ * @param atLeast least standing the responsible player needs
+ * @param atMost most standing the responsible player may have
  * @param destroyed whether the landmark had to be destroyed already when the event was noticed
  */
-public record Condition(Optional<Integer> atLeast, Optional<Integer> atMost, Optional<Boolean> destroyed) {
-    public static final Condition NONE = new Condition(Optional.empty(), Optional.empty(), Optional.empty());
+public record Condition(
+        Optional<Integer> atLeast, Optional<Integer> atMost, Optional<Boolean> destroyed) {
+    public static final Condition NONE =
+            new Condition(Optional.empty(), Optional.empty(), Optional.empty());
 
     /** Whether there is a standing to ask about, which takes a player. */
     public boolean asksStanding() {
@@ -18,7 +20,8 @@ public record Condition(Optional<Integer> atLeast, Optional<Integer> atMost, Opt
     }
 
     public boolean holds(int standing, boolean afterDestruction) {
-        return atLeast.map(least -> standing >= least).orElse(true) && atMost.map(most -> standing <= most).orElse(true)
+        return atLeast.map(least -> standing >= least).orElse(true)
+                && atMost.map(most -> standing <= most).orElse(true)
                 && destroyed.map(wanted -> wanted == afterDestruction).orElse(true);
     }
 }

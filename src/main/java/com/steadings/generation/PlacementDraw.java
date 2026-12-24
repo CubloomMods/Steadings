@@ -4,9 +4,10 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
- * The random choices of one landmark at one chunk. Each is a pure function of the world seed, the landmark id and the chunk, so it is the
- * same whenever and in whatever order it is asked for. Minecraft's own structure random is not used: every structure starting in a chunk
- * gets the same one. Changing anything here moves or changes landmarks in existing worlds.
+ * The random choices of one landmark at one chunk. Each is a pure function of the world seed, the
+ * landmark id and the chunk, so it is the same whenever and in whatever order it is asked for.
+ * Minecraft's own structure random is not used: every structure starting in a chunk gets the same
+ * one. Changing anything here moves or changes landmarks in existing worlds.
  */
 public final class PlacementDraw {
     private static final int VARIANT = 1;
@@ -16,8 +17,16 @@ public final class PlacementDraw {
 
     private PlacementDraw() {}
 
-    /** One of the options, each as likely as its share of the total weight. Weights are above zero. */
-    public static <T> T variant(long seed, String landmark, int chunkX, int chunkZ, List<T> options, ToIntFunction<T> weight) {
+    /**
+     * One of the options, each as likely as its share of the total weight. Weights are above zero.
+     */
+    public static <T> T variant(
+            long seed,
+            String landmark,
+            int chunkX,
+            int chunkZ,
+            List<T> options,
+            ToIntFunction<T> weight) {
         long total = options.stream().mapToLong(option -> weight.applyAsInt(option)).sum();
         long roll = Math.floorMod(draw(seed, landmark, chunkX, chunkZ, VARIANT), total);
         for (T option : options) {
@@ -29,7 +38,8 @@ public final class PlacementDraw {
 
     /** Quarter turns clockwise, 0 to 3. */
     public static int quarterTurns(long seed, String landmark, int chunkX, int chunkZ) {
-        return (int) Math.floorMod(draw(seed, landmark, chunkX, chunkZ, ROTATION), (long) ROTATIONS);
+        return (int)
+                Math.floorMod(draw(seed, landmark, chunkX, chunkZ, ROTATION), (long) ROTATIONS);
     }
 
     public static long priority(long seed, String landmark, int chunkX, int chunkZ) {
@@ -38,7 +48,8 @@ public final class PlacementDraw {
 
     private static long draw(long seed, String landmark, int chunkX, int chunkZ, int purpose) {
         long value = mix(seed + purpose);
-        value = mix(value ^ landmark.hashCode());   // String's hash is fixed by the Java specification
+        value = mix(value ^ landmark.hashCode()); // String's hash is fixed by the Java
+        // specification
         value = mix(value ^ chunkX);
         return mix(value ^ chunkZ);
     }

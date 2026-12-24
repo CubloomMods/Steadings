@@ -28,9 +28,10 @@ public final class ContactHurt {
                 entity.hurt(sources.wither(), contact.damage());
             }
             case MAGMA -> {
-                if (!entity.isSteppingCarefully()) entity.hurt(sources.hotFloor(), contact.damage());
+                if (!entity.isSteppingCarefully())
+                    entity.hurt(sources.hotFloor(), contact.damage());
             }
-            case NONE -> { }
+            case NONE -> {}
         }
     }
 }

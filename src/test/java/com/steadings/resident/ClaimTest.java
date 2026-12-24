@@ -1,11 +1,10 @@
 package com.steadings.resident;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
 
 class ClaimTest {
     private final Claim<String> claim = new Claim<>();

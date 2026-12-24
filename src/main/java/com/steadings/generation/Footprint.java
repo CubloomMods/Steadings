@@ -20,8 +20,8 @@ public record Footprint(int minX, int minZ, int maxX, int maxZ) {
     }
 
     /**
-     * Whether the ground differs by no more than allowed between the sampled columns. Stops at the first column that settles the
-     * answer.
+     * Whether the ground differs by no more than allowed between the sampled columns. Stops at the
+     * first column that settles the answer.
      */
     public boolean level(int allowedDifference, IntBinaryOperator height) {
         int[] range = {Integer.MAX_VALUE, Integer.MIN_VALUE};
@@ -33,22 +33,28 @@ public record Footprint(int minX, int minZ, int maxX, int maxZ) {
         });
     }
 
-    /** Whether no sampled column has anything above its solid ground: the surface and the floor under fluids are the same height. */
+    /**
+     * Whether no sampled column has anything above its solid ground: the surface and the floor
+     * under fluids are the same height.
+     */
     public boolean dry(IntBinaryOperator surface, IntBinaryOperator floor) {
         return everySample((x, z) -> surface.applyAsInt(x, z) == floor.applyAsInt(x, z));
     }
 
     /**
-     * A grid with both edges, about every {@value #SAMPLE_STEP} blocks and at most {@value #MAX_SAMPLES_PER_SIDE} to a side. A narrow
-     * gap between samples goes unseen.
+     * A grid with both edges, about every {@value #SAMPLE_STEP} blocks and at most {@value
+     * #MAX_SAMPLES_PER_SIDE} to a side. A narrow gap between samples goes unseen.
      */
     private boolean everySample(BiPredicate<Integer, Integer> column) {
-        return samples(minX, maxX).allMatch(x -> samples(minZ, maxZ).allMatch(z -> column.test(x, z)));
+        return samples(minX, maxX)
+                .allMatch(x -> samples(minZ, maxZ).allMatch(z -> column.test(x, z)));
     }
 
     private static IntStream samples(int min, int max) {
         int length = max - min;
         int gaps = Math.min(MAX_SAMPLES_PER_SIDE - 1, Math.ceilDiv(length, SAMPLE_STEP));
-        return gaps == 0 ? IntStream.of(min) : IntStream.rangeClosed(0, gaps).map(i -> min + length * i / gaps);
+        return gaps == 0
+                ? IntStream.of(min)
+                : IntStream.rangeClosed(0, gaps).map(i -> min + length * i / gaps);
     }
 }
