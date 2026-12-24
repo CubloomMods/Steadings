@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
@@ -24,15 +25,19 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
  * The block a creator puts in a template: losing it destroys the landmark. Minecraft calls onRemove for every change of a loaded
@@ -42,6 +47,9 @@ import java.util.Set;
  */
 public final class AnchorBlock extends Block implements EntityBlock {
     private static final int FULL = 16;
+    /** As a magma block's and a hay bale's. */
+    private static final float BURN_DAMAGE = 1.0F;
+    private static final float HAY_FALL_DAMAGE = 0.2F;
     /** What Minecraft gives a full block. */
     private static final float FULL_BLOCK_SHADE = 0.2F;
     private static final int PARTICLES = 4;
@@ -174,6 +182,65 @@ public final class AnchorBlock extends Block implements EntityBlock {
     private static boolean glowsAt(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor
                 && anchor.disguise().filter(disguise -> disguise.emissiveRendering(level, pos)).isPresent();
+    }
+
+    /** What a burning disguise does: it hurts whatever walks on it, unless it sneaks. */
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+        if (entity instanceof LivingEntity && !entity.isSteppingCarefully() && hazard(level, pos) == AnchorHazard.BURN) {
+            entity.hurt(level.damageSources().hotFloor(), BURN_DAMAGE);
+        }
+        super.stepOn(level, pos, state, entity);
+    }
+
+    @Override
+    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, float distance) {
+        if (level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor
+                && anchor.disguise().filter(DisguiseBehaviour::cushionsFalls).isPresent()) {
+            entity.causeFallDamage(distance, HAY_FALL_DAMAGE, level.damageSources().fall());
+            return;
+        }
+        super.fallOn(level, state, pos, entity, distance);
+    }
+
+    /** Mobs keep off what hurts. */
+    @Override
+    public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, Mob mob) {
+        return switch (hazard(level, pos)) {
+            case BURN -> PathType.DAMAGE_FIRE;
+            case CONTACT -> PathType.DAMAGE_OTHER;
+            case NONE -> super.getBlockPathType(state, level, pos, mob);
+        };
+    }
+
+    @Override
+    public PathType getAdjacentBlockPathType(BlockState state, BlockGetter level, BlockPos pos, Mob mob, PathType original) {
+        return switch (hazard(level, pos)) {
+            case BURN -> PathType.DANGER_FIRE;
+            case CONTACT -> PathType.DANGER_OTHER;
+            case NONE -> super.getAdjacentBlockPathType(state, level, pos, mob, original);
+        };
+    }
+
+    private static AnchorHazard hazard(BlockGetter level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return AnchorHazard.NONE;
+        return anchor.settings().hazard(anchor.disguise().filter(DisguiseBehaviour::burns).isPresent());
+    }
+
+    @Override
+    public TriState canSustainPlant(BlockState state, BlockGetter level, BlockPos pos, Direction facing, BlockState plant) {
+        if (level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor && anchor.disguise()
+                .filter(disguise -> DisguiseBehaviour.sustains(disguise, plant, level, pos, facing)).isPresent()) {
+            return TriState.TRUE;
+        }
+        return super.canSustainPlant(state, level, pos, facing, plant);
+    }
+
+    /** A tree turns what it grows on into dirt, which would destroy the landmark, so the anchor says it has seen to that itself. */
+    @Override
+    public boolean onTreeGrow(BlockState state, LevelReader level, BiConsumer<BlockPos, BlockState> place, RandomSource random,
+                              BlockPos pos, TreeConfiguration config) {
+        return true;
     }
 
     /** Minecraft calls this on clients only, now and then, for blocks near the player. */

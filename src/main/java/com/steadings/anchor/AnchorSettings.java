@@ -34,6 +34,16 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         return particle.isEmpty() && ambientSound.isEmpty();
     }
 
+    /**
+     * A written {@code contactDamage} takes the place of a burning disguise's burn, and 0 takes both away.
+     *
+     * @param burningDisguise whether the disguise burns by itself
+     */
+    public AnchorHazard hazard(boolean burningDisguise) {
+        if (contactDamage.isPresent()) return contactDamage.get() > 0.0F ? AnchorHazard.CONTACT : AnchorHazard.NONE;
+        return burningDisguise ? AnchorHazard.BURN : AnchorHazard.NONE;
+    }
+
     /** The landmark file's form of these settings, holding only what is set. */
     public String json() {
         JsonObject json = new JsonObject();
