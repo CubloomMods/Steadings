@@ -53,7 +53,6 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         hardness.ifPresent(value -> needs.add("hardness"));
         blastResistance.ifPresent(value -> needs.add("blastResistance"));
         tool.ifPresent(value -> needs.add("tool"));
-        light.ifPresent(value -> needs.add("light"));
         soundsLike.ifPresent(value -> needs.add("soundsLike"));
         ambientSound.ifPresent(value -> needs.add("ambientSound"));
         particle.ifPresent(value -> needs.add("particle"));

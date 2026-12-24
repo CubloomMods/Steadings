@@ -1,5 +1,7 @@
 package com.steadings.quicksand;
 
+import com.steadings.real.RealSpot;
+import com.steadings.real.RealSpots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,6 +12,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 /** Powder snow's rules, for an anchor that swallows: a copy asks for them itself, a real block has them put on it by mixins. */
 public final class Quicksand {
@@ -21,12 +25,14 @@ public final class Quicksand {
 
     /** Whether a real anchor that is quicksand stands here. */
     public static boolean at(Level level, BlockPos pos) {
-        QuicksandSpots spots = level.isClientSide ? QuicksandSpots.CLIENT : QuicksandSpots.SERVER;
-        return !spots.none() && spots.at(level.dimension(), pos.asLong());
+        RealSpots spots = level.isClientSide ? RealSpots.CLIENT : RealSpots.SERVER;
+        if (spots.none()) return false;
+        RealSpot spot = spots.at(level.dimension(), pos.asLong());
+        return spot != null && spot.quicksand();
     }
 
     public static boolean anywhere() {
-        return !QuicksandSpots.SERVER.none() || !QuicksandSpots.CLIENT.none();
+        return !RealSpots.SERVER.none() || !RealSpots.CLIENT.none();
     }
 
     /** Whether something is down in one. */
@@ -41,6 +47,15 @@ public final class Quicksand {
         boolean walksOnIt = entity instanceof FallingBlockEntity || PowderSnowBlock.canEntityWalkOnPowderSnow(entity)
                 && context.isAbove(Shapes.block(), pos, false) && !context.isDescending();
         return walksOnIt ? Shapes.block() : Shapes.empty();
+    }
+
+    /** Powder snow takes no fall damage, and the block under a real one would give it. */
+    public static void register(IEventBus gameBus) {
+        gameBus.addListener((LivingFallEvent event) -> {
+            if (anywhere() && (holds(event.getEntity()) || at(event.getEntity().level(), event.getEntity().getOnPos()))) {
+                event.setCanceled(true);
+            }
+        });
     }
 
     /** Slows whatever is inside it, as powder snow does: a living thing only by the block it is in. */

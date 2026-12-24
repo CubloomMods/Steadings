@@ -59,11 +59,11 @@ class AnchorSettingsTest {
     void aRealAnchorCanBeGivenOnlyWhatTheGameCanBeToldAboutARealBlock() {
         AnchorSettings fine = AnchorSettingsParser.saved(
                 "{\"block\":\"minecraft:sand\",\"real\":true,\"drops\":\"a:b\",\"contactDamage\":1,\"contactType\":\"wither\"}");
-        AnchorSettings not = AnchorSettingsParser.saved("{\"real\":true,\"quicksand\":true,\"light\":3}");
+        AnchorSettings not = AnchorSettingsParser.saved("{\"real\":true,\"quicksand\":true,\"sink\":3}");
 
         assertTrue(fine.isReal());
         assertEquals(List.of(), fine.needsCopy());
-        assertEquals(List.of("light"), not.needsCopy());
+        assertEquals(List.of("sink"), not.needsCopy());
         assertFalse(not.asCopy().isReal());
         assertEquals(not.quicksand(), not.asCopy().quicksand());
     }

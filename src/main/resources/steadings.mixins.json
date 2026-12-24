@@ -4,6 +4,7 @@
   "package": "com.steadings.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlockLightEngineMixin",
     "BlockStateBaseMixin",
     "LivingEntityMixin",
     "PathNavigationRegionAccessor",

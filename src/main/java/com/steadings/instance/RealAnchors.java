@@ -1,9 +1,12 @@
 package com.steadings.instance;
 
 import com.steadings.anchor.AnchorHazard;
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.anchor.ContactHurt;
 import com.steadings.event.LandmarkEvents;
-import com.steadings.quicksand.QuicksandSpots;
+import com.steadings.real.RealSpot;
+import com.steadings.real.RealSpots;
+import com.steadings.real.RealSpotsSync;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -37,11 +40,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -109,18 +111,21 @@ public final class RealAnchors {
             }
         }
         culprits.clear();
-        for (ServerLevel level : event.getServer().getAllLevels()) swallowing(level);
+        for (ServerLevel level : event.getServer().getAllLevels()) spots(level);
     }
 
-    /** Where this dimension's real anchors are quicksand, for the mixins that make them give way. */
-    private static void swallowing(ServerLevel level) {
-        Set<Long> spots = new HashSet<>();
+    /** Tells the mixins where this dimension's real anchors are that need them, and relights what changed. */
+    private static void spots(ServerLevel level) {
+        Map<Long, RealSpot> spots = new HashMap<>();
         for (LandmarkRecord record : LandmarkSavedData.of(level).index().realAnchored()) {
-            if (record.real().orElseThrow().settings().isQuicksand()) {
-                spots.add(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong());
-            }
+            AnchorSettings settings = record.real().orElseThrow().settings();
+            if (!settings.isQuicksand() && settings.light().isEmpty()) continue;
+            OptionalInt light = settings.light().map(OptionalInt::of).orElseGet(OptionalInt::empty);
+            spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), new RealSpot(settings.isQuicksand(), light));
         }
-        QuicksandSpots.SERVER.set(level.dimension(), spots);
+        for (long pos : RealSpots.SERVER.set(level.dimension(), spots)) {
+            if (level.isLoaded(BlockPos.of(pos))) RealSpotsSync.relight(level, pos);
+        }
     }
 
     /**

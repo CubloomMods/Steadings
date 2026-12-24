@@ -279,8 +279,9 @@ With `"real": true` the landmark places `block` itself where the anchor was, and
 "anchor": { "block": "minecraft:sand", "real": true, "contactDamage": 1, "contactType": "wither" }
 ```
 
-- Only `drops`, `contactDamage`, `contactType` and `quicksand` can be added. `drops` applies when it is mined, not when it is blown up. Writing any other setting makes the anchor a copy again, and the log says so.
+- Only `drops`, `contactDamage`, `contactType`, `quicksand` and `light` can be added. `drops` applies when it is mined, not when it is blown up. Writing any other setting makes the anchor a copy again, and the log says so.
 - `quicksand` works on the real block too: `{"block": "minecraft:magma_block", "real": true, "quicksand": true, "contactDamage": 0}` is magma that swallows and does not burn. It does this by changing the game's own code (a mixin) at the anchor's position; a mod that rewrites collision or climbing could interfere.
+- `light` changes what the real block gives off, more or less than its own, also by a mixin. A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it. A mod that replaces the lighting engine could ignore it.
 - What the block does by itself stays allowed: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Sand and gravel fall and take the landmark along; landing somewhere they break, such as on a torch, destroys it, and whoever removed their support is named.
 - Whatever removes the block destroys the landmark, so a flower can be lost to water or to its floor being dug away, and an enderman can carry off dirt or a flower. Ice that melts counts as removed. Pistons cannot move it.
 - Blocks in two parts, such as doors, beds and tall flowers, cannot be used.
