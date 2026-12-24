@@ -1,6 +1,7 @@
 package com.steadings.instance;
 
 import com.steadings.Steadings;
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
@@ -44,6 +45,7 @@ public final class LandmarkLifecycle {
 
     public void register(IEventBus bus) {
         bus.addListener(this::chunkLoaded);
+        bus.addListener(this::chunkUnloaded);
         bus.addListener(this::tick);
         bus.addListener((ServerStoppedEvent event) -> loaded.clear());
     }
@@ -51,6 +53,11 @@ public final class LandmarkLifecycle {
     private void chunkLoaded(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         loaded.computeIfAbsent(level.dimension(), dimension -> new LongLinkedOpenHashSet()).add(event.getChunk().getPos().toLong());
+    }
+
+    private void chunkUnloaded(ChunkEvent.Unload event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        LandmarkSavedData.of(level).index().chunkUnloaded(event.getChunk().getPos().toLong());
     }
 
     private void tick(ServerTickEvent.Post event) {
@@ -73,6 +80,7 @@ public final class LandmarkLifecycle {
     private void handle(ServerLevel level, LevelChunk chunk) {
         chunk.getAllStarts().values().forEach(start -> register(level, start));
         LandmarkSavedData data = LandmarkSavedData.of(level);
+        data.index().chunkLoaded(chunk.getPos().toLong());
         data.index().anchoredIn(chunk.getPos().toLong()).forEach(record -> confirm(level, chunk, record));
         data.index().markedIn(chunk.getPos().toLong())
                 .forEach(record -> residents.chunkLoaded(level, record, chunk.getPos().toLong()));
@@ -80,6 +88,7 @@ public final class LandmarkLifecycle {
 
     /** An anchor that is gone without Minecraft having said so (edited by a tool, or removed before the landmark was known). */
     private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecord record) {
+        if (record.real().isPresent()) return;   // RealAnchors looks after these.
         BlockPos anchor = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
         if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get())) events.anchorLost(level, anchor);
     }
@@ -108,6 +117,13 @@ public final class LandmarkLifecycle {
                 anchor.map(LandmarkSavedData::point), false,
                 element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()),
                 LandmarkSavedData.reactions(type, element.reactions()));
+        // Its walls turn with the building, as its block does.
+        AnchorSettings settings = element.anchor().turned(piece.getRotation().ordinal());
+        if (anchor.isPresent() && !settings.isEmpty()) {
+            String block = settings.block().map(named -> named.split("\\[")[0])
+                    .orElseGet(() -> Steadings.ANCHOR.getId().toString());
+            record.anchoredBy(new RealAnchor(settings, block, Optional.empty(), Optional.empty()));
+        }
         data.index().register(record);
         data.setDirty();
         Steadings.LOG.info("Landmark '{}' registered at {} from template '{}', rotation {}", type, position.toShortString(),

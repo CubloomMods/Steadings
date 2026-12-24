@@ -1,4 +1,4 @@
-package com.steadings.instance;
+package com.steadings.anchor;
 
 import com.steadings.event.LandmarkEvents;
 import net.minecraft.core.BlockPos;
@@ -11,9 +11,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * The block a creator puts in a template: losing it destroys the landmark. Minecraft calls onRemove for every change of a loaded
- * chunk's block (player, explosion, mob, command), so no block events and no scanning are needed. World generation does not call it.
- * onRemove does not say who did it, so the two removals that can name a player say so around it.
+ * The block a creator puts in a template to mark the anchor. A landmark that names a "block" has that block placed there instead, and
+ * this one is never seen. Without settings it stays, and losing it destroys the landmark: Minecraft calls onRemove for every change of
+ * a loaded chunk's block (player, explosion, mob, command), so no block events and no scanning are needed. World generation does not
+ * call it. onRemove does not say who did it, so the two removals that can name a player say so around it.
  */
 public final class AnchorBlock extends Block {
     private final LandmarkEvents events;
@@ -44,7 +45,7 @@ public final class AnchorBlock extends Block {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level instanceof ServerLevel server && !newState.is(this)) events.anchorLost(server, pos);
+        if (level instanceof ServerLevel server && !newState.is(this)) events.anchorBlockRemoved(server, pos);
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

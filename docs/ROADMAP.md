@@ -1,6 +1,6 @@
 # v0.3.0 roadmap
 
-One release, delivered as five PRs ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)). PRs do not bump the version.
+One release, delivered as six PRs ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)). PRs do not bump the version.
 
 | PR | Scope | Status |
 | --- | --- | --- |
@@ -8,7 +8,8 @@ One release, delivered as five PRs ([Issue #7](https://github.com/CubloomMods/St
 | 2. Loot and definitions | Loot tables, loot markers, landmark definition improvements | Implemented |
 | 3. Events | Event detection, attribution and persistence | Implemented |
 | 4. Reactions and standing | Reactions to events, standing, commands and lasting resident behaviour, also for destroyed landmarks | Implemented |
-| 5. Integration and release readiness | Integration and regression testing, fixes, documentation and release preparation | Planned |
+| 5. Anchor block | A landmark sets which block its anchor is and how it behaves | Implemented |
+| 6. Release readiness | Testing all features together, regression fixes, documentation and release preparation | Planned |
 
 ## Checks still open before the release
 Not covered by the automated tests or by any run so far:
@@ -22,6 +23,7 @@ Not covered by the automated tests or by any run so far:
 - Superflat and modded terrain generators.
 - Reactions in a real client: messages, fleeing and chasing as a player sees them, and a real player's death and return.
 - Reactions with modded mobs, wardens and residents that change dimension.
+- Anchors that are other blocks, in singleplayer, with modded blocks and beside mods that change lighting or collision.
 
 # v0.2.0 roadmap
 

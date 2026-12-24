@@ -29,19 +29,23 @@ final class LootStartupCheck {
         Landmark landmark = loaded.landmark();
         String where = "Landmark '" + landmark.id() + "'";
         new TreeMap<>(loaded.containers()).forEach((name, blocks) -> container(where, landmark.loot(), name, blocks));
-        new TreeMap<>(landmark.loot()).forEach((name, table) -> {
-            ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table));
-            if (LootTableIds.localPath(table).isPresent()) {
-                // Empty stands for a table that failed to parse, or that its conditions or another mod switched off.
-                if (server.reloadableRegistries().getLootTable(key) != LootTable.EMPTY) return;
-                Steadings.LOG.error("{}: Minecraft did not load the loot table '{}' (see the error above), so it will not generate",
-                        where, table);
-                suspend(server, landmark.id());
-            } else if (!server.reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(key.location())) {
-                Steadings.LOG.warn("{}: there is no loot table '{}' (is its mod installed?); '{}{}' stays empty", where, table,
-                        LootMarkers.PREFIX, name);
-            }
-        });
+        new TreeMap<>(landmark.loot()).forEach((name, table) ->
+                table(server, landmark.id(), where, table, "'" + LootMarkers.PREFIX + name + "' stays empty"));
+        landmark.anchor().drops().ifPresent(table -> table(server, landmark.id(), where, table, "the anchor drops nothing"));
+    }
+
+    /** @param withoutIt what happens without a table of another mod */
+    private static void table(MinecraftServer server, String id, String where, String table, String withoutIt) {
+        ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table));
+        if (LootTableIds.localPath(table).isPresent()) {
+            // Empty stands for a table that failed to parse, or that its conditions or another mod switched off.
+            if (server.reloadableRegistries().getLootTable(key) != LootTable.EMPTY) return;
+            Steadings.LOG.error("{}: Minecraft did not load the loot table '{}' (see the error above), so it will not generate",
+                    where, table);
+            suspend(server, id);
+        } else if (!server.reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(key.location())) {
+            Steadings.LOG.warn("{}: there is no loot table '{}' (is its mod installed?); {}", where, table, withoutIt);
+        }
     }
 
     private static void container(String where, Map<String, String> loot, String name, Set<String> blocks) {

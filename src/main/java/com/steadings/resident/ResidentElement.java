@@ -5,6 +5,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
+import com.steadings.anchor.AnchorProcessor;
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.instance.LandmarkSavedData;
 import com.steadings.loot.LootContainerProcessor;
 import net.minecraft.core.BlockPos;
@@ -53,10 +55,12 @@ public class ResidentElement extends SinglePoolElement {
         this.reactions = reactions;
     }
 
-    /** The piece of one variant: the template as it is, apart from its marked containers, resting rigidly on the ground. */
+    /** The piece of one variant: the template as it is, apart from its marked containers and its anchor, resting rigidly on the ground. */
     public static ResidentElement of(ResourceLocation template, Map<String, Resident> residents,
-                                     Map<String, ResourceLocation> loot, String reactions) {
-        List<StructureProcessor> processors = loot.isEmpty() ? List.of() : List.of(new LootContainerProcessor(loot));
+                                     Map<String, ResourceLocation> loot, String reactions, String anchor) {
+        List<StructureProcessor> processors = new ArrayList<>();
+        processors.add(new AnchorProcessor(anchor));
+        if (!loot.isEmpty()) processors.add(new LootContainerProcessor(loot));
         return new ResidentElement(Either.left(template), Holder.direct(new StructureProcessorList(processors)),
                 StructureTemplatePool.Projection.RIGID, Optional.empty(), residents, reactions);
     }
@@ -64,6 +68,12 @@ public class ResidentElement extends SinglePoolElement {
     /** The landmark's reactions as saved text, empty without any. */
     public String reactions() {
         return reactions;
+    }
+
+    /** What the landmark asks of its anchor. */
+    public AnchorSettings anchor() {
+        return processors.value().list().stream().filter(processor -> processor instanceof AnchorProcessor)
+                .map(processor -> ((AnchorProcessor) processor).settings()).findFirst().orElse(AnchorSettings.NONE);
     }
 
     /** The template's id, which names the variant this piece is. */

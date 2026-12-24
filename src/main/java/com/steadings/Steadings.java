@@ -1,9 +1,12 @@
 package com.steadings;
 
+import com.steadings.anchor.AnchorBlock;
+import com.steadings.anchor.AnchorInspector;
+import com.steadings.anchor.AnchorProcessor;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.generation.LandmarkStructure;
-import com.steadings.instance.AnchorBlock;
 import com.steadings.instance.LandmarkLifecycle;
+import com.steadings.instance.RealAnchors;
 import com.steadings.landmark.LandmarkLoader;
 import com.steadings.landmark.LandmarkPackSource;
 import com.steadings.landmark.LandmarkParser;
@@ -13,6 +16,8 @@ import com.steadings.landmark.StructureSets;
 import com.steadings.landmark.TemplateInspector;
 import com.steadings.locate.LocateLandmarkCommand;
 import com.steadings.loot.LootContainerProcessor;
+import com.steadings.quicksand.Quicksand;
+import com.steadings.real.RealSpotsSync;
 import com.steadings.reaction.ReactionRunner;
 import com.steadings.reaction.Reinforcements;
 import com.steadings.resident.ResidentElement;
@@ -41,7 +46,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Mod entry point: registers the structure type, the pool element, the loot processor and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
+/** Mod entry point: registers the structure type, the pool element, the processors and the anchor, offers the configured landmarks as a datapack and tracks what generates. */
 @Mod(Steadings.MOD_ID)
 public final class Steadings {
     public static final String MOD_ID = "steadings";
@@ -68,6 +73,10 @@ public final class Steadings {
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<LootContainerProcessor>> LOOT_CONTAINER_PROCESSOR =
             PROCESSORS.register("loot_containers", () -> () -> LootContainerProcessor.CODEC);
 
+    /** `steadings:anchor`: puts the block a landmark names where its template has the anchor. */
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<AnchorProcessor>> ANCHOR_PROCESSOR =
+            PROCESSORS.register("anchor", () -> () -> AnchorProcessor.CODEC);
+
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
@@ -79,7 +88,7 @@ public final class Steadings {
         REACTIONS.react(server, event);
     });
 
-    /** `steadings:anchor`: losing it destroys its landmark. It drops nothing and pistons cannot move it. */
+    /** `steadings:anchor`: losing it destroys its landmark. The anchor item never drops and pistons cannot move it. */
     public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", properties -> new AnchorBlock(properties, EVENTS),
             BlockBehaviour.Properties.of().strength(5.0F, 6.0F).pushReaction(PushReaction.BLOCK).noLootTable());
     private static final DeferredItem<BlockItem> ANCHOR_ITEM = ITEMS.registerSimpleBlockItem(ANCHOR);
@@ -94,6 +103,11 @@ public final class Steadings {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(ANCHOR_ITEM.get());
         });
         ResidentLifecycle residents = new ResidentLifecycle(EVENTS);
+        // Before the events, so that what it notices is delivered in the same tick.
+        new RealAnchors(EVENTS).register(NeoForge.EVENT_BUS);
+        // After the real anchors, so that a client hears of a spot in the tick it appears.
+        new RealSpotsSync().register(modBus, NeoForge.EVENT_BUS);
+        Quicksand.register(NeoForge.EVENT_BUS);
         new LandmarkLifecycle(residents, EVENTS).register(NeoForge.EVENT_BUS);
         // After the landmarks, so that a tick confirms anchors before anyone spawns.
         residents.register(NeoForge.EVENT_BUS);
@@ -110,7 +124,7 @@ public final class Steadings {
         // A trusted repository lists what a client may skip downloading; these files exist only where the config is.
         if (event.getPackType() != PackType.SERVER_DATA || event.isTrusted()) return;
         LandmarkLoader loader = new LandmarkLoader(FMLPaths.CONFIGDIR.get().resolve(MOD_ID), new LandmarkParser(SnbtKeys::of),
-                TemplateInspector::inspect, StructureSets::isShipped);
+                TemplateInspector::inspect, StructureSets::isShipped, AnchorInspector::usable);
         event.addRepositorySource(new LandmarkPackSource(MOD_ID, version, loader::load));
     }
 }

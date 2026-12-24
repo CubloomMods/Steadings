@@ -2,6 +2,8 @@ package com.steadings.landmark;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steadings.anchor.AnchorSettings;
+import com.steadings.anchor.AnchorSettingsParser;
 import com.steadings.resident.CombatMode;
 import com.steadings.resident.Protection;
 import com.steadings.resident.Resident;
@@ -22,7 +24,7 @@ class LandmarkDatapackTest {
     private static Map<String, byte[]> files(SurfaceHeightmap heightmap, Map<String, Resident> residents) {
         Landmark landmark = new Landmark("hut", true, List.of(new Variant("old/ruin.nbt", 1), new Variant("any.nbt", 3)),
                 List.of("minecraft:plains", "#minecraft:is_forest"), 20, 4, 7, 0.5F, TerrainAdaptation.NONE, heightmap, 3, 6, false, 5,
-                residents, Map.of(), Optional.empty(), com.steadings.reaction.Reactions.NONE);
+                residents, Map.of(), Optional.empty(), com.steadings.reaction.Reactions.NONE, AnchorSettings.NONE);
         return LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,
                 Map.of("any.nbt", new byte[] {1, 2}, "old/ruin.nbt", new byte[] {3}), Map.of())), Map.of(), List.of()));
     }
@@ -93,10 +95,10 @@ class LandmarkDatapackTest {
     @Test
     void everyLandmarkGetsItsOwnFiles() {
         Landmark first = new Landmark("a", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 1, 1.0F,
-                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, 10, true, 4, Map.of(), Map.of(), Optional.empty(), com.steadings.reaction.Reactions.NONE);
+                TerrainAdaptation.BEARD_BOX, SurfaceHeightmap.OCEAN_FLOOR_WG, 0, 10, true, 4, Map.of(), Map.of(), Optional.empty(), com.steadings.reaction.Reactions.NONE, AnchorSettings.NONE);
         Landmark second = new Landmark("b", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:desert"), 30, 4, 2, 1.0F,
                 TerrainAdaptation.BURY, SurfaceHeightmap.NONE, 0, Landmark.ANY_TERRAIN, true, 0, Map.of(), Map.of(),
-                Optional.of(new ExclusionZone("minecraft:villages", 6)), com.steadings.reaction.Reactions.NONE);
+                Optional.of(new ExclusionZone("minecraft:villages", 6)), com.steadings.reaction.Reactions.NONE, AnchorSettings.NONE);
 
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(
                 List.of(new LoadedLandmark(first, Map.of("any.nbt", new byte[] {1}), Map.of()),
@@ -116,7 +118,7 @@ class LandmarkDatapackTest {
     void theLootMappingTravelsWithTheStructureOnlyWhenThereIsOne() {
         Landmark landmark = new Landmark("a", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 1, 1.0F,
                 TerrainAdaptation.NONE, SurfaceHeightmap.NONE, 0, Landmark.ANY_TERRAIN, true, 0, Map.of(),
-                Map.of("treasure", "minecraft:chests/simple_dungeon", "supplies", "steadings:camp/supplies"), Optional.empty(), com.steadings.reaction.Reactions.NONE);
+                Map.of("treasure", "minecraft:chests/simple_dungeon", "supplies", "steadings:camp/supplies"), Optional.empty(), com.steadings.reaction.Reactions.NONE, AnchorSettings.NONE);
 
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(
                 List.of(new LoadedLandmark(landmark, Map.of("any.nbt", new byte[] {1}), Map.of())), Map.of(), List.of()));
@@ -147,10 +149,25 @@ class LandmarkDatapackTest {
         var reactions = new com.steadings.reaction.ReactionParser(slot -> true, snbt -> Set.of(), new java.util.ArrayList<>())
                 .parse(JsonParser.parseString("{\"destroyed\": [{\"then\": [{\"do\": \"favor\", \"amount\": 1}]}]}"));
         Landmark landmark = new Landmark("hut", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 7, 1.0F,
-                TerrainAdaptation.NONE, SurfaceHeightmap.NONE, 0, -1, true, 0, Map.of(), Map.of(), Optional.empty(), reactions);
+                TerrainAdaptation.NONE, SurfaceHeightmap.NONE, 0, -1, true, 0, Map.of(), Map.of(), Optional.empty(), reactions, AnchorSettings.NONE);
         var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,
                 Map.of("any.nbt", new byte[] {1}), Map.of())), Map.of(), List.of()));
 
         assertEquals(reactions.source(), json(files, "worldgen/structure/hut.json").get("reactions").getAsString());
+    }
+
+    @Test
+    void anchorSettingsTravelWithTheStructureAndOnlyWhenThereAreSome() {
+        assertFalse(json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json").has("anchor"));
+
+        AnchorSettings anchor = AnchorSettingsParser.parse(JsonParser.parseString("{\"block\": \"minecraft:stone\", \"light\": 4}"),
+                problem -> {});
+        Landmark landmark = new Landmark("hut", true, List.of(new Variant("any.nbt", 1)), List.of("minecraft:plains"), 20, 4, 7, 1.0F,
+                TerrainAdaptation.NONE, SurfaceHeightmap.NONE, 0, -1, true, 0, Map.of(), Map.of(), Optional.empty(),
+                com.steadings.reaction.Reactions.NONE, anchor);
+        var files = LandmarkDatapack.files("steadings", new LandmarkSnapshot(List.of(new LoadedLandmark(landmark,
+                Map.of("any.nbt", new byte[] {1}), Map.of())), Map.of(), List.of()));
+
+        assertEquals("{\"block\":\"minecraft:stone\",\"light\":4}", json(files, "worldgen/structure/hut.json").get("anchor").getAsString());
     }
 }
