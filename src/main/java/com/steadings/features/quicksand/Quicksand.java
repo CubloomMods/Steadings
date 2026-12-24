@@ -1,6 +1,6 @@
 package com.steadings.features.quicksand;
 
-import com.steadings.features.anchor.AnchorSettings;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.real.RealAnchorLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;

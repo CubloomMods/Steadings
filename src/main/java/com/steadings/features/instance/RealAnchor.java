@@ -1,6 +1,6 @@
 package com.steadings.features.instance;
 
-import com.steadings.features.anchor.AnchorSettings;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.Optional;
 import java.util.UUID;
 

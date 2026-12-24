@@ -1,15 +1,15 @@
 package com.steadings.features.instance;
 
 import com.steadings.Steadings;
-import com.steadings.features.anchor.AnchorSettingsParser;
-import com.steadings.features.reaction.LandmarkMemory;
-import com.steadings.features.reaction.ReactionParser;
-import com.steadings.features.reaction.Reactions;
-import com.steadings.features.reaction.Reinforcement;
-import com.steadings.features.resident.Grudge;
-import com.steadings.features.resident.Resident;
-import com.steadings.features.resident.ResidentCodec;
-import com.steadings.features.resident.ResidentSlot;
+import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.reaction.data.ReactionParser;
+import com.steadings.features.reaction.domain.LandmarkMemory;
+import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.domain.Reinforcement;
+import com.steadings.features.resident.data.ResidentCodec;
+import com.steadings.features.resident.domain.Grudge;
+import com.steadings.features.resident.domain.Resident;
+import com.steadings.features.resident.domain.ResidentSlot;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;

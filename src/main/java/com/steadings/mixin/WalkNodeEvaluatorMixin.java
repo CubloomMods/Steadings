@@ -1,7 +1,7 @@
 package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.steadings.features.anchor.AnchorSettings;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.real.RealAnchorLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;

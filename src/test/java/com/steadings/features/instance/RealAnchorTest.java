@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.features.anchor.AnchorSettings;
-import com.steadings.features.anchor.AnchorSettingsParser;
+import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

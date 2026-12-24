@@ -1,6 +1,6 @@
 package com.steadings.features.real;
 
-import com.steadings.features.anchor.AnchorSettings;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;

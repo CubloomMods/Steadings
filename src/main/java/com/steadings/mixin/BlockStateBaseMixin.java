@@ -2,8 +2,8 @@ package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.steadings.Steadings;
-import com.steadings.features.anchor.AnchorSettings;
-import com.steadings.features.anchor.Mining;
+import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.integration.Mining;
 import com.steadings.features.quicksand.Quicksand;
 import com.steadings.features.real.RealAnchorLookup;
 import net.minecraft.core.BlockPos;

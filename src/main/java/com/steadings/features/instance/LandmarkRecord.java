@@ -1,8 +1,8 @@
 package com.steadings.features.instance;
 
-import com.steadings.features.reaction.LandmarkMemory;
-import com.steadings.features.reaction.Reactions;
-import com.steadings.features.resident.ResidentSlot;
+import com.steadings.features.reaction.domain.LandmarkMemory;
+import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.List;
 import java.util.Optional;
 

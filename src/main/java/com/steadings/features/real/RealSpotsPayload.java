@@ -1,8 +1,8 @@
 package com.steadings.features.real;
 
 import com.steadings.Steadings;
-import com.steadings.features.anchor.AnchorSettings;
-import com.steadings.features.anchor.AnchorSettingsParser;
+import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;

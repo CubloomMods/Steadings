@@ -1,6 +1,6 @@
 package com.steadings.features.real;
 
-import com.steadings.features.anchor.AnchorSettings;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;

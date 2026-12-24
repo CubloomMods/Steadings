@@ -1,10 +1,10 @@
 package com.steadings.features.instance;
 
 import com.steadings.Steadings;
-import com.steadings.features.anchor.AnchorSettings;
-import com.steadings.features.anchor.Contact;
-import com.steadings.features.anchor.ContactHurt;
-import com.steadings.features.anchor.Touch;
+import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.Contact;
+import com.steadings.features.anchor.domain.Touch;
+import com.steadings.features.anchor.integration.ContactHurt;
 import com.steadings.features.event.LandmarkEvents;
 import com.steadings.features.real.RealSpots;
 import com.steadings.features.real.RealSpotsSync;

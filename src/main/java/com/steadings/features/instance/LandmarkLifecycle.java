@@ -1,10 +1,10 @@
 package com.steadings.features.instance;
 
 import com.steadings.Steadings;
-import com.steadings.features.anchor.AnchorSettings;
+import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.event.LandmarkEvents;
-import com.steadings.features.resident.ResidentElement;
-import com.steadings.features.resident.ResidentLifecycle;
+import com.steadings.features.resident.integration.ResidentElement;
+import com.steadings.features.resident.integration.ResidentLifecycle;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
 import java.util.Map;

@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.features.resident.Resident;
-import com.steadings.features.resident.ResidentPolicy;
-import com.steadings.features.resident.ResidentSlot;
+import com.steadings.features.resident.domain.Resident;
+import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +24,7 @@ class LandmarkIndexTest {
                         Optional.of(new Point(x, 64, z)),
                         false,
                         List.of(),
-                        com.steadings.features.reaction.Reactions.NONE);
+                        com.steadings.features.reaction.domain.Reactions.NONE);
         assertTrue(index.register(record));
         return record;
     }
@@ -43,7 +43,7 @@ class LandmarkIndexTest {
                                 first.anchor(),
                                 false,
                                 List.of(),
-                                com.steadings.features.reaction.Reactions.NONE));
+                                com.steadings.features.reaction.domain.Reactions.NONE));
 
         assertFalse(added);
         assertTrue(index.get("s:a", first.startChunk()).orElseThrow().destroyed());
@@ -126,7 +126,7 @@ class LandmarkIndexTest {
                         Optional.of(new Point(0, 64, 0)),
                         false,
                         List.of(waiting, living),
-                        com.steadings.features.reaction.Reactions.NONE);
+                        com.steadings.features.reaction.domain.Reactions.NONE);
         index.register(record);
 
         assertEquals(List.of(record), index.markedIn(Point.chunkKey(1, 0)));
@@ -148,10 +148,10 @@ class LandmarkIndexTest {
                         Optional.of(new Point(15, 64, 5)),
                         false,
                         List.of(),
-                        com.steadings.features.reaction.Reactions.NONE);
+                        com.steadings.features.reaction.domain.Reactions.NONE);
         record.anchoredBy(
                 new RealAnchor(
-                        com.steadings.features.anchor.AnchorSettings.NONE,
+                        com.steadings.features.anchor.domain.AnchorSettings.NONE,
                         "minecraft:sand",
                         Optional.empty(),
                         Optional.empty()));
@@ -216,7 +216,7 @@ class LandmarkIndexTest {
                         Optional.empty(),
                         false,
                         List.of(),
-                        com.steadings.features.reaction.Reactions.NONE));
+                        com.steadings.features.reaction.domain.Reactions.NONE));
 
         assertEquals(List.of(), index.destroyAt(new Point(3, 64, 3)));
         assertTrue(index.nearest("s:a", 0, 0, 10).isPresent());
@@ -232,10 +232,10 @@ class LandmarkIndexTest {
                         Optional.of(new Point(x, 64, z)),
                         false,
                         List.of(),
-                        com.steadings.features.reaction.Reactions.NONE);
+                        com.steadings.features.reaction.domain.Reactions.NONE);
         record.anchoredBy(
                 new RealAnchor(
-                        com.steadings.features.anchor.AnchorSettings.NONE,
+                        com.steadings.features.anchor.domain.AnchorSettings.NONE,
                         "minecraft:sand",
                         entity,
                         at));

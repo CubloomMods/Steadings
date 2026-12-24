@@ -1,6 +1,6 @@
 package com.steadings.features.anchor.client;
 
-import com.steadings.features.anchor.Ambience;
+import com.steadings.features.anchor.integration.Ambience;
 import com.steadings.features.real.RealSpots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
