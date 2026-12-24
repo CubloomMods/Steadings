@@ -58,9 +58,11 @@ public final class LandmarkSavedData extends SavedData {
         return lost;
     }
 
-    /** Keeps track of an anchor that fell. */
-    public void anchorMoved(BlockPos from, BlockPos to) {
-        if (index.moveAnchor(point(from), point(to))) setDirty();
+    /** Whether a standing landmark's anchor here is looked after tick by tick, rather than by the anchor block. */
+    public boolean watches(BlockPos pos) {
+        Point block = point(pos);
+        return index.anchoredIn(block.chunk()).stream()
+                .anyMatch(record -> record.real().isPresent() && record.anchor().orElseThrow().equals(block));
     }
 
     /**

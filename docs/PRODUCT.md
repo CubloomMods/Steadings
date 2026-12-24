@@ -6,7 +6,7 @@ Version 0.2.0 generates only the landmarks a creator configures; no structure sh
 
 ## v0.3.0 (in progress)
 
-Planned in [Issue #7](https://github.com/CubloomMods/Steadings/issues/7). Done so far, unreleased: weighted variants, terrain suitability, spacing between landmarks and loot tables for marked containers, detection of attacked, died and destroyed events, configurable reactions to them with standing for each player and landmark, and anchors that can be disguised as other blocks. v0.3.0 may break v0.2.0 configuration and world generation; no migration is provided.
+Planned in [Issue #7](https://github.com/CubloomMods/Steadings/issues/7). Done so far, unreleased: weighted variants, terrain suitability, spacing between landmarks and loot tables for marked containers, detection of attacked, died and destroyed events, configurable reactions to them with standing for each player and landmark, and anchors that can be any block, with their own behaviour. v0.3.0 may break v0.2.0 configuration and world generation; no migration is provided.
 
 ## Scope: v0.2.0
 

@@ -46,7 +46,7 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 | `loot` | none | Container name to loot table id, see [Loot](#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](#reactions) |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
-| `anchor` | none | How the anchor looks and behaves, see [Disguising the anchor](#disguising-the-anchor) |
+| `anchor` | none | Which block the anchor is and how it behaves, see [What the anchor is](#what-the-anchor-is) |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
 
@@ -221,7 +221,7 @@ Every generated landmark is remembered in the world's save. Removing its anchor,
 - Residents already there stay alive and keep their settings, and anything a reaction told them. Nobody respawns.
 - The building stays. Nothing is removed, rebuilt or refilled, and placing a new anchor does not restore it.
 
-Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. The anchor itself never drops and pistons cannot move it; a disguised one can drop something else, see below.
+Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. The anchor item never drops and pistons cannot move it; you can make it another block altogether, see below.
 
 Minecraft's `/locate` and compasses from other mods still find a destroyed landmark, because Steadings leaves the game's structure records alone. To find one that still stands, use:
 
@@ -231,61 +231,51 @@ Minecraft's `/locate` and compasses from other mods still find a destroyed landm
 
 It answers like `/locate`, explored or not, and passes over destroyed landmarks; `steadings:watchtower` works too. Like `/locate`, it needs operator or cheat permission, and it cannot find a landmark you have since disabled or removed. With several destroyed ones close by it can take longer.
 
-### Disguising the anchor
-An anchor can pass for any block. Put the plain anchor in your template as usual and add `anchor` to the landmark file:
+### What the anchor is
+Put the plain anchor in your template as usual, and name in `anchor` the block that should stand there instead:
 
 ```json
-"anchor": {
-  "block": "minecraft:oak_log[axis=x]",
-  "ambientSound": "minecraft:block.beacon.ambient",
-  "particle": "minecraft:end_rod"
-}
+"anchor": { "block": "minecraft:sand", "contactDamage": 1, "contactType": "wither" }
 ```
+
+It **is** that block: it looks, sounds, falls, burns, grows and drops as it does, and the debug screen shows its name. Any block in one piece will do, from the game or a mod, including poppies, lanterns and glass. The landmark remembers the spot, and everything else you write changes only that about it.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `block` | the anchor's own look | The block it looks and sounds like. Block states such as `[axis=x]` turn with the building |
-| `hardness` | `block`'s, else `5` | How long it takes to mine. `-1` cannot be mined |
-| `blastResistance` | `block`'s, else `6` | How well it stands up to explosions |
-| `tool` | `block`'s | The tool that mines it fast: `pickaxe`, `axe`, `shovel`, `hoe` or `none`. With `pickaxe` it is slow by hand, as stone is |
-| `light` | `block`'s | Light it gives off, `0` to `15` |
+| `block` | the plain anchor | The block that stands there. Block states such as `[axis=x]` turn with the building |
+| `hardness` | the block's | How long it takes to mine. `-1` cannot be mined |
+| `tool` | the block's | The tool that mines it fast: `pickaxe`, `axe`, `shovel`, `hoe` or `none`. With `pickaxe` it is slow by hand and drops nothing that way, as stone does |
+| `blastResistance` | the block's | How well it stands up to explosions; `1200` is obsidian's |
+| `drops` | the block's drops | A loot table id: what it drops instead, when mined or blown up |
+| `light` | the block's | Light it gives off, `0` to `15` |
+| `flammable` | as the block | `false` keeps fire and lava off it. `true` lets it burn away even if the block would not |
 | `contactDamage` | none | Damage (up to `100`) to a living thing standing on or against it, twice a second at most |
-| `sink` | as `block`'s shape | How deep one sinks into its top, in pixels: `0` to `16`. `16` falls right in. Soul sand and mud sink `2` |
-| `soundsLike` | `block` | A block whose step and break sounds it has instead |
-| `real` | `false` | `true`: the anchor is `block` itself, not a copy, see [Real blocks](#real-blocks-trial) |
 | `contactType` | `prick` | How `contactDamage` hurts: `prick` (as a cactus), `fire` or `wither` |
-| `drops` | `block`'s drops | A loot table id: what it drops instead |
-| `flammable` | as `block` | `false` keeps fire off it. `true` lets it burn even if `block` would not, as planks do |
-| `quicksand` | `false` | `true`: one sinks through it as through powder snow, see below |
-| `ambientSound` | none | A sound heard now and then by players nearby |
-| `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`. Only particles without settings of their own |
+| `sink` | the block's shape | How deep one sinks into its top, in pixels: `0` to `16`. `16` falls right in |
+| `quicksand` | `false` | `true`: one sinks through it as through powder snow |
+| `soundsLike` | `block` | A block whose step and break sounds it has instead |
+| `ambientSound` | none | A sound heard now and then by players nearby, on top of the block's own |
+| `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`, on top of the block's own. Only particles without settings of their own |
 
 - Everything is optional. A landmark without `anchor` has the plain anchor, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
-- `contactDamage` hurts players, residents and other mobs alike, as a cactus does, armour included. A resident with `protectFrom: ["environment"]` is safe. To be touchable from the side, its collision box is one pixel smaller than it looks.
-- What `block` gives also includes how slippery it is, how it glows (a magma block stays bright in the dark) and its own particles and noises, such as the drips of crying obsidian. Writing `particle` or `ambientSound` replaces those particles and noises.
-- Some of what Minecraft's blocks do comes along: a magma disguise burns what walks on it (not while sneaking; `contactDamage` replaces the burn and `0` turns it off), a hay bale softens falls, mobs keep away from what hurts, and the plants of dirt, grass, sand and the like can be planted on it. A block from a mod gives its looks and values only. The disguise also changes as its block would: a grass or mycelium disguise dies to dirt when covered and spreads to dirt around it, dirt beside grass grows over, nylium turns to netherrack when covered, redstone ore lights up when touched, copper oxidises, sand, red sand and gravel fall when nothing holds them up, and concrete powder also sets in water. A falling anchor takes its landmark with it. Only the disguise changes, so none of this destroys the landmark. A soul sand disguise slows as soul sand does, but Soul Speed boots do not work on it. Magma's bubble columns and what tools do to a block (stripping, waxing, tilling) are not copied.
-- An obsidian disguise is safe from TNT and a bedrock one cannot be mined, so players could not destroy that landmark. The log warns; `blastResistance` or `hardness` overrides it.
-- `block` must be a full, solid block, so not glass, leaves, stairs or chests. One the game does not have, or cannot use, is named in the log and the anchor keeps its own look.
-- It drops what `block` drops when broken or blown up, by the same tool rules: a stone disguise needs a pickaxe, an ore gives ore and experience, silk touch and fortune work. `tool` changes which tool that is. `drops` names a loot table instead, from Minecraft, a mod or your `loot_tables/` (see [Loot](#loot)), for example a dirt anchor that drops armour; it gives no experience, and the same tool rules apply. The anchor itself never drops, and one without `block` or `drops` drops nothing.
-- Fire and lava treat it as `block`: a plank or wool disguise catches and burns away, **which destroys the landmark** (no player is named, and nothing drops). Set `"flammable": false` if fire should not be a way to destroy it. Netherrack's everlasting fire burns on a netherrack disguise.
-- `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly. It catches a long fall without damage, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`. The anchor can still be mined and blown up.
-- Its name stays **Landmark Anchor**: the debug screen (F3), and mods that show what you look at, give it away.
-- As with everything else, a landmark keeps the disguise it generated with. Anchors placed by hand are plain.
+- `{"block": "minecraft:magma_block", "quicksand": true, "contactDamage": 0}` is magma that swallows and does not burn.
+- `{"block": "minecraft:dirt", "hardness": 50, "tool": "axe", "blastResistance": 1200}` is dirt as tough as obsidian, mined quickly only with an axe and safe from explosions. Other hands still get through, very slowly.
+- `contactDamage` hurts players, residents and other mobs alike, and mobs keep away from it. A resident with `protectFrom: ["environment"]` is safe. On a magma block it replaces the burn, and `0` turns the burn off.
+- `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly. It catches a long fall, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`.
+- A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it.
+- A landmark's own settings are put on the block by changing the game's code at that one spot (mixins). A mod that rewrites the same things, such as a lighting engine, could interfere.
 
-### Real blocks (trial)
-With `"real": true` the landmark places `block` itself where the anchor was, and remembers the spot. It is that block in every way, so it need not be a full one: a poppy, a lantern or glass work too. Removing it, however that happens, destroys the landmark.
+### What destroys it
+**Whatever removes the block destroys the landmark.** That includes more than a player's hand:
 
-```json
-"anchor": { "block": "minecraft:sand", "real": true, "contactDamage": 1, "contactType": "wither" }
-```
+- fire and lava on a block that burns (set `"flammable": false` if they should not);
+- water washing away a flower, or its floor being dug from under it;
+- ice melting, and an enderman carrying off dirt or a flower;
+- sand or gravel that falls and breaks, such as on a torch. If it lands whole, the landmark moves with it. Whoever removed its support is named.
 
-- Every setting in the table above can be added to a real block. What you write changes only that; the rest stays the block's own. `particle` and `ambientSound` are added to the block's own particles and noises, and `drops` applies when it is mined, not when it is blown up.
-- `quicksand`, `sink`, `light`, `flammable`, `hardness`, `tool`, `blastResistance` and `soundsLike` work by changing the game's own code (mixins) at the anchor's position. A mod that rewrites the same things, such as a lighting engine, could interfere.
-- `{"block": "minecraft:magma_block", "real": true, "quicksand": true, "contactDamage": 0}` is magma that swallows and does not burn. A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it.
-- `{"block": "minecraft:dirt", "real": true, "hardness": 50, "tool": "axe", "blastResistance": 1200}` is dirt as tough as obsidian, mined quickly only with an axe and safe from explosions. Other hands still get through, very slowly.
-- What the block does by itself stays allowed: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Sand and gravel fall and take the landmark along; landing somewhere they break, such as on a torch, destroys it, and whoever removed their support is named.
-- Whatever removes the block destroys the landmark, so a flower can be lost to water or to its floor being dug away, and an enderman can carry off dirt or a flower. Ice that melts counts as removed. Pistons cannot move it.
-- Blocks in two parts, such as doors, beds and tall flowers, cannot be used.
+What a block becomes by itself or by a tool is still the anchor: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Pistons cannot move it. A block of bedrock or obsidian may leave players no way to destroy the landmark; the log warns, and `hardness` or `blastResistance` overrides it. Blocks in two parts, such as doors, beds and tall flowers, cannot be used, and the plain anchor is kept.
+
+The plain anchor drops nothing. A named block drops as usual, by its own tool rules, and `drops` replaces that with a loot table from Minecraft, a mod or your `loot_tables/` (see [Loot](#loot)); the plain anchor can be given one too. As with everything else, a landmark keeps the anchor it generated with. Anchors placed by hand are plain.
 
 ## Reactions
 A landmark can answer what players do to it. Everything is optional: without `reactions` it behaves as above.

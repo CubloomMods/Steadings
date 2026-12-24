@@ -76,9 +76,12 @@ public final class LandmarkEvents {
         }
     }
 
-    /** Says that an anchor fell, before it does: the removal that follows at its old place then destroys nothing. */
-    public void anchorMoved(ServerLevel level, BlockPos from, BlockPos to) {
-        LandmarkSavedData.of(level).anchorMoved(from, to);
+    /**
+     * The anchor block itself is gone. That destroys what it anchors, except where the landmark has settings on it: that anchor is
+     * looked after like any block it names.
+     */
+    public void anchorBlockRemoved(ServerLevel level, BlockPos pos) {
+        if (!LandmarkSavedData.of(level).watches(pos)) anchorLost(level, pos);
     }
 
     /** Destroys whatever is anchored at a block that no longer holds its anchor, and says so. */

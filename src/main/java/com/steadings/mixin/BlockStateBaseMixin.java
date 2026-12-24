@@ -56,7 +56,7 @@ public abstract class BlockStateBaseMixin {
         return blocking || Quicksand.anywhere() && getter instanceof Level level && Quicksand.at(level, pos);
     }
 
-    /** A written hardness or tool changes how long it takes, by the same sum as on a copy. */
+    /** A written hardness or tool changes how long it takes, by the same sum as Minecraft's. */
     @ModifyReturnValue(method = "getDestroyProgress", at = @At("RETURN"))
     private float steadings$mine(float own, Player player, BlockGetter getter, BlockPos pos) {
         AnchorSettings anchor = RealAnchorLookup.at(getter, pos);

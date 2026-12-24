@@ -1,6 +1,6 @@
 package com.steadings.instance;
 
-import com.steadings.anchor.AnchorHazard;
+import com.steadings.Steadings;
 import com.steadings.anchor.AnchorSettings;
 import com.steadings.anchor.ContactHurt;
 import com.steadings.event.LandmarkEvents;
@@ -17,8 +17,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -117,7 +119,7 @@ public final class RealAnchors {
         Map<Long, AnchorSettings> spots = new HashMap<>();
         for (LandmarkRecord record : LandmarkSavedData.of(level).index().realAnchored()) {
             AnchorSettings settings = record.real().orElseThrow().settings();
-            if (settings.asksOfARealBlock()) spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), settings);
+            if (settings.asksByPosition()) spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), settings);
         }
         for (long pos : RealSpots.SERVER.set(level.dimension(), spots)) {
             if (level.isLoaded(BlockPos.of(pos))) RealSpotsSync.relight(level, pos);
@@ -163,10 +165,20 @@ public final class RealAnchors {
     private void exploded(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Entity source = event.getExplosion().getIndirectSourceEntity();
-        if (source == null) return;
-        for (BlockPos pos : event.getAffectedBlocks()) {
-            blame(level, pos, source);
-            undermine(level, pos.above(), source);
+        if (source != null) {
+            for (BlockPos pos : event.getAffectedBlocks()) {
+                blame(level, pos, source);
+                undermine(level, pos.above(), source);
+            }
+        }
+        // A written loot table is for a blown up anchor too, so such a block is taken out of the explosion's hands.
+        for (BlockPos pos : List.copyOf(event.getAffectedBlocks())) {
+            at(level, pos).flatMap(record -> record.real().orElseThrow().settings().drops()).ifPresent(table -> {
+                BlockState state = level.getBlockState(pos);
+                event.getAffectedBlocks().remove(pos);
+                spoils(level, pos, state, ItemStack.EMPTY, null, table).forEach(stack -> Block.popResource(level, pos, stack));
+                level.removeBlock(pos, false);
+            });
         }
     }
 
@@ -225,25 +237,32 @@ public final class RealAnchors {
         ServerLevel level = event.getLevel();
         Optional<String> table = at(level, event.getPos()).flatMap(record -> record.real().orElseThrow().settings().drops());
         if (table.isEmpty()) return;
-        LootParams params = new LootParams.Builder(level)
-                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(event.getPos()))
-                .withParameter(LootContextParams.BLOCK_STATE, event.getState())
-                .withParameter(LootContextParams.TOOL, event.getTool())
-                .withOptionalParameter(LootContextParams.THIS_ENTITY, event.getBreaker())
-                .create(LootContextParamSets.BLOCK);
         event.getDrops().clear();
         event.setDroppedExperience(0);
-        level.getServer().reloadableRegistries()
-                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table.get()))).getRandomItems(params)
+        spoils(level, event.getPos(), event.getState(), event.getTool(), event.getBreaker(), table.get())
                 .forEach(stack -> event.getDrops().add(new ItemEntity(level, event.getPos().getX() + 0.5,
                         event.getPos().getY() + 0.5, event.getPos().getZ() + 0.5, stack)));
     }
 
-    /** A written contactDamage takes the place of a real magma block's burn, as on a copy. */
+    /** What a landmark's loot table gives for its anchor, which never includes the anchor block. */
+    private static List<ItemStack> spoils(ServerLevel level, BlockPos pos, BlockState state, ItemStack tool, Entity breaker,
+                                          String table) {
+        LootParams params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                .withParameter(LootContextParams.BLOCK_STATE, state)
+                .withParameter(LootContextParams.TOOL, tool)
+                .withOptionalParameter(LootContextParams.THIS_ENTITY, breaker)
+                .create(LootContextParamSets.BLOCK);
+        return level.getServer().reloadableRegistries()
+                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table))).getRandomItems(params)
+                .stream().filter(stack -> !stack.is(Steadings.ANCHOR.get().asItem())).toList();
+    }
+
+    /** A written contactDamage takes the place of a magma block's burn, and 0 takes it away. */
     private void damaged(LivingIncomingDamageEvent event) {
         if (!event.getSource().is(DamageTypes.HOT_FLOOR) || !(event.getEntity().level() instanceof ServerLevel level)) return;
         BlockPos below = event.getEntity().getOnPosLegacy();
-        boolean replaced = at(level, below).map(record -> record.real().orElseThrow().settings().hazard(true) != AnchorHazard.BURN)
+        boolean replaced = at(level, below).map(record -> record.real().orElseThrow().settings().contactDamage().isPresent())
                 .orElse(false);
         if (replaced) event.setCanceled(true);
     }

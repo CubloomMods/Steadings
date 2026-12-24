@@ -6,10 +6,10 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * How one landmark's anchor looks and behaves. Every value is optional: what is absent follows {@code block}, and without that the plain
- * anchor. Its {@link #json()} is what generated landmarks keep, and AnchorSettingsParser reads it back.
+ * What one landmark's anchor is and how it behaves. Every value is optional: what is absent follows {@code block}, and without that the
+ * plain anchor. Its {@link #json()} is what generated landmarks keep, and AnchorSettingsParser reads it back.
  *
- * @param block           block it is disguised as, optionally with properties such as {@code minecraft:oak_log[axis=x]}
+ * @param block           block the anchor is, optionally with properties such as {@code minecraft:oak_log[axis=x]}
  * @param hardness        {@code -1} cannot be mined
  * @param light           light it gives off, 0 to 15
  * @param soundsLike      block whose step and break sounds it has
@@ -20,79 +20,47 @@ import java.util.Optional;
  * @param drops           loot table that says what it drops, in place of what {@code block} drops
  * @param flammable       whether fire takes it, in place of what {@code block} does
  * @param quicksand       whether one sinks through it, as through powder snow
- * @param real            whether the anchor is {@code block} itself rather than a copy of it
  * @param contactType     how {@code contactDamage} hurts
  */
 public record AnchorSettings(Optional<String> block, Optional<Float> hardness, Optional<Float> blastResistance,
                              Optional<AnchorTool> tool, Optional<Integer> light, Optional<String> soundsLike,
                              Optional<String> ambientSound, Optional<String> particle, Optional<Float> contactDamage,
                              Optional<Integer> sink, Optional<String> drops, Optional<Boolean> flammable,
-                             Optional<Boolean> quicksand,
-                             Optional<Boolean> real, Optional<ContactType> contactType) {
+                             Optional<Boolean> quicksand, Optional<ContactType> contactType) {
     /** Planks', for an anchor told to burn whose block would not. */
     public static final int PLANK_FLAMMABILITY = 20;
     public static final int PLANK_SPREAD_SPEED = 5;
 
     public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty());
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
 
     public boolean isEmpty() {
         return equals(NONE);
-    }
-
-    public boolean isReal() {
-        return real.orElse(false);
     }
 
     public ContactType contact() {
         return contactType.orElse(ContactType.PRICK);
     }
 
-    /** Whether anything written has to be answered by position for a real block, rather than by the block itself. */
-    public boolean asksOfARealBlock() {
+    /** Whether anything written has to be answered by position, rather than by the block itself. */
+    public boolean asksByPosition() {
         return isQuicksand() || hardness.isPresent() || blastResistance.isPresent() || tool.isPresent() || light.isPresent()
                 || soundsLike.isPresent() || ambientSound.isPresent() || particle.isPresent() || sink.isPresent()
-                || flammable.isPresent();
-    }
-
-    /** The same settings for an anchor that is a copy after all. */
-    public AnchorSettings asCopy() {
-        return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
-                contactDamage, sink, drops, flammable, quicksand, Optional.empty(), contactType);
+                || flammable.isPresent() || contactDamage.filter(damage -> damage > 0.0F).isPresent();
     }
 
     public boolean isQuicksand() {
         return quicksand.orElse(false);
     }
 
-    /** Whether the disguise's own particles and noises are wanted: a written one replaces them, since the block makes them as one. */
-    public boolean keepsOwnAmbience() {
-        return particle.isEmpty() && ambientSound.isEmpty();
-    }
-
-    /**
-     * A written {@code contactDamage} takes the place of a burning disguise's burn, and 0 takes both away.
-     *
-     * @param burningDisguise whether the disguise burns by itself
-     */
-    public AnchorHazard hazard(boolean burningDisguise) {
-        if (contactDamage.isPresent()) return contactDamage.get() > 0.0F ? AnchorHazard.CONTACT : AnchorHazard.NONE;
-        return burningDisguise ? AnchorHazard.BURN : AnchorHazard.NONE;
-    }
-
     /**
      * One of fire's numbers for the anchor: how readily it burns away, or how fast fire spreads from it.
      *
-     * @param disguise the disguise's number, 0 for one fire leaves alone
-     * @param burnable the number for {@code "flammable": true} on a disguise that would not burn
+     * @param own      its block's number, 0 for one fire leaves alone
+     * @param burnable the number for {@code "flammable": true} on a block that would not burn
      */
-    public int fire(int disguise, int burnable) {
-        return fire(flammable, disguise, burnable);
-    }
-
-    /** The same, for a real block, whose own number takes the disguise's place. */
-    public static int fire(Optional<Boolean> flammable, int own, int burnable) {
+    public int fire(int own, int burnable) {
         if (flammable.isEmpty()) return own;
         if (!flammable.get()) return 0;
         return own > 0 ? own : burnable;
@@ -114,7 +82,6 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         drops.ifPresent(value -> json.addProperty("drops", value));
         flammable.ifPresent(value -> json.addProperty("flammable", value));
         quicksand.ifPresent(value -> json.addProperty("quicksand", value));
-        real.ifPresent(value -> json.addProperty("real", value));
         contactType.ifPresent(value -> json.addProperty("contactType", value.name().toLowerCase(Locale.ROOT)));
         return json.toString();
     }
@@ -129,16 +96,16 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
 
     private AnchorSettings withBlock(Optional<String> changed) {
         return new AnchorSettings(changed, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
-                contactDamage, sink, drops, flammable, quicksand, real, contactType);
+                contactDamage, sink, drops, flammable, quicksand, contactType);
     }
 
     public AnchorSettings withoutSoundsLike() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, Optional.empty(), ambientSound, particle,
-                contactDamage, sink, drops, flammable, quicksand, real, contactType);
+                contactDamage, sink, drops, flammable, quicksand, contactType);
     }
 
     public AnchorSettings withoutParticle() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, Optional.empty(),
-                contactDamage, sink, drops, flammable, quicksand, real, contactType);
+                contactDamage, sink, drops, flammable, quicksand, contactType);
     }
 }

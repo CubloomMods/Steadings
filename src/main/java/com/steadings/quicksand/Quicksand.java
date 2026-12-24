@@ -15,7 +15,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
-/** Powder snow's rules, for an anchor that swallows: a copy asks for them itself, a real block has them put on it by mixins. */
+/** Powder snow's rules, for an anchor that swallows: mixins put them on the block. */
 public final class Quicksand {
     private static final Vec3 STUCK = new Vec3(0.9, 1.5, 0.9);
     private static final float CUSHIONED_FALL = 2.5F;

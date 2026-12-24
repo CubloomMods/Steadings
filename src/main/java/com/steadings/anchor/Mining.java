@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.EventHooks;
 
-/** How a landmark's {@code hardness} and {@code tool} change the mining of its anchor, copy or real block. */
+/** How a landmark's {@code hardness} and {@code tool} change the mining of its anchor. */
 public final class Mining {
     private static final float UNBREAKABLE = -1.0F;
 
@@ -16,7 +16,7 @@ public final class Mining {
     /**
      * The block it is mined as, so that the tool's speed, enchantments and effects count as they do for that one.
      *
-     * @param own  the block it is, or passes for
+     * @param own  the block it is
      * @param bare a block no tool is for, for {@code "tool": "none"}
      */
     public static BlockState minedAs(AnchorSettings settings, BlockState own, BlockState bare) {

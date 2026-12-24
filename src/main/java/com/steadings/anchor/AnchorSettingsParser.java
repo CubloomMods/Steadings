@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  */
 public final class AnchorSettingsParser {
     private static final Set<String> FIELDS = Set.of("block", "hardness", "blastResistance", "tool", "light", "soundsLike",
-            "ambientSound", "particle", "contactDamage", "sink", "drops", "flammable", "quicksand", "real", "contactType");
+            "ambientSound", "particle", "contactDamage", "sink", "drops", "flammable", "quicksand", "contactType");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STATE = Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
@@ -56,7 +56,6 @@ public final class AnchorSettingsParser {
                 text(anchor, "drops", ID, "a loot table id such as \"minecraft:chests/simple_dungeon\""),
                 flag(anchor, "flammable"),
                 flag(anchor, "quicksand"),
-                flag(anchor, "real"),
                 choice(anchor, "contactType", ContactType.values()));
     }
 

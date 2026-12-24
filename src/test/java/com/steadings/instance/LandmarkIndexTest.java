@@ -10,7 +10,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LandmarkIndexTest {
@@ -109,60 +108,6 @@ class LandmarkIndexTest {
 
         assertFalse(waiting.pending());
         assertTrue(living.alive());
-    }
-
-    @Test
-    void aFallenAnchorIsWhereItsLandmarkIsFromThenOn() {
-        LandmarkRecord record = add("s:a", 3, 5);
-
-        assertTrue(index.moveAnchor(new Point(3, 64, 5), new Point(3, 63, 5)));
-
-        assertEquals(Optional.of(new Point(3, 63, 5)), record.anchor());
-        assertEquals(new Point(3, 63, 5), record.position());
-        assertEquals(List.of(), index.destroyAt(new Point(3, 64, 5)));
-        assertEquals(List.of(record), index.destroyAt(new Point(3, 63, 5)));
-    }
-
-    @Test
-    void anAnchorCanFallAgainAndIsStillFound() {
-        LandmarkRecord record = add("s:a", -3, -5);
-
-        assertTrue(index.moveAnchor(new Point(-3, 64, -5), new Point(-3, 63, -5)));
-        assertTrue(index.moveAnchor(new Point(-3, 63, -5), new Point(-3, -12, -5)));
-
-        assertEquals(Optional.of(record), index.nearest("s:a", -3, -5, 0));
-        assertEquals(List.of(record), index.anchoredIn(Point.chunkKey(-1, -1)));
-        assertEquals(List.of(record), index.destroyAt(new Point(-3, -12, -5)));
-    }
-
-    @Test
-    void onlyTheAnchorThatFellIsMoved() {
-        LandmarkRecord fallen = add("s:a", 3, 5);
-        LandmarkRecord beside = add("s:b", 4, 5);
-
-        assertTrue(index.moveAnchor(new Point(3, 64, 5), new Point(3, 10, 5)));
-
-        assertEquals(Optional.of(new Point(4, 64, 5)), beside.anchor());
-        assertEquals(Optional.of(new Point(3, 10, 5)), fallen.anchor());
-    }
-
-    @Test
-    void aBlockThatIsNoStandingLandmarksAnchorMovesNothing() {
-        LandmarkRecord record = add("s:a", 3, 5);
-
-        assertFalse(index.moveAnchor(new Point(3, 65, 5), new Point(3, 60, 5)));
-        index.destroyAt(new Point(3, 64, 5));
-        assertFalse(index.moveAnchor(new Point(3, 64, 5), new Point(3, 63, 5)));
-
-        assertEquals(Optional.of(new Point(3, 64, 5)), record.anchor());
-    }
-
-    @Test
-    void anAnchorDoesNotMoveSideways() {
-        add("s:a", 3, 5);
-
-        assertThrows(IllegalArgumentException.class, () -> index.moveAnchor(new Point(3, 64, 5), new Point(4, 64, 5)));
-        assertThrows(IllegalArgumentException.class, () -> index.moveAnchor(new Point(3, 64, 5), new Point(3, 64, 6)));
     }
 
     @Test
