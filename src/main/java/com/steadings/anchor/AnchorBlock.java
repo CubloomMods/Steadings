@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
@@ -23,6 +24,9 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -33,6 +37,9 @@ import net.neoforged.neoforge.event.EventHooks;
  * disguised.
  */
 public final class AnchorBlock extends Block implements EntityBlock {
+    private static final int FULL = 16;
+    /** What Minecraft gives a full block. */
+    private static final float FULL_BLOCK_SHADE = 0.2F;
     private static final int PARTICLES = 4;
     /** One in this many of those calls plays the ambient sound, which makes it a few seconds apart. */
     private static final int AMBIENT_SOUND_CHANCE = 3;
@@ -54,7 +61,9 @@ public final class AnchorBlock extends Block implements EntityBlock {
     public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, Entity entity) {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.getSoundType(state, level, pos, entity);
         return anchor.settings().soundsLike()
-                .map(id -> BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)).defaultBlockState())
+                // Saved data may name a block of a mod that has since been removed.
+                .flatMap(id -> BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(id)))
+                .map(Block::defaultBlockState)
                 .or(anchor::disguise)
                 .map(like -> like.getSoundType(level, pos, entity))
                 .orElseGet(() -> super.getSoundType(state, level, pos, entity));
@@ -112,6 +121,35 @@ public final class AnchorBlock extends Block implements EntityBlock {
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         AuxiliaryLightManager lights = level.getAuxLightManager(pos);
         return lights == null ? 0 : lights.getLightAt(pos);
+    }
+
+    /** A full block, short of it only where it sinks or hurts. The outline and what it hides stay a full block's. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor) || anchor.settings().isEmpty()) return Shapes.block();
+        AnchorInset inset = AnchorInset.of(anchor.settings(), anchor.disguise().map(disguise -> sinkOf(disguise, level, pos)).orElse(0));
+        if (inset.top() >= FULL) return Shapes.empty();
+        return box(inset.side(), 0, inset.side(), FULL - inset.side(), FULL - inset.top(), FULL - inset.side());
+    }
+
+    private static int sinkOf(BlockState disguise, BlockGetter level, BlockPos pos) {
+        VoxelShape shape = disguise.getCollisionShape(level, pos);
+        return shape.isEmpty() ? 0 : Math.max(0, (int) Math.round((1.0 - shape.max(Direction.Axis.Y)) * FULL));
+    }
+
+    /** Shaded like the full block it is drawn as, whatever its collision box. */
+    @Override
+    protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+        return FULL_BLOCK_SHADE;
+    }
+
+    /** Hurts as a cactus does: living things only, no more often than any damage, and armour counts. */
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (level.isClientSide || !(entity instanceof LivingEntity)) return;
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return;
+        anchor.settings().contactDamage().filter(damage -> damage > 0.0F)
+                .ifPresent(damage -> entity.hurt(level.damageSources().cactus(), damage));
     }
 
     /** Minecraft calls this on clients only, now and then, for blocks near the player. */

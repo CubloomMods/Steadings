@@ -248,11 +248,14 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 | `blastResistance` | `block`'s, else `6` | How well it stands up to explosions |
 | `tool` | `block`'s | The tool that mines it fast: `pickaxe`, `axe`, `shovel`, `hoe` or `none`. With `pickaxe` it is slow by hand, as stone is |
 | `light` | `block`'s | Light it gives off, `0` to `15` |
+| `contactDamage` | none | Damage (up to `100`) to a living thing standing on or against it, twice a second at most |
+| `sink` | as `block`'s shape | How deep one sinks into its top, in pixels: `0` to `16`. `16` falls right in. Soul sand and mud sink `2` |
 | `soundsLike` | `block` | A block whose step and break sounds it has instead |
 | `ambientSound` | none | A sound heard now and then by players nearby |
 | `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`. Only particles without settings of their own |
 
 - Everything is optional. A landmark without `anchor` has the plain anchor, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
+- `contactDamage` hurts players, residents and other mobs alike, as a cactus does, armour included. A resident with `protectFrom: ["environment"]` is safe. To be touchable from the side, its collision box is one pixel smaller than it looks.
 - What `block` gives also includes how slippery it is. It does not include what a block does by itself, such as a magma block's burning, or how soul sand slows you.
 - An obsidian disguise is safe from TNT and a bedrock one cannot be mined, so players could not destroy that landmark. The log warns; `blastResistance` or `hardness` overrides it.
 - `block` must be a full, solid block, so not glass, leaves, stairs or chests. One the game does not have, or cannot use, is named in the log and the anchor keeps its own look.
