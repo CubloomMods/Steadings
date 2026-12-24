@@ -24,6 +24,7 @@ How code is written in every language.
 - A production source file has one primary type.
 - An interface and its implementation live in separate files.
 - Private helper types may stay with their owner.
+- Enums may share one file, as the language file says.
 - Generated declarations keep their generated place.
 
 **STYLE-004 — Constants and enums have one place (MUST).**

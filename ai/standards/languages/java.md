@@ -6,6 +6,7 @@ Only what Java does differently.
 
 **JAVA-001 — Types (MUST).**
 - Each public top-level type has its own file.
+- Enums are nested in one holder, `core/constants/Enums.java`. Enums that other code compiles against are in `api/PublicEnums.java`.
 - Use records for immutable values, and copy mutable members defensively.
 - Use enums for a fixed set of modes and sealed types for outcomes that differ in shape.
 

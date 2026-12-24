@@ -10,16 +10,16 @@
     "generic/git.md": "42c69abe0a779cf74ab9a12e923464265ea7cf8fadde404af96f9aac2c0f7575",
     "generic/implementation.md": "ef6be25b6d5bf0ad3b84547e2d4ef4a512fe696fce13558226cb85621778317d",
     "generic/review.md": "e86f61f0721442a17d775714b636eabfd3ea222a0b78332bf98383cfc17dc66c",
-    "generic/style.md": "2a6b8f79a186a38d0e9e431ce624c85df89200481648d4d177d987bea4234b26",
+    "generic/style.md": "0783ff893a36b6a65d7bf740a0812cf24c1c8234b524a75275d294769d57039f",
     "generic/testing.md": "063b315f6b1422fba85568a31e021a5bd08f11ff6f7835cfdff2303601b5ec6b",
     "generic/writing-rules.md": "41cb6cc3a32b40345cb67532b2e5346c0c55db5ad1b1a2934308a581576af834",
-    "languages/java.md": "871be1a2f585c5e394c749b2cb3d30d7f63615debed8b04f2e42e922c6c9cd8c",
+    "languages/java.md": "c9ed7514f16db6ded7339e37d435fffc45f0aa669e0dbffe7d8c88f630cb5c31",
     "profiles/java-neoforge.md": "fc2c21d782dc2945d2644bb02205d3d1e8428310ebd19e4a112ab06a03505e27"
   },
   "modules": [
     "profiles/java-neoforge.md"
   ],
-  "ref": "da81ac0d2e3820110f8ded387bc01b306e307fe3",
+  "ref": "9f182ca6d18099003188d8ab4fc999f7c1b399e0",
   "repository": "https://github.com/Soneka96/engineering-standards.git",
   "resolved_modules": [
     "architectures/clean.md",
