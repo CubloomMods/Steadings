@@ -135,18 +135,18 @@ public record AnchorSettings(
 
     /** These settings without a named block, so that the plain anchor stays. */
     public AnchorSettings withoutBlock() {
-        return copy(null);
+        return copy(Optional.empty());
     }
 
     /** These settings with another block, such as the same one in another state. */
     public AnchorSettings withBlock(String changed) {
-        return copy(changed);
+        return copy(Optional.of(changed));
     }
 
-    /** These settings with the block replaced; {@code null} means no named block. */
-    private AnchorSettings copy(String changed) {
+    /** These settings with the block replaced; empty means no named block. */
+    private AnchorSettings copy(Optional<String> changed) {
         return new AnchorSettings(
-                Optional.ofNullable(changed),
+                changed,
                 hardness,
                 blastResistance,
                 tool,

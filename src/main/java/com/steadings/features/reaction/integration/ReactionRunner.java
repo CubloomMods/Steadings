@@ -82,7 +82,7 @@ public final class ReactionRunner {
         private final LandmarkSavedData data;
         private final LandmarkRecord record;
         private final LandmarkEvent event;
-        private final ServerPlayer player;
+        private final Optional<ServerPlayer> player;
 
         private final ReinforcementSpawn reinforcements;
 
@@ -97,8 +97,7 @@ public final class ReactionRunner {
             this.data = data;
             this.record = record;
             this.event = event;
-            this.player =
-                    event.player().map(uuid -> server.getPlayerList().getPlayer(uuid)).orElse(null);
+            this.player = event.player().map(uuid -> server.getPlayerList().getPlayer(uuid));
             this.reinforcements = new ReinforcementSpawn(server, level, data, record, event);
         }
 
@@ -107,8 +106,7 @@ public final class ReactionRunner {
                     event.kind(),
                     event.resident().map(LandmarkEvent.ResidentRef::slot),
                     event.player(),
-                    Optional.ofNullable(player)
-                            .map(online -> online.getGameProfile().getName())
+                    player.map(online -> online.getGameProfile().getName())
                             .filter(CommandText::safeName),
                     event.afterDestruction(),
                     server.overworld().getGameTime());
@@ -122,13 +120,10 @@ public final class ReactionRunner {
             if (action instanceof Action.Leave leave) return leave(leave);
             if (action instanceof Action.Attack attack) {
                 return grudge(
-                        attack.who(),
-                        GrudgeStance.ATTACK,
-                        attack.seconds().orElse(null),
-                        attack.ignoreHome());
+                        attack.who(), GrudgeStance.ATTACK, attack.seconds(), attack.ignoreHome());
             }
             if (action instanceof Action.Flee flee)
-                return grudge(flee.who(), GrudgeStance.FLEE, flee.seconds().orElse(null), false);
+                return grudge(flee.who(), GrudgeStance.FLEE, flee.seconds(), false);
             return Optional.empty();
         }
 
@@ -160,8 +155,8 @@ public final class ReactionRunner {
          * around.
          */
         private Optional<Step> say(Action.Say say) {
-            if (player == null) return Optional.empty();
-            ServerPlayer to = player;
+            if (player.isEmpty()) return Optional.empty();
+            ServerPlayer to = player.get();
             String text =
                     CommandText.fill(say.text(), Map.of("player", to.getGameProfile().getName()));
             Component message = Component.literal(text);
@@ -200,7 +195,7 @@ public final class ReactionRunner {
          * loaded.
          */
         private Optional<Step> grudge(
-                Targets who, GrudgeStance stance, Integer seconds, boolean ignoreHome) {
+                Targets who, GrudgeStance stance, Optional<Integer> seconds, boolean ignoreHome) {
             List<ResidentSlot> chosen = chosen(who).stream().filter(ResidentSlot::open).toList();
             if (event.player().isEmpty() || chosen.isEmpty()) return Optional.empty();
             long now = server.overworld().getGameTime();
@@ -208,7 +203,7 @@ public final class ReactionRunner {
                     new Grudge(
                             event.player().get(),
                             stance,
-                            seconds == null ? FOREVER : now + seconds * TICKS_PER_SECOND,
+                            seconds.map(time -> now + time * TICKS_PER_SECOND).orElse(FOREVER),
                             ignoreHome);
             return Optional.of(
                     new Step(
@@ -288,8 +283,7 @@ public final class ReactionRunner {
                             command.command(),
                             Map.of(
                                     "player",
-                                    Optional.ofNullable(player)
-                                            .map(online -> online.getGameProfile().getName())
+                                    player.map(online -> online.getGameProfile().getName())
                                             .orElse(""),
                                     "uuid",
                                     event.player().map(Object::toString).orElse(""),

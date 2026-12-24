@@ -14,15 +14,15 @@ final class RealAnchor {
 
     private final AnchorSettings settings;
     private String block;
-    private UUID falling;
+    private Optional<UUID> falling;
 
     /**
      * The player who set it falling, if one did, until it has come down. Not saved, and only their
      * id is kept.
      */
-    private UUID feller;
+    private Optional<UUID> feller = Optional.empty();
 
-    private Point fallingAt;
+    private Optional<Point> fallingAt;
     private int missing;
 
     /** An anchor that is an ordinary block, with where it is falling when it is. */
@@ -33,8 +33,8 @@ final class RealAnchor {
             Optional<Point> fallingAt) {
         this.settings = settings;
         this.block = block;
-        this.falling = falling.orElse(null);
-        this.fallingAt = fallingAt.orElse(null);
+        this.falling = falling;
+        this.fallingAt = fallingAt;
     }
 
     /** What its landmark asks of this anchor. */
@@ -47,7 +47,7 @@ final class RealAnchor {
      * where it was.
      */
     Optional<AnchorSettings> askedByPosition() {
-        return falling == null && settings.asksByPosition()
+        return falling.isEmpty() && settings.asksByPosition()
                 ? Optional.of(settings)
                 : Optional.empty();
     }
@@ -59,23 +59,23 @@ final class RealAnchor {
 
     /** The falling block entity it currently is, if it is one. */
     public Optional<UUID> falling() {
-        return Optional.ofNullable(falling);
+        return falling;
     }
 
     /**
      * Where the falling entity was last known to be; absent in a world saved before this was kept.
      */
     public Optional<Point> fallingAt() {
-        return Optional.ofNullable(fallingAt);
+        return fallingAt;
     }
 
     /** The player who set the anchor falling, when that is known. */
     Optional<UUID> feller() {
-        return Optional.ofNullable(feller);
+        return feller;
     }
 
     /** Records who took the anchor's support. */
-    void setOffBy(UUID player) {
+    void setOffBy(Optional<UUID> player) {
         feller = player;
     }
 
@@ -86,15 +86,15 @@ final class RealAnchor {
 
     /** Starts following the anchor as a falling entity, and forgets who set it off before. */
     void fall(UUID entity, Point at) {
-        falling = entity;
-        feller = null;
-        fallingAt = at;
+        falling = Optional.of(entity);
+        feller = Optional.empty();
+        fallingAt = Optional.of(at);
         missing = 0;
     }
 
     /** Records where the falling anchor is, so it is not counted as missing. */
     void seenAt(Point at) {
-        fallingAt = at;
+        fallingAt = Optional.of(at);
         missing = 0;
     }
 
@@ -112,9 +112,9 @@ final class RealAnchor {
 
     /** Ends the fall, once the anchor is a block again. */
     void land() {
-        falling = null;
-        feller = null;
-        fallingAt = null;
+        falling = Optional.empty();
+        feller = Optional.empty();
+        fallingAt = Optional.empty();
         missing = 0;
     }
 }

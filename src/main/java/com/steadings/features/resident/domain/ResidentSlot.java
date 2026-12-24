@@ -25,7 +25,7 @@ public final class ResidentSlot {
     /**
      * The last one to stand here; kept after death, because a mob can turn into another as it dies.
      */
-    private UUID occupant;
+    private Optional<UUID> occupant;
 
     private boolean alive;
     private long due;
@@ -52,7 +52,7 @@ public final class ResidentSlot {
         this.marker = marker;
         this.rotation = rotation;
         this.resident = resident;
-        this.occupant = occupant.orElse(null);
+        this.occupant = occupant;
         this.alive = alive;
         this.due = due;
     }
@@ -79,7 +79,7 @@ public final class ResidentSlot {
 
     /** The entity that holds the slot, or last held it. */
     public Optional<UUID> occupant() {
-        return Optional.ofNullable(occupant);
+        return occupant;
     }
 
     /** Whether the occupant is alive as far as the landmark knows. */
@@ -104,7 +104,7 @@ public final class ResidentSlot {
 
     /** Records the entity that now holds the slot. */
     public void spawned(UUID resident) {
-        occupant = resident;
+        occupant = Optional.of(resident);
         alive = true;
         due = NOTHING_DUE;
     }
@@ -121,7 +121,7 @@ public final class ResidentSlot {
      * @return whether this was the death of the one standing here
      */
     public boolean died(UUID who, long now, boolean mayRespawn) {
-        if (!alive || !who.equals(occupant)) return false;
+        if (!alive || !occupant.equals(Optional.of(who))) return false;
         alive = false;
         due = mayRespawn ? afterDelay(now) : NOTHING_DUE;
         return true;
@@ -136,7 +136,8 @@ public final class ResidentSlot {
      *     the outcome
      */
     public boolean converted(UUID from, UUID to, boolean outcomeInWorld) {
-        if (departed || !from.equals(occupant) || (!alive && !outcomeInWorld)) return false;
+        if (departed || !occupant.equals(Optional.of(from)) || (!alive && !outcomeInWorld))
+            return false;
         spawned(to);
         return true;
     }

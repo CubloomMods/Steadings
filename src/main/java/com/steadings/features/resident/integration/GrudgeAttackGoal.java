@@ -34,7 +34,7 @@ public final class GrudgeAttackGoal extends Goal {
     private Player target;
 
     /** The home area while it is lifted for a chase. */
-    private BlockPos home;
+    private Optional<BlockPos> home = Optional.empty();
 
     private float homeRadius;
 
@@ -95,7 +95,7 @@ public final class GrudgeAttackGoal extends Goal {
         Grudge grudge = grudge(target).orElse(null);
         if (grudge == null) return;
         if (grudge.ignoreHome() && mob.hasRestriction()) {
-            home = mob.getRestrictCenter();
+            home = Optional.of(mob.getRestrictCenter());
             homeRadius = mob.getRestrictRadius();
             mob.clearRestriction();
         } else if (!grudge.ignoreHome()) {
@@ -118,9 +118,9 @@ public final class GrudgeAttackGoal extends Goal {
 
     /** Gives back the home radius that a chase lifted. */
     private void restoreHome() {
-        if (home == null) return;
-        mob.restrictTo(home, (int) homeRadius);
-        home = null;
+        if (home.isEmpty()) return;
+        mob.restrictTo(home.get(), (int) homeRadius);
+        home = Optional.empty();
     }
 
     /**
@@ -144,8 +144,8 @@ public final class GrudgeAttackGoal extends Goal {
                 continue;
             // A lifted home area does not count against anyone.
             boolean outside =
-                    home != null
-                            ? !home.closerThan(player.blockPosition(), homeRadius)
+                    home.isPresent()
+                            ? !home.get().closerThan(player.blockPosition(), homeRadius)
                             : mob.hasRestriction()
                                     && !mob.isWithinRestriction(player.blockPosition());
             if (outside && !grudge.ignoreHome()) continue;

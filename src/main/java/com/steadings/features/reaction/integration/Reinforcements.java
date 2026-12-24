@@ -46,13 +46,13 @@ public final class Reinforcements {
             ResourceKey<Level> home,
             LandmarkRecord record,
             String group,
-            java.util.UUID target) {
+            Optional<java.util.UUID> target) {
         CompoundTag tag = new CompoundTag();
         tag.putString("dimension", home.location().toString());
         tag.putString("type", record.type());
         tag.putLong("start", record.startChunk());
         tag.putString("group", group);
-        if (target != null) tag.putUUID("target", target);
+        target.ifPresent(player -> tag.putUUID("target", player));
         entity.getPersistentData().put(REINFORCEMENT_TAG, tag);
     }
 

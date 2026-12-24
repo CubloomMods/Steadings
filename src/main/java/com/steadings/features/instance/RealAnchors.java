@@ -214,10 +214,10 @@ public final class RealAnchors {
     }
 
     private void lost(ServerLevel level, BlockPos pos, Entity culprit) {
-        lostTo(level, pos, LandmarkEvents.player(culprit).orElse(null));
+        lostTo(level, pos, LandmarkEvents.player(culprit));
     }
 
-    private void lostTo(ServerLevel level, BlockPos pos, UUID player) {
+    private void lostTo(ServerLevel level, BlockPos pos, Optional<UUID> player) {
         events.removingAnchor(
                 level,
                 pos,
@@ -319,10 +319,7 @@ public final class RealAnchors {
                                     LandmarkSavedData.point(falling.blockPosition()));
                     record.real()
                             .orElseThrow()
-                            .setOffBy(
-                                    underminer(level, from)
-                                            .flatMap(LandmarkEvents::player)
-                                            .orElse(null));
+                            .setOffBy(underminer(level, from).flatMap(LandmarkEvents::player));
                     data.setDirty();
                 });
     }
@@ -370,7 +367,7 @@ public final class RealAnchors {
                     lostTo(
                             level,
                             LandmarkSavedData.blockPos(record.anchor().orElseThrow()),
-                            feller.orElse(null));
+                            feller);
                 });
     }
 
@@ -387,7 +384,7 @@ public final class RealAnchors {
             real.changeTo(found);
             data.index().relocate(record, LandmarkSavedData.point(where));
         } else {
-            lostTo(level, start, feller.orElse(null));
+            lostTo(level, start, feller);
         }
     }
 

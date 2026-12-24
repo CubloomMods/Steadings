@@ -17,7 +17,8 @@ Only what Java does differently.
 
 **JAVA-003 — Visibility and values (MUST).**
 - Use the narrowest visibility that works, and make a field `final` when it is not reassigned.
-- Use `Optional` for a return value that may be absent and for a record component. Do not use it for other fields or parameters.
+- A value that may be missing is an `Optional`: a return value, parameter, field or record component.
+- Use `null` only where the platform or a library hands it over or asks for it.
 - Doc comments use `/** */`.
 
 **JAVA-004 — JUnit 5 (MUST).**

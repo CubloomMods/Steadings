@@ -48,13 +48,13 @@ class RealAnchorTest {
     class FellerMethod {
         @Test
         void fellerIsKnownOnlyUntilTheAnchorComesDown() {
-            anchor.setOffBy(new UUID(3, 4));
+            anchor.setOffBy(Optional.of(new UUID(3, 4)));
             assertEquals(Optional.of(new UUID(3, 4)), anchor.feller());
 
             anchor.land();
             assertEquals(Optional.empty(), anchor.feller());
 
-            anchor.setOffBy(new UUID(3, 4));
+            anchor.setOffBy(Optional.of(new UUID(3, 4)));
             anchor.fall(new UUID(5, 6), new Point(0, 64, 0));
             assertEquals(Optional.empty(), anchor.feller());
         }

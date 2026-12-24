@@ -108,7 +108,7 @@ public final class RunReactionsUseCase {
     private static boolean matches(
             Rule rule, String key, LandmarkMemory memory, Trigger trigger, int standing) {
         Optional<UUID> player = trigger.player();
-        if (!rule.listensTo(trigger.slot().orElse(null))) return false;
+        if (!rule.listensTo(trigger.slot())) return false;
         if (player.isEmpty()
                 && (rule.condition().asksStanding()
                         || rule.once().filter(Scope.PLAYER::equals).isPresent())) return false;

@@ -13,13 +13,13 @@
     "generic/style.md": "90ed4e7456f42cd554d140bb892644930c01b4d0549fa3d22e6ad709b7781095",
     "generic/testing.md": "063b315f6b1422fba85568a31e021a5bd08f11ff6f7835cfdff2303601b5ec6b",
     "generic/writing-rules.md": "41cb6cc3a32b40345cb67532b2e5346c0c55db5ad1b1a2934308a581576af834",
-    "languages/java.md": "8a7fca3c6d077a385fe4ed07b4513ab0d05972a35afd8f7f2d0512a250ecdf8e",
+    "languages/java.md": "0d7579de3f641c61387e33fbd680ed188a1543f50f08b2969520b798ef9bb3a3",
     "profiles/java-neoforge.md": "fc2c21d782dc2945d2644bb02205d3d1e8428310ebd19e4a112ab06a03505e27"
   },
   "modules": [
     "profiles/java-neoforge.md"
   ],
-  "ref": "6d8b29fc00c63c4d5d8432e0e26cb7ddbf0e5a0b",
+  "ref": "14c6c549673efaf01c92d745c6e6b0cdd0403083",
   "repository": "https://github.com/Soneka96/engineering-standards.git",
   "resolved_modules": [
     "architectures/clean.md",

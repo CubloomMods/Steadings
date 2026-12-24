@@ -19,14 +19,14 @@ final class LandmarkPackResources extends AbstractPackResources {
     private final String namespace;
     private final byte[] metadata;
     private final Map<String, byte[]> files;
-    private final LandmarkSnapshot snapshot;
+    private final Optional<LandmarkSnapshot> snapshot;
 
     private LandmarkPackResources(
             PackLocationInfo location,
             String namespace,
             int packFormat,
             Map<String, byte[]> files,
-            LandmarkSnapshot snapshot) {
+            Optional<LandmarkSnapshot> snapshot) {
         super(location);
         this.namespace = namespace;
         this.metadata =
@@ -41,7 +41,8 @@ final class LandmarkPackResources extends AbstractPackResources {
     /** Only the pack description, for the pack list: nothing is read from disk. */
     static LandmarkPackResources metadataOnly(
             PackLocationInfo location, String namespace, int packFormat) {
-        return new LandmarkPackResources(location, namespace, packFormat, Map.of(), null);
+        return new LandmarkPackResources(
+                location, namespace, packFormat, Map.of(), Optional.empty());
     }
 
     /** The datapack made from one snapshot. */
@@ -55,12 +56,12 @@ final class LandmarkPackResources extends AbstractPackResources {
                 namespace,
                 packFormat,
                 LandmarkDatapack.files(namespace, snapshot),
-                snapshot);
+                Optional.of(snapshot));
     }
 
     /** The snapshot behind this pack, when it has one. */
     Optional<LandmarkSnapshot> snapshot() {
-        return Optional.ofNullable(snapshot);
+        return snapshot;
     }
 
     @Override

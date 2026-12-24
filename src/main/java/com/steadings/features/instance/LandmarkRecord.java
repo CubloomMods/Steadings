@@ -14,10 +14,10 @@ public final class LandmarkRecord {
     private final String type;
     private final long startChunk;
     private Point position;
-    private Point anchor;
+    private Optional<Point> anchor;
     private final List<ResidentSlot> slots;
     private boolean destroyed;
-    private RealAnchor real;
+    private Optional<RealAnchor> real = Optional.empty();
     private final Reactions reactions;
     private final LandmarkMemory memory = new LandmarkMemory();
 
@@ -34,7 +34,7 @@ public final class LandmarkRecord {
         this.type = type;
         this.startChunk = startChunk;
         this.position = position;
-        this.anchor = anchor.orElse(null);
+        this.anchor = anchor;
         this.destroyed = destroyed;
         this.slots = List.copyOf(slots);
     }
@@ -56,7 +56,7 @@ public final class LandmarkRecord {
 
     /** Where the anchor is, when the template has one. */
     public Optional<Point> anchor() {
-        return Optional.ofNullable(anchor);
+        return anchor;
     }
 
     /** Whether the anchor was removed. It never becomes false again. */
@@ -86,17 +86,17 @@ public final class LandmarkRecord {
 
     /** Present when the anchor is an ordinary block. Set before the landmark is indexed. */
     public Optional<RealAnchor> real() {
-        return Optional.ofNullable(real);
+        return real;
     }
 
     /** Records that the anchor is an ordinary block, which has to be watched. */
     public void anchoredBy(RealAnchor anchor) {
-        real = anchor;
+        real = Optional.of(anchor);
     }
 
     /** The landmark is wherever its anchor is. */
     void moveAnchor(Point to) {
-        anchor = to;
+        anchor = Optional.of(to);
         position = to;
     }
 

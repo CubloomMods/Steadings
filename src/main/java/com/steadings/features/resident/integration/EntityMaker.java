@@ -33,7 +33,7 @@ public final class EntityMaker {
     public static Optional<Entity> make(
             ServerLevel level,
             String id,
-            String nbt,
+            Optional<String> nbt,
             BlockPos pos,
             float yaw,
             MobSpawnType reason,
@@ -55,7 +55,7 @@ public final class EntityMaker {
         }
         // After the game's own spawn setup, so that what the pack creator asked for wins over its
         // random choices.
-        if (nbt != null) apply(entity, label, nbt);
+        nbt.ifPresent(snbt -> apply(entity, label, snbt));
         stand(entity, pos, yaw);
         return Optional.of(entity);
     }

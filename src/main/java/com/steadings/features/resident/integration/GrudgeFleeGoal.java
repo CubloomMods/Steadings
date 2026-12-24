@@ -11,6 +11,7 @@ import com.steadings.features.resident.domain.Claim;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.EnumSet;
+import java.util.Optional;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -34,8 +35,8 @@ final class GrudgeFleeGoal extends Goal {
      */
     private final Claim<WalkTarget> walking = new Claim<>();
 
-    private Player threat;
-    private Vec3 destination;
+    private Optional<Player> threat = Optional.empty();
+    private Optional<Vec3> destination = Optional.empty();
 
     /** A goal that keeps the mob away from players its slot is to flee. */
     GrudgeFleeGoal(PathfinderMob mob, ResidentSlot slot) {
@@ -46,16 +47,16 @@ final class GrudgeFleeGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        threat = find();
-        if (threat == null) return false;
-        destination = away();
-        return destination != null;
+        threat = Optional.ofNullable(find());
+        if (threat.isEmpty()) return false;
+        destination = Optional.ofNullable(away());
+        return destination.isPresent();
     }
 
     @Override
     public boolean canContinueToUse() {
-        threat = find();
-        return threat != null;
+        threat = Optional.ofNullable(find());
+        return threat.isPresent();
     }
 
     @Override
@@ -70,23 +71,22 @@ final class GrudgeFleeGoal extends Goal {
 
     @Override
     public void tick() {
-        if (mob.getTarget() == threat) mob.setTarget(null);
+        if (threat.filter(player -> mob.getTarget() == player).isPresent()) mob.setTarget(null);
         mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-        if (destination == null
-                || mob.position().closerThan(destination, 2)
+        if (destination.isEmpty()
+                || mob.position().closerThan(destination.get(), 2)
                 || !byBrain() && mob.getNavigation().isDone()) {
-            destination = away();
+            destination = Optional.ofNullable(away());
         }
         walk();
     }
 
     @Override
     public void stop() {
-        destination = null;
+        destination = Optional.empty();
         if (!byBrain()) {
             mob.getNavigation().stop();
-        } else if (walking.release(
-                mob.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null))) {
+        } else if (walking.release(mob.getBrain().getMemory(MemoryModuleType.WALK_TARGET))) {
             // Only then: stopping the path under another behaviour's target would make the brain
             // drop that target too.
             mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
@@ -100,19 +100,21 @@ final class GrudgeFleeGoal extends Goal {
 
     /** Keeps the mob walking to its escape point, by brain or by path finding. */
     private void walk() {
-        if (destination == null) return;
+        if (destination.isEmpty()) return;
+        Vec3 to = destination.get();
         if (byBrain()) {
             mob.getBrain()
                     .setMemory(
                             MemoryModuleType.WALK_TARGET,
-                            walking.claim(new WalkTarget(destination, BRAIN_SPEED, 0)));
+                            walking.claim(new WalkTarget(to, BRAIN_SPEED, 0)));
         } else if (mob.getNavigation().isDone()) {
-            mob.getNavigation().moveTo(destination.x, destination.y, destination.z, GOAL_SPEED);
+            mob.getNavigation().moveTo(to.x, to.y, to.z, GOAL_SPEED);
         }
     }
 
     private Vec3 away() {
-        return DefaultRandomPos.getPosAway(mob, FLEE_AWAY, FLEE_AWAY_HEIGHT, threat.position());
+        return DefaultRandomPos.getPosAway(
+                mob, FLEE_AWAY, FLEE_AWAY_HEIGHT, threat.get().position());
     }
 
     /** The nearby player the slot is to flee, if there is one. */
