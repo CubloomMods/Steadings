@@ -1,6 +1,7 @@
 package com.steadings.anchor;
 
 import com.steadings.Steadings;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -41,6 +42,17 @@ public final class AnchorBlockEntity extends BlockEntity {
     /** The block it passes for, when its settings name one this game can show. */
     public Optional<BlockState> disguise() {
         return disguise;
+    }
+
+    /** The disguise turns into another block, as grass into dirt; one the anchor cannot pass for leaves the look as it was. */
+    void change(BlockState next) {
+        String text = BlockStateParser.serialize(next);
+        if (level == null || AnchorInspector.disguise(text).isEmpty()) return;
+        settings = settings.withBlock(text);
+        disguise = Optional.of(next);
+        setChanged();
+        light();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     @Override

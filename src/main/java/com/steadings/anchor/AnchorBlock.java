@@ -13,6 +13,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
@@ -49,8 +52,10 @@ import net.neoforged.neoforge.event.EventHooks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * The block a creator puts in a template: losing it destroys the landmark. Minecraft calls onRemove for every change of a loaded
@@ -292,9 +297,33 @@ public final class AnchorBlock extends Block implements EntityBlock {
                 && anchor.disguise().filter(disguise -> disguise.emissiveRendering(level, pos)).isPresent();
     }
 
+    /** Turns the disguise into what its block would have become, never the anchor itself. */
+    private static void change(Level level, BlockPos pos, Function<BlockState, Optional<BlockState>> rule) {
+        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return;
+        anchor.disguise().flatMap(rule).ifPresent(anchor::change);
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        change(level, pos, disguise -> DisguiseChanges.overTime(disguise, level, pos, random));
+    }
+
+    @Override
+    protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        change(level, pos, DisguiseChanges::touched);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        change(level, pos, DisguiseChanges::touched);
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
     /** What a burning disguise does: it hurts whatever walks on it, unless it sneaks. */
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+        if (!entity.isSteppingCarefully()) change(level, pos, DisguiseChanges::touched);
         if (entity instanceof LivingEntity && !entity.isSteppingCarefully() && hazard(level, pos) == AnchorHazard.BURN) {
             entity.hurt(level.damageSources().hotFloor(), BURN_DAMAGE);
         }
