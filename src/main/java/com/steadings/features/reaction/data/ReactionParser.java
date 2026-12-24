@@ -19,6 +19,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.core.constants.Enums.Scope;
+import com.steadings.core.errors.FailureException;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Condition;
 import com.steadings.features.reaction.domain.Reactions;
@@ -89,7 +90,7 @@ public final class ReactionParser {
             return new ReactionParser(slot -> true, snbt -> Set.of(), new ArrayList<>())
                     .parse(JsonParser.parseString(source));
         } catch (com.google.gson.JsonParseException unreadable) {
-            throw new IllegalArgumentException(unreadable.getMessage(), unreadable);
+            throw FailureException.unreadable(unreadable.getMessage(), unreadable);
         }
     }
 
@@ -99,7 +100,7 @@ public final class ReactionParser {
         JsonElement value = root.get(name);
         if (value == null) return List.of();
         if (!value.isJsonArray() || value.getAsJsonArray().size() > MAX_RULES) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     "reactions: \""
                             + name
                             + "\" must be a list of at most "
@@ -121,7 +122,7 @@ public final class ReactionParser {
         Set<String> of = Set.of();
         if (rule.has("of")) {
             if (destroyedEvent)
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where + "\"of\" does not apply, no resident is destroyed");
             of = slotNames(where, "of", rule.get("of"));
         }
@@ -146,19 +147,19 @@ public final class ReactionParser {
                         ? scope(where, "cooldownPer", rule.get("cooldownPer"))
                         : spawns ? Scope.LANDMARK : Scope.PLAYER;
         if (spawns && cooldownPer == Scope.PLAYER) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "a rule that spawns shares its cooldown by \"landmark\"");
         }
         boolean repeatable = bool(where, rule, "repeatable", false);
         if (repeatable && once.isPresent()) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "\"once\" and \"repeatable\" contradict each other");
         }
         // A destroyed rule can only ever fire once; the others fire as often as residents are hit
         // or die.
         if (!destroyedEvent && once.isEmpty()) {
             if (!repeatable && actions.stream().anyMatch(Action.Command.class::isInstance)) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where
                                 + "its command can run again and again: set \"once\", or \"repeatable\": true "
                                 + "if that is meant");
@@ -194,18 +195,18 @@ public final class ReactionParser {
             atLeast = standingBound(where, standing, "atLeast");
             atMost = standingBound(where, standing, "atMost");
             if (atLeast.isEmpty() && atMost.isEmpty()) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where + "\"standing\" needs \"atLeast\" or \"atMost\"");
             }
             if (atLeast.isPresent() && atMost.isPresent() && atLeast.get() > atMost.get()) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where + "\"atLeast\" is above \"atMost\", so this never holds");
             }
         }
         Optional<Boolean> destroyed = Optional.empty();
         if (condition.has("destroyed")) {
             if (kind == LandmarkEventKind.DESTROYED) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where + "\"destroyed\" does not apply to the destruction itself");
             }
             destroyed = Optional.of(bool(where, condition, "destroyed", false));
@@ -227,7 +228,7 @@ public final class ReactionParser {
                 || !value.isJsonArray()
                 || value.getAsJsonArray().isEmpty()
                 || value.getAsJsonArray().size() > MAX_ACTIONS) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "\"then\" must be a list of 1 to " + MAX_ACTIONS + " actions");
         }
         List<Action> actions = new ArrayList<>();
@@ -254,7 +255,7 @@ public final class ReactionParser {
                 known(where, action, Set.of("do", "amount"));
                 int amount = integer(where, action, "amount", 0, -MAX_FAVOR, MAX_FAVOR);
                 if (amount == 0)
-                    throw new IllegalArgumentException(
+                    throw FailureException.invalid(
                             where + "\"amount\" must be a number other than 0");
                 return new Action.Favor(amount);
             }
@@ -274,7 +275,7 @@ public final class ReactionParser {
                 Optional<Integer> seconds = duration(where, action);
                 boolean ignoreHome = bool(where, action, "ignoreHome", false);
                 if (ignoreHome && seconds.isPresent()) {
-                    throw new IllegalArgumentException(
+                    throw FailureException.invalid(
                             where + "\"ignoreHome\" needs \"permanent\": true");
                 }
                 return new Action.Attack(
@@ -286,7 +287,7 @@ public final class ReactionParser {
                         targets(where, kind, action.get("who")), duration(where, action));
             }
             default ->
-                    throw new IllegalArgumentException(
+                    throw FailureException.invalid(
                             where
                                     + "\"do\" must be one of say, favor, spawn, leave, command, attack, flee");
         }
@@ -297,7 +298,7 @@ public final class ReactionParser {
         known(where, action, Set.of("do", "entity", "nbt", "count", "maxAlive", "at", "attack"));
         String entity = text(where, action, "entity", 256);
         if (!ENTITY_ID.matcher(entity).matches()) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "\"entity\" must be an id such as \"minecraft:pillager\"");
         }
         Optional<String> nbt = Optional.empty();
@@ -306,7 +307,7 @@ public final class ReactionParser {
             try {
                 snbtKeys.apply(nbt.get());
             } catch (IllegalArgumentException invalid) {
-                throw new IllegalArgumentException(where + "bad \"nbt\": " + invalid.getMessage());
+                throw FailureException.within(where + "bad \"nbt\": ", invalid);
             }
         }
         int count = integer(where, action, "count", 1, 1, MAX_COUNT);
@@ -323,7 +324,7 @@ public final class ReactionParser {
     private static Optional<Integer> duration(String where, JsonObject action) {
         boolean permanent = bool(where, action, "permanent", false);
         if (permanent && action.has("seconds")) {
-            throw new IllegalArgumentException(where + "set either \"seconds\" or \"permanent\"");
+            throw FailureException.invalid(where + "set either \"seconds\" or \"permanent\"");
         }
         return permanent
                 ? Optional.empty()
@@ -333,7 +334,7 @@ public final class ReactionParser {
     /** Reads {@code who}: slot names, every resident, or the one it happened to. */
     private Targets targets(String where, LandmarkEventKind kind, JsonElement value) {
         if (value == null)
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "needs \"who\": a slot name, a list, \"*\" or \"self\"");
         Set<String> named = new LinkedHashSet<>();
         boolean all = false;
@@ -341,7 +342,7 @@ public final class ReactionParser {
         for (JsonElement entry :
                 value.isJsonArray() ? value.getAsJsonArray().asList() : List.of(value)) {
             if (!isString(entry))
-                throw new IllegalArgumentException(where + "\"who\" must hold slot names");
+                throw FailureException.invalid(where + "\"who\" must hold slot names");
             switch (entry.getAsString()) {
                 case "*" -> all = true;
                 case "self" -> self = true;
@@ -349,11 +350,11 @@ public final class ReactionParser {
             }
         }
         if (self && kind == LandmarkEventKind.DESTROYED) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "\"self\" is nobody when a landmark is destroyed");
         }
         if (!all && !self && named.isEmpty())
-            throw new IllegalArgumentException(where + "\"who\" is empty");
+            throw FailureException.invalid(where + "\"who\" is empty");
         return new Targets(named, all, self);
     }
 
@@ -364,15 +365,14 @@ public final class ReactionParser {
                 value.isJsonArray() ? value.getAsJsonArray().asList() : List.of(value)) {
             names.add(slot(where, field, entry));
         }
-        if (names.isEmpty())
-            throw new IllegalArgumentException(where + "\"" + field + "\" is empty");
+        if (names.isEmpty()) throw FailureException.invalid(where + "\"" + field + "\" is empty");
         return names;
     }
 
     /** A name that must be a slot under {@code residents}. */
     private String slot(String where, String field, JsonElement value) {
         if (!isString(value) || !slots.test(value.getAsString())) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "\"" + field + "\" must name a slot under \"residents\", not " + value);
         }
         return value.getAsString();
@@ -385,14 +385,14 @@ public final class ReactionParser {
                 if (scope.name().toLowerCase(Locale.ROOT).equals(value.getAsString())) return scope;
             }
         }
-        throw new IllegalArgumentException(
+        throw FailureException.invalid(
                 where + "\"" + field + "\" must be \"player\" or \"landmark\"");
     }
 
     /** Requires a JSON object. */
     private static JsonObject object(String where, JsonElement value) {
         if (value == null || !value.isJsonObject())
-            throw new IllegalArgumentException(where + "must be an object");
+            throw FailureException.invalid(where + "must be an object");
         return value.getAsJsonObject();
     }
 
@@ -400,7 +400,7 @@ public final class ReactionParser {
     private static void known(String where, JsonObject object, Set<String> fields) {
         for (String field : object.keySet()) {
             if (!fields.contains(field))
-                throw new IllegalArgumentException(where + "unknown field \"" + field + "\"");
+                throw FailureException.invalid(where + "unknown field \"" + field + "\"");
         }
     }
 
@@ -414,7 +414,7 @@ public final class ReactionParser {
         if (!isString(value)
                 || value.getAsString().isBlank()
                 || value.getAsString().length() > max) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "\"" + field + "\" must be text of at most " + max + " characters");
         }
         return value.getAsString();
@@ -425,7 +425,7 @@ public final class ReactionParser {
         JsonElement value = object.get(field);
         if (value == null) return fallback;
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
-            throw new IllegalArgumentException(where + "\"" + field + "\" must be true or false");
+            throw FailureException.invalid(where + "\"" + field + "\" must be true or false");
         }
         return value.getAsBoolean();
     }
@@ -438,13 +438,13 @@ public final class ReactionParser {
         String message =
                 where + "\"" + field + "\" must be a whole number from " + min + " to " + max;
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
-            throw new IllegalArgumentException(message);
+            throw FailureException.invalid(message);
         try {
             int number = value.getAsBigDecimal().intValueExact();
-            if (number < min || number > max) throw new IllegalArgumentException(message);
+            if (number < min || number > max) throw FailureException.invalid(message);
             return number;
         } catch (ArithmeticException notWhole) {
-            throw new IllegalArgumentException(message);
+            throw FailureException.invalid(message);
         }
     }
 }

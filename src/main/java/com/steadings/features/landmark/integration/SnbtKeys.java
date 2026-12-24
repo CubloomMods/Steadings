@@ -1,6 +1,7 @@
 package com.steadings.features.landmark.integration;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.steadings.core.errors.FailureException;
 import java.util.Set;
 import net.minecraft.nbt.TagParser;
 
@@ -16,7 +17,7 @@ public final class SnbtKeys {
         try {
             return TagParser.parseTag(snbt).getAllKeys();
         } catch (CommandSyntaxException invalid) {
-            throw new IllegalArgumentException(invalid.getMessage(), invalid);
+            throw FailureException.unreadable(invalid.getMessage(), invalid);
         }
     }
 }

@@ -21,6 +21,8 @@ import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.errors.Failure;
+import com.steadings.core.errors.FailureException;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.landmark.domain.ExclusionZone;
@@ -107,17 +109,18 @@ public final class LandmarkParser {
     public ParsedLandmark parse(String id, JsonObject root) {
         List<String> problems = new ArrayList<>();
         if (!ID.matcher(id).matches()) {
+            Failure failure =
+                    new Failure.Invalid(
+                            "the file name may only use lower case letters, digits and underscores");
             return new ParsedLandmark(
-                    Optional.empty(),
-                    List.of(
-                            "the file name may only use lower case letters, digits and underscores"));
+                    Optional.empty(), List.of(failure.message()), Optional.of(failure));
         }
         try {
             unknownFields("", root, FIELDS, problems);
             int spacing = integer(root, "spacing", DEFAULT_SPACING, 1, MAX_SPACING);
             int separation = integer(root, "separation", DEFAULT_SEPARATION, 0, MAX_SPACING);
             if (separation >= spacing) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         "\"separation\" ("
                                 + separation
                                 + ") must be smaller than \"spacing\" ("
@@ -153,10 +156,11 @@ public final class LandmarkParser {
                             exclusionZone(root, problems),
                             reactions(root, residents.keySet(), problems),
                             anchor(root, problems));
-            return new ParsedLandmark(Optional.of(landmark), problems);
+            return new ParsedLandmark(Optional.of(landmark), problems, Optional.empty());
         } catch (IllegalArgumentException invalid) {
-            problems.add(invalid.getMessage());
-            return new ParsedLandmark(Optional.empty(), problems);
+            Failure failure = FailureException.of(invalid);
+            problems.add(failure.message());
+            return new ParsedLandmark(Optional.empty(), problems, Optional.of(failure));
         }
     }
 
@@ -174,7 +178,7 @@ public final class LandmarkParser {
         JsonElement value = root.get(field);
         if (value == null) return fallback;
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
-            throw new IllegalArgumentException("\"" + field + "\" must be true or false");
+            throw FailureException.invalid("\"" + field + "\" must be true or false");
         }
         return value.getAsBoolean();
     }
@@ -185,13 +189,13 @@ public final class LandmarkParser {
         if (value == null) return fallback;
         String message = "\"" + field + "\" must be a whole number from " + min + " to " + max;
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
-            throw new IllegalArgumentException(message);
+            throw FailureException.invalid(message);
         try {
             int number = value.getAsBigDecimal().intValueExact();
-            if (number < min || number > max) throw new IllegalArgumentException(message);
+            if (number < min || number > max) throw FailureException.invalid(message);
             return number;
         } catch (ArithmeticException notWhole) {
-            throw new IllegalArgumentException(message);
+            throw FailureException.invalid(message);
         }
     }
 
@@ -203,7 +207,7 @@ public final class LandmarkParser {
             float number = value.getAsFloat();
             if (number >= 0.0F && number <= 1.0F) return number;
         }
-        throw new IllegalArgumentException("\"frequency\" must be a number from 0 to 1");
+        throw FailureException.invalid("\"frequency\" must be a number from 0 to 1");
     }
 
     /** A field that must name one of an enum's values, in lower case. */
@@ -216,7 +220,7 @@ public final class LandmarkParser {
             if (isString(value) && value.getAsString().equals(name)) return constant;
             allowed.add(name);
         }
-        throw new IllegalArgumentException(
+        throw FailureException.invalid(
                 "\"" + field + "\" must be one of " + String.join(", ", allowed));
     }
 
@@ -229,16 +233,16 @@ public final class LandmarkParser {
         JsonElement single = root.get("template");
         JsonElement list = root.get("variants");
         if ((single == null) == (list == null)) {
-            throw new IllegalArgumentException("set either \"template\" or \"variants\"");
+            throw FailureException.invalid("set either \"template\" or \"variants\"");
         }
         if (single != null) return List.of(new Variant(template("", single), 1));
         String message =
                 "\"variants\" must be a list such as [{\"template\": \"a.nbt\", \"weight\": 3}]";
         if (!list.isJsonArray() || list.getAsJsonArray().isEmpty())
-            throw new IllegalArgumentException(message);
+            throw FailureException.invalid(message);
         Map<String, Variant> variants = new LinkedHashMap<>();
         for (JsonElement entry : list.getAsJsonArray()) {
-            if (!entry.isJsonObject()) throw new IllegalArgumentException(message);
+            if (!entry.isJsonObject()) throw FailureException.invalid(message);
             String where = "variant " + (variants.size() + 1) + ": ";
             JsonObject object = entry.getAsJsonObject();
             unknownFields(where, object, VARIANT_FIELDS, problems);
@@ -247,10 +251,10 @@ public final class LandmarkParser {
             try {
                 weight = integer(object, "weight", 1, 1, MAX_WEIGHT);
             } catch (IllegalArgumentException invalid) {
-                throw new IllegalArgumentException(where + invalid.getMessage());
+                throw FailureException.within(where, invalid);
             }
             if (variants.put(template, new Variant(template, weight)) != null) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where
                                 + "'"
                                 + template
@@ -263,7 +267,7 @@ public final class LandmarkParser {
     /** Checks that a variant names a template file by a safe relative path. */
     private static String template(String where, JsonElement value) {
         if (!isString(value) || !TEMPLATE.matcher(value.getAsString()).matches()) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where
                             + "\"template\" must name an .nbt file in the templates folder, with a relative "
                             + "path of lower case letters, digits, '_', '-', '.' and '/'");
@@ -307,15 +311,15 @@ public final class LandmarkParser {
         String message =
                 "\"biomes\" must be a list of biome ids or #tags, such as [\"minecraft:plains\", \"#minecraft:is_forest\"]";
         if (value == null || !value.isJsonArray() || value.getAsJsonArray().isEmpty())
-            throw new IllegalArgumentException(message);
+            throw FailureException.invalid(message);
         List<String> biomes = new ArrayList<>();
         for (JsonElement entry : value.getAsJsonArray()) {
-            if (!isString(entry)) throw new IllegalArgumentException(message);
+            if (!isString(entry)) throw FailureException.invalid(message);
             String biome = entry.getAsString();
             if (!RESOURCE_ID
                     .matcher(biome.startsWith("#") ? biome.substring(1) : biome)
                     .matches()) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         "\"biomes\": '" + biome + "' is not a biome id or #tag");
             }
             biomes.add(biome);
@@ -331,14 +335,14 @@ public final class LandmarkParser {
                 "\"exclusionZone\" must be {\"otherSet\": \"minecraft:villages\", \"chunkCount\": 1 to "
                         + MAX_EXCLUSION_CHUNKS
                         + "}";
-        if (!value.isJsonObject()) throw new IllegalArgumentException(message);
+        if (!value.isJsonObject()) throw FailureException.invalid(message);
         JsonObject zone = value.getAsJsonObject();
         unknownFields("exclusionZone: ", zone, EXCLUSION_ZONE_FIELDS, problems);
         JsonElement otherSet = zone.get("otherSet");
         if (!isString(otherSet)
                 || !RESOURCE_ID.matcher(otherSet.getAsString()).matches()
                 || !zone.has("chunkCount")) {
-            throw new IllegalArgumentException(message);
+            throw FailureException.invalid(message);
         }
         return Optional.of(
                 new ExclusionZone(
@@ -367,21 +371,21 @@ public final class LandmarkParser {
         JsonElement value = root.get("residents");
         if (value == null) return Map.of();
         if (!value.isJsonObject())
-            throw new IllegalArgumentException("\"residents\" must be an object of slot names");
+            throw FailureException.invalid("\"residents\" must be an object of slot names");
         Map<String, Resident> residents = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
             String slot = entry.getKey();
             String where = "resident '" + slot + "': ";
             if (!Markers.validSlot(slot))
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where + "slot names use lower case letters, digits and underscores");
             if (!entry.getValue().isJsonObject())
-                throw new IllegalArgumentException(where + "needs an object with an \"entity\" id");
+                throw FailureException.invalid(where + "needs an object with an \"entity\" id");
             JsonObject resident = entry.getValue().getAsJsonObject();
             unknownFields(where, resident, RESIDENT_FIELDS, problems);
             JsonElement entity = resident.get("entity");
             if (!isString(entity) || !RESOURCE_ID.matcher(entity.getAsString()).matches()) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where + "\"entity\" must be an id such as \"minecraft:villager\"");
             }
             residents.put(
@@ -402,17 +406,17 @@ public final class LandmarkParser {
         String message =
                 "\"loot\" must be an object of container names and loot table ids, such as "
                         + "{\"supplies\": \"minecraft:chests/simple_dungeon\"}";
-        if (!value.isJsonObject()) throw new IllegalArgumentException(message);
+        if (!value.isJsonObject()) throw FailureException.invalid(message);
         Map<String, String> loot = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
             String where = "loot '" + entry.getKey() + "': ";
             if (!LootMarkers.validName(entry.getKey())) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where + "container names use lower case letters, digits and underscores");
             }
             if (!isString(entry.getValue())
                     || !RESOURCE_ID.matcher(entry.getValue().getAsString()).matches()) {
-                throw new IllegalArgumentException(
+                throw FailureException.invalid(
                         where
                                 + "needs a loot table id such as \"minecraft:chests/simple_dungeon\"");
             }
@@ -427,7 +431,7 @@ public final class LandmarkParser {
         try {
             return Optional.of(integer(resident, "respawnSeconds", 0, 1, MAX_RESPAWN_SECONDS));
         } catch (IllegalArgumentException invalid) {
-            throw new IllegalArgumentException(where + invalid.getMessage());
+            throw FailureException.within(where, invalid);
         }
     }
 
@@ -450,7 +454,7 @@ public final class LandmarkParser {
                     protections(resident),
                     bool(resident, "dropLoot", true));
         } catch (IllegalArgumentException invalid) {
-            throw new IllegalArgumentException(where + invalid.getMessage());
+            throw FailureException.within(where, invalid);
         }
     }
 
@@ -462,11 +466,11 @@ public final class LandmarkParser {
         for (Protection protection : Protection.values())
             names.put(protection.name().toLowerCase(Locale.ROOT), protection);
         String message = "\"protectFrom\" must be a list of " + String.join(", ", names.keySet());
-        if (!value.isJsonArray()) throw new IllegalArgumentException(message);
+        if (!value.isJsonArray()) throw FailureException.invalid(message);
         Set<Protection> protections = new HashSet<>();
         for (JsonElement entry : value.getAsJsonArray()) {
             if (!isString(entry) || !names.containsKey(entry.getAsString()))
-                throw new IllegalArgumentException(message);
+                throw FailureException.invalid(message);
             protections.add(names.get(entry.getAsString()));
         }
         return protections;
@@ -476,13 +480,13 @@ public final class LandmarkParser {
     private Optional<String> nbt(String where, JsonElement value, List<String> problems) {
         if (value == null) return Optional.empty();
         if (!isString(value))
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     where + "\"nbt\" must be SNBT text, such as \"{NoGravity:1b}\"");
         Set<String> keys;
         try {
             keys = snbtKeys.apply(value.getAsString());
         } catch (IllegalArgumentException invalid) {
-            throw new IllegalArgumentException(where + "bad \"nbt\": " + invalid.getMessage());
+            throw FailureException.within(where + "bad \"nbt\": ", invalid);
         }
         keys.stream()
                 .filter(Resident.PROTECTED_NBT_KEYS::contains)

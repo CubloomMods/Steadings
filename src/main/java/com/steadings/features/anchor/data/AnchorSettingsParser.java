@@ -14,6 +14,7 @@ import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.AnchorTool;
 import com.steadings.core.constants.Enums.ContactType;
 import com.steadings.core.constants.Enums.Side;
+import com.steadings.core.errors.FailureException;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.domain.Contact;
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ public final class AnchorSettingsParser {
      */
     public static AnchorSettings parse(JsonElement value, Consumer<String> problems) {
         if (!value.isJsonObject()) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     "\"anchor\" must be an object, such as {\"block\": \"minecraft:stone\"}");
         }
         JsonObject anchor = value.getAsJsonObject();
@@ -112,7 +113,7 @@ public final class AnchorSettingsParser {
         JsonElement value = anchor.get("contact");
         if (value == null) return Map.of();
         if (!value.isJsonObject()) {
-            throw new IllegalArgumentException(
+            throw FailureException.invalid(
                     "anchor: \"contact\" must be an object of sides, such as {\"top\": \"lava\"}");
         }
         JsonObject written = value.getAsJsonObject();
@@ -163,7 +164,7 @@ public final class AnchorSettingsParser {
         if (!value.isJsonPrimitive()
                 || !value.getAsJsonPrimitive().isString()
                 || !form.matcher(value.getAsString()).matches()) {
-            throw new IllegalArgumentException("anchor: \"" + field + "\" must be " + expected);
+            throw FailureException.invalid("anchor: \"" + field + "\" must be " + expected);
         }
         return Optional.of(value.getAsString());
     }
@@ -177,7 +178,7 @@ public final class AnchorSettingsParser {
             if (number == UNBREAKABLE || number >= 0.0 && number <= MAX_HARDNESS)
                 return Optional.of((float) number);
         }
-        throw new IllegalArgumentException(
+        throw FailureException.invalid(
                 "anchor: \"hardness\" must be -1 (unbreakable) or a number from 0 to "
                         + (int) MAX_HARDNESS);
     }
@@ -190,7 +191,7 @@ public final class AnchorSettingsParser {
             double number = value.getAsDouble();
             if (number >= min && number <= max) return Optional.of((float) number);
         }
-        throw new IllegalArgumentException(
+        throw FailureException.invalid(
                 "anchor: \""
                         + field
                         + "\" must be a number from "
@@ -208,7 +209,7 @@ public final class AnchorSettingsParser {
             if (number >= 0 && number <= max && number == (int) number)
                 return Optional.of((int) number);
         }
-        throw new IllegalArgumentException(
+        throw FailureException.invalid(
                 "anchor: \"" + field + "\" must be a whole number from 0 to " + max);
     }
 
@@ -217,7 +218,7 @@ public final class AnchorSettingsParser {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
         if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
-            throw new IllegalArgumentException("anchor: \"" + field + "\" must be true or false");
+            throw FailureException.invalid("anchor: \"" + field + "\" must be true or false");
         }
         return Optional.of(value.getAsBoolean());
     }
@@ -238,7 +239,7 @@ public final class AnchorSettingsParser {
                 return Optional.of(choice);
             allowed.add(name);
         }
-        throw new IllegalArgumentException(
+        throw FailureException.invalid(
                 "anchor: \"" + field + "\" must be one of " + String.join(", ", allowed));
     }
 }

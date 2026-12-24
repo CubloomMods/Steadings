@@ -3,6 +3,7 @@ package com.steadings.features.landmark.data;
 import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
@@ -10,6 +11,8 @@ import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.errors.Failure;
+import com.steadings.core.errors.FailureException;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
@@ -30,7 +33,7 @@ class LandmarkParserTest {
     private final LandmarkParser parser =
             new LandmarkParser(snbt -> {
                 if (!snbt.startsWith("{"))
-                    throw new IllegalArgumentException("expected a compound");
+                    throw FailureException.unreadable("expected a compound", null);
                 return snbt.contains("UUID") ? Set.of("UUID", "Age") : Set.of("Age");
             });
 
@@ -58,6 +61,15 @@ class LandmarkParserTest {
     @Nested
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
+        @Test
+        void parseReturnsAnInvalidFailureForABadValueAndAnUnreadableOneForBrokenNbt() {
+            ParsedLandmark bad = parse("hut", MINIMAL + ", \"spacing\": 0");
+            ParsedLandmark broken = resident(", \"nbt\": \"broken\"");
+
+            assertInstanceOf(Failure.Invalid.class, bad.failure().orElseThrow());
+            assertInstanceOf(Failure.Unreadable.class, broken.failure().orElseThrow());
+        }
+
         @Test
         void parseGivesAMinimalLandmarkTheDefaults() {
             ParsedLandmark parsed = parse("hut", MINIMAL);

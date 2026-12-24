@@ -2,7 +2,7 @@
 
 ## Current (0.2.0 and unreleased 0.3.0 work)
 
-Code is in `com.steadings.features.<name>`, and code no feature owns is in `shared`. The mod entry point, `mixin` and the public `api` package stay at the root. Each name below is a feature unless it says otherwise. The bigger features are split into `domain`, `usecases`, `data` and `integration`. Enums and named constants are in `core.constants`.
+Code is in `com.steadings.features.<name>`, and code no feature owns is in `shared`. The mod entry point, `mixin` and the public `api` package stay at the root. Each name below is a feature unless it says otherwise. The bigger features are split into `domain`, `usecases`, `data` and `integration`. Enums and named constants are in `core.constants`. The kinds of failure are in `core.errors`.
 
 `landmark` turns config files into world generation definitions. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. `resident` holds the pool element that carries residents.
 
