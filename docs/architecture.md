@@ -10,6 +10,8 @@ The bigger features are split into `domain`, `usecases`, `data` and `integration
 
 `world` runs landmarks in the game: it spawns and steers residents, runs reactions, watches anchors, delivers events and checks a world at startup. It uses the other features, and only the entry point uses it.
 
+Ores and other later world generation can overwrite an anchor's spot. The first time the spot of a new landmark is loaded, its block is put back before anything can be taken for destroyed.
+
 `landmark` turns config files into world generation definitions. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. `resident` holds the pool element that carries residents.
 
 `loot` owns loot markers. A template's container named `steadings:<name>` gets the table the landmark maps to that name: LootContainerProcessor, in the piece's processor list, removes the name and sets `LootTable` as the template is placed. Seeding, chunk-by-chunk placement, filling and saving are Minecraft's, so Steadings keeps no loot state.

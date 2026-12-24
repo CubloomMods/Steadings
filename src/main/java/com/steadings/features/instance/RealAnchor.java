@@ -23,6 +23,9 @@ public final class RealAnchor {
      */
     private Optional<UUID> feller = Optional.empty();
 
+    /** The block state still to be checked once, after world generation is done with the spot. */
+    private Optional<String> unplaced = Optional.empty();
+
     private Optional<Point> fallingAt;
     private int missing;
 
@@ -36,6 +39,21 @@ public final class RealAnchor {
         this.block = block;
         this.falling = falling;
         this.fallingAt = fallingAt;
+    }
+
+    /** The block state to make sure of the first time the spot is loaded, such as after ores. */
+    public Optional<String> unplaced() {
+        return unplaced;
+    }
+
+    /** Remembers the block state that world generation was to put here. */
+    public void toPlace(String state) {
+        unplaced = Optional.of(state);
+    }
+
+    /** The spot has been made sure of; from now on a missing block means the anchor is gone. */
+    public void placed() {
+        unplaced = Optional.empty();
     }
 
     /** What its landmark asks of this anchor. */

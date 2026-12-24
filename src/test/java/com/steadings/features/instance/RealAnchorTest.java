@@ -82,4 +82,25 @@ class RealAnchorTest {
             missFor(TICKS_TO_GIVE_UP - 1);
         }
     }
+
+    @Nested
+    @DisplayName("Method placed() behaves correctly")
+    class PlacedMethod {
+        @Test
+        void placedEndsTheOneCheckThatWorldGenerationLeftOpen() {
+            RealAnchor anchor =
+                    new RealAnchor(
+                            AnchorSettings.NONE,
+                            "minecraft:stone",
+                            Optional.empty(),
+                            Optional.empty());
+            assertEquals(Optional.empty(), anchor.unplaced());
+
+            anchor.toPlace("minecraft:stone");
+            assertEquals(Optional.of("minecraft:stone"), anchor.unplaced());
+
+            anchor.placed();
+            assertEquals(Optional.empty(), anchor.unplaced());
+        }
+    }
 }

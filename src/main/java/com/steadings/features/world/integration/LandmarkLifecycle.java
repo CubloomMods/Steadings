@@ -4,6 +4,7 @@ import static com.steadings.core.constants.ModConstants.MOD_ID;
 
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.integration.AnchorInspector;
 import com.steadings.features.generation.ResidentElement;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
@@ -12,6 +13,7 @@ import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -170,7 +172,13 @@ public final class LandmarkLifecycle {
                     settings.block()
                             .map(named -> named.split("\\[")[0])
                             .orElseGet(() -> Steadings.ANCHOR.getId().toString());
-            record.anchoredBy(new RealAnchor(settings, block, Optional.empty(), Optional.empty()));
+            RealAnchor real = new RealAnchor(settings, block, Optional.empty(), Optional.empty());
+            // World generation goes on after the building: an ore vein can take the anchor's spot.
+            settings.block()
+                    .flatMap(AnchorInspector::block)
+                    .map(state -> state.rotate(piece.getRotation()))
+                    .ifPresent(state -> real.toPlace(BlockStateParser.serialize(state)));
+            record.anchoredBy(real);
         }
         data.index().register(record);
         data.setDirty();

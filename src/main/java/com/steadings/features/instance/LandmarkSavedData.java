@@ -309,6 +309,7 @@ public final class LandmarkSavedData extends SavedData {
                         CompoundTag tag2 = new CompoundTag();
                         tag2.putString("settings", AnchorSettingsWriter.json(real.settings()));
                         tag2.putString("block", real.block());
+                        real.unplaced().ifPresent(state -> tag2.putString("unplaced", state));
                         real.falling().ifPresent(entity -> tag2.putUUID("falling", entity));
                         real.fallingAt().ifPresent(at -> tag2.putIntArray("fallingAt", array(at)));
                         entry.put("real", tag2);
@@ -349,7 +350,7 @@ public final class LandmarkSavedData extends SavedData {
             load(entry, record.memory());
             if (entry.contains("real", Tag.TAG_COMPOUND)) {
                 CompoundTag real = entry.getCompound("real");
-                record.anchoredBy(
+                RealAnchor standing =
                         new RealAnchor(
                                 AnchorSettingsParser.saved(
                                         real.getString("settings"), Steadings.LOG::warn),
@@ -359,7 +360,9 @@ public final class LandmarkSavedData extends SavedData {
                                         : Optional.empty(),
                                 real.contains("fallingAt")
                                         ? Optional.of(point(real.getIntArray("fallingAt")))
-                                        : Optional.empty()));
+                                        : Optional.empty());
+                if (real.contains("unplaced")) standing.toPlace(real.getString("unplaced"));
+                record.anchoredBy(standing);
             }
             data.index.register(record);
         }

@@ -7,6 +7,7 @@ import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.domain.Contact;
 import com.steadings.features.anchor.domain.Touch;
+import com.steadings.features.anchor.integration.AnchorInspector;
 import com.steadings.features.anchor.integration.ContactHurt;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
@@ -112,6 +113,7 @@ public final class RealAnchors {
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null)
                     continue;
                 if (real.falling().isPresent()) continue;
+                if (real.unplaced().isPresent()) restore(level, data, pos, real);
                 String found = id(level.getBlockState(pos));
                 if (found.equals(real.block())) {
                     touch(level, pos, real);
@@ -132,6 +134,22 @@ public final class RealAnchors {
         undermined.forgetOld(
                 event.getServer().overworld().getGameTime()); // Every dimension has the same time.
         for (ServerLevel level : event.getServer().getAllLevels()) spots(level);
+    }
+
+    /**
+     * Puts the anchor's block back if world generation put something else there after the building.
+     * Done once, before the anchor can be taken for destroyed.
+     */
+    private void restore(ServerLevel level, LandmarkSavedData data, BlockPos pos, RealAnchor real) {
+        if (!id(level.getBlockState(pos)).equals(real.block())) {
+            real.unplaced()
+                    .flatMap(AnchorInspector::block)
+                    .ifPresent(state ->
+                            level.setBlock(
+                                    pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        }
+        real.placed();
+        data.setDirty();
     }
 
     /**
