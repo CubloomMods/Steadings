@@ -41,6 +41,7 @@ final class ResidentSpawner {
         }
     }
 
+    /** Makes the entity and adds it, or nothing when it is refused. */
     private static Optional<Entity> place(
             ServerLevel level,
             BlockPos pos,

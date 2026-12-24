@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(WalkNodeEvaluator.class)
 public abstract class WalkNodeEvaluatorMixin {
+    /** Makes mobs keep away from an anchor that hurts or swallows. */
     @ModifyReturnValue(method = "getPathTypeFromState", at = @At("RETURN"))
     private static PathType steadings$avoid(PathType type, BlockGetter getter, BlockPos pos) {
         if (!RealAnchorLookup.anywhere() || !(getter instanceof PathNavigationRegion region))

@@ -14,6 +14,9 @@ import net.minecraft.world.entity.npc.Villager;
 public final class Departure {
     private Departure() {}
 
+    /**
+     * Takes a resident out of the world with a puff of smoke. It is no death, so it drops nothing.
+     */
     public static void remove(Entity entity) {
         release(entity);
         if (entity.level() instanceof ServerLevel level) {

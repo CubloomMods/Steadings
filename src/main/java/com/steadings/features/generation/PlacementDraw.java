@@ -43,6 +43,7 @@ public final class PlacementDraw {
                 Math.floorMod(draw(seed, landmark, chunkX, chunkZ, ROTATION), (long) ROTATIONS);
     }
 
+    /** The number that decides which of two landmarks too close to each other wins. */
     public static long priority(long seed, String landmark, int chunkX, int chunkZ) {
         return draw(seed, landmark, chunkX, chunkZ, PRIORITY);
     }

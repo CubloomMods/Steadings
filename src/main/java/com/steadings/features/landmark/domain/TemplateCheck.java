@@ -25,18 +25,22 @@ public record TemplateCheck(
                                         Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
     }
 
+    /** A usable template with these resident slots and no loot containers. */
     public static TemplateCheck usable(Set<String> slots) {
         return usable(slots, Map.of());
     }
 
+    /** A usable template with its resident slots and marked containers. */
     public static TemplateCheck usable(Set<String> slots, Map<String, Set<String>> containers) {
         return new TemplateCheck(slots, containers, Optional.empty(), Optional.empty());
     }
 
+    /** A template that cannot be used, and why. */
     public static TemplateCheck unusable(String problem) {
         return new TemplateCheck(Set.of(), Map.of(), Optional.of(problem), Optional.empty());
     }
 
+    /** A template that works but is so wide that parts may be lost. */
     public static TemplateCheck oversized(
             Set<String> slots, Map<String, Set<String>> containers, String warning) {
         return new TemplateCheck(slots, containers, Optional.empty(), Optional.of(warning));

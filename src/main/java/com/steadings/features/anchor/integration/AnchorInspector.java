@@ -24,6 +24,10 @@ public final class AnchorInspector {
 
     private AnchorInspector() {}
 
+    /**
+     * The settings without what this game does not have. Each thing left out is reported to {@code
+     * warnings}.
+     */
     public static AnchorSettings usable(AnchorSettings settings, Consumer<String> warnings) {
         AnchorSettings usable = settings;
         if (settings.block().isPresent() && block(settings.block().get()).isEmpty()) {

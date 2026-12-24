@@ -28,6 +28,7 @@ public final class LandmarkPackSource implements RepositorySource {
     private final Supplier<LandmarkSnapshot> loader;
     private LandmarkSnapshot snapshot;
 
+    /** Offers the landmarks that {@code loader} reads as a datapack. */
     public LandmarkPackSource(String namespace, String version, Supplier<LandmarkSnapshot> loader) {
         this.namespace = namespace;
         this.version = version;
@@ -66,6 +67,7 @@ public final class LandmarkPackSource implements RepositorySource {
         if (pack != null) packs.accept(pack);
     }
 
+    /** Loads the landmarks once for each world, and logs the problems. */
     private synchronized LandmarkSnapshot snapshot() {
         if (snapshot == null) {
             snapshot = loader.get();

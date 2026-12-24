@@ -31,6 +31,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
  */
 public final class Reinforcements {
 
+    /** Listens for reinforcements joining, leaving, dying and turning into other mobs. */
     public void register(IEventBus bus) {
         // Last, so that a join or death another mod cancels is never counted.
         bus.addListener(EventPriority.LOWEST, this::joined);
@@ -55,6 +56,7 @@ public final class Reinforcements {
         entity.getPersistentData().put(REINFORCEMENT_TAG, tag);
     }
 
+    /** Takes a joining reinforcement into the count and gives it its target again. */
     private void joined(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
         Entity entity = event.getEntity();
@@ -72,6 +74,7 @@ public final class Reinforcements {
         with(event.getEntity(), (data, record) -> forget(event.getEntity(), data, record));
     }
 
+    /** Frees the place of a reinforcement that is gone, or notes where it was unloaded. */
     private void left(EntityLeaveLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
         Entity entity = event.getEntity();
@@ -118,6 +121,7 @@ public final class Reinforcements {
                 });
     }
 
+    /** Counts a reinforcement that the landmark does not know yet. */
     private void list(Entity entity, LandmarkSavedData data, LandmarkRecord record) {
         if (record.memory().reinforcement(entity.getUUID()).isPresent()) return;
         CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
@@ -134,6 +138,7 @@ public final class Reinforcements {
         data.setDirty();
     }
 
+    /** Frees a reinforcement's place. */
     private static void forget(Entity entity, LandmarkSavedData data, LandmarkRecord record) {
         if (record.memory().forget(entity.getUUID())) data.setDirty();
     }

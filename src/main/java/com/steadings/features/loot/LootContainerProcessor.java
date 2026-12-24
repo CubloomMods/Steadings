@@ -21,6 +21,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * used. It is saved with the generated structure as part of its piece's processors.
  */
 public final class LootContainerProcessor extends StructureProcessor {
+    /** How the processor is saved with a generated structure. */
     public static final MapCodec<LootContainerProcessor> CODEC =
             Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
                     .fieldOf("loot")

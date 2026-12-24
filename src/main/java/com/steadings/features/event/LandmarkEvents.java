@@ -43,6 +43,7 @@ public final class LandmarkEvents {
 
     private final BiConsumer<MinecraftServer, LandmarkEvent> consumer;
 
+    /** Events that are handed to {@code consumer} on the server thread. */
     public LandmarkEvents(BiConsumer<MinecraftServer, LandmarkEvent> consumer) {
         this.consumer = consumer;
     }
@@ -66,6 +67,7 @@ public final class LandmarkEvents {
                 : Optional.empty();
     }
 
+    /** Queues an event for delivery. One published off the server thread is logged and dropped. */
     public void publish(MinecraftServer server, LandmarkEvent event) {
         if (!server.isSameThread()) {
             Steadings.LOG.error(
@@ -142,6 +144,7 @@ public final class LandmarkEvents {
                         Steadings.LOG.error("Could not handle landmark event {}", next, failed));
     }
 
+    /** Writes a dimension's landmark state to disk now, and says whether that worked. */
     private static boolean commit(MinecraftServer server, String dimension) {
         ResourceKey<Level> key =
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimension));
@@ -153,6 +156,7 @@ public final class LandmarkEvents {
         return saved;
     }
 
+    /** Drops what was not delivered, so it cannot reach the next world. */
     private void stopped() {
         removing.clear();
         int dropped = pending.discard();

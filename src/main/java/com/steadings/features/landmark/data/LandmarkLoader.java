@@ -67,6 +67,10 @@ public final class LandmarkLoader {
         this.anchors = anchors;
     }
 
+    /**
+     * Reads the config folders into one snapshot. A broken landmark is left out and named in the
+     * problems.
+     */
     public LandmarkSnapshot load() {
         List<LoadedLandmark> landmarks = new ArrayList<>();
         List<String> problems = new ArrayList<>();
@@ -90,6 +94,7 @@ public final class LandmarkLoader {
         return new LandmarkSnapshot(landmarks, lootTables, problems);
     }
 
+    /** Reads one landmark file and its templates, adding what is wrong to the problems. */
     private void load(
             Path file,
             Set<String> lootTables,
@@ -149,6 +154,9 @@ public final class LandmarkLoader {
         return missing.isEmpty();
     }
 
+    /**
+     * Drops an exclusion zone whose structure set nothing ships, because the world would not load.
+     */
     private Landmark exclusion(Landmark landmark, String where, List<String> problems) {
         Optional<ExclusionZone> zone = landmark.exclusionZone();
         if (zone.isEmpty() || structureSets.test(zone.get().otherSet())) return landmark;
@@ -160,6 +168,7 @@ public final class LandmarkLoader {
         return landmark.withoutExclusionZone();
     }
 
+    /** Drops what an anchor asks for that this game does not have. */
     private Landmark anchor(Landmark landmark, String where, List<String> problems) {
         if (landmark.anchor().isEmpty()) return landmark;
         return landmark.withAnchor(

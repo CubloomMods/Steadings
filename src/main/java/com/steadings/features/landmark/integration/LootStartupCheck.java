@@ -30,6 +30,10 @@ import net.minecraft.world.level.storage.loot.LootTable;
 final class LootStartupCheck {
     private LootStartupCheck() {}
 
+    /**
+     * Checks one landmark's loot against the loaded game, and keeps it from generating when its own
+     * table is rejected.
+     */
     static void check(MinecraftServer server, LoadedLandmark loaded) {
         Landmark landmark = loaded.landmark();
         String where = "Landmark '" + landmark.id() + "'";
@@ -76,6 +80,7 @@ final class LootStartupCheck {
         }
     }
 
+    /** Checks that a marked container has a loot entry and can take one. */
     private static void container(
             String where, Map<String, String> loot, String name, Set<String> blocks) {
         if (!loot.containsKey(name)) {
@@ -103,11 +108,13 @@ final class LootStartupCheck {
                                 block));
     }
 
+    /** The block with an id, or air when the id cannot be read. */
     private static Block block(String id) {
         ResourceLocation parsed = ResourceLocation.tryParse(id);
         return parsed == null ? Blocks.AIR : BuiltInRegistries.BLOCK.get(parsed);
     }
 
+    /** Keeps a landmark from generating in this world. */
     private static void suspend(MinecraftServer server, String id) {
         if (server.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)

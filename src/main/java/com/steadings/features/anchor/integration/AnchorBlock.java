@@ -21,6 +21,7 @@ import net.minecraft.world.level.material.FluidState;
 public final class AnchorBlock extends Block {
     private final LandmarkEvents events;
 
+    /** An anchor block that reports its removal to the given events. */
     public AnchorBlock(Properties properties, LandmarkEvents events) {
         super(properties);
         this.events = events;

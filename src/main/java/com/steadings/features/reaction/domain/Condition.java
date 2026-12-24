@@ -11,6 +11,7 @@ import java.util.Optional;
  */
 public record Condition(
         Optional<Integer> atLeast, Optional<Integer> atMost, Optional<Boolean> destroyed) {
+    /** A condition that always holds. */
     public static final Condition NONE =
             new Condition(Optional.empty(), Optional.empty(), Optional.empty());
 
@@ -19,6 +20,7 @@ public record Condition(
         return atLeast.isPresent() || atMost.isPresent();
     }
 
+    /** Whether the standing and the landmark's state satisfy every part of the condition. */
     public boolean holds(int standing, boolean afterDestruction) {
         return atLeast.map(least -> standing >= least).orElse(true)
                 && atMost.map(most -> standing <= most).orElse(true)

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * of any player.
  */
 public final class RealSpotsSync {
+    /** Registers the network message and forgets the server's spots when it stops. */
     public void register(IEventBus modBus, IEventBus gameBus) {
         modBus.addListener((RegisterPayloadHandlersEvent event) ->
                 event.registrar("2")

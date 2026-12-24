@@ -37,6 +37,7 @@ final class GrudgeFleeGoal extends Goal {
     private Player threat;
     private Vec3 destination;
 
+    /** A goal that keeps the mob away from players its slot is to flee. */
     GrudgeFleeGoal(PathfinderMob mob, ResidentSlot slot) {
         this.mob = mob;
         this.slot = slot;
@@ -96,6 +97,7 @@ final class GrudgeFleeGoal extends Goal {
         return mob.getBrain().checkMemory(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED);
     }
 
+    /** Keeps the mob walking to its escape point, by brain or by path finding. */
     private void walk() {
         if (destination == null) return;
         if (byBrain()) {
@@ -112,6 +114,7 @@ final class GrudgeFleeGoal extends Goal {
         return DefaultRandomPos.getPosAway(mob, FLEE_AWAY, FLEE_AWAY_HEIGHT, threat.position());
     }
 
+    /** The nearby player the slot is to flee, if there is one. */
     private Player find() {
         if (slot.grudges().isEmpty() || !slot.occupant().filter(mob.getUUID()::equals).isPresent())
             return null;

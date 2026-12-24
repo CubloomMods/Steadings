@@ -45,6 +45,7 @@ final class LandmarkPackResources extends AbstractPackResources {
                 location, namespace, packFormat, Map.of(), Optional.empty());
     }
 
+    /** The datapack made from one snapshot. */
     static LandmarkPackResources of(
             PackLocationInfo location,
             String namespace,
@@ -58,6 +59,7 @@ final class LandmarkPackResources extends AbstractPackResources {
                 Optional.of(snapshot));
     }
 
+    /** The snapshot behind this pack, when it has one. */
     Optional<LandmarkSnapshot> snapshot() {
         return snapshot;
     }

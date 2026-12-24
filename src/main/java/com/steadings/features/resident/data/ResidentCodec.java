@@ -41,6 +41,7 @@ public final class ResidentCodec {
                                             .forGetter(ResidentPolicy::dropLoot))
                             .apply(i, ResidentPolicy::new));
 
+    /** How a resident is saved, with the field names of the landmark file. */
     public static final Codec<Resident> CODEC =
             RecordCodecBuilder.create(i ->
                     i.group(

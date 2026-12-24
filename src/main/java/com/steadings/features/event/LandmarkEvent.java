@@ -37,6 +37,7 @@ public record LandmarkEvent(
         this(kind, dimension, type, startChunk, resident, player, afterDestruction, 0);
     }
 
+    /** This event, marked as caused by that many reactions in a row. */
     LandmarkEvent causedAt(int depth) {
         return new LandmarkEvent(
                 kind, dimension, type, startChunk, resident, player, afterDestruction, depth);

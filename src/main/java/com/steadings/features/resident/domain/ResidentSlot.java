@@ -57,10 +57,12 @@ public final class ResidentSlot {
         this.due = due;
     }
 
+    /** The slot's name, which several markers may share. */
     public String name() {
         return name;
     }
 
+    /** Where the slot's marker is. */
     public Point marker() {
         return marker;
     }
@@ -70,14 +72,17 @@ public final class ResidentSlot {
         return rotation;
     }
 
+    /** Who the slot is for. */
     public Resident resident() {
         return resident;
     }
 
+    /** The entity that holds the slot, or last held it. */
     public Optional<UUID> occupant() {
         return Optional.ofNullable(occupant);
     }
 
+    /** Whether the occupant is alive as far as the landmark knows. */
     public boolean alive() {
         return alive;
     }
@@ -87,6 +92,7 @@ public final class ResidentSlot {
         return due;
     }
 
+    /** Whether the slot waits for a resident to be spawned. */
     public boolean pending() {
         return due != NOTHING_DUE;
     }
@@ -96,6 +102,7 @@ public final class ResidentSlot {
         return pending() && due <= now;
     }
 
+    /** Records the entity that now holds the slot. */
     public void spawned(UUID resident) {
         occupant = resident;
         alive = true;
@@ -134,14 +141,17 @@ public final class ResidentSlot {
         return true;
     }
 
+    /** Every grudge the slot holds. */
     public List<Grudge> grudges() {
         return grudges.isEmpty() ? List.of() : List.copyOf(grudges.values());
     }
 
+    /** The grudge against one player. */
     public Optional<Grudge> grudge(UUID player) {
         return Optional.ofNullable(grudges.get(player));
     }
 
+    /** Keeps a grudge, replacing an older one against the same player. */
     public void hold(Grudge grudge) {
         grudges.put(grudge.player(), grudge);
     }
@@ -185,6 +195,7 @@ public final class ResidentSlot {
         };
     }
 
+    /** Cancels a waiting spawn. */
     public void cancel() {
         due = NOTHING_DUE;
     }

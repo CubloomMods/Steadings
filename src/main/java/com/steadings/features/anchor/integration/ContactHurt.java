@@ -15,6 +15,7 @@ public final class ContactHurt {
 
     private ContactHurt() {}
 
+    /** Applies what one face does to something touching it. */
     public static void hurt(LivingEntity entity, Contact contact) {
         if (!contact.hurts()) return;
         var sources = entity.level().damageSources();

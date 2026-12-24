@@ -30,6 +30,10 @@ public final class Landmarks {
                 .map(record -> info(level, type, record));
     }
 
+    /**
+     * Whether a landmark still stands. {@code UNKNOWN} means nothing is known of it, not that it is
+     * destroyed.
+     */
     public static LandmarkStatus status(MinecraftServer server, LandmarkRef ref) {
         ServerLevel level = server.getLevel(ref.dimension());
         if (level == null) return LandmarkStatus.UNKNOWN;

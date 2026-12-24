@@ -20,6 +20,7 @@ final class SpawnSpots {
 
     private final List<BlockPos> candidates = new ArrayList<>();
 
+    /** The places around a centre where a reinforcement may appear. */
     SpawnSpots(BlockPos centre) {
         for (int x = -SPAWN_REACH; x <= SPAWN_REACH; x++) {
             for (int y = -SPAWN_HEIGHT; y <= SPAWN_HEIGHT; y++) {

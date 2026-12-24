@@ -40,10 +40,12 @@ public final class LandmarkSavedData extends SavedData {
     private boolean committing;
     private boolean committed;
 
+    /** The landmark state of a dimension, created empty when it has none. Server thread only. */
     public static LandmarkSavedData of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY, SAVED_DATA_NAME);
     }
 
+    /** The landmarks of this dimension. */
     public LandmarkIndex index() {
         return index;
     }
@@ -116,10 +118,12 @@ public final class LandmarkSavedData extends SavedData {
         }
     }
 
+    /** The game-free form of a block position. */
     public static Point point(BlockPos pos) {
         return new Point(pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** The game's form of a point. */
     public static BlockPos blockPos(Point point) {
         return new BlockPos(point.x(), point.y(), point.z());
     }
@@ -132,6 +136,7 @@ public final class LandmarkSavedData extends SavedData {
         return new Point(array[0], array[1], array[2]);
     }
 
+    /** One resident slot as it is saved. */
     private static CompoundTag save(ResidentSlot slot) {
         CompoundTag tag = new CompoundTag();
         tag.putString("name", slot.name());
@@ -160,6 +165,7 @@ public final class LandmarkSavedData extends SavedData {
         return tag;
     }
 
+    /** Reads one saved resident slot. */
     private static ResidentSlot slot(CompoundTag tag) {
         Resident resident =
                 ResidentCodec.CODEC
@@ -248,12 +254,14 @@ public final class LandmarkSavedData extends SavedData {
         return tag;
     }
 
+    /** Reads a once-only or cooldown mark, with its player when it has one. */
     private static LandmarkMemory.Mark mark(CompoundTag tag) {
         Optional<UUID> player =
                 tag.hasUUID("player") ? Optional.of(tag.getUUID("player")) : Optional.empty();
         return new LandmarkMemory.Mark(tag.getString("rule"), player);
     }
 
+    /** Restores a landmark's memory from its saved form. */
     private static void load(CompoundTag entry, LandmarkMemory memory) {
         entry.getList("standings", Tag.TAG_COMPOUND)
                 .forEach(element -> {
@@ -316,6 +324,7 @@ public final class LandmarkSavedData extends SavedData {
         return tag;
     }
 
+    /** Reads the saved landmarks of a dimension. */
     private static LandmarkSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         LandmarkSavedData data = new LandmarkSavedData();
         for (Tag element : tag.getList("landmarks", Tag.TAG_COMPOUND)) {

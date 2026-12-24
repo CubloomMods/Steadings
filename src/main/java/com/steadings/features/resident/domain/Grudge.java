@@ -14,6 +14,7 @@ import java.util.UUID;
  */
 public record Grudge(UUID player, GrudgeStance stance, long until, boolean ignoreHome) {
 
+    /** Whether the grudge still holds at a game time. */
     public boolean active(long now) {
         return until == FOREVER || until > now;
     }

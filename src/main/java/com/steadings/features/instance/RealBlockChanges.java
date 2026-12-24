@@ -32,6 +32,10 @@ public final class RealBlockChanges {
 
     private RealBlockChanges() {}
 
+    /**
+     * Whether a block turning into another is still the same anchor, such as grass to dirt or
+     * weathering copper.
+     */
     public static boolean allows(String from, String to) {
         if (FAMILIES.stream().anyMatch(family -> family.contains(from) && family.contains(to)))
             return true;

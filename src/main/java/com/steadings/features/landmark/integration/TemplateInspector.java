@@ -27,6 +27,7 @@ public final class TemplateInspector {
 
     private TemplateInspector() {}
 
+    /** Reads a template file and reports its slots and containers, or why it cannot be used. */
     public static TemplateCheck inspect(byte[] file) {
         try {
             CompoundTag root =

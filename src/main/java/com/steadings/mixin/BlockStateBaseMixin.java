@@ -28,6 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseMixin {
+    /** Lets an entity sink into an anchor that says so. */
     @ModifyReturnValue(
             method =
                     "getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;"
@@ -83,6 +84,7 @@ public abstract class BlockStateBaseMixin {
                 pos);
     }
 
+    /** Catches an entity that is inside a quicksand anchor. */
     @Inject(method = "entityInside", at = @At("HEAD"))
     private void steadings$catch(Level level, BlockPos pos, Entity entity, CallbackInfo callback) {
         if (Quicksand.anywhere() && Quicksand.at(level, pos)) Quicksand.catchIn(level, pos, entity);

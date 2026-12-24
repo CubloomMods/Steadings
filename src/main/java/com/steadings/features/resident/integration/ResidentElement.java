@@ -41,6 +41,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * ResidentLifecycle). Vanilla's placement leaves the markers out of the world.
  */
 public class ResidentElement extends SinglePoolElement {
+    /** How the pool element is read from and written to world generation files. */
     public static final MapCodec<ResidentElement> CODEC =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(
@@ -61,6 +62,7 @@ public class ResidentElement extends SinglePoolElement {
     private final Map<String, Resident> residents;
     private final String reactions;
 
+    /** A template that carries the residents of its slots and the landmark's rules. */
     protected ResidentElement(
             Either<ResourceLocation, StructureTemplate> template,
             Holder<StructureProcessorList> processors,

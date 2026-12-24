@@ -22,6 +22,7 @@ public final class Ambience {
 
     private Ambience() {}
 
+    /** Shows the anchor's particles and now and then plays its ambient sound. Client only. */
     public static void show(
             Level level, BlockPos pos, RandomSource random, AnchorSettings settings) {
         settings.particle().ifPresent(id -> particles(level, pos, random, id));
@@ -55,6 +56,10 @@ public final class Ambience {
         }
     }
 
+    /**
+     * A particle coordinate: anywhere along the block on an axis the face spans, just outside it
+     * otherwise.
+     */
     private static double coordinate(int block, int step, RandomSource random) {
         return block + (step == 0 ? random.nextDouble() : 0.5 + step * 0.6);
     }

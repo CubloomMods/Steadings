@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * is saved with the generated structure as part of its piece's processors.
  */
 public final class AnchorProcessor extends StructureProcessor {
+    /** How the processor is saved with a generated structure. */
     public static final MapCodec<AnchorProcessor> CODEC =
             Codec.STRING.fieldOf("anchor").xmap(AnchorProcessor::new, processor -> processor.saved);
 
@@ -49,6 +50,7 @@ public final class AnchorProcessor extends StructureProcessor {
                 .orElse(current);
     }
 
+    /** The anchor settings this processor was made with. */
     public AnchorSettings settings() {
         return settings;
     }

@@ -25,6 +25,7 @@ public final class RealAnchor {
     private Point fallingAt;
     private int missing;
 
+    /** An anchor that is an ordinary block, with where it is falling when it is. */
     public RealAnchor(
             AnchorSettings settings,
             String block,
@@ -36,6 +37,7 @@ public final class RealAnchor {
         this.fallingAt = fallingAt.orElse(null);
     }
 
+    /** What its landmark asks of this anchor. */
     public AnchorSettings settings() {
         return settings;
     }
@@ -67,18 +69,22 @@ public final class RealAnchor {
         return Optional.ofNullable(fallingAt);
     }
 
+    /** The player who set the anchor falling, when that is known. */
     Optional<UUID> feller() {
         return Optional.ofNullable(feller);
     }
 
+    /** Records who took the anchor's support. */
     void setOffBy(Optional<UUID> player) {
         feller = player.orElse(null);
     }
 
+    /** Records that the block became another one that is still this anchor. */
     void changeTo(String changed) {
         block = changed;
     }
 
+    /** Starts following the anchor as a falling entity, and forgets who set it off before. */
     void fall(UUID entity, Point at) {
         falling = entity;
         feller = null;
@@ -86,6 +92,7 @@ public final class RealAnchor {
         missing = 0;
     }
 
+    /** Records where the falling anchor is, so it is not counted as missing. */
     void seenAt(Point at) {
         fallingAt = at;
         missing = 0;
@@ -103,6 +110,7 @@ public final class RealAnchor {
         return missing >= TICKS_TO_GIVE_UP;
     }
 
+    /** Ends the fall, once the anchor is a block again. */
     void land() {
         falling = null;
         feller = null;

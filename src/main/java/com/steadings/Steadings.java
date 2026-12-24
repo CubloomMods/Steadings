@@ -54,6 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 @Mod(MOD_ID)
 public final class Steadings {
+    /** The mod's one logger. */
     public static final Logger LOG = LoggerFactory.getLogger("Steadings");
 
     private static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =
@@ -122,6 +123,7 @@ public final class Steadings {
     private static final DeferredItem<BlockItem> ANCHOR_ITEM =
             ITEMS.registerSimpleBlockItem(ANCHOR);
 
+    /** Registers what the mod adds and connects its features. NeoForge calls this once. */
     public Steadings(IEventBus modBus, ModContainer mod) {
         STRUCTURE_TYPES.register(modBus);
         POOL_ELEMENTS.register(modBus);
@@ -151,6 +153,7 @@ public final class Steadings {
                 (ServerAboutToStartEvent event) -> LandmarkStartupCheck.check(event.getServer()));
     }
 
+    /** Offers the configured landmarks as a datapack to each world that is opened. */
     private static void addLandmarkPack(AddPackFindersEvent event, String version) {
         // A trusted repository lists what a client may skip downloading; these files exist only
         // where the config is.

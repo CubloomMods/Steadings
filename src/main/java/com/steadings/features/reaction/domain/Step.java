@@ -10,5 +10,6 @@ package com.steadings.features.reaction.domain;
  * @param durable must not happen again after a restart, so the state is saved first
  */
 public record Step(Runnable record, Runnable perform, boolean durable) {
+    /** A step part that does nothing. */
     public static final Runnable NOTHING = () -> {};
 }

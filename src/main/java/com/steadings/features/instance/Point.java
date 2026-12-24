@@ -4,6 +4,7 @@ package com.steadings.features.instance;
  * A block position without game classes, so that landmark state can be tested without Minecraft.
  */
 public record Point(int x, int y, int z) {
+    /** The key of the chunk this point is in. */
     public long chunk() {
         return chunkKey(x >> 4, z >> 4);
     }

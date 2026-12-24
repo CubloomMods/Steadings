@@ -30,12 +30,14 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(IBlockStateExtension.class)
 public interface BlockStateExtensionMixin {
+    /** The flammability of an anchor that is told to burn or not to. */
     @ModifyReturnValue(method = "getFlammability", at = @At("RETURN"))
     private int steadings$flammability(int own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         return anchor == null ? own : anchor.fire(own, PLANK_FLAMMABILITY);
     }
 
+    /** The fire spread speed of an anchor that is told to burn or not to. */
     @ModifyReturnValue(method = "getFireSpreadSpeed", at = @At("RETURN"))
     private int steadings$spread(int own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
@@ -50,6 +52,7 @@ public interface BlockStateExtensionMixin {
         return anchor == null ? own : anchor.flammable().orElse(own);
     }
 
+    /** Whether lava may set the anchor alight. */
     @ModifyReturnValue(method = "ignitedByLava", at = @At("RETURN"))
     private boolean steadings$lava(boolean own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
@@ -67,12 +70,14 @@ public interface BlockStateExtensionMixin {
         return EventHooks.doPlayerHarvestCheck(player, mined, level, pos);
     }
 
+    /** The blast resistance the anchor asks for. */
     @ModifyReturnValue(method = "getExplosionResistance", at = @At("RETURN"))
     private float steadings$blast(float own, BlockGetter level, BlockPos pos, Explosion explosion) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         return anchor == null ? own : anchor.blastResistance().orElse(own);
     }
 
+    /** The sounds of the block the anchor borrows them from. */
     @ModifyReturnValue(method = "getSoundType", at = @At("RETURN"))
     private SoundType steadings$sound(
             SoundType own, LevelReader level, BlockPos pos, Entity entity) {

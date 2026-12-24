@@ -22,10 +22,12 @@ public final class LandmarkMemory {
     private final Map<Mark, Long> cooling = new LinkedHashMap<>();
     private final Map<UUID, Reinforcement> brought = new LinkedHashMap<>();
 
+    /** A player's standing with this landmark, 0 at first. */
     public int standing(UUID player) {
         return standings.getOrDefault(player, 0);
     }
 
+    /** Changes a player's standing, staying within its limits. */
     public void favor(UUID player, int amount) {
         setStanding(player, Standing.add(standing(player), amount));
     }
@@ -36,18 +38,22 @@ public final class LandmarkMemory {
         else standings.put(player, standing);
     }
 
+    /** Whether a once-only mark was already used. */
     public boolean used(Mark mark) {
         return used.contains(mark);
     }
 
+    /** Uses up a once-only mark. */
     public void use(Mark mark) {
         used.add(mark);
     }
 
+    /** Whether a rule's cooldown is still running. */
     public boolean cooling(Mark mark, long now) {
         return cooling.getOrDefault(mark, 0L) > now;
     }
 
+    /** Starts a cooldown that ends at a game time. */
     public void cool(Mark mark, long until) {
         cooling.put(mark, until);
     }
@@ -57,18 +63,22 @@ public final class LandmarkMemory {
         cooling.values().removeIf(until -> until <= now);
     }
 
+    /** A copy of every player's standing, for saving. */
     public Map<UUID, Integer> standings() {
         return Map.copyOf(standings);
     }
 
+    /** A copy of the used marks, for saving. */
     public Set<Mark> used() {
         return new LinkedHashSet<>(used);
     }
 
+    /** A copy of the running cooldowns, for saving. */
     public Map<Mark, Long> coolingDown() {
         return new LinkedHashMap<>(cooling);
     }
 
+    /** The reinforcement with an entity id. */
     public Optional<Reinforcement> reinforcement(UUID id) {
         return Optional.ofNullable(brought.get(id));
     }
@@ -78,6 +88,7 @@ public final class LandmarkMemory {
         brought.put(reinforcement.id(), reinforcement);
     }
 
+    /** Frees a reinforcement's place, and says whether there was one. */
     public boolean forget(UUID id) {
         return brought.remove(id) != null;
     }
@@ -97,10 +108,12 @@ public final class LandmarkMemory {
         return accepted;
     }
 
+    /** Every reinforcement that holds a place. */
     public List<Reinforcement> reinforcements() {
         return List.copyOf(brought.values());
     }
 
+    /** How many reinforcements of one action hold a place. */
     public int countOf(String group) {
         return (int) brought.values().stream().filter(one -> one.group().equals(group)).count();
     }

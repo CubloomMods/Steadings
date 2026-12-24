@@ -14,10 +14,12 @@ public final class CommandText {
 
     private CommandText() {}
 
+    /** Whether the command uses the player's name. */
     public static boolean namesPlayer(String command) {
         return command.contains(PLAYER);
     }
 
+    /** Whether the command cannot run without knowing the player. */
     public static boolean needsPlayer(String command) {
         return command.contains(PLAYER) || command.contains(UUID_OF_PLAYER);
     }

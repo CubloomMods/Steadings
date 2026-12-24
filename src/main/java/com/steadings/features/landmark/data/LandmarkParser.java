@@ -103,6 +103,7 @@ public final class LandmarkParser {
         this.snbtKeys = snbtKeys;
     }
 
+    /** Reads one landmark file. A wrong value rejects the landmark, and every problem is listed. */
     public ParsedLandmark parse(String id, JsonObject root) {
         List<String> problems = new ArrayList<>();
         if (!ID.matcher(id).matches()) {
@@ -159,6 +160,7 @@ public final class LandmarkParser {
         }
     }
 
+    /** Warns about fields that are not known, which are ignored. */
     private static void unknownFields(
             String where, JsonObject object, Set<String> known, List<String> problems) {
         for (String field : object.keySet()) {
@@ -167,6 +169,7 @@ public final class LandmarkParser {
         }
     }
 
+    /** A true or false field with a default. */
     private static boolean bool(JsonObject root, String field, boolean fallback) {
         JsonElement value = root.get(field);
         if (value == null) return fallback;
@@ -176,6 +179,7 @@ public final class LandmarkParser {
         return value.getAsBoolean();
     }
 
+    /** A whole number field with a default and a range. */
     private static int integer(JsonObject root, String field, int fallback, int min, int max) {
         JsonElement value = root.get(field);
         if (value == null) return fallback;
@@ -191,6 +195,7 @@ public final class LandmarkParser {
         }
     }
 
+    /** Reads {@code frequency}, a number from 0 to 1. */
     private static float frequency(JsonObject root) {
         JsonElement value = root.get("frequency");
         if (value == null) return 1.0F;
@@ -201,6 +206,7 @@ public final class LandmarkParser {
         throw new IllegalArgumentException("\"frequency\" must be a number from 0 to 1");
     }
 
+    /** A field that must name one of an enum's values, in lower case. */
     private static <E extends Enum<E>> E option(JsonObject root, String field, E fallback) {
         JsonElement value = root.get(field);
         if (value == null) return fallback;
@@ -254,6 +260,7 @@ public final class LandmarkParser {
         return List.copyOf(variants.values());
     }
 
+    /** Checks that a variant names a template file by a safe relative path. */
     private static String template(String where, JsonElement value) {
         if (!isString(value) || !TEMPLATE.matcher(value.getAsString()).matches()) {
             throw new IllegalArgumentException(
@@ -264,6 +271,7 @@ public final class LandmarkParser {
         return value.getAsString();
     }
 
+    /** The height difference allowed, which does not apply without a surface heightmap. */
     private static int maxHeightDifference(
             JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
         int difference =
@@ -281,6 +289,7 @@ public final class LandmarkParser {
         return ANY_TERRAIN;
     }
 
+    /** Whether water is allowed, which only applies with the surface heightmap. */
     private static boolean allowWater(
             JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
         boolean allowed = bool(root, "allowWater", false);
@@ -292,6 +301,7 @@ public final class LandmarkParser {
         return true;
     }
 
+    /** Reads {@code biomes}: at least one biome id or tag. */
     private static List<String> biomes(JsonObject root) {
         JsonElement value = root.get("biomes");
         String message =
@@ -313,6 +323,7 @@ public final class LandmarkParser {
         return biomes;
     }
 
+    /** Reads the optional exclusion zone. */
     private static Optional<ExclusionZone> exclusionZone(JsonObject root, List<String> problems) {
         JsonElement value = root.get("exclusionZone");
         if (value == null) return Optional.empty();
@@ -335,6 +346,7 @@ public final class LandmarkParser {
                         integer(zone, "chunkCount", 0, 1, MAX_EXCLUSION_CHUNKS)));
     }
 
+    /** Reads the reaction rules, which may name only the landmark's own slots. */
     private Reactions reactions(JsonObject root, Set<String> slots, List<String> problems) {
         JsonElement value = root.get("reactions");
         return value == null
@@ -342,6 +354,7 @@ public final class LandmarkParser {
                 : new ReactionParser(slots::contains, snbtKeys, problems).parse(value);
     }
 
+    /** Reads the anchor settings, or none. */
     private static AnchorSettings anchor(JsonObject root, List<String> problems) {
         JsonElement value = root.get("anchor");
         return value == null
@@ -349,6 +362,7 @@ public final class LandmarkParser {
                 : AnchorSettingsParser.parse(value, problems::add);
     }
 
+    /** Reads the resident of each slot. */
     private Map<String, Resident> residents(JsonObject root, List<String> problems) {
         JsonElement value = root.get("residents");
         if (value == null) return Map.of();
@@ -381,6 +395,7 @@ public final class LandmarkParser {
         return residents;
     }
 
+    /** Reads which loot table each container name gets. */
     private static Map<String, String> loot(JsonObject root) {
         JsonElement value = root.get("loot");
         if (value == null) return Map.of();
@@ -406,6 +421,7 @@ public final class LandmarkParser {
         return loot;
     }
 
+    /** Reads the optional respawn time, naming the slot when it is wrong. */
     private static Optional<Integer> respawnSeconds(String where, JsonObject resident) {
         if (!resident.has("respawnSeconds")) return Optional.empty();
         try {
@@ -415,6 +431,7 @@ public final class LandmarkParser {
         }
     }
 
+    /** Reads what a landmark changes about one resident's behaviour. */
     private static ResidentPolicy policy(String where, JsonObject resident) {
         try {
             Optional<Integer> homeRadius =
@@ -437,6 +454,7 @@ public final class LandmarkParser {
         }
     }
 
+    /** Reads {@code protectFrom}. */
     private static Set<Protection> protections(JsonObject resident) {
         JsonElement value = resident.get("protectFrom");
         if (value == null) return Set.of();
@@ -454,6 +472,7 @@ public final class LandmarkParser {
         return protections;
     }
 
+    /** Checks that a resident's nbt can be read, and warns about keys that are ignored. */
     private Optional<String> nbt(String where, JsonElement value, List<String> problems) {
         if (value == null) return Optional.empty();
         if (!isString(value))

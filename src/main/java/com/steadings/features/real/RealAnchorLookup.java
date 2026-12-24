@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 public final class RealAnchorLookup {
     private RealAnchorLookup() {}
 
+    /** Whether either side knows of any real anchor. */
     public static boolean anywhere() {
         return !RealSpots.SERVER.none() || !RealSpots.CLIENT.none();
     }

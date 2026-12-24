@@ -55,6 +55,7 @@ public final class LandmarkStructure extends Structure {
     /** Where and how one landmark would generate in one chunk. */
     private record Site(BlockPos centre, PoolElementStructurePiece piece) {}
 
+    /** How the structure type is read from and written to world generation files. */
     public static final MapCodec<LandmarkStructure> CODEC =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(

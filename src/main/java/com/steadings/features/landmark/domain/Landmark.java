@@ -52,6 +52,7 @@ public record Landmark(
         loot = Map.copyOf(loot);
     }
 
+    /** This landmark without its exclusion zone. */
     public Landmark withoutExclusionZone() {
         return new Landmark(
                 id,
@@ -75,6 +76,7 @@ public record Landmark(
                 anchor);
     }
 
+    /** This landmark with other anchor settings. */
     public Landmark withAnchor(AnchorSettings changed) {
         return new Landmark(
                 id,

@@ -8,6 +8,10 @@ import net.minecraft.nbt.TagParser;
 public final class SnbtKeys {
     private SnbtKeys() {}
 
+    /**
+     * The top-level keys of SNBT text. Throws {@code IllegalArgumentException} when the text cannot
+     * be read.
+     */
     public static Set<String> of(String snbt) {
         try {
             return TagParser.parseTag(snbt).getAllKeys();

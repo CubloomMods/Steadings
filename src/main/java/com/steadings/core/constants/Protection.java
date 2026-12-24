@@ -4,8 +4,13 @@ import java.util.Optional;
 
 /** A kind of damage a resident can be protected from, told apart by who is responsible for it. */
 public enum Protection {
+    /** Damage from mobs that Minecraft counts as enemies. */
     HOSTILE_MOBS,
+
+    /** Damage a player is responsible for. */
     PLAYERS,
+
+    /** Damage that no living thing is responsible for. */
     ENVIRONMENT;
 
     /**

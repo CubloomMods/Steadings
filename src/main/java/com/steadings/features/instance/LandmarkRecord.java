@@ -21,6 +21,7 @@ public final class LandmarkRecord {
     private final Reactions reactions;
     private final LandmarkMemory memory = new LandmarkMemory();
 
+    /** A landmark as generated or as read back from the save. */
     public LandmarkRecord(
             String type,
             long startChunk,
@@ -38,10 +39,12 @@ public final class LandmarkRecord {
         this.slots = List.copyOf(slots);
     }
 
+    /** The landmark's id. */
     public String type() {
         return type;
     }
 
+    /** The chunk the landmark starts in, which identifies it together with its type. */
     public long startChunk() {
         return startChunk;
     }
@@ -51,26 +54,32 @@ public final class LandmarkRecord {
         return position;
     }
 
+    /** Where the anchor is, when the template has one. */
     public Optional<Point> anchor() {
         return Optional.ofNullable(anchor);
     }
 
+    /** Whether the anchor was removed. It never becomes false again. */
     public boolean destroyed() {
         return destroyed;
     }
 
+    /** The resident slots, one for each marker. */
     public List<ResidentSlot> slots() {
         return slots;
     }
 
+    /** The slot at a marker. */
     public Optional<ResidentSlot> slot(Point marker) {
         return slots.stream().filter(slot -> slot.marker().equals(marker)).findFirst();
     }
 
+    /** The rules the landmark was generated with. */
     public Reactions reactions() {
         return reactions;
     }
 
+    /** Standing, used marks, cooldowns and reinforcements. */
     public LandmarkMemory memory() {
         return memory;
     }
@@ -80,6 +89,7 @@ public final class LandmarkRecord {
         return Optional.ofNullable(real);
     }
 
+    /** Records that the anchor is an ordinary block, which has to be watched. */
     public void anchoredBy(RealAnchor anchor) {
         real = anchor;
     }

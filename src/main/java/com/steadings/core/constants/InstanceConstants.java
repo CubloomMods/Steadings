@@ -2,6 +2,7 @@ package com.steadings.core.constants;
 
 /** Named values of the instance code. */
 public final class InstanceConstants {
+    /** Name of the saved data file that holds a dimension's landmarks. Changing it loses them. */
     public static final String SAVED_DATA_NAME = "steadings_landmarks";
 
     /**
@@ -19,6 +20,7 @@ public final class InstanceConstants {
      */
     public static final long UNDERMINED_TICKS = 20;
 
+    /** The ending of concrete powder block ids. */
     public static final String POWDER = "_powder";
 
     private InstanceConstants() {}

@@ -30,6 +30,7 @@ public final class Quicksand {
         return anchor != null && anchor.isQuicksand();
     }
 
+    /** Whether there is any real anchor at all, so that the mixins can skip their work. */
     public static boolean anywhere() {
         return RealAnchorLookup.anywhere();
     }

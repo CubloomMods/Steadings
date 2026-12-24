@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(BlockLightEngine.class)
 public abstract class BlockLightEngineMixin {
+    /** Answers with the anchor's light where a real anchor names one. */
     @WrapOperation(
             method = "getEmission",
             at =

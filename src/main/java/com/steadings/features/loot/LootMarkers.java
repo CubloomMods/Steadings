@@ -15,6 +15,7 @@ public final class LootMarkers {
 
     private LootMarkers() {}
 
+    /** Whether a name may follow the loot marker prefix. */
     public static boolean validName(String name) {
         return name != null && NAME.matcher(name).matches();
     }

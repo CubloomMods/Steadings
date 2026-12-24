@@ -42,6 +42,7 @@ final class ReinforcementSpawn {
     /** Where those of every action of this event will stand: all are placed before any is added. */
     private final List<AABB> planned = new ArrayList<>();
 
+    /** Spawns the reinforcements that one event brings to one landmark. */
     ReinforcementSpawn(
             MinecraftServer server,
             ServerLevel level,

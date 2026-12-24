@@ -45,6 +45,7 @@ final class ResidentPolicies {
 
     private ResidentPolicies() {}
 
+    /** Listens for what a resident's policy changes. */
     static void register(IEventBus bus) {
         bus.addListener(ResidentPolicies::joined);
         // Last, so that no other mod puts a target back afterwards.
@@ -81,6 +82,7 @@ final class ResidentPolicies {
         }
     }
 
+    /** Adds the goals that act on grudges, once. */
     private static void listen(Mob mob, ResidentSlot slot) {
         if (mob.targetSelector.getAvailableGoals().stream()
                 .noneMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) {
@@ -117,6 +119,7 @@ final class ResidentPolicies {
         }
     }
 
+    /** Sets up a resident that joins a world, or removes one that has left for good. */
     private static void joined(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
         ResidentLifecycle.held(event.getEntity())
@@ -131,6 +134,7 @@ final class ResidentPolicies {
                 });
     }
 
+    /** Refuses or forces a target according to the resident's combat mode and grudges. */
     private static void targeting(LivingChangeTargetEvent event) {
         LivingEntity candidate = event.getNewAboutToBeSetTarget();
         if (candidate == null || !(event.getEntity() instanceof Mob mob)) return;
@@ -159,6 +163,7 @@ final class ResidentPolicies {
                 });
     }
 
+    /** Stops damage the resident is protected from. */
     private static void damaged(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         // The void, /kill and creative players stay able to remove anyone.
@@ -183,10 +188,12 @@ final class ResidentPolicies {
                 });
     }
 
+    /** Drops no items when the policy says so. */
     private static void dropping(LivingDropsEvent event) {
         if (dropsNothing(event.getEntity())) event.setCanceled(true);
     }
 
+    /** Drops no experience when the policy says so. */
     private static void droppingExperience(LivingExperienceDropEvent event) {
         if (dropsNothing(event.getEntity())) event.setCanceled(true);
     }

@@ -17,10 +17,12 @@ public enum ContactType {
 
     private final float damage;
 
+    /** A contact type that does the given damage unless the landmark says otherwise. */
     ContactType(float damage) {
         this.damage = damage;
     }
 
+    /** The damage this type does unless the landmark says otherwise. */
     public float damage() {
         return damage;
     }

@@ -51,6 +51,7 @@ public record Footprint(int minX, int minZ, int maxX, int maxZ) {
                 .allMatch(x -> samples(minZ, maxZ).allMatch(z -> column.test(x, z)));
     }
 
+    /** Where to sample along one side: both ends and evenly between them. */
     private static IntStream samples(int min, int max) {
         int length = max - min;
         int gaps = Math.min(MAX_SAMPLES_PER_SIDE - 1, Math.ceilDiv(length, SAMPLE_STEP));

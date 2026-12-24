@@ -1,5 +1,6 @@
 package com.steadings.core.constants;
 
+/** What happened to a landmark. */
 public enum LandmarkEventKind {
     /** A player damaged a resident. Every damaging hit is its own event. */
     ATTACKED,

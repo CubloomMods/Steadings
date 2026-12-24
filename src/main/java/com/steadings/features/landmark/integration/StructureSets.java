@@ -16,6 +16,7 @@ import net.neoforged.fml.ModList;
 public final class StructureSets {
     private StructureSets() {}
 
+    /** Whether the structure set comes with Minecraft or an installed mod. */
     public static boolean isShipped(String id) {
         ResourceLocation set = ResourceLocation.parse(id);
         String file = "worldgen/structure_set/" + set.getPath() + ".json";

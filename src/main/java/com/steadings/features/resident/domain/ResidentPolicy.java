@@ -16,6 +16,7 @@ public record ResidentPolicy(
         Optional<Integer> homeRadius,
         Set<Protection> protectFrom,
         boolean dropLoot) {
+    /** A policy that changes nothing about the mob. */
     public static final ResidentPolicy NATIVE =
             new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true);
 

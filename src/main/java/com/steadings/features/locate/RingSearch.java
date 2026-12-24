@@ -13,11 +13,16 @@ final class RingSearch {
     /** What a placement has in the cell this many cells away, if it counts. */
     @FunctionalInterface
     interface Cells<P, T> {
+        /** What one cell of a placement holds, when it holds a match. */
         Optional<T> at(P placement, int cellX, int cellZ);
     }
 
     private RingSearch() {}
 
+    /**
+     * The nearest match on the closest ring of cells that has one, or nothing within that many
+     * rings.
+     */
     static <P, T> Optional<T> first(
             int rings, List<P> placements, Cells<P, T> cells, ToLongFunction<T> distance) {
         for (int ring = 0; ring <= rings; ring++) {
@@ -36,6 +41,7 @@ final class RingSearch {
         return Optional.empty();
     }
 
+    /** The first match on the edge of one square ring of cells. */
     private static <P, T> Optional<T> onRing(int ring, P placement, Cells<P, T> cells) {
         for (int x = -ring; x <= ring; x++) {
             // The two outer columns are whole; of the others only the ends belong to the ring.

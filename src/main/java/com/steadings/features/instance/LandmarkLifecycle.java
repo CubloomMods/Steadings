@@ -40,11 +40,13 @@ public final class LandmarkLifecycle {
 
     private final LandmarkEvents events;
 
+    /** Hands new landmarks to the residents and reports destruction to the events. */
     public LandmarkLifecycle(ResidentLifecycle residents, LandmarkEvents events) {
         this.residents = residents;
         this.events = events;
     }
 
+    /** Listens for chunk loading and server ticks. */
     public void register(IEventBus bus) {
         bus.addListener(this::chunkLoaded);
         bus.addListener(this::chunkUnloaded);
@@ -52,17 +54,20 @@ public final class LandmarkLifecycle {
         bus.addListener((ServerStoppedEvent event) -> loaded.clear());
     }
 
+    /** Only queues the chunk: the world may not be read safely while it loads. */
     private void chunkLoaded(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         loaded.computeIfAbsent(level.dimension(), dimension -> new LongLinkedOpenHashSet())
                 .add(event.getChunk().getPos().toLong());
     }
 
+    /** Tells the landmark state that a chunk is gone. */
     private void chunkUnloaded(ChunkEvent.Unload event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         LandmarkSavedData.of(level).index().chunkUnloaded(event.getChunk().getPos().toLong());
     }
 
+    /** Registers the landmarks that start in the chunks queued since the last tick. */
     private void tick(ServerTickEvent.Post event) {
         loaded.forEach((dimension, chunks) -> {
             ServerLevel level = event.getServer().getLevel(dimension);
@@ -107,6 +112,7 @@ public final class LandmarkLifecycle {
             events.anchorLost(level, anchor);
     }
 
+    /** Records a generated structure as a landmark, unless it is not ours or is already known. */
     private void register(ServerLevel level, StructureStart start) {
         if (!start.isValid()) return;
         ResourceLocation type =
@@ -126,6 +132,7 @@ public final class LandmarkLifecycle {
         }
     }
 
+    /** Builds the record of a new landmark from its structure piece: anchor, slots and rules. */
     private void register(
             ServerLevel level,
             LandmarkSavedData data,

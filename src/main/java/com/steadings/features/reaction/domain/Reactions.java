@@ -9,6 +9,7 @@ import java.util.List;
  * @param source the JSON they were read from, which is what gets saved; empty without reactions
  */
 public record Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroyed, String source) {
+    /** No rules at all. */
     public static final Reactions NONE = new Reactions(List.of(), List.of(), List.of(), "");
 
     public Reactions {
@@ -22,6 +23,7 @@ public record Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroy
         return new Reactions(List.of(), List.of(), List.of(), source);
     }
 
+    /** The rules of one kind of event, in the order written. */
     public List<Rule> on(LandmarkEventKind kind) {
         return switch (kind) {
             case ATTACKED -> attacked;
@@ -30,6 +32,7 @@ public record Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroy
         };
     }
 
+    /** Whether there is no rule for any event. */
     public boolean isEmpty() {
         return attacked.isEmpty() && died.isEmpty() && destroyed.isEmpty();
     }

@@ -75,6 +75,7 @@ final class LootTableFiles {
         return tables;
     }
 
+    /** Rejects a file that is not exactly one JSON object. */
     private static void requireObject(String text) throws IOException {
         JsonReader reader = new JsonReader(new StringReader(text));
         JsonElement value = GSON.getAdapter(JsonElement.class).read(reader);

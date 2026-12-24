@@ -14,6 +14,7 @@ public final class Markers {
 
     private Markers() {}
 
+    /** Whether a name may follow the resident marker prefix. */
     public static boolean validSlot(String slot) {
         return slot != null && SLOT.matcher(slot).matches();
     }

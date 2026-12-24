@@ -55,6 +55,7 @@ public final class LandmarkIndex {
         return true;
     }
 
+    /** The landmark of a type that starts in a chunk. */
     public Optional<LandmarkRecord> get(String type, long startChunk) {
         return Optional.ofNullable(byType.getOrDefault(type, Map.of()).get(startChunk));
     }
@@ -108,10 +109,12 @@ public final class LandmarkIndex {
         return lost;
     }
 
+    /** Notes that a chunk is loaded. */
     public void chunkLoaded(long chunk) {
         loaded.add(chunk);
     }
 
+    /** Notes that a chunk is no longer loaded. */
     public void chunkUnloaded(long chunk) {
         loaded.remove(chunk);
     }
@@ -133,11 +136,13 @@ public final class LandmarkIndex {
         return found;
     }
 
+    /** Follows an anchor that has become a falling entity. */
     public void fall(LandmarkRecord record, UUID entity, Point at) {
         record.real().orElseThrow().fall(entity, at);
         falling.put(entity, record);
     }
 
+    /** Ends the following of a falling anchor, once it is a block again. */
     public void land(LandmarkRecord record) {
         record.real().orElseThrow().falling().ifPresent(falling::remove);
         record.real().orElseThrow().land();
@@ -174,6 +179,7 @@ public final class LandmarkIndex {
         byAnchorChunk.computeIfAbsent(to.chunk(), chunk -> new ArrayList<>(1)).add(record);
     }
 
+    /** Every landmark of the dimension. */
     public Collection<LandmarkRecord> all() {
         return byType.values().stream().flatMap(records -> records.values().stream()).toList();
     }

@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 /** The world a mob's path is being looked for in. */
 @Mixin(PathNavigationRegion.class)
 public interface PathNavigationRegionAccessor {
+    /** The world a path finder's region belongs to. */
     @Accessor("level")
     Level steadings$level();
 }

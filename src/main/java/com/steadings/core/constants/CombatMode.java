@@ -5,8 +5,13 @@ package com.steadings.core.constants;
  * mob would have chosen.
  */
 public enum CombatMode {
+    /** The mob picks its targets as it always does. */
     NATIVE,
+
+    /** The mob never picks a target. */
     PASSIVE,
+
+    /** The mob only goes after whoever just hurt it. */
     DEFENSIVE;
 
     /**

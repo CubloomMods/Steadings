@@ -14,7 +14,10 @@ import java.util.function.LongPredicate;
  * often and from several threads, so it is only ever replaced, never changed.
  */
 public final class RealSpots {
+    /** The spots the server's landmarks have. */
     public static final RealSpots SERVER = new RealSpots();
+
+    /** The spots the server has told this client of. */
     public static final RealSpots CLIENT = new RealSpots();
 
     private volatile Map<Object, Map<Long, AnchorSettings>> spots = Map.of();
@@ -32,6 +35,7 @@ public final class RealSpots {
         return there == null ? null : there.get(pos);
     }
 
+    /** The spots of one dimension. */
     public Map<Long, AnchorSettings> in(Object dimension) {
         return spots.getOrDefault(dimension, Map.of());
     }
@@ -67,6 +71,7 @@ public final class RealSpots {
         return set(dimension, next);
     }
 
+    /** Forgets every spot. */
     public void clear() {
         spots = Map.of();
     }

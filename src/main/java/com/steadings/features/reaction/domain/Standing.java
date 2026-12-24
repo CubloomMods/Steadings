@@ -11,6 +11,7 @@ public final class Standing {
 
     private Standing() {}
 
+    /** The standing after a change, kept within its limits. */
     public static int add(int standing, int amount) {
         return Math.max(MIN_STANDING, Math.min(MAX_STANDING, standing + amount));
     }

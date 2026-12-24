@@ -21,6 +21,10 @@ final class RealAmbience {
 
     private RealAmbience() {}
 
+    /**
+     * Starts showing anchor particles and sounds, and forgets spots on logout or when a world
+     * unloads. Client only.
+     */
     static void register() {
         NeoForge.EVENT_BUS.addListener(RealAmbience::tick);
         // What one server said must not be believed on the next.
@@ -32,6 +36,7 @@ final class RealAmbience {
         });
     }
 
+    /** Each client tick, shows ambience for the known anchors near the player. */
     private static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;

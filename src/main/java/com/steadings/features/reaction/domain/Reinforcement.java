@@ -13,10 +13,12 @@ import java.util.UUID;
  */
 public record Reinforcement(
         UUID id, String group, String dimension, long chunk, Optional<UUID> target) {
+    /** This reinforcement, last seen at another place. */
     public Reinforcement seen(String dimension, long chunk) {
         return new Reinforcement(id, group, dimension, chunk, target);
     }
 
+    /** This reinforcement under another entity id, after its mob turned into something else. */
     public Reinforcement as(UUID other) {
         return new Reinforcement(other, group, dimension, chunk, target);
     }

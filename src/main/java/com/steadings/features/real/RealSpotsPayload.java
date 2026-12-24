@@ -22,6 +22,7 @@ import net.minecraft.world.level.Level;
 public record RealSpotsPayload(
         ResourceKey<Level> dimension, long chunk, Map<Long, AnchorSettings> spots)
         implements CustomPacketPayload {
+    /** The id of the network message. */
     public static final Type<RealSpotsPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(MOD_ID, "real_anchors"));
 

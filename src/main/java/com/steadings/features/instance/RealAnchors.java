@@ -74,10 +74,12 @@ public final class RealAnchors {
     /** Who took away what held an anchor up, a moment ago. */
     private final ShortMemory<GlobalPos, Entity> undermined = new ShortMemory<>(UNDERMINED_TICKS);
 
+    /** Watches real anchors and reports their loss to the events. */
     public RealAnchors(LandmarkEvents events) {
         this.events = events;
     }
 
+    /** Listens for everything that can take, move or touch a real anchor. */
     public void register(IEventBus bus) {
         bus.addListener(this::tick);
         bus.addListener(EventPriority.LOWEST, this::broken);
@@ -96,6 +98,7 @@ public final class RealAnchors {
         });
     }
 
+    /** Each tick, checks what became of every real anchor in a loaded chunk. */
     private void tick(ServerTickEvent.Post event) {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             LandmarkSavedData data = LandmarkSavedData.of(level);
@@ -252,12 +255,14 @@ public final class RealAnchors {
         return new Touch.Box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
+    /** Names the player who broke an anchor, or the block under one. */
     private void broken(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         blame(level, event.getPos(), event.getPlayer());
         undermine(level, event.getPos().above(), event.getPlayer());
     }
 
+    /** Names who is behind an explosion that takes an anchor or its support. */
     private void exploded(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Entity source = event.getExplosion().getIndirectSourceEntity();
@@ -366,6 +371,7 @@ public final class RealAnchors {
                 });
     }
 
+    /** Decides what a fallen anchor became: still the anchor where it landed, or destroyed. */
     private void landed(
             ServerLevel level, LandmarkSavedData data, LandmarkRecord record, BlockPos where) {
         RealAnchor real = record.real().orElseThrow();
@@ -382,6 +388,7 @@ public final class RealAnchors {
         }
     }
 
+    /** Replaces the drops of an anchor that names its own loot table. */
     private void drops(BlockDropsEvent event) {
         ServerLevel level = event.getLevel();
         Optional<String> table =
@@ -459,6 +466,7 @@ public final class RealAnchors {
                 .put(pos.immutable(), culprit);
     }
 
+    /** Remembers who took an anchor's support, for the fall that may follow. */
     private void undermine(ServerLevel level, BlockPos anchor, Entity culprit) {
         if (at(level, anchor).isEmpty()) return;
         undermined.note(

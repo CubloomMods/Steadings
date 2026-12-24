@@ -57,6 +57,7 @@ public final class LocateLandmarkCommand {
 
     private LocateLandmarkCommand() {}
 
+    /** Adds {@code /steadings locate}. */
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher()
                 .register(
@@ -89,6 +90,7 @@ public final class LocateLandmarkCommand {
                 .toList();
     }
 
+    /** Finds the nearest standing landmark and answers as {@code /locate} does. */
     private static int locate(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
@@ -113,6 +115,7 @@ public final class LocateLandmarkCommand {
         return report(source, id, from, found);
     }
 
+    /** Searches the rings of each placement, passing over destroyed landmarks. */
     private static Optional<BlockPos> nearest(
             ServerLevel level, ResourceLocation id, Holder<Structure> landmark, BlockPos from) {
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();

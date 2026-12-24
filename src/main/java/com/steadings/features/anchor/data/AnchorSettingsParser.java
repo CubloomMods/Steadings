@@ -155,6 +155,7 @@ public final class AnchorSettingsParser {
         return side.name().toLowerCase(Locale.ROOT);
     }
 
+    /** An optional text field, rejected when it does not have the expected form. */
     private static Optional<String> text(
             JsonObject anchor, String field, Pattern form, String expected) {
         JsonElement value = anchor.get(field);
@@ -167,6 +168,7 @@ public final class AnchorSettingsParser {
         return Optional.of(value.getAsString());
     }
 
+    /** Reads {@code hardness}: the value that means unbreakable, or a number up to the limit. */
     private static Optional<Float> hardness(JsonObject anchor) {
         JsonElement value = anchor.get("hardness");
         if (value == null) return Optional.empty();
@@ -180,6 +182,7 @@ public final class AnchorSettingsParser {
                         + (int) MAX_HARDNESS);
     }
 
+    /** An optional number, rejected outside its range. */
     private static Optional<Float> number(JsonObject anchor, String field, float min, float max) {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
@@ -196,6 +199,7 @@ public final class AnchorSettingsParser {
                         + (long) max);
     }
 
+    /** An optional whole number from 0 to a maximum. */
     private static Optional<Integer> whole(JsonObject anchor, String field, int max) {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
@@ -208,6 +212,7 @@ public final class AnchorSettingsParser {
                 "anchor: \"" + field + "\" must be a whole number from 0 to " + max);
     }
 
+    /** An optional field that must be true or false. */
     private static Optional<Boolean> flag(JsonObject anchor, String field) {
         JsonElement value = anchor.get(field);
         if (value == null) return Optional.empty();
@@ -221,6 +226,7 @@ public final class AnchorSettingsParser {
         return value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber();
     }
 
+    /** An optional field that must name one of the given choices, in lower case. */
     private static <E extends Enum<E>> Optional<E> choice(
             JsonObject anchor, String field, E[] choices) {
         JsonElement value = anchor.get(field);

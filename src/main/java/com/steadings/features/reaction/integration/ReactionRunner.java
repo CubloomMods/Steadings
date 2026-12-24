@@ -44,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 /** Carries out a landmark's reactions to an event. Server thread only; loads no chunk. */
 public final class ReactionRunner {
 
+    /** Runs the rules of the landmark an event belongs to. Server thread only. */
     public void react(MinecraftServer server, LandmarkEvent event) {
         ServerLevel level =
                 server.getLevel(
@@ -222,6 +223,7 @@ public final class ReactionRunner {
                     .toList();
         }
 
+        /** Warns when the resident's mob cannot do what it was told. */
         private void warnIfUnable(ResidentSlot slot, GrudgeStance stance) {
             loaded(slot)
                     .ifPresent(entity -> {
@@ -295,6 +297,7 @@ public final class ReactionRunner {
                     true);
         }
 
+        /** Runs one server command at the landmark, and logs a failure. */
         private void execute(BlockPos at, String command) {
             CommandSourceStack source =
                     server.createCommandSourceStack()

@@ -23,6 +23,7 @@ final class PendingEvents {
     /** How deep what happens now is in reactions to reactions. */
     private int depth;
 
+    /** Queues an event, carrying the reaction depth it was raised at. */
     void add(LandmarkEvent event) {
         events.add(depth == 0 ? event : event.causedAt(depth));
     }

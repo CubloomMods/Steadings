@@ -43,6 +43,7 @@ public record AnchorSettings(
         Optional<Boolean> flammable,
         Optional<Boolean> quicksand) {
 
+    /** An anchor with nothing written for it. */
     public static final AnchorSettings NONE =
             new AnchorSettings(
                     Optional.empty(),
@@ -65,6 +66,7 @@ public record AnchorSettings(
         contact = Collections.unmodifiableMap(faces);
     }
 
+    /** Whether nothing at all is written for this anchor. */
     public boolean isEmpty() {
         return equals(NONE);
     }
@@ -115,6 +117,7 @@ public record AnchorSettings(
                 || hurts();
     }
 
+    /** Whether one sinks through this anchor as through powder snow. */
     public boolean isQuicksand() {
         return quicksand.orElse(false);
     }
@@ -160,10 +163,12 @@ public record AnchorSettings(
         return json.toString();
     }
 
+    /** These settings without a named block, so that the plain anchor stays. */
     public AnchorSettings withoutBlock() {
         return withBlock(Optional.empty());
     }
 
+    /** These settings with another block, such as the same one in another state. */
     public AnchorSettings withBlock(String changed) {
         return withBlock(Optional.of(changed));
     }
@@ -185,6 +190,7 @@ public record AnchorSettings(
                 quicksand);
     }
 
+    /** These settings without a borrowed sound. */
     public AnchorSettings withoutSoundsLike() {
         return new AnchorSettings(
                 block,
@@ -202,6 +208,7 @@ public record AnchorSettings(
                 quicksand);
     }
 
+    /** These settings without a particle. */
     public AnchorSettings withoutParticle() {
         return new AnchorSettings(
                 block,

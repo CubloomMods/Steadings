@@ -93,6 +93,7 @@ public final class ReactionParser {
         }
     }
 
+    /** Reads the rules of one kind of event. */
     private List<Rule> rules(JsonObject root, LandmarkEventKind kind) {
         String name = kind.name().toLowerCase(Locale.ROOT);
         JsonElement value = root.get(name);
@@ -113,6 +114,7 @@ public final class ReactionParser {
         return rules;
     }
 
+    /** Reads one rule and fills in its defaults. */
     private Rule rule(String where, LandmarkEventKind kind, JsonObject rule) {
         known(where, rule, RULE_FIELDS);
         boolean destroyedEvent = kind == LandmarkEventKind.DESTROYED;
@@ -179,6 +181,7 @@ public final class ReactionParser {
                 actions);
     }
 
+    /** Reads the {@code if} part of a rule. */
     private Condition condition(String where, LandmarkEventKind kind, JsonElement value) {
         if (value == null) return Condition.NONE;
         JsonObject condition = object(where + "\"if\": ", value);
@@ -210,6 +213,7 @@ public final class ReactionParser {
         return new Condition(atLeast, atMost, destroyed);
     }
 
+    /** One optional bound of a standing condition. */
     private static Optional<Integer> standingBound(
             String where, JsonObject standing, String field) {
         return standing.has(field)
@@ -217,6 +221,7 @@ public final class ReactionParser {
                 : Optional.empty();
     }
 
+    /** Reads the actions of a rule. */
     private List<Action> actions(String where, LandmarkEventKind kind, JsonElement value) {
         if (value == null
                 || !value.isJsonArray()
@@ -233,6 +238,7 @@ public final class ReactionParser {
         return actions;
     }
 
+    /** Reads one action according to its {@code do} field. */
     private Action action(String where, LandmarkEventKind kind, JsonObject action) {
         String name = text(where, action, "do", 32);
         switch (name) {
@@ -286,6 +292,7 @@ public final class ReactionParser {
         }
     }
 
+    /** Reads a spawn action. */
     private Action spawn(String where, JsonObject action) {
         known(where, action, Set.of("do", "entity", "nbt", "count", "maxAlive", "at", "attack"));
         String entity = text(where, action, "entity", 256);
@@ -312,6 +319,7 @@ public final class ReactionParser {
                 entity, nbt, count, maxAlive, at, bool(where, action, "attack", false));
     }
 
+    /** How long an attack or flight lasts, empty when it is permanent. */
     private static Optional<Integer> duration(String where, JsonObject action) {
         boolean permanent = bool(where, action, "permanent", false);
         if (permanent && action.has("seconds")) {
@@ -322,6 +330,7 @@ public final class ReactionParser {
                 : Optional.of(integer(where, action, "seconds", DEFAULT_SECONDS, 1, MAX_SECONDS));
     }
 
+    /** Reads {@code who}: slot names, every resident, or the one it happened to. */
     private Targets targets(String where, LandmarkEventKind kind, JsonElement value) {
         if (value == null)
             throw new IllegalArgumentException(
@@ -348,6 +357,7 @@ public final class ReactionParser {
         return new Targets(named, all, self);
     }
 
+    /** One slot name or a list of them, which must not be empty. */
     private Set<String> slotNames(String where, String field, JsonElement value) {
         Set<String> names = new LinkedHashSet<>();
         for (JsonElement entry :
@@ -359,6 +369,7 @@ public final class ReactionParser {
         return names;
     }
 
+    /** A name that must be a slot under {@code residents}. */
     private String slot(String where, String field, JsonElement value) {
         if (!isString(value) || !slots.test(value.getAsString())) {
             throw new IllegalArgumentException(
@@ -367,6 +378,7 @@ public final class ReactionParser {
         return value.getAsString();
     }
 
+    /** Reads whether something counts for each player or for the landmark. */
     private static Scope scope(String where, String field, JsonElement value) {
         if (isString(value)) {
             for (Scope scope : Scope.values()) {
@@ -377,12 +389,14 @@ public final class ReactionParser {
                 where + "\"" + field + "\" must be \"player\" or \"landmark\"");
     }
 
+    /** Requires a JSON object. */
     private static JsonObject object(String where, JsonElement value) {
         if (value == null || !value.isJsonObject())
             throw new IllegalArgumentException(where + "must be an object");
         return value.getAsJsonObject();
     }
 
+    /** Rejects a field that is not known, so that a misspelling is not ignored. */
     private static void known(String where, JsonObject object, Set<String> fields) {
         for (String field : object.keySet()) {
             if (!fields.contains(field))
@@ -394,6 +408,7 @@ public final class ReactionParser {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
     }
 
+    /** A required text field with a longest length. */
     private static String text(String where, JsonObject object, String field, int max) {
         JsonElement value = object.get(field);
         if (!isString(value)
@@ -405,6 +420,7 @@ public final class ReactionParser {
         return value.getAsString();
     }
 
+    /** A true or false field with a default. */
     private static boolean bool(String where, JsonObject object, String field, boolean fallback) {
         JsonElement value = object.get(field);
         if (value == null) return fallback;
@@ -414,6 +430,7 @@ public final class ReactionParser {
         return value.getAsBoolean();
     }
 
+    /** A whole number field with a default and a range. */
     private static int integer(
             String where, JsonObject object, String field, int fallback, int min, int max) {
         JsonElement value = object.get(field);

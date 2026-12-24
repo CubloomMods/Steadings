@@ -66,6 +66,7 @@ public final class EntityMaker {
         entity.setYBodyRot(yaw);
     }
 
+    /** Puts the creator's nbt over the game's own setup, without the keys Steadings owns. */
     private static void apply(Entity entity, String label, String snbt) {
         try {
             CompoundTag extra = TagParser.parseTag(snbt);

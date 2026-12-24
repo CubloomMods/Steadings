@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class LootContainers {
     private LootContainers() {}
 
+    /** Whether this block can be given a loot table. Hoppers and crafters are refused. */
     public static boolean takesLoot(BlockState state) {
         if (!(state.getBlock() instanceof EntityBlock block)) return false;
         var entity = block.newBlockEntity(BlockPos.ZERO, state);

@@ -104,6 +104,9 @@ public final class ReactionEngine {
         }
     }
 
+    /**
+     * Whether a rule applies to what happened, with its conditions, cooldown and once-only mark.
+     */
     private static boolean matches(
             Rule rule, String key, LandmarkMemory memory, Trigger trigger, int standing) {
         Optional<UUID> player = trigger.player();
@@ -126,6 +129,7 @@ public final class ReactionEngine {
                 || !memory.cooling(mark(key, rule.cooldownPer(), trigger), trigger.now());
     }
 
+    /** The mark of a rule, for the player or for the whole landmark. */
     private static LandmarkMemory.Mark mark(String key, Scope scope, Trigger trigger) {
         return new LandmarkMemory.Mark(
                 key, scope == Scope.PLAYER ? trigger.player() : Optional.empty());

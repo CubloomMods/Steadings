@@ -17,6 +17,7 @@ import net.minecraft.world.level.biome.Biome;
 public final class LandmarkStartupCheck {
     private LandmarkStartupCheck() {}
 
+    /** Warns about biomes, entities and loot that the loaded world does not have. */
     public static void check(MinecraftServer server) {
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
         server.getResourceManager()
@@ -30,6 +31,7 @@ public final class LandmarkStartupCheck {
                 });
     }
 
+    /** Warns about the biomes and entities of one landmark that this world does not have. */
     private static void check(Landmark landmark, Registry<Biome> biomes) {
         for (String biome : landmark.biomes()) {
             boolean known =

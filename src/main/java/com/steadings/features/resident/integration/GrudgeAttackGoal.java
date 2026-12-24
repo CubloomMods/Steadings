@@ -116,6 +116,7 @@ public final class GrudgeAttackGoal extends Goal {
         }
     }
 
+    /** Gives back the home radius that a chase lifted. */
     private void restoreHome() {
         if (home == null) return;
         mob.restrictTo(home, (int) homeRadius);

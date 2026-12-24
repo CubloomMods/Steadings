@@ -40,6 +40,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 public final class ResidentLifecycle {
 
+    /** A slot together with the landmark and dimension it is in. */
     record SlotRef(ResourceKey<Level> dimension, LandmarkRecord record, ResidentSlot slot) {}
 
     private record Carried(SlotRef ref, LandmarkSavedData data) {}
@@ -48,10 +49,12 @@ public final class ResidentLifecycle {
 
     private final LandmarkEvents events;
 
+    /** Fills resident slots and reports attacks and deaths to the events. */
     public ResidentLifecycle(LandmarkEvents events) {
         this.events = events;
     }
 
+    /** Listens for deaths, conversions, damage and server ticks. */
     public void register(IEventBus bus) {
         // Last, so that a death another mod cancels is never counted.
         bus.addListener(EventPriority.LOWEST, this::died);
@@ -79,6 +82,7 @@ public final class ResidentLifecycle {
             fill(server, next.get(), now);
     }
 
+    /** Spawns the resident of a due slot when its chunk and entities are loaded. */
     private void fill(MinecraftServer server, SlotRef ref, long now) {
         ResidentSlot slot = ref.slot();
         ServerLevel level = server.getLevel(ref.dimension());
@@ -126,6 +130,7 @@ public final class ResidentLifecycle {
         return tag;
     }
 
+    /** Writes on an entity which slot it belongs to. */
     static void mark(Entity entity, CompoundTag tag) {
         entity.getPersistentData().put(RESIDENT_TAG, tag);
     }
@@ -147,6 +152,7 @@ public final class ResidentLifecycle {
                 .ifPresent(ref -> publish(LandmarkEventKind.ATTACKED, ref, entity, culprit));
     }
 
+    /** Records a resident's death and queues its replacement. */
     private void died(LivingDeathEvent event) {
         Entity entity = event.getEntity();
         slotOf(entity)
