@@ -5,7 +5,7 @@
 ### Added
 - Reactions: a landmark file can say what happens when a resident is `attacked` or `died` and when the landmark is `destroyed`: `say`, `favor`, `attack`, `flee`, `leave`, `spawn` and `command`, with conditions, `once` and cooldowns.
 - Standing: each landmark remembers a number for each player, which rules can ask about.
-- A landmark can name the block its anchor is (`anchor`): any block in one piece, with all of its own behaviour. It can also change its hardness, mining tool, blast resistance, drops, light, fire, sounds and particles, add contact damage (as a cactus, fire or wither), and make it sink or swallow like powder snow. Some of this uses mixins.
+- A landmark can name the block its anchor is (`anchor`): any block in one piece, with all of its own behaviour. It can also change its hardness, mining tool, blast resistance, drops, light, fire, sounds and particles, give each of its sides its own contact damage (as a cactus, fire, lava, wither or magma), and make it sink or swallow like powder snow. Some of this uses mixins.
 - `/steadings locate <landmark>` finds the nearest landmark that has not been destroyed.
 - Loot: a container renamed `steadings:<name>` in a template is filled from the loot table that `loot` in the landmark file gives that name.
 - Your own loot tables in `config/steadings/loot_tables/`, loaded without a datapack as `steadings:<path>`.

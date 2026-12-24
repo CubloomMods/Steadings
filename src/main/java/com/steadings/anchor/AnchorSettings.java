@@ -2,7 +2,10 @@ package com.steadings.anchor;
 
 import com.google.gson.JsonObject;
 
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -15,39 +18,59 @@ import java.util.Optional;
  * @param soundsLike      block whose step and break sounds it has
  * @param ambientSound    sound event heard now and then near it
  * @param particle        particle seen now and then around it
- * @param contactDamage   damage to a living thing that stands on or against it
+ * @param contact         what each face does to a living thing that touches it
  * @param sink            how deep, in sixteenths of a block, one sinks into its top
  * @param drops           loot table that says what it drops, in place of what {@code block} drops
  * @param flammable       whether fire takes it, in place of what {@code block} does
  * @param quicksand       whether one sinks through it, as through powder snow
- * @param contactType     how {@code contactDamage} hurts
  */
 public record AnchorSettings(Optional<String> block, Optional<Float> hardness, Optional<Float> blastResistance,
                              Optional<AnchorTool> tool, Optional<Integer> light, Optional<String> soundsLike,
-                             Optional<String> ambientSound, Optional<String> particle, Optional<Float> contactDamage,
+                             Optional<String> ambientSound, Optional<String> particle, Map<Side, Contact> contact,
                              Optional<Integer> sink, Optional<String> drops, Optional<Boolean> flammable,
-                             Optional<Boolean> quicksand, Optional<ContactType> contactType) {
+                             Optional<Boolean> quicksand) {
     /** Planks', for an anchor told to burn whose block would not. */
     public static final int PLANK_FLAMMABILITY = 20;
     public static final int PLANK_SPREAD_SPEED = 5;
 
     public static final AnchorSettings NONE = new AnchorSettings(Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Map.of(), Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty());
+
+    public AnchorSettings {
+        Map<Side, Contact> faces = new EnumMap<>(Side.class);
+        faces.putAll(contact);
+        contact = Collections.unmodifiableMap(faces);
+    }
 
     public boolean isEmpty() {
         return equals(NONE);
     }
 
-    public ContactType contact() {
-        return contactType.orElse(ContactType.PRICK);
+    /** Whether any face hurts, which mobs keep away from. */
+    public boolean hurts() {
+        return contact.values().stream().anyMatch(Contact::hurts);
+    }
+
+    /** Whether something written for the top takes the place of a magma block's own burn there. */
+    public boolean replacesBurn() {
+        Contact top = contact.get(Side.TOP);
+        return top != null && top.type() != ContactType.MAGMA;
+    }
+
+    /** The same settings for a building turned so many quarters clockwise: its walls go with it. */
+    public AnchorSettings turned(int quarters) {
+        Map<Side, Contact> faces = new EnumMap<>(Side.class);
+        contact.forEach((side, what) -> faces.put(side.turned(quarters), what));
+        return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle, faces,
+                sink, drops, flammable, quicksand);
     }
 
     /** Whether anything written has to be answered by position, rather than by the block itself. */
     public boolean asksByPosition() {
         return isQuicksand() || hardness.isPresent() || blastResistance.isPresent() || tool.isPresent() || light.isPresent()
                 || soundsLike.isPresent() || ambientSound.isPresent() || particle.isPresent() || sink.isPresent()
-                || flammable.isPresent() || contactDamage.filter(damage -> damage > 0.0F).isPresent();
+                || flammable.isPresent() || hurts();
     }
 
     public boolean isQuicksand() {
@@ -77,12 +100,20 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         soundsLike.ifPresent(value -> json.addProperty("soundsLike", value));
         ambientSound.ifPresent(value -> json.addProperty("ambientSound", value));
         particle.ifPresent(value -> json.addProperty("particle", value));
-        contactDamage.ifPresent(value -> json.addProperty("contactDamage", value));
+        if (!contact.isEmpty()) {
+            JsonObject faces = new JsonObject();
+            contact.forEach((side, what) -> {
+                JsonObject face = new JsonObject();
+                face.addProperty("type", what.type().name().toLowerCase(Locale.ROOT));
+                face.addProperty("damage", what.damage());
+                faces.add(side.name().toLowerCase(Locale.ROOT), face);
+            });
+            json.add("contact", faces);
+        }
         sink.ifPresent(value -> json.addProperty("sink", value));
         drops.ifPresent(value -> json.addProperty("drops", value));
         flammable.ifPresent(value -> json.addProperty("flammable", value));
         quicksand.ifPresent(value -> json.addProperty("quicksand", value));
-        contactType.ifPresent(value -> json.addProperty("contactType", value.name().toLowerCase(Locale.ROOT)));
         return json.toString();
     }
 
@@ -96,16 +127,16 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
 
     private AnchorSettings withBlock(Optional<String> changed) {
         return new AnchorSettings(changed, hardness, blastResistance, tool, light, soundsLike, ambientSound, particle,
-                contactDamage, sink, drops, flammable, quicksand, contactType);
+                contact, sink, drops, flammable, quicksand);
     }
 
     public AnchorSettings withoutSoundsLike() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, Optional.empty(), ambientSound, particle,
-                contactDamage, sink, drops, flammable, quicksand, contactType);
+                contact, sink, drops, flammable, quicksand);
     }
 
     public AnchorSettings withoutParticle() {
         return new AnchorSettings(block, hardness, blastResistance, tool, light, soundsLike, ambientSound, Optional.empty(),
-                contactDamage, sink, drops, flammable, quicksand, contactType);
+                contact, sink, drops, flammable, quicksand);
     }
 }

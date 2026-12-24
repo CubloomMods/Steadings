@@ -6,8 +6,11 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -19,7 +22,7 @@ import java.util.regex.Pattern;
  */
 public final class AnchorSettingsParser {
     private static final Set<String> FIELDS = Set.of("block", "hardness", "blastResistance", "tool", "light", "soundsLike",
-            "ambientSound", "particle", "contactDamage", "sink", "drops", "flammable", "quicksand", "contactType");
+            "ambientSound", "particle", "contact", "sink", "drops", "flammable", "quicksand");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STATE = Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
@@ -51,12 +54,11 @@ public final class AnchorSettingsParser {
                 text(anchor, "soundsLike", ID, "a block id such as \"minecraft:white_wool\""),
                 text(anchor, "ambientSound", ID, "a sound id such as \"minecraft:block.beacon.ambient\""),
                 text(anchor, "particle", ID, "a particle id such as \"minecraft:end_rod\""),
-                number(anchor, "contactDamage", 0.0F, MAX_CONTACT_DAMAGE),
+                contact(anchor, problems),
                 whole(anchor, "sink", MAX_SINK),
                 text(anchor, "drops", ID, "a loot table id such as \"minecraft:chests/simple_dungeon\""),
                 flag(anchor, "flammable"),
-                flag(anchor, "quicksand"),
-                choice(anchor, "contactType", ContactType.values()));
+                flag(anchor, "quicksand"));
     }
 
     /** Reads back what {@link AnchorSettings#json()} wrote; anything else, such as hand-edited world data, means a plain anchor. */
@@ -67,6 +69,43 @@ public final class AnchorSettingsParser {
         } catch (IllegalArgumentException | JsonParseException unreadable) {
             return AnchorSettings.NONE;
         }
+    }
+
+    /** Each face is named, else one of the walls has what "sides" says, else what "all" says, else nothing. */
+    private static Map<Side, Contact> contact(JsonObject anchor, Consumer<String> problems) {
+        JsonElement value = anchor.get("contact");
+        if (value == null) return Map.of();
+        if (!value.isJsonObject()) {
+            throw new IllegalArgumentException("anchor: \"contact\" must be an object of sides, such as {\"top\": \"lava\"}");
+        }
+        JsonObject written = value.getAsJsonObject();
+        written.keySet().stream().filter(key -> !key.equals("all") && !key.equals("sides")
+                        && Arrays.stream(Side.values()).noneMatch(side -> name(side).equals(key)))
+                .forEach(key -> problems.accept("anchor: contact: there is no side \"" + key + "\", it is ignored"));
+        Optional<Contact> all = face(written, "all");
+        Optional<Contact> walls = face(written, "sides");
+        Map<Side, Contact> faces = new EnumMap<>(Side.class);
+        for (Side side : Side.values()) {
+            face(written, name(side)).or(() -> side.isWall() ? walls : Optional.empty()).or(() -> all)
+                    .ifPresent(what -> faces.put(side, what));
+        }
+        return faces;
+    }
+
+    /** A type by its name, or an object with a "type", a "damage" or both. */
+    private static Optional<Contact> face(JsonObject contact, String side) {
+        JsonElement value = contact.get(side);
+        if (value == null) return Optional.empty();
+        JsonObject face = new JsonObject();
+        if (value.isJsonObject()) face = value.getAsJsonObject();
+        else face.add("type", value);
+        ContactType type = choice(face, "type", ContactType.values()).orElse(ContactType.PRICK);
+        float damage = number(face, "damage", 0.0F, MAX_CONTACT_DAMAGE).orElse(type.damage());
+        return Optional.of(new Contact(type, damage));
+    }
+
+    private static String name(Side side) {
+        return side.name().toLowerCase(Locale.ROOT);
     }
 
     private static Optional<String> text(JsonObject anchor, String field, Pattern form, String expected) {

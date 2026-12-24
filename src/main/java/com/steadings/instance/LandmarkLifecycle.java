@@ -110,7 +110,8 @@ public final class LandmarkLifecycle {
                 anchor.map(LandmarkSavedData::point), false,
                 element.slots(level.getStructureManager(), piece.getPosition(), piece.getRotation()),
                 LandmarkSavedData.reactions(type, element.reactions()));
-        AnchorSettings settings = element.anchor();
+        // Its walls turn with the building, as its block does.
+        AnchorSettings settings = element.anchor().turned(piece.getRotation().ordinal());
         if (anchor.isPresent() && !settings.isEmpty()) {
             String block = settings.block().map(named -> named.split("\\[")[0])
                     .orElseGet(() -> Steadings.ANCHOR.getId().toString());

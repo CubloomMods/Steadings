@@ -17,9 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AnchorSettingsParserTest {
     private static final String EVERYTHING = "{\"block\":\"minecraft:oak_log[axis=x]\",\"hardness\":10.0,\"blastResistance\":6.0,"
             + "\"tool\":\"axe\",\"light\":7,\"soundsLike\":\"minecraft:white_wool\",\"ambientSound\":\"minecraft:block.beacon.ambient\","
-            + "\"particle\":\"minecraft:end_rod\",\"contactDamage\":2.0,\"sink\":2,\"drops\":\"steadings:camp/spoils\","
-            + "\"flammable\":false,\"quicksand\":true,"
-            + "\"contactType\":\"fire\"}";
+            + "\"particle\":\"minecraft:end_rod\",\"contact\":{\"top\":{\"type\":\"fire\",\"damage\":2.0}},\"sink\":2,\"drops\":\"steadings:camp/spoils\","
+            + "\"flammable\":false,\"quicksand\":true"
+            + "}";
 
     private final List<String> problems = new ArrayList<>();
 
@@ -38,7 +38,7 @@ class AnchorSettingsParserTest {
         assertEquals(Optional.of("steadings:camp/spoils"), settings.drops());
         assertEquals(Optional.of(false), settings.flammable());
         assertEquals(Optional.of(true), settings.quicksand());
-        assertEquals(Optional.of(ContactType.FIRE), settings.contactType());
+        assertEquals(new Contact(ContactType.FIRE, 2), settings.contact().get(Side.TOP));
         assertEquals(EVERYTHING, settings.json());
         assertEquals(List.of(), problems);
     }
@@ -51,8 +51,8 @@ class AnchorSettingsParserTest {
 
     @Test
     void theLimitsAreAccepted() {
-        AnchorSettings low = parse("{\"hardness\":-1,\"blastResistance\":0,\"light\":0,\"contactDamage\":0,\"sink\":0}");
-        AnchorSettings high = parse("{\"hardness\":1000,\"blastResistance\":3600000,\"light\":15,\"contactDamage\":100,\"sink\":16}");
+        AnchorSettings low = parse("{\"hardness\":-1,\"blastResistance\":0,\"light\":0,\"contact\":{\"all\":{\"damage\":0}},\"sink\":0}");
+        AnchorSettings high = parse("{\"hardness\":1000,\"blastResistance\":3600000,\"light\":15,\"contact\":{\"all\":{\"damage\":100}},\"sink\":16}");
 
         assertEquals(Optional.of(-1.0F), low.hardness());
         assertEquals(Optional.of(16), high.sink());
@@ -79,8 +79,9 @@ class AnchorSettingsParserTest {
             "{\"tool\":\"sword\"}", "{\"tool\":1}", "{\"tool\":{}}",
             "{\"light\":16}", "{\"light\":-1}", "{\"light\":1.5}",
             "{\"soundsLike\":\"wool\"}", "{\"ambientSound\":true}", "{\"particle\":\"End Rod\"}",
-            "{\"contactDamage\":101}", "{\"contactDamage\":-1}", "{\"sink\":17}", "{\"sink\":0.5}",
-            "{\"drops\":\"no_namespace\"}", "{\"drops\":true}", "{\"flammable\":\"no\"}", "{\"quicksand\":1}", "{\"flammable\":null}", "{\"contactType\":\"lava\"}"})
+            "{\"contact\":{\"top\":{\"damage\":101}}}", "{\"contact\":{\"top\":{\"damage\":-1}}}", "{\"sink\":17}", "{\"sink\":0.5}",
+            "{\"drops\":\"no_namespace\"}", "{\"drops\":true}", "{\"flammable\":\"no\"}", "{\"quicksand\":1}", "{\"flammable\":null}", "{\"contact\":\"lava\"}", "{\"contact\":{\"top\":\"acid\"}}",
+            "{\"contact\":{\"top\":3}}"})
     void aValueThatCannotBeMeantIsRefused(String json) {
         assertThrows(IllegalArgumentException.class, () -> parse(json));
     }

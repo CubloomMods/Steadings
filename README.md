@@ -235,7 +235,7 @@ It answers like `/locate`, explored or not, and passes over destroyed landmarks;
 Put the plain anchor in your template as usual, and name in `anchor` the block that should stand there instead:
 
 ```json
-"anchor": { "block": "minecraft:sand", "contactDamage": 1, "contactType": "wither" }
+"anchor": { "block": "minecraft:sand", "contact": { "top": "lava", "sides": "wither" } }
 ```
 
 It **is** that block: it looks, sounds, falls, burns, grows and drops as it does, and the debug screen shows its name. Any block in one piece will do, from the game or a mod, including poppies, lanterns and glass. The landmark remembers the spot, and everything else you write changes only that about it.
@@ -249,8 +249,7 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 | `drops` | the block's drops | A loot table id: what it drops instead, when mined or blown up |
 | `light` | the block's | Light it gives off, `0` to `15` |
 | `flammable` | as the block | `false` keeps fire and lava off it. `true` lets it burn away even if the block would not |
-| `contactDamage` | none | Damage (up to `100`) to a living thing standing on or against it, twice a second at most |
-| `contactType` | `prick` | How `contactDamage` hurts: `prick` (as a cactus), `fire` or `wither` |
+| `contact` | none | What each side does to a living thing that touches it, see [Sides that hurt](#sides-that-hurt) |
 | `sink` | the block's shape | How deep one sinks into its top, in pixels: `0` to `16`. `16` falls right in |
 | `quicksand` | `false` | `true`: one sinks through it as through powder snow |
 | `soundsLike` | `block` | A block whose step and break sounds it has instead |
@@ -258,12 +257,38 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 | `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`, on top of the block's own. Only particles without settings of their own |
 
 - Everything is optional. A landmark without `anchor` has the plain anchor, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
-- `{"block": "minecraft:magma_block", "quicksand": true, "contactDamage": 0}` is magma that swallows and does not burn.
+- `{"block": "minecraft:magma_block", "quicksand": true}` is magma that swallows: one sinks through it, so nobody walks on it to be burned.
 - `{"block": "minecraft:dirt", "hardness": 50, "tool": "axe", "blastResistance": 1200}` is dirt as tough as obsidian, mined quickly only with an axe and safe from explosions. Other hands still get through, very slowly.
-- `contactDamage` hurts players, residents and other mobs alike, and mobs keep away from it. A resident with `protectFrom: ["environment"]` is safe. On a magma block it replaces the burn, and `0` turns the burn off.
 - `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly. It catches a long fall, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`.
 - A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it.
 - A landmark's own settings are put on the block by changing the game's code at that one spot (mixins). A mod that rewrites the same things, such as a lighting engine, could interfere.
+
+### Sides that hurt
+`contact` says what each side does. A named side beats `sides` (the four walls), which beats `all`; a side nothing covers does nothing.
+
+```json
+"contact": {
+  "top": "lava",
+  "north": { "type": "fire", "damage": 2 },
+  "sides": "wither"
+}
+```
+
+| Type | Damage | What it does |
+| --- | --- | --- |
+| `prick` | `1` | As a cactus |
+| `fire` | `1` | Also sets alight for 3 seconds |
+| `lava` | `4` | Also sets alight for 15 seconds |
+| `wither` | `1` | Also gives the wither effect for 3 seconds |
+| `magma` | `1` | As a magma block: not while sneaking |
+| `none` | `0` | Nothing. On `top`, it also stops a magma block burning |
+
+- The sides are `top`, `bottom`, `north`, `south`, `east` and `west`, as the building is in its template; the four walls turn with the building.
+- Write a type by itself, or `{"type": ..., "damage": ...}` with a damage up to `100`. A hit is followed by half a second of safety, as with any damage, so where two sides are touched the stronger counts.
+- It hurts players, residents and other mobs alike, and mobs keep away from an anchor that hurts. A resident with `protectFrom: ["environment"]` is safe.
+- Inside a flower, quicksand or anything else one can be in, every side counts.
+- Anything written for `top` other than `magma` takes the place of a magma block's own burn.
+- Nothing shows which side is which. Players find out.
 
 ### What destroys it
 **Whatever removes the block destroys the landmark.** That includes more than a player's hand:

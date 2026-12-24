@@ -2,7 +2,9 @@ package com.steadings.instance;
 
 import com.steadings.Steadings;
 import com.steadings.anchor.AnchorSettings;
+import com.steadings.anchor.Contact;
 import com.steadings.anchor.ContactHurt;
+import com.steadings.anchor.Touch;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.real.RealSpots;
 import com.steadings.real.RealSpotsSync;
@@ -28,6 +30,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -40,9 +44,11 @@ import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -150,10 +156,22 @@ public final class RealAnchors {
         });
     }
 
+    /** What the faces each thing touches do to it, the worst first, since a moment's safety follows a hit. */
     private static void touch(ServerLevel level, BlockPos pos, RealAnchor real) {
-        real.settings().contactDamage().filter(damage -> damage > 0.0F).ifPresent(damage ->
-                level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(TOUCH))
-                        .forEach(entity -> ContactHurt.hurt(entity, damage, real.settings().contact())));
+        AnchorSettings settings = real.settings();
+        if (!settings.hurts()) return;
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(TOUCH))) {
+            VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos, CollisionContext.of(entity));
+            AABB block = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos);
+            Touch.sides(box(entity.getBoundingBox()), box(block)).stream()
+                    .map(settings.contact()::get).filter(Objects::nonNull).distinct()
+                    .sorted(Comparator.comparingDouble(Contact::damage).reversed())
+                    .forEach(contact -> ContactHurt.hurt(entity, contact));
+        }
+    }
+
+    private static Touch.Box box(AABB box) {
+        return new Touch.Box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
     private void broken(BlockEvent.BreakEvent event) {
@@ -258,11 +276,11 @@ public final class RealAnchors {
                 .stream().filter(stack -> !stack.is(Steadings.ANCHOR.get().asItem())).toList();
     }
 
-    /** A written contactDamage takes the place of a magma block's burn, and 0 takes it away. */
+    /** Something written for the top takes the place of a magma block's burn, and "none" takes it away. */
     private void damaged(LivingIncomingDamageEvent event) {
         if (!event.getSource().is(DamageTypes.HOT_FLOOR) || !(event.getEntity().level() instanceof ServerLevel level)) return;
         BlockPos below = event.getEntity().getOnPosLegacy();
-        boolean replaced = at(level, below).map(record -> record.real().orElseThrow().settings().contactDamage().isPresent())
+        boolean replaced = at(level, below).map(record -> record.real().orElseThrow().settings().replacesBurn())
                 .orElse(false);
         if (replaced) event.setCanceled(true);
     }
