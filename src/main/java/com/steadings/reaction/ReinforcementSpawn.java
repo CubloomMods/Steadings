@@ -14,6 +14,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -34,6 +35,8 @@ final class ReinforcementSpawn {
     private final LandmarkEvent event;
     /** Reserved in this event and not yet added, so not to be taken for gone. */
     private final Set<UUID> arriving = new HashSet<>();
+    /** Where those of every action of this event will stand: all are placed before any is added. */
+    private final List<AABB> planned = new ArrayList<>();
 
     ReinforcementSpawn(MinecraftServer server, ServerLevel level, LandmarkSavedData data, LandmarkRecord record, LandmarkEvent event) {
         this.server = server;
@@ -62,7 +65,7 @@ final class ReinforcementSpawn {
         for (int i = 0; i < wanted; i++) {
             Optional<Entity> made = EntityMaker.make(level, spawn.entity(), spawn.nbt(), centre, 0, MobSpawnType.REINFORCEMENT, label);
             if (made.isEmpty()) break;
-            Optional<BlockPos> spot = spots.take(level, made.get());
+            Optional<BlockPos> spot = spots.take(level, made.get(), planned);
             if (spot.isEmpty()) break;
             Entity entity = made.get();
             entity.moveTo(spot.get().getX() + 0.5, spot.get().getY(), spot.get().getZ() + 0.5, entity.getYRot(), 0);

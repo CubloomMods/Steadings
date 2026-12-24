@@ -26,15 +26,18 @@ final class SpawnSpots {
         candidates.sort(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(centre)));
     }
 
-    /** A spot for this entity that no earlier one was given. Reads only loaded chunks. */
-    Optional<BlockPos> take(ServerLevel level, Entity entity) {
-        for (int i = 0; i < candidates.size(); i++) {
-            BlockPos pos = candidates.get(i);
+    /**
+     * A spot where this entity would not overlap one already planned. Reads only loaded chunks.
+     *
+     * @param planned the room taken by those not yet in the world, which the world cannot be asked about; this one's is added
+     */
+    Optional<BlockPos> take(ServerLevel level, Entity entity, List<AABB> planned) {
+        for (BlockPos pos : candidates) {
             if (!level.isPositionEntityTicking(pos)) continue;
             AABB box = entity.getDimensions(entity.getPose()).makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            if (level.noCollision(box) && !level.containsAnyLiquid(box)
+            if (planned.stream().noneMatch(box::intersects) && level.noCollision(box) && !level.containsAnyLiquid(box)
                     && !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()) {
-                candidates.remove(i);
+                planned.add(box);
                 return Optional.of(pos);
             }
         }
