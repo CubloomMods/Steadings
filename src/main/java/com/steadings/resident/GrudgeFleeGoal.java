@@ -24,6 +24,8 @@ final class GrudgeFleeGoal extends Goal {
 
     private final PathfinderMob mob;
     private final ResidentSlot slot;
+    /** The walk target this goal wrote last: a brain mob's other behaviours write the same memory. */
+    private final Claim<WalkTarget> walking = new Claim<>();
     private Player threat;
     private Vec3 destination;
 
@@ -69,9 +71,14 @@ final class GrudgeFleeGoal extends Goal {
 
     @Override
     public void stop() {
-        mob.getNavigation().stop();
-        mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         destination = null;
+        if (!byBrain()) {
+            mob.getNavigation().stop();
+        } else if (walking.release(mob.getBrain().getMemory(MemoryModuleType.WALK_TARGET))) {
+            // Only then: stopping the path under another behaviour's target would make the brain drop that target too.
+            mob.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+            mob.getNavigation().stop();
+        }
     }
 
     private boolean byBrain() {
@@ -81,7 +88,7 @@ final class GrudgeFleeGoal extends Goal {
     private void walk() {
         if (destination == null) return;
         if (byBrain()) {
-            mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(destination, BRAIN_SPEED, 0));
+            mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, walking.claim(new WalkTarget(destination, BRAIN_SPEED, 0)));
         } else if (mob.getNavigation().isDone()) {
             mob.getNavigation().moveTo(destination.x, destination.y, destination.z, GOAL_SPEED);
         }

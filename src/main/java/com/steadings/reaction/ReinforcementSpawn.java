@@ -77,22 +77,24 @@ final class ReinforcementSpawn {
         }), () -> add(ready), true));
     }
 
-    /** One that was refused, or could not be added, frees its place again. */
+    /** One that was refused frees its place again. */
     private void add(List<Entity> ready) {
         for (Entity entity : ready) {
-            boolean added = false;
             try {
-                added = level.addFreshEntity(entity);
-                if (added) entity.getPassengers().forEach(rider -> rider.getSelfAndPassengers().forEach(level::addFreshEntity));
+                boolean added = record.memory().arrive(entity.getUUID(), () -> {
+                    if (!level.addFreshEntity(entity)) return false;
+                    entity.getPassengers().forEach(rider -> rider.getSelfAndPassengers().forEach(level::addFreshEntity));
+                    return true;
+                });
+                if (!added) {
+                    data.setDirty();
+                    Steadings.LOG.info("Landmark '{}': a reinforcement was not allowed to spawn", record.type());
+                }
             } catch (RuntimeException broken) {
-                Steadings.LOG.error("Landmark '{}': could not add a reinforcement", record.type(), broken);
+                Steadings.LOG.error("Landmark '{}': adding a reinforcement failed, its place stays taken while it may be there",
+                        record.type(), broken);
             }
             arriving.remove(entity.getUUID());
-            if (!added) {
-                record.memory().forget(entity.getUUID());
-                data.setDirty();
-                Steadings.LOG.info("Landmark '{}': a reinforcement was not allowed to spawn", record.type());
-            }
         }
     }
 

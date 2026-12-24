@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /**
  * What one generated landmark remembers for its reactions: standing, what has fired for good, what is cooling down and whom it brought
@@ -79,6 +80,19 @@ public final class LandmarkMemory {
 
     public boolean forget(UUID id) {
         return brought.remove(id) != null;
+    }
+
+    /**
+     * Adds one whose place is reserved. Only a clean refusal frees the place: after an error the one may well be in the world, so it
+     * stays counted. One that turns out not to be there is dropped later, like any that vanished.
+     *
+     * @param add puts it into the world, saying whether it was accepted; what it throws is passed on
+     * @return whether it was accepted
+     */
+    public boolean arrive(UUID id, BooleanSupplier add) {
+        boolean accepted = add.getAsBoolean();
+        if (!accepted) forget(id);
+        return accepted;
     }
 
     public List<Reinforcement> reinforcements() {

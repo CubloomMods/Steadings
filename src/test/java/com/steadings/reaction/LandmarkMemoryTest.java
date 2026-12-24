@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LandmarkMemoryTest {
@@ -73,6 +74,25 @@ class LandmarkMemoryTest {
         restore.run();
 
         assertEquals(java.util.List.of(), memory.reinforcements());
+    }
+
+    @Test
+    void onlyACleanRefusalFreesAReservedPlace() {
+        Reinforcement accepted = one("a");
+        Reinforcement refused = one("a");
+        Reinforcement failed = one("a");
+        memory.count(accepted);
+        memory.count(refused);
+        memory.count(failed);
+
+        assertTrue(memory.arrive(accepted.id(), () -> true));
+        assertFalse(memory.arrive(refused.id(), () -> false));
+        // Thrown after the game already had it, as a listener or a rider can: it must stay counted.
+        assertThrows(IllegalStateException.class, () -> memory.arrive(failed.id(), () -> {
+            throw new IllegalStateException();
+        }));
+
+        assertEquals(java.util.List.of(accepted, failed), memory.reinforcements());
     }
 
     @Test
