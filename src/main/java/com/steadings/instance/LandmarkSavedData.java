@@ -57,6 +57,11 @@ public final class LandmarkSavedData extends SavedData {
         return lost;
     }
 
+    /** Keeps track of an anchor that fell. */
+    public void anchorMoved(BlockPos from, BlockPos to) {
+        if (index.moveAnchor(point(from), point(to))) setDirty();
+    }
+
     /**
      * Writes this state to disk now and waits for it. Minecraft's own save writes later and only logs a failure.
      *

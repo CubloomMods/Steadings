@@ -14,8 +14,8 @@ import java.util.Optional;
 public final class LandmarkRecord {
     private final String type;
     private final long startChunk;
-    private final Point position;
-    private final Point anchor;
+    private Point position;
+    private Point anchor;
     private final List<ResidentSlot> slots;
     private boolean destroyed;
     private final Reactions reactions;
@@ -67,6 +67,12 @@ public final class LandmarkRecord {
 
     public LandmarkMemory memory() {
         return memory;
+    }
+
+    /** The landmark is wherever its anchor is. */
+    void moveAnchor(Point to) {
+        anchor = to;
+        position = to;
     }
 
     /** Nobody comes to a destroyed landmark; whoever is there stays. */

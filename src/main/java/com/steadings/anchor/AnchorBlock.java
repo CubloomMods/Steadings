@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.PowderSnowBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -71,6 +73,8 @@ public final class AnchorBlock extends Block implements EntityBlock {
     /** Planks', for an anchor told to burn whose disguise would not. */
     private static final int PLANK_FLAMMABILITY = 20;
     private static final int PLANK_SPREAD_SPEED = 5;
+    /** Sand's. */
+    private static final int FALL_DELAY = 2;
     /** Powder snow's: how it slows, and what of it catches a fall of more than so many blocks. */
     private static final Vec3 STUCK = new Vec3(0.9, 1.5, 0.9);
     private static final float CUSHIONED_FALL = 2.5F;
@@ -295,6 +299,46 @@ public final class AnchorBlock extends Block implements EntityBlock {
     private static boolean glowsAt(BlockGetter level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor
                 && anchor.disguise().filter(disguise -> disguise.emissiveRendering(level, pos)).isPresent();
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        level.scheduleTick(pos, this, FALL_DELAY);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean movedByPiston) {
+        level.scheduleTick(pos, this, FALL_DELAY);
+    }
+
+    /** A sand or gravel disguise falls, and concrete powder next to water sets. */
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return;
+        anchor.disguise().flatMap(disguise -> DisguiseFall.set(disguise, level, pos)).ifPresent(anchor::change);
+        if (anchor.disguise().filter(DisguiseFall::falls).isEmpty()) return;
+        BlockPos below = pos.below();
+        if (below.getY() < level.getMinBuildHeight() || !FallingBlock.isFree(level.getBlockState(below))) return;
+        fall(state, level, pos, below, anchor);
+    }
+
+    /**
+     * Moves the anchor down without ever being gone: the landmark is told first, the new anchor is placed, and only then is the old
+     * one removed.
+     */
+    private void fall(BlockState state, ServerLevel level, BlockPos pos, BlockPos below, AnchorBlockEntity anchor) {
+        CompoundTag data = anchor.saveCustomOnly(level.registryAccess());
+        events.anchorMoved(level, pos, below);
+        if (!level.setBlock(below, state, UPDATE_ALL)
+                || !(level.getBlockEntity(below) instanceof AnchorBlockEntity moved)) {
+            events.anchorMoved(level, below, pos);
+            if (level.getBlockState(below).is(this)) level.removeBlock(below, false);
+            return;
+        }
+        moved.loadCustomOnly(data, level.registryAccess());
+        moved.setChanged();
+        level.sendBlockUpdated(below, state, state, UPDATE_CLIENTS);
+        level.removeBlock(pos, false);
     }
 
     /** Turns the disguise into what its block would have become, never the anchor itself. */

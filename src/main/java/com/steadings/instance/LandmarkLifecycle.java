@@ -1,6 +1,8 @@
 package com.steadings.instance;
 
 import com.steadings.Steadings;
+import com.steadings.anchor.AnchorBlockEntity;
+import com.steadings.anchor.DisguiseFall;
 import com.steadings.event.LandmarkEvents;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
@@ -12,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -81,7 +84,25 @@ public final class LandmarkLifecycle {
     /** An anchor that is gone without Minecraft having said so (edited by a tool, or removed before the landmark was known). */
     private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecord record) {
         BlockPos anchor = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
-        if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get())) events.anchorLost(level, anchor);
+        if (chunk.getBlockState(anchor).is(Steadings.ANCHOR.get())) return;
+        fallen(level, chunk, anchor).ifPresentOrElse(found -> events.anchorMoved(level, anchor, found),
+                () -> events.anchorLost(level, anchor));
+    }
+
+    /**
+     * A sand or gravel anchor falls, and a crash can save the chunk and the landmark from different moments of that: such an anchor,
+     * if no other landmark has it, is looked for in the rest of its column before this one counts as gone.
+     */
+    private static Optional<BlockPos> fallen(ServerLevel level, LevelChunk chunk, BlockPos recorded) {
+        LandmarkIndex index = LandmarkSavedData.of(level).index();
+        return chunk.getBlockEntities().values().stream()
+                .filter(entity -> entity instanceof AnchorBlockEntity anchor
+                        && anchor.disguise().filter(DisguiseFall::mayHaveFallen).isPresent())
+                .map(BlockEntity::getBlockPos)
+                .filter(pos -> pos.getX() == recorded.getX() && pos.getZ() == recorded.getZ())
+                .filter(pos -> index.anchoredIn(chunk.getPos().toLong()).stream()
+                        .noneMatch(record -> record.anchor().orElseThrow().equals(LandmarkSavedData.point(pos))))
+                .findFirst();
     }
 
     private void register(ServerLevel level, StructureStart start) {

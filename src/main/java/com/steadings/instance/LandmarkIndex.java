@@ -66,6 +66,19 @@ public final class LandmarkIndex {
         return lost;
     }
 
+    /**
+     * Follows an anchor that fell. Only straight up or down, so that it stays in the chunk it is indexed under.
+     *
+     * @return whether a standing landmark is anchored there
+     */
+    public boolean moveAnchor(Point from, Point to) {
+        if (from.x() != to.x() || from.z() != to.z()) throw new IllegalArgumentException("an anchor only falls");
+        List<LandmarkRecord> moved = anchoredIn(from.chunk()).stream()
+                .filter(record -> record.anchor().orElseThrow().equals(from)).toList();
+        moved.forEach(record -> record.moveAnchor(to));
+        return !moved.isEmpty();
+    }
+
     public Collection<LandmarkRecord> all() {
         return byType.values().stream().flatMap(records -> records.values().stream()).toList();
     }

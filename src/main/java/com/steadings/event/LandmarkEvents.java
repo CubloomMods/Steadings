@@ -76,6 +76,11 @@ public final class LandmarkEvents {
         }
     }
 
+    /** Says that an anchor fell, before it does: the removal that follows at its old place then destroys nothing. */
+    public void anchorMoved(ServerLevel level, BlockPos from, BlockPos to) {
+        LandmarkSavedData.of(level).anchorMoved(from, to);
+    }
+
     /** Destroys whatever is anchored at a block that no longer holds its anchor, and says so. */
     public void anchorLost(ServerLevel level, BlockPos pos) {
         Optional<UUID> player = Optional.ofNullable(removing.get(GlobalPos.of(level.dimension(), pos.immutable())));
