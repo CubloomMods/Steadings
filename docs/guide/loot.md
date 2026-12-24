@@ -44,12 +44,15 @@ Place it in your build and save the template with the structure block as usual. 
 }
 ```
 
-**4. Test it.** Restart the server, or reopen the world, and read the log. In new land, run `/locate structure steadings:camp`, go there and open the chest. Before opening it, `/data get block <x> <y> <z>` shows `LootTable`; afterwards it shows the items. `/loot give @s loot steadings:camp/supplies` tries a table without a landmark.
+**4. Test it.** Restart the server, or reopen the world, and read the log. In new land, run `/locate structure steadings:camp`, go there and open the chest.
+
+Before opening it, `/data get block <x> <y> <z>` shows `LootTable`; afterwards it shows the items. `/loot give @s loot steadings:camp/supplies` tries a table without a landmark.
 
 ### How containers behave
 - Chests, trapped chests, barrels, shulker boxes, dispensers, droppers and decorated pots can be marked. A pot holds one stack.
 - **Hoppers and crafters cannot**: a hopper would fill itself with nobody there and move the loot on, and a crafter broken before use would lose it. Containers from other mods work if they are ordinary Minecraft loot containers and keep their names; none has been tested.
-- Every marked container rolls on its own. Two chests both named `steadings:supplies` each get the table. A **double chest** is two chests: name one half for one roll, both halves for two. An unnamed half keeps what you put in it.
+- Every marked container rolls on its own. Two chests both named `steadings:supplies` each get the table.
+- A **double chest** is two chests: name one half for one roll, both halves for two. An unnamed half keeps what you put in it.
 - Anything you left in a marked container is replaced by the loot. Unmarked containers are left as built.
 - The loot is rolled once, the first time the container is used or broken. It never refills.
 - A variant gives loot only where it has that container, as with residents.

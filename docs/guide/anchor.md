@@ -9,7 +9,9 @@ Every generated landmark is remembered in the world's save. Removing its anchor,
 - Residents already there stay alive and keep their settings, and anything a reaction told them. Nobody respawns.
 - The building stays. Nothing is removed, rebuilt or refilled, and placing a new anchor does not restore it.
 
-Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs. The anchor item never drops and pistons cannot move it; you can make it another block altogether, see below.
+Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs.
+
+The anchor item never drops and pistons cannot move it; you can make it another block altogether, see below.
 
 Minecraft's `/locate` and compasses from other mods still find a destroyed landmark, because Steadings leaves the game's structure records alone. To find one that still stands, use:
 
@@ -47,7 +49,8 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 - Everything is optional. A landmark without `anchor` has the plain anchor, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
 - `{"block": "minecraft:magma_block", "quicksand": true}` is magma that swallows: one sinks through it, so nobody walks on it to be burned.
 - `{"block": "minecraft:dirt", "hardness": 50, "tool": "axe", "blastResistance": 1200}` is dirt as tough as obsidian, mined quickly only with an axe and safe from explosions. Other hands still get through, very slowly.
-- `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly. It catches a long fall, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`.
+- `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly.
+- It catches a long fall, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`.
 - A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it.
 - A landmark's own settings are put on the block by changing the game's code at that one spot (mixins). A mod that rewrites the same things, such as a lighting engine, could interfere.
 
@@ -84,8 +87,13 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 - fire and lava on a block that burns (set `"flammable": false` if they should not);
 - water washing away a flower, or its floor being dug from under it;
 - ice melting, and an enderman carrying off dirt or a flower;
-- sand or gravel that falls and breaks, such as on a torch. If it lands whole, the landmark moves with it. Whoever removed its support is named. One that falls through a portal is destroyed too.
+- sand or gravel that falls and breaks, such as on a torch. If it lands whole, the landmark moves with it.
+- Whoever removed its support is named. One that falls through a portal is destroyed too.
 
-What a block becomes by itself or by a tool is still the anchor: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Pistons cannot move it. A block of bedrock or obsidian may leave players no way to destroy the landmark; the log warns, and `hardness` or `blastResistance` overrides it. Blocks in two parts, such as doors, beds and tall flowers, cannot be used, and the plain anchor is kept.
+What a block becomes by itself or by a tool is still the anchor: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Pistons cannot move it. A block of bedrock or obsidian may leave players no way to destroy the landmark; the log warns, and `hardness` or `blastResistance` overrides it.
 
-The plain anchor drops nothing. A named block drops as usual, by its own tool rules, and `drops` replaces that with a loot table from Minecraft, a mod or your `loot_tables/` (see [Loot](loot.md#loot)); the plain anchor can be given one too. As with everything else, a landmark keeps the anchor it generated with. Anchors placed by hand are plain.
+Blocks in two parts, such as doors, beds and tall flowers, cannot be used, and the plain anchor is kept.
+
+The plain anchor drops nothing. A named block drops as usual, by its own tool rules, and `drops` replaces that with a loot table from Minecraft, a mod or your `loot_tables/` (see [Loot](loot.md#loot)); the plain anchor can be given one too. As with everything else, a landmark keeps the anchor it generated with.
+
+Anchors placed by hand are plain.

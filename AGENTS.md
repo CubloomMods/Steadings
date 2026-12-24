@@ -20,5 +20,5 @@ The full list for this mod is the [NeoForge profile](ai/standards/profiles/java-
 ## This project
 
 - [Project rules](ai/project/rules.md) and [exceptions](ai/project/exceptions.md).
-- [Product](docs/product.md), [Architecture](docs/architecture.md), [Roadmap](docs/roadmap.md), [Guide](docs/guide/README.md).
+- [Product](docs/product.md), [Architecture](docs/architecture.md), [Roadmap](docs/roadmap.md), [Tasks](docs/tasks.md), [Guide](docs/guide/README.md).
 - [Development](docs/development.md): build and release.

@@ -1,13 +1,19 @@
 # Steadings
 
-Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world, puts your residents in it (any entity from any mod) and fills its chests from your loot tables. No Java, no datapack and no rebuilding. The mod depends only on NeoForge.
+Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world, puts your residents in it (any entity from any mod) and fills its chests from your loot tables. No Java, no datapack and no rebuilding.
+
+The mod depends only on NeoForge.
 
 Steadings generates **nothing** until you configure a landmark.
 
 ## Make a landmark
-1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`. Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see [Anchor](docs/guide/anchor.md). To give a chest loot, rename it, see [Loot](docs/guide/loot.md#loot).
+1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`.
+
+   Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see [Anchor](docs/guide/anchor.md). To give a chest loot, rename it, see [Loot](docs/guide/loot.md#loot).
 2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
-3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`. Template paths use lower case letters, digits, `_`, `-`, `.` and `/`.
+3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`.
+
+   Template paths use lower case letters, digits, `_`, `-`, `.` and `/`.
 4. Restart the server, or reopen the world.
 
 ```json

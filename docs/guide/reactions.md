@@ -56,7 +56,9 @@ A landmark can answer what players do to it. Everything is optional: without `re
 All rules of an event see the standing as it was **before** that event, then run in the order written.
 
 ### Standing
-Each landmark keeps a number for each player, `0` at first, from `-100` to `100`. Only `favor` changes it. It is saved, outlives the landmark's destruction and is not shown to players. There is no reputation shared between landmarks.
+Each landmark keeps a number for each player, `0` at first, from `-100` to `100`. Only `favor` changes it. It is saved, outlives the landmark's destruction and is not shown to players.
+
+There is no reputation shared between landmarks.
 
 A trader who has had enough, on the third hit:
 ```json
@@ -86,7 +88,8 @@ Without `"cooldownSeconds": 0`, hits within 10 seconds of the last would not cou
 **The player.** Events name a player only when one is certainly responsible: the hit or killing blow was theirs, or they removed the anchor by hand or with their explosion. A kill by their wolf or golem, or an anchor removed by a command, names nobody. Then actions that need a player are skipped, rules with a `standing` condition or `"once": "player"` do not fire, and the rest still happens.
 
 **`attack` and `flee`** steer the mob's own AI and add nothing to it.
-- A mob that cannot attack, such as a villager or cow, does not start to. One that cannot walk, such as a slime or ghast, cannot flee. Wardens and modded mobs with their own AI may not follow. `NoAI` mobs do neither.
+- A mob that cannot attack, such as a villager or cow, does not start to. One that cannot walk, such as a slime or ghast, cannot flee.
+- Wardens and modded mobs with their own AI may not follow. `NoAI` mobs do neither.
 - The newest of the two wins for a resident and player. It is kept by the slot, so it survives restarts, reloading and conversion, and a replacement resident remembers. It starts working whenever the resident and player are both loaded and near.
 - An attacker must have the player within its follow range (at least 16 blocks). Creative and spectator players, and Peaceful, are respected.
 - It overrides `combat` (`passive`, `defensive`) for that player only. A resident fleeing someone does not target them.
@@ -94,7 +97,9 @@ Without `"cooldownSeconds": 0`, hits within 10 seconds of the last would not cou
 - `homeRadius` still limits a chase. `"ignoreHome": true`, only with `"permanent": true`, lifts it while that player is being chased.
 - **A permanent grudge cannot be undone.**
 
-**`leave`** removes the resident in a puff of smoke and closes its slot **for good**, even with `respawnSeconds`. It is no death: no drops, experience or event, and **whatever it carried or wore is lost**. A lead drops and a villager frees its bed and job. An unloaded resident goes when next loaded. On a dead resident waiting to respawn, it cancels the respawn.
+**`leave`** removes the resident in a puff of smoke and closes its slot **for good**, even with `respawnSeconds`. It is no death: no drops, experience or event, and **whatever it carried or wore is lost**. A lead drops and a villager frees its bed and job.
+
+An unloaded resident goes when next loaded. On a dead resident waiting to respawn, it cancels the respawn.
 
 **`spawn`**
 - They appear near the marker of the slot `at`, else of the event's resident, else the landmark's anchor or middle, on solid ground with free room. Without room, or with that place unloaded, nothing comes. Nothing is loaded for them, so this does not suit flying or water mobs in open air or water.
