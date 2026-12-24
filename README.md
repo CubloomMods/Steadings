@@ -46,6 +46,7 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 | `loot` | none | Container name to loot table id, see [Loot](#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](#reactions) |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
+| `anchor` | none | How the anchor looks and behaves, see [Disguising the anchor](#disguising-the-anchor) |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
 
@@ -228,6 +229,29 @@ Minecraft's `/locate` and compasses from other mods still find a destroyed landm
 ```
 
 It answers like `/locate`, explored or not, and passes over destroyed landmarks; `steadings:watchtower` works too. Like `/locate`, it needs operator or cheat permission, and it cannot find a landmark you have since disabled or removed. With several destroyed ones close by it can take longer.
+
+### Disguising the anchor
+An anchor can pass for any block. Put the plain anchor in your template as usual and add `anchor` to the landmark file:
+
+```json
+"anchor": {
+  "block": "minecraft:oak_log[axis=x]",
+  "ambientSound": "minecraft:block.beacon.ambient",
+  "particle": "minecraft:end_rod"
+}
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `block` | the anchor's own look | The block it looks and sounds like. Block states such as `[axis=x]` turn with the building |
+| `soundsLike` | `block` | A block whose step and break sounds it has instead |
+| `ambientSound` | none | A sound heard now and then by players nearby |
+| `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`. Only particles without settings of their own |
+
+- Everything is optional. A landmark without `anchor` has the plain anchor.
+- `block` must be a full, solid block, so not glass, leaves, stairs or chests. One the game does not have, or cannot use, is named in the log and the anchor keeps its own look.
+- The disguise is visual. Its name stays **Landmark Anchor**: the debug screen (F3), and mods that show what you look at, give it away. It still drops nothing.
+- As with everything else, a landmark keeps the disguise it generated with. Anchors placed by hand are plain.
 
 ## Reactions
 A landmark can answer what players do to it. Everything is optional: without `reactions` it behaves as above.

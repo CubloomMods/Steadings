@@ -8,8 +8,11 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 import java.util.Optional;
 
@@ -18,6 +21,8 @@ import java.util.Optional;
  * file's {@code anchor} object; an anchor without it is plain.
  */
 public final class AnchorBlockEntity extends BlockEntity {
+    /** The disguise, for the client's anchor model. NeoForge's model data classes are there on a dedicated server too. */
+    public static final ModelProperty<BlockState> DISGUISE = new ModelProperty<>();
     static final String SETTINGS_KEY = "anchor";
 
     private AnchorSettings settings = AnchorSettings.NONE;
@@ -43,6 +48,12 @@ public final class AnchorBlockEntity extends BlockEntity {
                 ? AnchorSettingsParser.saved(tag.getString(SETTINGS_KEY))
                 : AnchorSettings.NONE;
         disguise = settings.block().flatMap(AnchorInspector::disguise);
+        redraw();
+    }
+
+    @Override
+    public ModelData getModelData() {
+        return disguise.map(state -> ModelData.of(DISGUISE, state)).orElse(ModelData.EMPTY);
     }
 
     @Override
@@ -59,5 +70,12 @@ public final class AnchorBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Data that arrives for an anchor a client has already drawn has to be drawn again. */
+    private void redraw() {
+        if (level == null || !level.isClientSide) return;
+        requestModelDataUpdate();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
     }
 }
