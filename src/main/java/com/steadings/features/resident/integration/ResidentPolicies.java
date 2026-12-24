@@ -1,10 +1,11 @@
 package com.steadings.features.resident.integration;
 
 import com.steadings.Steadings;
+import com.steadings.core.constants.CombatMode;
+import com.steadings.core.constants.GrudgeStance;
+import com.steadings.core.constants.Protection;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.resident.domain.CombatMode;
 import com.steadings.features.resident.domain.Grudge;
-import com.steadings.features.resident.domain.Protection;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -144,7 +145,7 @@ final class ResidentPolicies {
                     if (grudge.isPresent()) {
                         // A reaction is more specific than "combat": it may be attacked, and one
                         // who is fled is left alone.
-                        if (grudge.get().stance() == Grudge.Stance.FLEE)
+                        if (grudge.get().stance() == GrudgeStance.FLEE)
                             event.setNewAboutToBeSetTarget(null);
                         return;
                     }

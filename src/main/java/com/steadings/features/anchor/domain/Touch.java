@@ -1,5 +1,6 @@
 package com.steadings.features.anchor.domain;
 
+import com.steadings.core.constants.Side;
 import java.util.EnumSet;
 import java.util.Set;
 

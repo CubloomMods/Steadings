@@ -5,14 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import com.steadings.core.constants.CombatMode;
+import com.steadings.core.constants.Protection;
+import com.steadings.core.constants.SurfaceHeightmap;
+import com.steadings.core.constants.TerrainAdaptation;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
-import com.steadings.features.landmark.domain.SurfaceHeightmap;
-import com.steadings.features.landmark.domain.TerrainAdaptation;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.resident.domain.CombatMode;
-import com.steadings.features.resident.domain.Protection;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import java.util.List;
 import java.util.Map;

@@ -2,6 +2,7 @@ package com.steadings.features.anchor.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.steadings.core.constants.Side;
 import java.util.EnumSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package com.steadings.features.anchor.domain;
+package com.steadings.core.constants;
 
 /**
  * A face of the anchor. The four walls are in the order a quarter turn clockwise, seen from above,

@@ -1,6 +1,7 @@
 package com.steadings.features.resident.integration;
 
 import com.steadings.Steadings;
+import com.steadings.core.constants.LandmarkEventKind;
 import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.event.LandmarkEvents;
 import com.steadings.features.instance.LandmarkRecord;
@@ -142,7 +143,7 @@ public final class ResidentLifecycle {
                         event.getSource().is(DamageTypes.THORNS))) return;
         held(entity)
                 .filter(ref -> ref.slot().alive())
-                .ifPresent(ref -> publish(LandmarkEvent.Kind.ATTACKED, ref, entity, culprit));
+                .ifPresent(ref -> publish(LandmarkEventKind.ATTACKED, ref, entity, culprit));
     }
 
     private void died(LivingDeathEvent event) {
@@ -160,11 +161,11 @@ public final class ResidentLifecycle {
                             ref.slot().name());
                     // A destroyed landmark reports too: what its residents go through after that
                     // may still matter.
-                    publish(LandmarkEvent.Kind.DIED, ref, entity, event.getSource().getEntity());
+                    publish(LandmarkEventKind.DIED, ref, entity, event.getSource().getEntity());
                 });
     }
 
-    private void publish(LandmarkEvent.Kind kind, SlotRef ref, Entity resident, Entity culprit) {
+    private void publish(LandmarkEventKind kind, SlotRef ref, Entity resident, Entity culprit) {
         ResidentSlot slot = ref.slot();
         events.publish(
                 resident.getServer(),

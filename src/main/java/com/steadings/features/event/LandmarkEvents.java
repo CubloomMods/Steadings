@@ -1,6 +1,7 @@
 package com.steadings.features.event;
 
 import com.steadings.Steadings;
+import com.steadings.core.constants.LandmarkEventKind;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import java.util.HashMap;
@@ -121,7 +122,7 @@ public final class LandmarkEvents {
             publish(
                     level.getServer(),
                     new LandmarkEvent(
-                            LandmarkEvent.Kind.DESTROYED,
+                            LandmarkEventKind.DESTROYED,
                             level.dimension().location().toString(),
                             record.type(),
                             record.startChunk(),

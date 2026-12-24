@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.domain;
+package com.steadings.core.constants;
 
 /** What a landmark's height is measured from. With NONE the y offset is an absolute height. */
 public enum SurfaceHeightmap {

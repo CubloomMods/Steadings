@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
-import com.steadings.features.event.LandmarkEvent;
+import com.steadings.core.constants.LandmarkEventKind;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.LandmarkMemory;
@@ -98,7 +98,7 @@ class ReactionEngineTest {
         ReactionEngine.run(
                 reactions,
                 memory,
-                new Trigger(LandmarkEvent.Kind.DIED, Optional.of("bully"), who, name, false, now),
+                new Trigger(LandmarkEventKind.DIED, Optional.of("bully"), who, name, false, now),
                 stage,
                 (action, failed) -> failures.add(action));
     }
@@ -285,7 +285,7 @@ class ReactionEngineTest {
                 reactions,
                 memory,
                 new Trigger(
-                        LandmarkEvent.Kind.DIED,
+                        LandmarkEventKind.DIED,
                         Optional.of("bully"),
                         Optional.of(player),
                         Optional.of("Alex"),

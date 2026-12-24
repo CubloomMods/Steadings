@@ -1,5 +1,6 @@
 package com.steadings.features.resident.integration;
 
+import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.EnumSet;
@@ -54,7 +55,7 @@ public final class GrudgeAttackGoal extends Goal {
         if (mob.targetSelector.getAvailableGoals().stream()
                 .anyMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) return;
         List<Grudge> grudge =
-                List.of(new Grudge(player, Grudge.Stance.ATTACK, Grudge.FOREVER, false));
+                List.of(new Grudge(player, GrudgeStance.ATTACK, Grudge.FOREVER, false));
         mob.targetSelector.addGoal(
                 ResidentPolicies.GRUDGE_PRIORITY,
                 new GrudgeAttackGoal(mob, () -> grudge, () -> true));
@@ -135,7 +136,7 @@ public final class GrudgeAttackGoal extends Goal {
         Player nearest = null;
         double best = range * range;
         for (Grudge grudge : held) {
-            if (grudge.stance() != Grudge.Stance.ATTACK || !grudge.active(now)) continue;
+            if (grudge.stance() != GrudgeStance.ATTACK || !grudge.active(now)) continue;
             Player player = mob.level().getPlayerByUUID(grudge.player());
             if (player == null || !mob.canAttack(player) || mob.distanceToSqr(player) > best)
                 continue;

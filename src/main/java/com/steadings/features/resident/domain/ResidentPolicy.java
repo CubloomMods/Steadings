@@ -1,5 +1,7 @@
 package com.steadings.features.resident.domain;
 
+import com.steadings.core.constants.CombatMode;
+import com.steadings.core.constants.Protection;
 import java.util.Optional;
 import java.util.Set;
 

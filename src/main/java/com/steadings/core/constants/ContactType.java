@@ -1,4 +1,4 @@
-package com.steadings.features.anchor.domain;
+package com.steadings.core.constants;
 
 /** How a face of an anchor hurts what touches it, and how much unless the landmark says. */
 public enum ContactType {

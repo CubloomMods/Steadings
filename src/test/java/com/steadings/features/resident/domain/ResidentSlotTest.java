@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.instance.Point;
 import java.util.Optional;
 import java.util.UUID;
@@ -171,9 +172,9 @@ class ResidentSlotTest {
                                 java.util.Optional.empty(),
                                 ResidentPolicy.NATIVE));
         java.util.UUID player = java.util.UUID.randomUUID();
-        Grudge flee = new Grudge(player, Grudge.Stance.FLEE, 100, false);
+        Grudge flee = new Grudge(player, GrudgeStance.FLEE, 100, false);
 
-        slot.hold(new Grudge(player, Grudge.Stance.ATTACK, Grudge.FOREVER, true));
+        slot.hold(new Grudge(player, GrudgeStance.ATTACK, Grudge.FOREVER, true));
         slot.hold(flee);
 
         assertEquals(java.util.List.of(flee), slot.grudges());
@@ -198,7 +199,7 @@ class ResidentSlotTest {
         Runnable restore = slot.restorePoint();
         slot.hold(
                 new Grudge(
-                        java.util.UUID.randomUUID(), Grudge.Stance.ATTACK, Grudge.FOREVER, false));
+                        java.util.UUID.randomUUID(), GrudgeStance.ATTACK, Grudge.FOREVER, false));
 
         restore.run();
 

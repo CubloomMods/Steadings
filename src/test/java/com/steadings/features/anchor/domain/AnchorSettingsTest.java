@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.steadings.core.constants.ContactType;
+import com.steadings.core.constants.Side;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

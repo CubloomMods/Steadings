@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.core.constants;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

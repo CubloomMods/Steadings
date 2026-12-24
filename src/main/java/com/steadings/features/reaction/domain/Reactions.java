@@ -1,6 +1,6 @@
 package com.steadings.features.reaction.domain;
 
-import com.steadings.features.event.LandmarkEvent;
+import com.steadings.core.constants.LandmarkEventKind;
 import java.util.List;
 
 /**
@@ -22,7 +22,7 @@ public record Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroy
         return new Reactions(List.of(), List.of(), List.of(), source);
     }
 
-    public List<Rule> on(LandmarkEvent.Kind kind) {
+    public List<Rule> on(LandmarkEventKind kind) {
         return switch (kind) {
             case ATTACKED -> attacked;
             case DIED -> died;

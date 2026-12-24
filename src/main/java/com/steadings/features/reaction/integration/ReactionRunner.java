@@ -3,6 +3,7 @@ package com.steadings.features.reaction.integration;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.Steadings;
+import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
@@ -116,10 +117,10 @@ public final class ReactionRunner {
             if (action instanceof Action.Leave leave) return leave(leave);
             if (action instanceof Action.Attack attack) {
                 return grudge(
-                        attack.who(), Grudge.Stance.ATTACK, attack.seconds(), attack.ignoreHome());
+                        attack.who(), GrudgeStance.ATTACK, attack.seconds(), attack.ignoreHome());
             }
             if (action instanceof Action.Flee flee)
-                return grudge(flee.who(), Grudge.Stance.FLEE, flee.seconds(), false);
+                return grudge(flee.who(), GrudgeStance.FLEE, flee.seconds(), false);
             return Optional.empty();
         }
 
@@ -191,7 +192,7 @@ public final class ReactionRunner {
          * loaded.
          */
         private Optional<Step> grudge(
-                Targets who, Grudge.Stance stance, Optional<Integer> seconds, boolean ignoreHome) {
+                Targets who, GrudgeStance stance, Optional<Integer> seconds, boolean ignoreHome) {
             List<ResidentSlot> chosen = chosen(who).stream().filter(ResidentSlot::open).toList();
             if (event.player().isEmpty() || chosen.isEmpty()) return Optional.empty();
             long now = server.overworld().getGameTime();
@@ -223,11 +224,11 @@ public final class ReactionRunner {
                     .toList();
         }
 
-        private void warnIfUnable(ResidentSlot slot, Grudge.Stance stance) {
+        private void warnIfUnable(ResidentSlot slot, GrudgeStance stance) {
             loaded(slot)
                     .ifPresent(entity -> {
                         boolean unable =
-                                stance == Grudge.Stance.FLEE
+                                stance == GrudgeStance.FLEE
                                         ? !(entity instanceof PathfinderMob)
                                         : !(entity instanceof Mob mob)
                                                 || !mob.getAttributes()
@@ -240,7 +241,7 @@ public final class ReactionRunner {
                                     record.type(),
                                     slot.name(),
                                     slot.resident().entity(),
-                                    stance == Grudge.Stance.FLEE
+                                    stance == GrudgeStance.FLEE
                                             ? "flee"
                                             : "attack, so it may do nothing");
                         }

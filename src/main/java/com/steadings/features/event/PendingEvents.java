@@ -1,5 +1,6 @@
 package com.steadings.features.event;
 
+import com.steadings.core.constants.LandmarkEventKind;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +37,7 @@ final class PendingEvents {
             Consumer<LandmarkEvent> consumer,
             BiConsumer<LandmarkEvent, RuntimeException> failed) {
         for (LandmarkEvent next : due) {
-            if (next.depth() > MAX_DEPTH && next.kind() != LandmarkEvent.Kind.DESTROYED) continue;
+            if (next.depth() > MAX_DEPTH && next.kind() != LandmarkEventKind.DESTROYED) continue;
             depth = next.depth() + 1;
             try {
                 consumer.accept(next);
@@ -51,7 +52,7 @@ final class PendingEvents {
     /** Takes back the death of one that turned out to live on as something else. */
     void withdrawDeath(UUID entity) {
         events.removeIf(event ->
-                event.kind() == LandmarkEvent.Kind.DIED
+                event.kind() == LandmarkEventKind.DIED
                         && event.resident()
                                 .map(LandmarkEvent.ResidentRef::entity)
                                 .filter(entity::equals)

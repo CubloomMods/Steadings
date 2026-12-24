@@ -3,12 +3,12 @@ package com.steadings.features.reaction.data;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.steadings.features.event.LandmarkEvent;
+import com.steadings.core.constants.LandmarkEventKind;
+import com.steadings.core.constants.Scope;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Condition;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
-import com.steadings.features.reaction.domain.Scope;
 import com.steadings.features.reaction.domain.Standing;
 import com.steadings.features.reaction.domain.Targets;
 import java.util.ArrayList;
@@ -70,9 +70,9 @@ public final class ReactionParser {
         JsonObject root = object("reactions: ", value);
         known("reactions: ", root, Set.of("attacked", "died", "destroyed"));
         return new Reactions(
-                rules(root, LandmarkEvent.Kind.ATTACKED),
-                rules(root, LandmarkEvent.Kind.DIED),
-                rules(root, LandmarkEvent.Kind.DESTROYED),
+                rules(root, LandmarkEventKind.ATTACKED),
+                rules(root, LandmarkEventKind.DIED),
+                rules(root, LandmarkEventKind.DESTROYED),
                 root.toString());
     }
 
@@ -92,7 +92,7 @@ public final class ReactionParser {
         }
     }
 
-    private List<Rule> rules(JsonObject root, LandmarkEvent.Kind kind) {
+    private List<Rule> rules(JsonObject root, LandmarkEventKind kind) {
         String name = kind.name().toLowerCase(Locale.ROOT);
         JsonElement value = root.get(name);
         if (value == null) return List.of();
@@ -112,9 +112,9 @@ public final class ReactionParser {
         return rules;
     }
 
-    private Rule rule(String where, LandmarkEvent.Kind kind, JsonObject rule) {
+    private Rule rule(String where, LandmarkEventKind kind, JsonObject rule) {
         known(where, rule, RULE_FIELDS);
-        boolean destroyedEvent = kind == LandmarkEvent.Kind.DESTROYED;
+        boolean destroyedEvent = kind == LandmarkEventKind.DESTROYED;
         Set<String> of = Set.of();
         if (rule.has("of")) {
             if (destroyedEvent)
@@ -135,7 +135,7 @@ public final class ReactionParser {
                         "cooldownSeconds",
                         spawns
                                 ? SPAWN_COOLDOWN
-                                : kind == LandmarkEvent.Kind.ATTACKED ? ATTACKED_COOLDOWN : 0,
+                                : kind == LandmarkEventKind.ATTACKED ? ATTACKED_COOLDOWN : 0,
                         0,
                         MAX_SECONDS);
         Scope cooldownPer =
@@ -178,7 +178,7 @@ public final class ReactionParser {
                 actions);
     }
 
-    private Condition condition(String where, LandmarkEvent.Kind kind, JsonElement value) {
+    private Condition condition(String where, LandmarkEventKind kind, JsonElement value) {
         if (value == null) return Condition.NONE;
         JsonObject condition = object(where + "\"if\": ", value);
         known(where + "\"if\": ", condition, CONDITION_FIELDS);
@@ -200,7 +200,7 @@ public final class ReactionParser {
         }
         Optional<Boolean> destroyed = Optional.empty();
         if (condition.has("destroyed")) {
-            if (kind == LandmarkEvent.Kind.DESTROYED) {
+            if (kind == LandmarkEventKind.DESTROYED) {
                 throw new IllegalArgumentException(
                         where + "\"destroyed\" does not apply to the destruction itself");
             }
@@ -216,7 +216,7 @@ public final class ReactionParser {
                 : Optional.empty();
     }
 
-    private List<Action> actions(String where, LandmarkEvent.Kind kind, JsonElement value) {
+    private List<Action> actions(String where, LandmarkEventKind kind, JsonElement value) {
         if (value == null
                 || !value.isJsonArray()
                 || value.getAsJsonArray().isEmpty()
@@ -232,7 +232,7 @@ public final class ReactionParser {
         return actions;
     }
 
-    private Action action(String where, LandmarkEvent.Kind kind, JsonObject action) {
+    private Action action(String where, LandmarkEventKind kind, JsonObject action) {
         String name = text(where, action, "do", 32);
         switch (name) {
             case "say" -> {
@@ -321,7 +321,7 @@ public final class ReactionParser {
                 : Optional.of(integer(where, action, "seconds", DEFAULT_SECONDS, 1, MAX_SECONDS));
     }
 
-    private Targets targets(String where, LandmarkEvent.Kind kind, JsonElement value) {
+    private Targets targets(String where, LandmarkEventKind kind, JsonElement value) {
         if (value == null)
             throw new IllegalArgumentException(
                     where + "needs \"who\": a slot name, a list, \"*\" or \"self\"");
@@ -338,7 +338,7 @@ public final class ReactionParser {
                 default -> named.add(slot(where, "who", entry));
             }
         }
-        if (self && kind == LandmarkEvent.Kind.DESTROYED) {
+        if (self && kind == LandmarkEventKind.DESTROYED) {
             throw new IllegalArgumentException(
                     where + "\"self\" is nobody when a landmark is destroyed");
         }

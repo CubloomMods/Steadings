@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.core.constants;
 
 /**
  * Which targets a resident's own AI may pick. It never adds AI: it only refuses some of what the

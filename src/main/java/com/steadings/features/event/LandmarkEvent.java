@@ -1,5 +1,6 @@
 package com.steadings.features.event;
 
+import com.steadings.core.constants.LandmarkEventKind;
 import com.steadings.features.instance.Point;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,7 +17,7 @@ import java.util.UUID;
  * @param depth how many reactions led to this one: 0 for what the game did by itself
  */
 public record LandmarkEvent(
-        Kind kind,
+        LandmarkEventKind kind,
         String dimension,
         String type,
         long startChunk,
@@ -26,7 +27,7 @@ public record LandmarkEvent(
         int depth) {
     /** Something the game did by itself. */
     public LandmarkEvent(
-            Kind kind,
+            LandmarkEventKind kind,
             String dimension,
             String type,
             long startChunk,
@@ -39,22 +40,6 @@ public record LandmarkEvent(
     LandmarkEvent causedAt(int depth) {
         return new LandmarkEvent(
                 kind, dimension, type, startChunk, resident, player, afterDestruction, depth);
-    }
-
-    public enum Kind {
-        /** A player damaged a resident. Every damaging hit is its own event. */
-        ATTACKED,
-        /** A resident died, once for each entity that held the slot. */
-        DIED,
-        /** The landmark's anchor was removed, once for each landmark. */
-        DESTROYED;
-
-        /**
-         * Whether the event records a lasting change, which must be saved before anyone acts on it.
-         */
-        public boolean durable() {
-            return this != ATTACKED;
-        }
     }
 
     /**

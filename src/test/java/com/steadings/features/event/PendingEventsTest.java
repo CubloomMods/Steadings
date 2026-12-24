@@ -2,6 +2,7 @@ package com.steadings.features.event;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.steadings.core.constants.LandmarkEventKind;
 import com.steadings.features.instance.Point;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,7 @@ class PendingEventsTest {
     private final PendingEvents pending = new PendingEvents();
     private final List<String> committed = new ArrayList<>();
 
-    private LandmarkEvent add(LandmarkEvent.Kind kind, String dimension) {
+    private LandmarkEvent add(LandmarkEventKind kind, String dimension) {
         LandmarkEvent event =
                 new LandmarkEvent(
                         kind,
@@ -27,7 +28,7 @@ class PendingEventsTest {
         return event;
     }
 
-    private LandmarkEvent add(LandmarkEvent.Kind kind, UUID resident) {
+    private LandmarkEvent add(LandmarkEventKind kind, UUID resident) {
         LandmarkEvent event =
                 new LandmarkEvent(
                         kind,
@@ -49,8 +50,8 @@ class PendingEventsTest {
 
     @Test
     void eventsLeaveOnceInTheOrderTheyHappened() {
-        LandmarkEvent first = add(LandmarkEvent.Kind.ATTACKED, "a");
-        LandmarkEvent second = add(LandmarkEvent.Kind.DESTROYED, "a");
+        LandmarkEvent first = add(LandmarkEventKind.ATTACKED, "a");
+        LandmarkEvent second = add(LandmarkEventKind.DESTROYED, "a");
 
         assertEquals(List.of(first, second), take());
         assertEquals(List.of(), take());
@@ -58,9 +59,9 @@ class PendingEventsTest {
 
     @Test
     void aDimensionIsSavedOnceAndOnlyForLastingChanges() {
-        add(LandmarkEvent.Kind.ATTACKED, "a");
-        add(LandmarkEvent.Kind.DIED, "b");
-        add(LandmarkEvent.Kind.DESTROYED, "b");
+        add(LandmarkEventKind.ATTACKED, "a");
+        add(LandmarkEventKind.DIED, "b");
+        add(LandmarkEventKind.DESTROYED, "b");
 
         take();
 
@@ -69,7 +70,7 @@ class PendingEventsTest {
 
     @Test
     void anAttackAloneSavesNothing() {
-        add(LandmarkEvent.Kind.ATTACKED, "a");
+        add(LandmarkEventKind.ATTACKED, "a");
 
         take();
 
@@ -78,9 +79,9 @@ class PendingEventsTest {
 
     @Test
     void aFailedSaveDropsOnlyThatDimensionsLastingChangesForGood() {
-        LandmarkEvent hit = add(LandmarkEvent.Kind.ATTACKED, "a");
-        add(LandmarkEvent.Kind.DESTROYED, "a");
-        LandmarkEvent elsewhere = add(LandmarkEvent.Kind.DESTROYED, "b");
+        LandmarkEvent hit = add(LandmarkEventKind.ATTACKED, "a");
+        add(LandmarkEventKind.DESTROYED, "a");
+        LandmarkEvent elsewhere = add(LandmarkEventKind.DESTROYED, "b");
 
         List<LandmarkEvent> delivered = pending.take(dimension -> !dimension.equals("a"));
 
@@ -90,10 +91,10 @@ class PendingEventsTest {
 
     @Test
     void whatHappensDuringDeliveryWaitsForTheNextTime() {
-        LandmarkEvent first = add(LandmarkEvent.Kind.DESTROYED, "a");
+        LandmarkEvent first = add(LandmarkEventKind.DESTROYED, "a");
 
         List<LandmarkEvent> delivered = take();
-        LandmarkEvent later = add(LandmarkEvent.Kind.DIED, "a");
+        LandmarkEvent later = add(LandmarkEventKind.DIED, "a");
 
         assertEquals(List.of(first), delivered);
         assertEquals(List.of(later), take());
@@ -102,10 +103,10 @@ class PendingEventsTest {
     @Test
     void onlyTheDeathOfTheOneWhoLivesOnIsTakenBack() {
         UUID converted = UUID.randomUUID();
-        LandmarkEvent hit = add(LandmarkEvent.Kind.ATTACKED, converted);
-        add(LandmarkEvent.Kind.DIED, converted);
-        LandmarkEvent other = add(LandmarkEvent.Kind.DIED, UUID.randomUUID());
-        LandmarkEvent destroyed = add(LandmarkEvent.Kind.DESTROYED, "a");
+        LandmarkEvent hit = add(LandmarkEventKind.ATTACKED, converted);
+        add(LandmarkEventKind.DIED, converted);
+        LandmarkEvent other = add(LandmarkEventKind.DIED, UUID.randomUUID());
+        LandmarkEvent destroyed = add(LandmarkEventKind.DESTROYED, "a");
 
         pending.withdrawDeath(converted);
 
@@ -114,8 +115,8 @@ class PendingEventsTest {
 
     @Test
     void stoppingDropsWhatWasNotDelivered() {
-        add(LandmarkEvent.Kind.DIED, "a");
-        add(LandmarkEvent.Kind.ATTACKED, "a");
+        add(LandmarkEventKind.DIED, "a");
+        add(LandmarkEventKind.ATTACKED, "a");
 
         assertEquals(2, pending.discard());
         assertEquals(List.of(), take());
@@ -124,7 +125,7 @@ class PendingEventsTest {
 
     @Test
     void whatReactionsSetOffIsAnsweredOnlyOnce() {
-        add(LandmarkEvent.Kind.ATTACKED, "a");
+        add(LandmarkEventKind.ATTACKED, "a");
         List<Integer> handled = new ArrayList<>();
 
         for (int round = 0; round < 5; round++) {
@@ -132,7 +133,7 @@ class PendingEventsTest {
                     take(),
                     event -> {
                         handled.add(event.depth());
-                        add(LandmarkEvent.Kind.ATTACKED, "a");
+                        add(LandmarkEventKind.ATTACKED, "a");
                     },
                     (event, failed) -> {});
         }
@@ -142,30 +143,30 @@ class PendingEventsTest {
 
     @Test
     void aDestructionIsAlwaysHandedOverAndAFailureStopsNothing() {
-        add(LandmarkEvent.Kind.ATTACKED, "a");
-        add(LandmarkEvent.Kind.ATTACKED, "a");
-        List<LandmarkEvent.Kind> handled = new ArrayList<>();
+        add(LandmarkEventKind.ATTACKED, "a");
+        add(LandmarkEventKind.ATTACKED, "a");
+        List<LandmarkEventKind> handled = new ArrayList<>();
         pending.deliver(
                 take(),
                 event -> {
-                    add(LandmarkEvent.Kind.ATTACKED, "a");
+                    add(LandmarkEventKind.ATTACKED, "a");
                     throw new IllegalStateException();
                 },
                 (event, failed) -> handled.add(event.kind()));
         assertEquals(2, handled.size());
         assertEquals(List.of(1, 1), take().stream().map(LandmarkEvent::depth).toList());
 
-        add(LandmarkEvent.Kind.ATTACKED, "a");
+        add(LandmarkEventKind.ATTACKED, "a");
         pending.deliver(
                 take(),
                 event -> pending.deliver(List.of(), next -> {}, (next, failed) -> {}),
                 (event, failed) -> {});
-        add(LandmarkEvent.Kind.DIED, "a");
+        add(LandmarkEventKind.DIED, "a");
         assertEquals(List.of(0), take().stream().map(LandmarkEvent::depth).toList());
 
         LandmarkEvent deep =
                 new LandmarkEvent(
-                        LandmarkEvent.Kind.DESTROYED,
+                        LandmarkEventKind.DESTROYED,
                         "a",
                         "steadings:camp",
                         0,
@@ -174,6 +175,6 @@ class PendingEventsTest {
                         false,
                         3);
         pending.deliver(List.of(deep), event -> handled.add(event.kind()), (event, failed) -> {});
-        assertEquals(LandmarkEvent.Kind.DESTROYED, handled.get(2));
+        assertEquals(LandmarkEventKind.DESTROYED, handled.get(2));
     }
 }

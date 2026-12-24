@@ -1,5 +1,6 @@
 package com.steadings.features.resident.integration;
 
+import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.resident.domain.Claim;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -115,7 +116,7 @@ final class GrudgeFleeGoal extends Goal {
             return null;
         long now = mob.getServer().overworld().getGameTime();
         for (Grudge grudge : slot.grudges()) {
-            if (grudge.stance() != Grudge.Stance.FLEE || !grudge.active(now)) continue;
+            if (grudge.stance() != GrudgeStance.FLEE || !grudge.active(now)) continue;
             Player player = mob.level().getPlayerByUUID(grudge.player());
             if (player != null
                     && player.isAlive()

@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.core.constants;
 
 import java.util.Optional;
 

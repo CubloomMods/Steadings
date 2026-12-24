@@ -1,11 +1,11 @@
 package com.steadings.features.reaction.usecases;
 
+import com.steadings.core.constants.Scope;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.CommandText;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
-import com.steadings.features.reaction.domain.Scope;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.reaction.domain.Trigger;
 import java.util.ArrayList;

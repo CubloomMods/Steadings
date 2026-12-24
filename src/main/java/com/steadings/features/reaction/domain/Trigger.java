@@ -1,6 +1,6 @@
 package com.steadings.features.reaction.domain;
 
-import com.steadings.features.event.LandmarkEvent;
+import com.steadings.core.constants.LandmarkEventKind;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,7 +14,7 @@ import java.util.UUID;
  * @param now game time
  */
 public record Trigger(
-        LandmarkEvent.Kind kind,
+        LandmarkEventKind kind,
         Optional<String> slot,
         Optional<UUID> player,
         Optional<String> name,

@@ -1,7 +1,7 @@
 package com.steadings.features.anchor.integration;
 
+import com.steadings.core.constants.ContactType;
 import com.steadings.features.anchor.domain.Contact;
-import com.steadings.features.anchor.domain.ContactType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;

@@ -5,11 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import com.steadings.core.constants.AnchorTool;
+import com.steadings.core.constants.ContactType;
+import com.steadings.core.constants.Side;
 import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.anchor.domain.AnchorTool;
 import com.steadings.features.anchor.domain.Contact;
-import com.steadings.features.anchor.domain.ContactType;
-import com.steadings.features.anchor.domain.Side;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

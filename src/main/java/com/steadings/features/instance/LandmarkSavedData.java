@@ -1,6 +1,7 @@
 package com.steadings.features.instance;
 
 import com.steadings.Steadings;
+import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.LandmarkMemory;
@@ -180,7 +181,7 @@ public final class LandmarkSavedData extends SavedData {
                     slot.hold(
                             new Grudge(
                                     grudge.getUUID("player"),
-                                    Grudge.Stance.valueOf(grudge.getString("stance")),
+                                    GrudgeStance.valueOf(grudge.getString("stance")),
                                     grudge.getLong("until"),
                                     grudge.getBoolean("ignoreHome")));
                 });

@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.domain;
+package com.steadings.core.constants;
 
 /** How the terrain is shaped around a landmark; the names are Minecraft's own. */
 public enum TerrainAdaptation {
