@@ -1,8 +1,7 @@
 package com.steadings.quicksand;
 
+import com.steadings.anchor.AnchorSettings;
 import com.steadings.real.RealAnchorLookup;
-import com.steadings.real.RealSpot;
-import com.steadings.real.RealSpots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,12 +25,12 @@ public final class Quicksand {
 
     /** Whether a real anchor that is quicksand stands here. */
     public static boolean at(Level level, BlockPos pos) {
-        RealSpot spot = RealAnchorLookup.at(level, pos);
-        return spot != null && spot.quicksand();
+        AnchorSettings anchor = RealAnchorLookup.at(level, pos);
+        return anchor != null && anchor.isQuicksand();
     }
 
     public static boolean anywhere() {
-        return !RealSpots.SERVER.none() || !RealSpots.CLIENT.none();
+        return RealAnchorLookup.anywhere();
     }
 
     /** Whether something is down in one. */

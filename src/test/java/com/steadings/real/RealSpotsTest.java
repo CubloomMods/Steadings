@@ -1,10 +1,10 @@
 package com.steadings.real;
 
+import com.steadings.anchor.AnchorSettings;
+import com.steadings.anchor.AnchorSettingsParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealSpotsTest {
-    private static final RealSpot SWALLOWS = new RealSpot(true, OptionalInt.empty(), Optional.empty());
-    private static final RealSpot GLOWS = new RealSpot(false, OptionalInt.of(12), Optional.empty());
-    private static final RealSpot DARK = new RealSpot(false, OptionalInt.of(0), Optional.of(false));
+    private static final AnchorSettings SWALLOWS = AnchorSettingsParser.saved("{\"quicksand\":true}");
+    private static final AnchorSettings GLOWS = AnchorSettingsParser.saved("{\"light\":12}");
+    private static final AnchorSettings DARK = AnchorSettingsParser.saved("{\"light\":0}");
 
     private final RealSpots spots = new RealSpots();
 

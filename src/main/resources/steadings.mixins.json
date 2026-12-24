@@ -6,7 +6,7 @@
   "mixins": [
     "BlockLightEngineMixin",
     "BlockStateBaseMixin",
-    "BlockStateFireMixin",
+    "BlockStateExtensionMixin",
     "LivingEntityMixin",
     "PathNavigationRegionAccessor",
     "WalkNodeEvaluatorMixin"

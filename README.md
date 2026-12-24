@@ -279,10 +279,10 @@ With `"real": true` the landmark places `block` itself where the anchor was, and
 "anchor": { "block": "minecraft:sand", "real": true, "contactDamage": 1, "contactType": "wither" }
 ```
 
-- Only `drops`, `contactDamage`, `contactType`, `quicksand`, `light` and `flammable` can be added. `drops` applies when it is mined, not when it is blown up. Writing any other setting makes the anchor a copy again, and the log says so.
-- `quicksand` works on the real block too: `{"block": "minecraft:magma_block", "real": true, "quicksand": true, "contactDamage": 0}` is magma that swallows and does not burn. It does this by changing the game's own code (a mixin) at the anchor's position; a mod that rewrites collision or climbing could interfere.
-- `light` changes what the real block gives off, more or less than its own, also by a mixin. A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it. A mod that replaces the lighting engine could ignore it.
-- `flammable` works as on a copy, by a mixin too: `false` keeps fire and lava off a wooden block, `true` lets any block burn away, which destroys the landmark.
+- Every setting in the table above can be added to a real block. What you write changes only that; the rest stays the block's own. `particle` and `ambientSound` are added to the block's own particles and noises, and `drops` applies when it is mined, not when it is blown up.
+- `quicksand`, `sink`, `light`, `flammable`, `hardness`, `tool`, `blastResistance` and `soundsLike` work by changing the game's own code (mixins) at the anchor's position. A mod that rewrites the same things, such as a lighting engine, could interfere.
+- `{"block": "minecraft:magma_block", "real": true, "quicksand": true, "contactDamage": 0}` is magma that swallows and does not burn. A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it.
+- `{"block": "minecraft:dirt", "real": true, "hardness": 50, "tool": "axe", "blastResistance": 1200}` is dirt as tough as obsidian, mined quickly only with an axe and safe from explosions. Other hands still get through, very slowly.
 - What the block does by itself stays allowed: grass turning to dirt, copper weathering, powder setting to concrete, a log being stripped. Sand and gravel fall and take the landmark along; landing somewhere they break, such as on a torch, destroys it, and whoever removed their support is named.
 - Whatever removes the block destroys the landmark, so a flower can be lost to water or to its floor being dug away, and an enderman can carry off dirt or a flower. Ice that melts counts as removed. Pistons cannot move it.
 - Blocks in two parts, such as doors, beds and tall flowers, cannot be used.

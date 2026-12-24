@@ -32,9 +32,6 @@ public final class AnchorInspector {
             if (settings.block().flatMap(AnchorInspector::real).isEmpty()) {
                 warnings.accept("anchor: \"real\" needs a \"block\" of one part that can be placed, so it is a copy");
                 usable = usable.asCopy();
-            } else if (!settings.needsCopy().isEmpty()) {
-                warnings.accept("anchor: a real block cannot be given " + String.join(", ", settings.needsCopy()) + ", so it is a copy");
-                usable = usable.asCopy();
             }
         }
         if (!usable.isReal() && settings.block().isPresent() && disguise(settings.block().get()).isEmpty()) {

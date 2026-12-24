@@ -4,7 +4,6 @@ import com.steadings.anchor.AnchorHazard;
 import com.steadings.anchor.AnchorSettings;
 import com.steadings.anchor.ContactHurt;
 import com.steadings.event.LandmarkEvents;
-import com.steadings.real.RealSpot;
 import com.steadings.real.RealSpots;
 import com.steadings.real.RealSpotsSync;
 import net.minecraft.core.BlockPos;
@@ -43,7 +42,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -116,12 +114,10 @@ public final class RealAnchors {
 
     /** Tells the mixins where this dimension's real anchors are that need them, and relights what changed. */
     private static void spots(ServerLevel level) {
-        Map<Long, RealSpot> spots = new HashMap<>();
+        Map<Long, AnchorSettings> spots = new HashMap<>();
         for (LandmarkRecord record : LandmarkSavedData.of(level).index().realAnchored()) {
             AnchorSettings settings = record.real().orElseThrow().settings();
-            if (!settings.isQuicksand() && settings.light().isEmpty() && settings.flammable().isEmpty()) continue;
-            OptionalInt light = settings.light().map(OptionalInt::of).orElseGet(OptionalInt::empty);
-            spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), new RealSpot(settings.isQuicksand(), light, settings.flammable()));
+            if (settings.asksOfARealBlock()) spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), settings);
         }
         for (long pos : RealSpots.SERVER.set(level.dimension(), spots)) {
             if (level.isLoaded(BlockPos.of(pos))) RealSpotsSync.relight(level, pos);

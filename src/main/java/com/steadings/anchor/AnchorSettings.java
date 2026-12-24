@@ -2,8 +2,6 @@ package com.steadings.anchor;
 
 import com.google.gson.JsonObject;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -51,17 +49,11 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         return contactType.orElse(ContactType.PRICK);
     }
 
-    /** The settings that only a copy can give: a real block cannot be told them. */
-    public List<String> needsCopy() {
-        List<String> needs = new ArrayList<>();
-        hardness.ifPresent(value -> needs.add("hardness"));
-        blastResistance.ifPresent(value -> needs.add("blastResistance"));
-        tool.ifPresent(value -> needs.add("tool"));
-        soundsLike.ifPresent(value -> needs.add("soundsLike"));
-        ambientSound.ifPresent(value -> needs.add("ambientSound"));
-        particle.ifPresent(value -> needs.add("particle"));
-        sink.ifPresent(value -> needs.add("sink"));
-        return needs;
+    /** Whether anything written has to be answered by position for a real block, rather than by the block itself. */
+    public boolean asksOfARealBlock() {
+        return isQuicksand() || hardness.isPresent() || blastResistance.isPresent() || tool.isPresent() || light.isPresent()
+                || soundsLike.isPresent() || ambientSound.isPresent() || particle.isPresent() || sink.isPresent()
+                || flammable.isPresent();
     }
 
     /** The same settings for an anchor that is a copy after all. */

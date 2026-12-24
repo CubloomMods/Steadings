@@ -1,5 +1,6 @@
 package com.steadings.real;
 
+import com.steadings.anchor.AnchorSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -18,7 +19,7 @@ import java.util.UUID;
 
 /** Keeps every client told of the spots in the dimension it is in. */
 public final class RealSpotsSync {
-    private record Told(ResourceKey<Level> dimension, Map<Long, RealSpot> spots) {}
+    private record Told(ResourceKey<Level> dimension, Map<Long, AnchorSettings> spots) {}
 
     private final Map<UUID, Told> told = new HashMap<>();
 

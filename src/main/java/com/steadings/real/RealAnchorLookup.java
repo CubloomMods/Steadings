@@ -1,5 +1,6 @@
 package com.steadings.real;
 
+import com.steadings.anchor.AnchorSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -8,9 +9,13 @@ import net.minecraft.world.level.Level;
 public final class RealAnchorLookup {
     private RealAnchorLookup() {}
 
-    /** @return what is known of it, null for nothing, which is found out quickly while there is none anywhere */
-    public static RealSpot at(BlockGetter getter, BlockPos pos) {
-        if (RealSpots.SERVER.none() && RealSpots.CLIENT.none()) return null;
+    public static boolean anywhere() {
+        return !RealSpots.SERVER.none() || !RealSpots.CLIENT.none();
+    }
+
+    /** @return what its landmark asks of it, null for none there, which is found out quickly while there is none anywhere */
+    public static AnchorSettings at(BlockGetter getter, BlockPos pos) {
+        if (!anywhere()) return null;
         if (!(getter instanceof Level level)) return null;
         RealSpots spots = level.isClientSide ? RealSpots.CLIENT : RealSpots.SERVER;
         return spots.at(level.dimension(), pos.asLong());

@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -65,16 +64,20 @@ class AnchorSettingsTest {
     }
 
     @Test
-    void aRealAnchorCanBeGivenOnlyWhatTheGameCanBeToldAboutARealBlock() {
-        AnchorSettings fine = AnchorSettingsParser.saved(
+    void aRealBlockIsOnlyAskedAboutWhatWasWrittenForItByPosition() {
+        AnchorSettings plain = AnchorSettingsParser.saved(
                 "{\"block\":\"minecraft:sand\",\"real\":true,\"drops\":\"a:b\",\"contactDamage\":1,\"contactType\":\"wither\"}");
-        AnchorSettings not = AnchorSettingsParser.saved("{\"real\":true,\"quicksand\":true,\"sink\":3}");
 
-        assertTrue(fine.isReal());
-        assertEquals(List.of(), fine.needsCopy());
-        assertEquals(List.of("sink"), not.needsCopy());
-        assertFalse(not.asCopy().isReal());
-        assertEquals(not.quicksand(), not.asCopy().quicksand());
+        assertTrue(plain.isReal());
+        assertFalse(plain.asksOfARealBlock());
+        assertFalse(plain.asCopy().isReal());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"quicksand\":true}", "{\"hardness\":1}", "{\"blastResistance\":1}", "{\"tool\":\"axe\"}", "{\"light\":0}",
+            "{\"soundsLike\":\"a:b\"}", "{\"ambientSound\":\"a:b\"}", "{\"particle\":\"a:b\"}", "{\"sink\":0}", "{\"flammable\":false}"})
+    void eachOfTheseIsAskedByPosition(String json) {
+        assertTrue(AnchorSettingsParser.saved(json).asksOfARealBlock());
     }
 
     @Test

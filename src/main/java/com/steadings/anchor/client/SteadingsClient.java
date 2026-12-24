@@ -27,6 +27,7 @@ public final class SteadingsClient {
         modBus.addListener(SteadingsClient::wrapAnchorModel);
         modBus.addListener(SteadingsClient::tintAnchor);
         modBus.addListener(SteadingsClient::tintAnchorParticles);
+        RealAmbience.register();
     }
 
     private static void wrapAnchorModel(ModelEvent.ModifyBakingResult event) {

@@ -5,15 +5,12 @@ import com.steadings.event.LandmarkEvents;
 import com.steadings.quicksand.Quicksand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -30,7 +27,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -74,9 +70,6 @@ public final class AnchorBlock extends Block implements EntityBlock {
     private static final int FALL_DELAY = 2;
     /** What Minecraft gives a full block. */
     private static final float FULL_BLOCK_SHADE = 0.2F;
-    private static final int PARTICLES = 4;
-    /** One in this many of those calls plays the ambient sound, which makes it a few seconds apart. */
-    private static final int AMBIENT_SOUND_CHANCE = 3;
 
     private final LandmarkEvents events;
     /** Disguises whose own particles and noises failed; only the client's thread asks. */
@@ -111,23 +104,15 @@ public final class AnchorBlock extends Block implements EntityBlock {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor) || anchor.settings().isEmpty()) {
             return super.getDestroyProgress(state, player, level, pos);
         }
-        float hardness = anchor.settings().hardness()
-                .orElseGet(() -> anchor.disguise().orElse(state).getDestroySpeed(level, pos));
-        if (hardness == -1.0F) return 0.0F;
-        BlockState mined = minedAs(anchor, state);
-        int ticksPerHardness = EventHooks.doPlayerHarvestCheck(player, mined, level, pos) ? 30 : 100;
-        return player.getDigSpeed(mined, pos) / hardness / ticksPerHardness;
+        BlockState own = anchor.disguise().orElse(state);
+        return Mining.progress(anchor.settings(), own, state, own.getDestroySpeed(level, pos), player, level, pos);
     }
 
     /** Whether breaking it drops anything: the tool rules of what it is mined as. */
     @Override
     public boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.canHarvestBlock(state, level, pos, player);
-        return EventHooks.doPlayerHarvestCheck(player, minedAs(anchor, state), level, pos);
-    }
-
-    private static BlockState minedAs(AnchorBlockEntity anchor, BlockState plain) {
-        return anchor.settings().tool().map(tool -> minedBy(tool, plain)).orElseGet(() -> anchor.disguise().orElse(plain));
+        return EventHooks.doPlayerHarvestCheck(player, Mining.minedAs(anchor.settings(), anchor.disguise().orElse(state), state), level, pos);
     }
 
     /** The {@code drops} table, else what the disguise drops, else nothing. Never the anchor itself. */
@@ -170,17 +155,6 @@ public final class AnchorBlock extends Block implements EntityBlock {
                 return 0;
             }
         }).orElse(0);
-    }
-
-    /** A block of Minecraft's that the tool is for, so that speed, enchantments and effects count as they do there. */
-    private static BlockState minedBy(AnchorTool tool, BlockState plain) {
-        return switch (tool) {
-            case NONE -> plain;
-            case PICKAXE -> Blocks.STONE.defaultBlockState();
-            case AXE -> Blocks.OAK_PLANKS.defaultBlockState();
-            case SHOVEL -> Blocks.DIRT.defaultBlockState();
-            case HOE -> Blocks.HAY_BLOCK.defaultBlockState();
-        };
     }
 
     @Override
@@ -461,12 +435,7 @@ public final class AnchorBlock extends Block implements EntityBlock {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return;
         if (anchor.settings().keepsOwnAmbience()) anchor.disguise().ifPresent(disguise -> ambience(disguise, level, pos, random));
-        anchor.settings().particle().ifPresent(id -> particles(level, pos, random, id));
-        anchor.settings().ambientSound().ifPresent(id -> {
-            if (random.nextInt(AMBIENT_SOUND_CHANCE) != 0) return;
-            level.playLocalSound(pos, SoundEvent.createVariableRangeEvent(ResourceLocation.parse(id)), SoundSource.BLOCKS,
-                    1.0F, 1.0F, false);
-        });
+        Ambience.show(level, pos, random, anchor.settings());
     }
 
     /** The disguise's own particles and noises. A modded block may expect to really be there; it is then not asked again. */
@@ -479,20 +448,6 @@ public final class AnchorBlock extends Block implements EntityBlock {
             silenced.add(block);
             Steadings.LOG.warn("The particles and noises of '{}' do not work for an anchor disguise", disguise, broken);
         }
-    }
-
-    /** Just outside its faces, since a particle inside a full block is not seen. */
-    private static void particles(Level level, BlockPos pos, RandomSource random, String id) {
-        if (!(BuiltInRegistries.PARTICLE_TYPE.get(ResourceLocation.parse(id)) instanceof SimpleParticleType particle)) return;
-        for (int i = 0; i < PARTICLES; i++) {
-            Direction face = Direction.getRandom(random);
-            level.addParticle(particle, coordinate(pos.getX(), face.getStepX(), random),
-                    coordinate(pos.getY(), face.getStepY(), random), coordinate(pos.getZ(), face.getStepZ(), random), 0, 0, 0);
-        }
-    }
-
-    private static double coordinate(int block, int step, RandomSource random) {
-        return block + (step == 0 ? random.nextDouble() : 0.5 + step * 0.6);
     }
 
     @Override
