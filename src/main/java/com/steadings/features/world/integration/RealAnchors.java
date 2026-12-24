@@ -1,4 +1,4 @@
-package com.steadings.features.instance;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.InstanceConstants.ANCHOR_TOUCH_MARGIN;
 import static com.steadings.core.constants.InstanceConstants.UNDERMINED_TICKS;
@@ -8,7 +8,10 @@ import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.domain.Contact;
 import com.steadings.features.anchor.domain.Touch;
 import com.steadings.features.anchor.integration.ContactHurt;
-import com.steadings.features.event.LandmarkEvents;
+import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.instance.RealAnchor;
+import com.steadings.features.instance.RealBlockChanges;
 import com.steadings.features.real.RealSpots;
 import com.steadings.features.real.RealSpotsSync;
 import com.steadings.shared.ShortMemory;

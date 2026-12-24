@@ -15,7 +15,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.IoSupplier;
 
 /** A datapack held in memory: the files of one snapshot under one namespace. */
-final class LandmarkPackResources extends AbstractPackResources {
+public final class LandmarkPackResources extends AbstractPackResources {
     private final String namespace;
     private final byte[] metadata;
     private final Map<String, byte[]> files;
@@ -60,7 +60,7 @@ final class LandmarkPackResources extends AbstractPackResources {
     }
 
     /** The snapshot behind this pack, when it has one. */
-    Optional<LandmarkSnapshot> snapshot() {
+    public Optional<LandmarkSnapshot> snapshot() {
         return snapshot;
     }
 

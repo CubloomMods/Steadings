@@ -1,7 +1,8 @@
-package com.steadings.features.landmark.integration;
+package com.steadings.features.world.integration;
 
 import com.steadings.Steadings;
 import com.steadings.features.landmark.domain.Landmark;
+import com.steadings.features.landmark.integration.LandmarkPackResources;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;

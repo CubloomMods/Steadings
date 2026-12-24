@@ -1,4 +1,4 @@
-package com.steadings.features.resident.integration;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ResidentConstants.BRAIN_SPEED;
 import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY;

@@ -1,5 +1,6 @@
 package com.steadings.features.instance;
 
+import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;

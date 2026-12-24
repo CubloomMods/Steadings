@@ -1,9 +1,10 @@
-package com.steadings.features.event;
+package com.steadings.features.world.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.instance.Point;
+import com.steadings.features.event.LandmarkEvent;
+import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

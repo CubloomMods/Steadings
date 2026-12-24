@@ -1,4 +1,4 @@
-package com.steadings.features.resident.integration;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ResidentConstants.FOREVER;
 import static com.steadings.core.constants.ResidentConstants.GRUDGE_PRIORITY;

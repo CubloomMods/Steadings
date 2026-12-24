@@ -1,9 +1,12 @@
-package com.steadings.features.event;
+package com.steadings.features.world.integration;
 
 import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
+import com.steadings.features.anchor.integration.AnchorRemovals;
+import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.world.domain.PendingEvents;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +35,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * stops it from happening again is on disk. That state and whatever the consumer changes are not
  * saved in one transaction, so an event can be lost, but a saved one is not produced again.
  */
-public final class LandmarkEvents {
+public final class LandmarkEvents implements AnchorRemovals {
     private final PendingEvents pending = new PendingEvents();
 
     /**
@@ -88,6 +91,7 @@ public final class LandmarkEvents {
      * Runs a removal of the block at a position, naming who is responsible should it turn out to be
      * a landmark's anchor.
      */
+    @Override
     public <T> T removingAnchor(
             ServerLevel level, BlockPos pos, Entity culprit, Supplier<T> removal) {
         return removingAnchor(level, pos, player(culprit), removal);
@@ -112,6 +116,7 @@ public final class LandmarkEvents {
      * The anchor block itself is gone. That destroys what it anchors, except where the landmark has
      * settings on it: that anchor is looked after like any block it names.
      */
+    @Override
     public void anchorBlockRemoved(ServerLevel level, BlockPos pos) {
         if (!LandmarkSavedData.of(level).watches(pos)) anchorLost(level, pos);
     }

@@ -1,4 +1,4 @@
-package com.steadings.features.instance;
+package com.steadings.shared;
 
 /**
  * A block position without game classes, so that landmark state can be tested without Minecraft.

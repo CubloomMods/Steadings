@@ -1,4 +1,4 @@
-package com.steadings.features.resident.integration;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ResidentConstants.ENTITIES_LOADING_RETRY_TICKS;
 import static com.steadings.core.constants.ResidentConstants.RESIDENT_TAG;
@@ -6,13 +6,12 @@ import static com.steadings.core.constants.ResidentConstants.RESIDENT_TAG;
 import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.event.LandmarkEvent;
-import com.steadings.features.event.LandmarkEvents;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.instance.Point;
 import com.steadings.features.resident.domain.AttackRule;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.shared.DueQueue;
+import com.steadings.shared.Point;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;

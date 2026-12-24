@@ -1,7 +1,7 @@
 package com.steadings.features.event;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.instance.Point;
+import com.steadings.shared.Point;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,7 +38,7 @@ public record LandmarkEvent(
     }
 
     /** This event, marked as caused by that many reactions in a row. */
-    LandmarkEvent causedAt(int depth) {
+    public LandmarkEvent causedAt(int depth) {
         return new LandmarkEvent(
                 kind, dimension, type, startChunk, resident, player, afterDestruction, depth);
     }

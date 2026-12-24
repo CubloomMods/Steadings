@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.integration;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
 import static com.steadings.core.constants.ModConstants.MOD_ID;

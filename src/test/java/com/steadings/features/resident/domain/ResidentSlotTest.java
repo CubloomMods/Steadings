@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
-import com.steadings.features.instance.Point;
+import com.steadings.shared.Point;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -190,7 +190,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.features.instance.Point(0, 64, 0),
+                            new com.steadings.shared.Point(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",
@@ -219,7 +219,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.features.instance.Point(0, 64, 0),
+                            new com.steadings.shared.Point(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",
@@ -239,7 +239,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.features.instance.Point(0, 64, 0),
+                            new com.steadings.shared.Point(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",
@@ -266,7 +266,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.features.instance.Point(0, 64, 0),
+                            new com.steadings.shared.Point(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",

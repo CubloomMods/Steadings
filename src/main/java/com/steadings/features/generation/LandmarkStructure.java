@@ -6,7 +6,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.integration.ResidentElement;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

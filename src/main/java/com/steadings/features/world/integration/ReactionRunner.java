@@ -1,4 +1,4 @@
-package com.steadings.features.reaction.integration;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
 import static com.steadings.core.constants.ReactionConstants.COMMAND_PERMISSION;
@@ -11,7 +11,6 @@ import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.instance.Point;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.CommandText;
 import com.steadings.features.reaction.domain.Step;
@@ -22,7 +21,7 @@ import com.steadings.features.reaction.usecases.RunReactionsParams;
 import com.steadings.features.reaction.usecases.RunReactionsUseCase;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.features.resident.integration.Departure;
+import com.steadings.shared.Point;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

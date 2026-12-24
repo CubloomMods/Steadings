@@ -10,7 +10,7 @@ import java.util.Set;
  * by itself or by a tool. Anything else in its place means the anchor was removed. Blocks are named
  * by their ids.
  */
-final class RealBlockChanges {
+public final class RealBlockChanges {
     private static final List<Set<String>> FAMILIES =
             List.of(
                     Set.of(

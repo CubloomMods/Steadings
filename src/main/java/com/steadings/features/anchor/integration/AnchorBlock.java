@@ -1,6 +1,5 @@
 package com.steadings.features.anchor.integration;
 
-import com.steadings.features.event.LandmarkEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -19,10 +18,10 @@ import net.minecraft.world.level.material.FluidState;
  * a player say so around it.
  */
 public final class AnchorBlock extends Block {
-    private final LandmarkEvents events;
+    private final AnchorRemovals events;
 
     /** An anchor block that reports its removal to the given events. */
-    public AnchorBlock(Properties properties, LandmarkEvents events) {
+    public AnchorBlock(Properties properties, AnchorRemovals events) {
         super(properties);
         this.events = events;
     }

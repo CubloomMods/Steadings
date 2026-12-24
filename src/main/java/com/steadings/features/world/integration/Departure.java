@@ -1,4 +1,4 @@
-package com.steadings.features.resident.integration;
+package com.steadings.features.world.integration;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;

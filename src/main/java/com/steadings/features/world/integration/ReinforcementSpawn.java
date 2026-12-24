@@ -1,4 +1,4 @@
-package com.steadings.features.reaction.integration;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ReactionConstants.LANDMARK_LIMIT;
 

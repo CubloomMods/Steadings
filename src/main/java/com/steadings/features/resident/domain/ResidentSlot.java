@@ -3,7 +3,7 @@ package com.steadings.features.resident.domain;
 import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
 import static com.steadings.core.constants.ResidentConstants.NOTHING_DUE;
 
-import com.steadings.features.instance.Point;
+import com.steadings.shared.Point;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

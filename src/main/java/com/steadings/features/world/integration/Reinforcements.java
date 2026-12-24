@@ -1,11 +1,10 @@
-package com.steadings.features.reaction.integration;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ReactionConstants.REINFORCEMENT_TAG;
 
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Reinforcement;
-import com.steadings.features.resident.integration.GrudgeAttackGoal;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.minecraft.core.registries.Registries;

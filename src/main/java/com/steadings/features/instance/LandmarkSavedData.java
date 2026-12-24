@@ -14,6 +14,7 @@ import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.Point;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -201,7 +202,7 @@ public final class LandmarkSavedData extends SavedData {
      * A landmark whose saved reactions this version cannot read goes on without them; the world
      * still loads. Their text and what the landmark remembers stay in the save.
      */
-    static Reactions reactions(String type, String source) {
+    public static Reactions reactions(String type, String source) {
         try {
             return ReactionParser.stored(source);
         } catch (IllegalArgumentException unreadable) {

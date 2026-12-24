@@ -1,9 +1,10 @@
-package com.steadings.features.resident.integration;
+package com.steadings.features.world.integration;
 
 import com.steadings.Steadings;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.integration.EntityMaker;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

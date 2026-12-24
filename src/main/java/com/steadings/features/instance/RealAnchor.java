@@ -3,6 +3,7 @@ package com.steadings.features.instance;
 import static com.steadings.core.constants.InstanceConstants.TICKS_TO_GIVE_UP;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.shared.Point;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,7 +11,7 @@ import java.util.UUID;
  * A landmark's anchor that is an ordinary block of the world: what it is now, what its landmark
  * asks of it, and whether it is falling.
  */
-final class RealAnchor {
+public final class RealAnchor {
 
     private final AnchorSettings settings;
     private String block;
@@ -46,7 +47,7 @@ final class RealAnchor {
      * What is to be answered for by position: nothing while it is in the air, when nothing of it is
      * where it was.
      */
-    Optional<AnchorSettings> askedByPosition() {
+    public Optional<AnchorSettings> askedByPosition() {
         return falling.isEmpty() && settings.asksByPosition()
                 ? Optional.of(settings)
                 : Optional.empty();
@@ -70,17 +71,17 @@ final class RealAnchor {
     }
 
     /** The player who set the anchor falling, when that is known. */
-    Optional<UUID> feller() {
+    public Optional<UUID> feller() {
         return feller;
     }
 
     /** Records who took the anchor's support. */
-    void setOffBy(Optional<UUID> player) {
+    public void setOffBy(Optional<UUID> player) {
         feller = player;
     }
 
     /** Records that the block became another one that is still this anchor. */
-    void changeTo(String changed) {
+    public void changeTo(String changed) {
         block = changed;
     }
 
@@ -93,7 +94,7 @@ final class RealAnchor {
     }
 
     /** Records where the falling anchor is, so it is not counted as missing. */
-    void seenAt(Point at) {
+    public void seenAt(Point at) {
         fallingAt = Optional.of(at);
         missing = 0;
     }
@@ -105,7 +106,7 @@ final class RealAnchor {
      *     starts over
      * @return whether it has been missing long enough to be given up
      */
-    boolean missed(boolean readable) {
+    public boolean missed(boolean readable) {
         missing = readable ? missing + 1 : 0;
         return missing >= TICKS_TO_GIVE_UP;
     }

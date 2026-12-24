@@ -1,12 +1,13 @@
-package com.steadings.features.instance;
+package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.event.LandmarkEvents;
-import com.steadings.features.resident.integration.ResidentElement;
-import com.steadings.features.resident.integration.ResidentLifecycle;
+import com.steadings.features.generation.ResidentElement;
+import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.instance.RealAnchor;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
 import java.util.Map;
