@@ -1,5 +1,8 @@
 package com.steadings.features.anchor.integration;
 
+import static com.steadings.core.constants.AnchorConstants.PARTICLES;
+import static com.steadings.core.constants.AnchorConstants.SOUND_CHANCE;
+
 import com.steadings.features.anchor.domain.AnchorSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,10 +19,6 @@ import net.minecraft.world.level.Level;
  * client.
  */
 public final class Ambience {
-    private static final int PARTICLES = 4;
-
-    /** One in this many times plays the ambient sound, which makes it a few seconds apart. */
-    private static final int SOUND_CHANCE = 3;
 
     private Ambience() {}
 

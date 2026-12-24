@@ -1,5 +1,10 @@
 package com.steadings.features.generation;
 
+import static com.steadings.core.constants.GenerationConstants.PRIORITY;
+import static com.steadings.core.constants.GenerationConstants.ROTATION;
+import static com.steadings.core.constants.GenerationConstants.ROTATIONS;
+import static com.steadings.core.constants.GenerationConstants.VARIANT;
+
 import java.util.List;
 import java.util.function.ToIntFunction;
 
@@ -10,10 +15,6 @@ import java.util.function.ToIntFunction;
  * one. Changing anything here moves or changes landmarks in existing worlds.
  */
 public final class PlacementDraw {
-    private static final int VARIANT = 1;
-    private static final int ROTATION = 2;
-    private static final int PRIORITY = 3;
-    private static final int ROTATIONS = 4;
 
     private PlacementDraw() {}
 

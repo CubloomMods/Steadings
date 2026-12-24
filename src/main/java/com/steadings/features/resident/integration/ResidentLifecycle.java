@@ -1,5 +1,8 @@
 package com.steadings.features.resident.integration;
 
+import static com.steadings.core.constants.ResidentConstants.ENTITIES_LOADING_RETRY_TICKS;
+import static com.steadings.core.constants.ResidentConstants.RESIDENT_TAG;
+
 import com.steadings.Steadings;
 import com.steadings.core.constants.LandmarkEventKind;
 import com.steadings.features.event.LandmarkEvent;
@@ -36,8 +39,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * load queues it again. Nothing is loaded and nothing is polled.
  */
 public final class ResidentLifecycle {
-    private static final String TAG = Steadings.MOD_ID;
-    private static final int ENTITIES_LOADING_RETRY_TICKS = 20;
 
     record SlotRef(ResourceKey<Level> dimension, LandmarkRecord record, ResidentSlot slot) {}
 
@@ -126,7 +127,7 @@ public final class ResidentLifecycle {
     }
 
     static void mark(Entity entity, CompoundTag tag) {
-        entity.getPersistentData().put(TAG, tag);
+        entity.getPersistentData().put(RESIDENT_TAG, tag);
     }
 
     /**
@@ -191,7 +192,7 @@ public final class ResidentLifecycle {
                     if (!ref.slot().converted(from.getUUID(), to.getUUID(), to.isAddedToLevel()))
                         return;
                     events.withdrawDeath(from.getUUID());
-                    mark(to, from.getPersistentData().getCompound(TAG).copy());
+                    mark(to, from.getPersistentData().getCompound(RESIDENT_TAG).copy());
                     ResidentPolicies.setUp(to, ref);
                     carried.data().setDirty();
                 });
@@ -207,8 +208,9 @@ public final class ResidentLifecycle {
     /** The slot an entity's data names, whether or not it still holds it. */
     private static Optional<Carried> slotOf(Entity entity) {
         MinecraftServer server = entity.getServer();
-        if (server == null || !entity.getPersistentData().contains(TAG)) return Optional.empty();
-        CompoundTag tag = entity.getPersistentData().getCompound(TAG);
+        if (server == null || !entity.getPersistentData().contains(RESIDENT_TAG))
+            return Optional.empty();
+        CompoundTag tag = entity.getPersistentData().getCompound(RESIDENT_TAG);
         ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
         int[] marker = tag.getIntArray("marker");
         if (dimension == null || marker.length != 3) return Optional.empty();

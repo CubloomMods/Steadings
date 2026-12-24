@@ -1,5 +1,6 @@
 package com.steadings.features.anchor.domain;
 
+import static com.steadings.core.constants.AnchorConstants.PLANK_FLAMMABILITY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -119,8 +120,6 @@ class AnchorSettingsTest {
         "'{\"flammable\":true}', 0, 20"
     })
     void fireFollowsTheBlockUnlessTheLandmarkSaysOtherwise(String json, int own, int expected) {
-        assertEquals(
-                expected,
-                AnchorSettingsParser.saved(json).fire(own, AnchorSettings.PLANK_FLAMMABILITY));
+        assertEquals(expected, AnchorSettingsParser.saved(json).fire(own, PLANK_FLAMMABILITY));
     }
 }

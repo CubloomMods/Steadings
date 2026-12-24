@@ -1,5 +1,7 @@
 package com.steadings.features.instance;
 
+import static com.steadings.core.constants.ModConstants.MOD_ID;
+
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.event.LandmarkEvents;
@@ -111,7 +113,7 @@ public final class LandmarkLifecycle {
                 level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
                         .getKey(start.getStructure());
-        if (type == null || !type.getNamespace().equals(Steadings.MOD_ID)) return;
+        if (type == null || !type.getNamespace().equals(MOD_ID)) return;
         LandmarkSavedData data = LandmarkSavedData.of(level);
         long startChunk = start.getChunkPos().toLong();
         if (data.index().get(type.toString(), startChunk).isPresent()) return;

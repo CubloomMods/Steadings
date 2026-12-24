@@ -1,5 +1,9 @@
 package com.steadings.features.resident.integration;
 
+import static com.steadings.core.constants.ResidentConstants.FOREVER;
+import static com.steadings.core.constants.ResidentConstants.GRUDGE_PRIORITY;
+import static com.steadings.core.constants.ResidentConstants.LEAST_RANGE;
+
 import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -23,7 +27,6 @@ import net.minecraft.world.entity.player.Player;
  * own goals and memories would let it go.
  */
 public final class GrudgeAttackGoal extends Goal {
-    private static final double LEAST_RANGE = 16;
 
     private final Mob mob;
     private final Supplier<List<Grudge>> grudges;
@@ -54,11 +57,9 @@ public final class GrudgeAttackGoal extends Goal {
     public static void hunt(Mob mob, UUID player) {
         if (mob.targetSelector.getAvailableGoals().stream()
                 .anyMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) return;
-        List<Grudge> grudge =
-                List.of(new Grudge(player, GrudgeStance.ATTACK, Grudge.FOREVER, false));
+        List<Grudge> grudge = List.of(new Grudge(player, GrudgeStance.ATTACK, FOREVER, false));
         mob.targetSelector.addGoal(
-                ResidentPolicies.GRUDGE_PRIORITY,
-                new GrudgeAttackGoal(mob, () -> grudge, () -> true));
+                GRUDGE_PRIORITY, new GrudgeAttackGoal(mob, () -> grudge, () -> true));
     }
 
     private Optional<Grudge> grudge(Player player) {

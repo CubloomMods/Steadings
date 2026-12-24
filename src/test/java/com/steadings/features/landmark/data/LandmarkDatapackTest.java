@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -209,7 +210,7 @@ class LandmarkDatapackTest {
                         TerrainAdaptation.BURY,
                         SurfaceHeightmap.NONE,
                         0,
-                        Landmark.ANY_TERRAIN,
+                        ANY_TERRAIN,
                         true,
                         0,
                         Map.of(),
@@ -267,7 +268,7 @@ class LandmarkDatapackTest {
                         TerrainAdaptation.NONE,
                         SurfaceHeightmap.NONE,
                         0,
-                        Landmark.ANY_TERRAIN,
+                        ANY_TERRAIN,
                         true,
                         0,
                         Map.of(),

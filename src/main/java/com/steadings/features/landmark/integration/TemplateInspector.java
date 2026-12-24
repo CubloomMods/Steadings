@@ -1,5 +1,9 @@
 package com.steadings.features.landmark.integration;
 
+import static com.steadings.core.constants.LandmarkConstants.ANCHOR;
+import static com.steadings.core.constants.LandmarkConstants.MAX_NBT_BYTES;
+import static com.steadings.core.constants.LandmarkConstants.MAX_WIDTH;
+
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.loot.ContainerName;
 import com.steadings.features.resident.domain.Markers;
@@ -20,15 +24,6 @@ import net.minecraft.nbt.Tag;
  * and marked containers.
  */
 public final class TemplateInspector {
-    private static final long MAX_NBT_BYTES = 256L * 1024 * 1024;
-
-    /**
-     * A structure reaches the chunks within 8 of its start; a centred template this wide stays
-     * inside them.
-     */
-    private static final int MAX_WIDTH = 240;
-
-    private static final String ANCHOR = "steadings:anchor";
 
     private TemplateInspector() {}
 

@@ -1,5 +1,8 @@
 package com.steadings.mixin;
 
+import static com.steadings.core.constants.AnchorConstants.PLANK_FLAMMABILITY;
+import static com.steadings.core.constants.AnchorConstants.PLANK_SPREAD_SPEED;
+
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
@@ -30,13 +33,13 @@ public interface BlockStateExtensionMixin {
     @ModifyReturnValue(method = "getFlammability", at = @At("RETURN"))
     private int steadings$flammability(int own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
-        return anchor == null ? own : anchor.fire(own, AnchorSettings.PLANK_FLAMMABILITY);
+        return anchor == null ? own : anchor.fire(own, PLANK_FLAMMABILITY);
     }
 
     @ModifyReturnValue(method = "getFireSpreadSpeed", at = @At("RETURN"))
     private int steadings$spread(int own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
-        return anchor == null ? own : anchor.fire(own, AnchorSettings.PLANK_SPREAD_SPEED);
+        return anchor == null ? own : anchor.fire(own, PLANK_SPREAD_SPEED);
     }
 
     /** Asked apart, since some blocks answer this without their numbers. */

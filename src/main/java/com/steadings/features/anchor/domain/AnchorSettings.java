@@ -42,10 +42,6 @@ public record AnchorSettings(
         Optional<String> drops,
         Optional<Boolean> flammable,
         Optional<Boolean> quicksand) {
-    /** Planks', for an anchor told to burn whose block would not. */
-    public static final int PLANK_FLAMMABILITY = 20;
-
-    public static final int PLANK_SPREAD_SPEED = 5;
 
     public static final AnchorSettings NONE =
             new AnchorSettings(

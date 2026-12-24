@@ -1,5 +1,7 @@
 package com.steadings.features.instance;
 
+import static com.steadings.core.constants.InstanceConstants.SAVED_DATA_NAME;
+
 import com.steadings.Steadings;
 import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
@@ -31,7 +33,6 @@ import net.neoforged.neoforge.common.IOUtilities;
  * The only owner of a dimension's landmark state, saved with that dimension. Server thread only.
  */
 public final class LandmarkSavedData extends SavedData {
-    private static final String NAME = "steadings_landmarks";
     private static final Factory<LandmarkSavedData> FACTORY =
             new Factory<>(LandmarkSavedData::new, LandmarkSavedData::load);
 
@@ -40,7 +41,7 @@ public final class LandmarkSavedData extends SavedData {
     private boolean committed;
 
     public static LandmarkSavedData of(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return level.getDataStorage().computeIfAbsent(FACTORY, SAVED_DATA_NAME);
     }
 
     public LandmarkIndex index() {

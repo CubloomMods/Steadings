@@ -1,5 +1,7 @@
 package com.steadings.features.reaction.integration;
 
+import static com.steadings.core.constants.ReactionConstants.LANDMARK_LIMIT;
+
 import com.steadings.Steadings;
 import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
@@ -27,8 +29,6 @@ import net.minecraft.world.phys.AABB;
 
 /** Brings reinforcements to one landmark for one event, within its limits. */
 final class ReinforcementSpawn {
-    /** Most reinforcements one landmark has alive, over all its rules. */
-    private static final int LANDMARK_LIMIT = 32;
 
     private final MinecraftServer server;
     private final ServerLevel level;

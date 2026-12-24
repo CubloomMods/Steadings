@@ -1,5 +1,11 @@
 package com.steadings.features.resident.integration;
 
+import static com.steadings.core.constants.ResidentConstants.BRAIN_SPEED;
+import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY;
+import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY_HEIGHT;
+import static com.steadings.core.constants.ResidentConstants.FLEE_NEAR;
+import static com.steadings.core.constants.ResidentConstants.GOAL_SPEED;
+
 import com.steadings.core.constants.GrudgeStance;
 import com.steadings.features.resident.domain.Claim;
 import com.steadings.features.resident.domain.Grudge;
@@ -19,11 +25,6 @@ import net.minecraft.world.phys.Vec3;
  * mob that moves by memory gets a walk target instead, or its brain would steer it back.
  */
 final class GrudgeFleeGoal extends Goal {
-    private static final double NEAR = 16;
-    private static final int AWAY = 16;
-    private static final int AWAY_HEIGHT = 7;
-    private static final double GOAL_SPEED = 1.25;
-    private static final float BRAIN_SPEED = 0.75F;
 
     private final PathfinderMob mob;
     private final ResidentSlot slot;
@@ -108,7 +109,7 @@ final class GrudgeFleeGoal extends Goal {
     }
 
     private Vec3 away() {
-        return DefaultRandomPos.getPosAway(mob, AWAY, AWAY_HEIGHT, threat.position());
+        return DefaultRandomPos.getPosAway(mob, FLEE_AWAY, FLEE_AWAY_HEIGHT, threat.position());
     }
 
     private Player find() {
@@ -122,7 +123,7 @@ final class GrudgeFleeGoal extends Goal {
                     && player.isAlive()
                     && !player.isCreative()
                     && !player.isSpectator()
-                    && mob.distanceToSqr(player) <= NEAR * NEAR) {
+                    && mob.distanceToSqr(player) <= FLEE_NEAR * FLEE_NEAR) {
                 return player;
             }
         }

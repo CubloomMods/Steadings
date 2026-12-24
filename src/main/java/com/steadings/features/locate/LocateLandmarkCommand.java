@@ -1,9 +1,13 @@
 package com.steadings.features.locate;
 
+import static com.steadings.core.constants.LocateConstants.LOCATE_ARGUMENT;
+import static com.steadings.core.constants.LocateConstants.LOCATE_PERMISSION;
+import static com.steadings.core.constants.LocateConstants.LOCATE_RINGS;
+import static com.steadings.core.constants.ModConstants.MOD_ID;
+
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import com.steadings.Steadings;
 import com.steadings.features.generation.LandmarkStructure;
 import com.steadings.features.instance.LandmarkIndex;
 import com.steadings.features.instance.LandmarkRecord;
@@ -43,11 +47,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * ones too and leaves the game's structure records alone.
  */
 public final class LocateLandmarkCommand {
-    /** The same reach and permission as /locate. */
-    private static final int RINGS = 100;
-
-    private static final int PERMISSION = 2;
-    private static final String ARGUMENT = "landmark";
 
     private static final DynamicCommandExceptionType UNKNOWN =
             new DynamicCommandExceptionType(name ->
@@ -61,14 +60,14 @@ public final class LocateLandmarkCommand {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher()
                 .register(
-                        Commands.literal(Steadings.MOD_ID)
+                        Commands.literal(MOD_ID)
                                 .then(
                                         Commands.literal("locate")
-                                                .requires(
-                                                        source -> source.hasPermission(PERMISSION))
+                                                .requires(source ->
+                                                        source.hasPermission(LOCATE_PERMISSION))
                                                 .then(
                                                         Commands.argument(
-                                                                        ARGUMENT,
+                                                                        LOCATE_ARGUMENT,
                                                                         ResourceLocationArgument
                                                                                 .id())
                                                                 .suggests((context, builder) ->
@@ -94,11 +93,11 @@ public final class LocateLandmarkCommand {
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation given = ResourceLocationArgument.getId(context, ARGUMENT);
+        ResourceLocation given = ResourceLocationArgument.getId(context, LOCATE_ARGUMENT);
         // A name without a namespace reads as Minecraft's, which has no landmarks: it means ours.
         ResourceLocation id =
                 given.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
-                        ? ResourceLocation.fromNamespaceAndPath(Steadings.MOD_ID, given.getPath())
+                        ? ResourceLocation.fromNamespaceAndPath(MOD_ID, given.getPath())
                         : given;
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
@@ -126,7 +125,7 @@ public final class LocateLandmarkCommand {
         int chunkX = SectionPos.blockToSectionCoord(from.getX());
         int chunkZ = SectionPos.blockToSectionCoord(from.getZ());
         return RingSearch.first(
-                RINGS,
+                LOCATE_RINGS,
                 placements,
                 (placement, cellX, cellZ) -> {
                     ChunkPos chunk =

@@ -1,13 +1,14 @@
 package com.steadings.features.reaction.domain;
 
+import static com.steadings.core.constants.ReactionConstants.PLAYER;
+import static com.steadings.core.constants.ReactionConstants.UUID_OF_PLAYER;
+
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** The placeholders of a reaction command. */
 public final class CommandText {
-    private static final String PLAYER = "{player}";
-    private static final String UUID_OF_PLAYER = "{uuid}";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{(player|uuid|x|y|z|dimension)}");
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
 

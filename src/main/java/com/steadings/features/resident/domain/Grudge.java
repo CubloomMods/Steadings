@@ -1,5 +1,7 @@
 package com.steadings.features.resident.domain;
 
+import static com.steadings.core.constants.ResidentConstants.FOREVER;
+
 import com.steadings.core.constants.GrudgeStance;
 import java.util.UUID;
 
@@ -11,7 +13,6 @@ import java.util.UUID;
  * @param ignoreHome the chase may leave the home radius
  */
 public record Grudge(UUID player, GrudgeStance stance, long until, boolean ignoreHome) {
-    public static final long FOREVER = -1;
 
     public boolean active(long now) {
         return until == FOREVER || until > now;

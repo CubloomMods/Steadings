@@ -1,6 +1,7 @@
 package com.steadings.features.reaction.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.ReactionConstants.REINFORCEMENT_TAG;
+
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Reinforcement;
@@ -29,7 +30,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
  * crash. They are not residents.
  */
 public final class Reinforcements {
-    private static final String TAG = Steadings.MOD_ID + "_reinforcement";
 
     public void register(IEventBus bus) {
         // Last, so that a join or death another mod cancels is never counted.
@@ -52,7 +52,7 @@ public final class Reinforcements {
         tag.putLong("start", record.startChunk());
         tag.putString("group", group);
         target.ifPresent(player -> tag.putUUID("target", player));
-        entity.getPersistentData().put(TAG, tag);
+        entity.getPersistentData().put(REINFORCEMENT_TAG, tag);
     }
 
     private void joined(EntityJoinLevelEvent event) {
@@ -62,7 +62,7 @@ public final class Reinforcements {
                 entity,
                 (data, record) -> {
                     list(entity, data, record);
-                    CompoundTag tag = entity.getPersistentData().getCompound(TAG);
+                    CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
                     if (tag.hasUUID("target") && entity instanceof Mob mob)
                         GrudgeAttackGoal.hunt(mob, tag.getUUID("target"));
                 });
@@ -110,7 +110,9 @@ public final class Reinforcements {
                 from,
                 (data, record) -> {
                     to.getPersistentData()
-                            .put(TAG, from.getPersistentData().getCompound(TAG).copy());
+                            .put(
+                                    REINFORCEMENT_TAG,
+                                    from.getPersistentData().getCompound(REINFORCEMENT_TAG).copy());
                     forget(from, data, record);
                     if (to.isAddedToLevel()) list(to, data, record);
                 });
@@ -118,7 +120,7 @@ public final class Reinforcements {
 
     private void list(Entity entity, LandmarkSavedData data, LandmarkRecord record) {
         if (record.memory().reinforcement(entity.getUUID()).isPresent()) return;
-        CompoundTag tag = entity.getPersistentData().getCompound(TAG);
+        CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
         record.memory()
                 .count(
                         new Reinforcement(
@@ -139,8 +141,8 @@ public final class Reinforcements {
     /** Runs with the landmark an entity's data names, if it is a reinforcement. */
     private static void with(Entity entity, BiConsumer<LandmarkSavedData, LandmarkRecord> action) {
         MinecraftServer server = entity.getServer();
-        if (server == null || !entity.getPersistentData().contains(TAG)) return;
-        CompoundTag tag = entity.getPersistentData().getCompound(TAG);
+        if (server == null || !entity.getPersistentData().contains(REINFORCEMENT_TAG)) return;
+        CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
         ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
         if (dimension == null) return;
         ServerLevel home = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));

@@ -1,5 +1,8 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
+import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.stream.JsonReader;
@@ -22,8 +25,6 @@ import java.util.stream.Stream;
  * accepts the contents is known when the server starts.
  */
 final class LootTableFiles {
-    static final String FOLDER = "loot_tables";
-    private static final String EXTENSION = ".json";
     private static final Pattern PATH = Pattern.compile("([a-z0-9_.-]+/)*[a-z0-9_.-]+\\.json");
     private static final Gson GSON = new Gson();
 
@@ -34,13 +35,13 @@ final class LootTableFiles {
      */
     static Map<String, byte[]> read(Path directory, List<String> problems) {
         Map<String, byte[]> tables = new LinkedHashMap<>();
-        Path folder = directory.resolve(FOLDER);
+        Path folder = directory.resolve(LOOT_TABLES_FOLDER);
         List<Path> files;
         try (Stream<Path> walked =
                 Files.walk(Files.createDirectories(folder), FileVisitOption.FOLLOW_LINKS)) {
             files =
                     walked.filter(Files::isRegularFile)
-                            .filter(file -> file.getFileName().toString().endsWith(EXTENSION))
+                            .filter(file -> file.getFileName().toString().endsWith(JSON_EXTENSION))
                             .sorted()
                             .toList();
         } catch (IOException | RuntimeException failed) {
@@ -52,7 +53,7 @@ final class LootTableFiles {
                     folder.relativize(file)
                             .toString()
                             .replace(file.getFileSystem().getSeparator(), "/");
-            String where = FOLDER + "/" + path + ": ";
+            String where = LOOT_TABLES_FOLDER + "/" + path + ": ";
             if (!PATH.matcher(path).matches()) {
                 problems.add(
                         where
@@ -62,7 +63,7 @@ final class LootTableFiles {
             try {
                 byte[] bytes = Files.readAllBytes(file);
                 requireObject(new String(bytes, StandardCharsets.UTF_8));
-                tables.put(path.substring(0, path.length() - EXTENSION.length()), bytes);
+                tables.put(path.substring(0, path.length() - JSON_EXTENSION.length()), bytes);
             } catch (IOException | RuntimeException unreadable) {
                 problems.add(
                         where

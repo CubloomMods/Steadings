@@ -1,5 +1,8 @@
 package com.steadings.features.instance;
 
+import static com.steadings.core.constants.InstanceConstants.ANCHOR_TOUCH_MARGIN;
+import static com.steadings.core.constants.InstanceConstants.UNDERMINED_TICKS;
+
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.domain.Contact;
@@ -62,14 +65,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * was responsible, follow it when it falls and add what its landmark asks of it.
  */
 public final class RealAnchors {
-    /** How far outside its block an entity counts as touching it. */
-    private static final double TOUCH = 0.01;
-
-    /**
-     * How long after its support was taken an anchor's loss is still that player's doing; sand
-     * starts to fall at once.
-     */
-    private static final long UNDERMINED_TICKS = 20;
 
     private final LandmarkEvents events;
 
@@ -238,7 +233,8 @@ public final class RealAnchors {
         AnchorSettings settings = real.settings();
         if (!settings.hurts()) return;
         for (LivingEntity entity :
-                level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(TOUCH))) {
+                level.getEntitiesOfClass(
+                        LivingEntity.class, new AABB(pos).inflate(ANCHOR_TOUCH_MARGIN))) {
             VoxelShape shape =
                     level.getBlockState(pos)
                             .getCollisionShape(level, pos, CollisionContext.of(entity));

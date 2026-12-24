@@ -44,7 +44,6 @@ public record Landmark(
         Optional<ExclusionZone> exclusionZone,
         Reactions reactions,
         AnchorSettings anchor) {
-    public static final int ANY_TERRAIN = -1;
 
     public Landmark {
         variants = List.copyOf(variants);

@@ -1,5 +1,7 @@
 package com.steadings.features.anchor.integration;
 
+import static com.steadings.core.constants.AnchorConstants.UNBREAKABLE;
+
 import com.steadings.features.anchor.domain.AnchorSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -10,7 +12,6 @@ import net.neoforged.neoforge.event.EventHooks;
 
 /** How a landmark's {@code hardness} and {@code tool} change the mining of its anchor. */
 public final class Mining {
-    private static final float UNBREAKABLE = -1.0F;
 
     private Mining() {}
 

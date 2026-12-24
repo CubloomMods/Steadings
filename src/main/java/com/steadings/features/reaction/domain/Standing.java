@@ -1,16 +1,17 @@
 package com.steadings.features.reaction.domain;
 
+import static com.steadings.core.constants.ReactionConstants.MAX_STANDING;
+import static com.steadings.core.constants.ReactionConstants.MIN_STANDING;
+
 /**
  * What one landmark thinks of one player: a whole number that starts at 0 and stays within its
  * bounds.
  */
 public final class Standing {
-    public static final int MIN = -100;
-    public static final int MAX = 100;
 
     private Standing() {}
 
     public static int add(int standing, int amount) {
-        return Math.max(MIN, Math.min(MAX, standing + amount));
+        return Math.max(MIN_STANDING, Math.min(MAX_STANDING, standing + amount));
     }
 }

@@ -1,5 +1,7 @@
 package com.steadings.features.instance;
 
+import static com.steadings.core.constants.InstanceConstants.TICKS_TO_GIVE_UP;
+
 import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,11 +11,6 @@ import java.util.UUID;
  * asks of it, and whether it is falling.
  */
 public final class RealAnchor {
-    /**
-     * How many ticks in a row a falling entity has to be missing from where it would be found
-     * before it is given up.
-     */
-    static final int TICKS_TO_GIVE_UP = 20;
 
     private final AnchorSettings settings;
     private String block;

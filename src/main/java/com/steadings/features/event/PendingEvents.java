@@ -1,5 +1,7 @@
 package com.steadings.features.event;
 
+import static com.steadings.core.constants.EventConstants.MAX_DEPTH;
+
 import com.steadings.core.constants.LandmarkEventKind;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +17,6 @@ import java.util.function.Predicate;
  * only.
  */
 final class PendingEvents {
-    private static final int MAX_DEPTH = 1;
 
     private final List<LandmarkEvent> events = new ArrayList<>();
 

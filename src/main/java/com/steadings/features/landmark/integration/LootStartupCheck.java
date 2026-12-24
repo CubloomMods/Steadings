@@ -1,5 +1,8 @@
 package com.steadings.features.landmark.integration;
 
+import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
+import static com.steadings.core.constants.ModConstants.MOD_ID;
+
 import com.steadings.Steadings;
 import com.steadings.features.generation.LandmarkStructure;
 import com.steadings.features.landmark.domain.Landmark;
@@ -39,7 +42,7 @@ final class LootStartupCheck {
                                 landmark.id(),
                                 where,
                                 table,
-                                "'" + LootMarkers.PREFIX + name + "' stays empty"));
+                                "'" + LOOT_MARKER_PREFIX + name + "' stays empty"));
         landmark.anchor()
                 .drops()
                 .ifPresent(table ->
@@ -80,7 +83,7 @@ final class LootStartupCheck {
                 Steadings.LOG.warn(
                         "{}: a container is named '{}{}' but \"loot\" has no '{}'; it is left as built",
                         where,
-                        LootMarkers.PREFIX,
+                        LOOT_MARKER_PREFIX,
                         name,
                         name);
             }
@@ -95,7 +98,7 @@ final class LootStartupCheck {
                         Steadings.LOG.warn(
                                 "{}: '{}{}' is on {}, which cannot take a loot table; it is left as built",
                                 where,
-                                LootMarkers.PREFIX,
+                                LOOT_MARKER_PREFIX,
                                 name,
                                 block));
     }
@@ -108,7 +111,7 @@ final class LootStartupCheck {
     private static void suspend(MinecraftServer server, String id) {
         if (server.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
-                        .get(ResourceLocation.fromNamespaceAndPath(Steadings.MOD_ID, id))
+                        .get(ResourceLocation.fromNamespaceAndPath(MOD_ID, id))
                 instanceof LandmarkStructure structure) {
             structure.suspend();
         }

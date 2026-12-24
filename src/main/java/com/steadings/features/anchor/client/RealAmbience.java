@@ -1,5 +1,8 @@
 package com.steadings.features.anchor.client;
 
+import static com.steadings.core.constants.AnchorConstants.AMBIENCE_CHANCE;
+import static com.steadings.core.constants.AnchorConstants.AMBIENCE_NEAR;
+
 import com.steadings.features.anchor.integration.Ambience;
 import com.steadings.features.real.RealSpots;
 import net.minecraft.client.Minecraft;
@@ -15,10 +18,6 @@ import net.neoforged.neoforge.event.level.LevelEvent;
  * are added here, about as often as Minecraft asks a block this close for its particles.
  */
 final class RealAmbience {
-    private static final double NEAR = 16;
-
-    /** Minecraft picks 667 of the blocks within 16 every tick, and 667 of those within 32. */
-    private static final float CHANCE = 0.021F;
 
     private RealAmbience() {}
 
@@ -44,8 +43,8 @@ final class RealAmbience {
                 .in(level.dimension())
                 .forEach((key, settings) -> {
                     BlockPos pos = BlockPos.of(key);
-                    if (pos.closerToCenterThan(minecraft.player.position(), NEAR)
-                            && level.random.nextFloat() < CHANCE) {
+                    if (pos.closerToCenterThan(minecraft.player.position(), AMBIENCE_NEAR)
+                            && level.random.nextFloat() < AMBIENCE_CHANCE) {
                         Ambience.show(level, pos, level.random, settings);
                     }
                 });

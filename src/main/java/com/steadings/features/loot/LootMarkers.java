@@ -1,5 +1,7 @@
 package com.steadings.features.loot;
 
+import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -9,7 +11,6 @@ import java.util.regex.Pattern;
 
 /** A structure marks a loot container by naming it "steadings:<name>". */
 public final class LootMarkers {
-    public static final String PREFIX = "steadings:";
     private static final Pattern NAME = Pattern.compile("[a-z0-9_]+");
 
     private LootMarkers() {}
@@ -29,8 +30,8 @@ public final class LootMarkers {
             if (json.isJsonObject()) json = text(json.getAsJsonObject()).orElse(null);
             if (json == null || !json.isJsonPrimitive()) return Optional.empty();
             String name = json.getAsString();
-            return name.startsWith(PREFIX)
-                    ? Optional.of(name.substring(PREFIX.length()))
+            return name.startsWith(LOOT_MARKER_PREFIX)
+                    ? Optional.of(name.substring(LOOT_MARKER_PREFIX.length()))
                     : Optional.empty();
         } catch (JsonParseException unreadable) {
             return Optional.empty();

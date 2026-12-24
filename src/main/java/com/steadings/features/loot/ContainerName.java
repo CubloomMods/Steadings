@@ -1,5 +1,9 @@
 package com.steadings.features.loot;
 
+import static com.steadings.core.constants.LootConstants.COMPONENTS_KEY;
+import static com.steadings.core.constants.LootConstants.CONTAINER_NAME_KEY;
+import static com.steadings.core.constants.LootConstants.CUSTOM_NAME_COMPONENT;
+
 import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -10,9 +14,6 @@ import net.minecraft.nbt.Tag;
  * it among their "components".
  */
 public final class ContainerName {
-    private static final String NAME = "CustomName";
-    private static final String COMPONENTS = "components";
-    private static final String COMPONENT = "minecraft:custom_name";
 
     private ContainerName() {}
 
@@ -21,18 +22,18 @@ public final class ContainerName {
      */
     public static Optional<String> marked(CompoundTag data) {
         String name =
-                data.contains(NAME, Tag.TAG_STRING)
-                        ? data.getString(NAME)
-                        : data.getCompound(COMPONENTS).getString(COMPONENT);
+                data.contains(CONTAINER_NAME_KEY, Tag.TAG_STRING)
+                        ? data.getString(CONTAINER_NAME_KEY)
+                        : data.getCompound(COMPONENTS_KEY).getString(CUSTOM_NAME_COMPONENT);
         return name.isEmpty() ? Optional.empty() : LootMarkers.marked(name);
     }
 
     /** Takes the name away and leaves everything else. */
     static void remove(CompoundTag data) {
-        data.remove(NAME);
-        if (!data.contains(COMPONENTS, Tag.TAG_COMPOUND)) return;
-        CompoundTag components = data.getCompound(COMPONENTS);
-        components.remove(COMPONENT);
-        if (components.isEmpty()) data.remove(COMPONENTS);
+        data.remove(CONTAINER_NAME_KEY);
+        if (!data.contains(COMPONENTS_KEY, Tag.TAG_COMPOUND)) return;
+        CompoundTag components = data.getCompound(COMPONENTS_KEY);
+        components.remove(CUSTOM_NAME_COMPONENT);
+        if (components.isEmpty()) data.remove(COMPONENTS_KEY);
     }
 }

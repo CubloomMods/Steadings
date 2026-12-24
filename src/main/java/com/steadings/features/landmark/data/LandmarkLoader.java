@@ -1,5 +1,11 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
+import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
+import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
+import static com.steadings.core.constants.LandmarkConstants.TEMPLATES_FOLDER;
+import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
@@ -35,9 +41,6 @@ import java.util.stream.Stream;
  * landmark is left out and reported; the others load.
  */
 public final class LandmarkLoader {
-    static final String LANDMARKS = "landmarks";
-    static final String TEMPLATES = "templates";
-    private static final String EXTENSION = ".json";
 
     private final Path directory;
     private final LandmarkParser parser;
@@ -70,11 +73,12 @@ public final class LandmarkLoader {
         List<Path> files = List.of();
         try {
             // Both folders exist after the first start, so a creator knows where the files go.
-            Files.createDirectories(directory.resolve(TEMPLATES));
+            Files.createDirectories(directory.resolve(TEMPLATES_FOLDER));
             try (Stream<Path> listed =
-                    Files.list(Files.createDirectories(directory.resolve(LANDMARKS)))) {
+                    Files.list(Files.createDirectories(directory.resolve(LANDMARKS_FOLDER)))) {
                 files =
-                        listed.filter(file -> file.getFileName().toString().endsWith(EXTENSION))
+                        listed.filter(file ->
+                                        file.getFileName().toString().endsWith(JSON_EXTENSION))
                                 .sorted()
                                 .toList();
             }
@@ -92,7 +96,7 @@ public final class LandmarkLoader {
             List<LoadedLandmark> landmarks,
             List<String> problems) {
         String name = file.getFileName().toString();
-        String where = LANDMARKS + "/" + name + ": ";
+        String where = LANDMARKS_FOLDER + "/" + name + ": ";
         JsonObject root;
         try {
             root =
@@ -107,7 +111,7 @@ public final class LandmarkLoader {
             return;
         }
         ParsedLandmark parsed =
-                parser.parse(name.substring(0, name.length() - EXTENSION.length()), root);
+                parser.parse(name.substring(0, name.length() - JSON_EXTENSION.length()), root);
         parsed.problems().forEach(problem -> problems.add(where + problem));
         if (parsed.landmark().isEmpty()) {
             problems.add(where + "landmark skipped");
@@ -140,7 +144,7 @@ public final class LandmarkLoader {
                                 + "there is no usable file for the loot table '"
                                 + table
                                 + "' in "
-                                + LootTableFiles.FOLDER
+                                + LOOT_TABLES_FOLDER
                                 + "/, landmark skipped"));
         return missing.isEmpty();
     }
@@ -172,7 +176,7 @@ public final class LandmarkLoader {
             String template = variant.template();
             byte[] bytes;
             try {
-                bytes = Files.readAllBytes(directory.resolve(TEMPLATES).resolve(template));
+                bytes = Files.readAllBytes(directory.resolve(TEMPLATES_FOLDER).resolve(template));
             } catch (IOException | RuntimeException unreadable) {
                 problems.add(
                         where
@@ -220,7 +224,7 @@ public final class LandmarkLoader {
                         problems.add(
                                 where
                                         + "no template has a container named '"
-                                        + LootMarkers.PREFIX
+                                        + LOOT_MARKER_PREFIX
                                         + name
                                         + "'"));
         containers.keySet().stream()
@@ -230,7 +234,7 @@ public final class LandmarkLoader {
                         problems.add(
                                 where
                                         + "a container is named '"
-                                        + LootMarkers.PREFIX
+                                        + LOOT_MARKER_PREFIX
                                         + name
                                         + "', but names use lower case letters, digits and '_'"));
         return Optional.of(new LoadedLandmark(landmark, templates, containers));

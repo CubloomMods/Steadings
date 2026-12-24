@@ -1,5 +1,8 @@
 package com.steadings.features.resident.domain;
 
+import static com.steadings.core.constants.ResidentConstants.NOTHING_DUE;
+import static com.steadings.core.constants.ResidentConstants.TICKS_PER_SECOND;
+
 import com.steadings.features.instance.Point;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,10 +16,6 @@ import java.util.UUID;
  * for good, whoever still carries its mark.
  */
 public final class ResidentSlot {
-    /** The due time of a slot that waits for nothing. */
-    public static final long NOTHING_DUE = -1;
-
-    private static final long TICKS_PER_SECOND = 20;
 
     private final String name;
     private final Point marker;

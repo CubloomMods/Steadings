@@ -1,5 +1,7 @@
 package com.steadings.features.loot;
 
+import static com.steadings.core.constants.LootConstants.LOCAL_LOOT_PREFIX;
+
 import java.util.Optional;
 
 /**
@@ -7,7 +9,6 @@ import java.util.Optional;
  * namespace belongs to someone else.
  */
 public final class LootTableIds {
-    private static final String LOCAL = "steadings:";
 
     private LootTableIds() {}
 
@@ -16,6 +17,8 @@ public final class LootTableIds {
      * anyone else's.
      */
     public static Optional<String> localPath(String id) {
-        return id.startsWith(LOCAL) ? Optional.of(id.substring(LOCAL.length())) : Optional.empty();
+        return id.startsWith(LOCAL_LOOT_PREFIX)
+                ? Optional.of(id.substring(LOCAL_LOOT_PREFIX.length()))
+                : Optional.empty();
     }
 }

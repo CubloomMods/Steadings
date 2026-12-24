@@ -1,5 +1,6 @@
 package com.steadings.features.resident.domain;
 
+import static com.steadings.core.constants.ResidentConstants.FOREVER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -174,7 +175,7 @@ class ResidentSlotTest {
         java.util.UUID player = java.util.UUID.randomUUID();
         Grudge flee = new Grudge(player, GrudgeStance.FLEE, 100, false);
 
-        slot.hold(new Grudge(player, GrudgeStance.ATTACK, Grudge.FOREVER, true));
+        slot.hold(new Grudge(player, GrudgeStance.ATTACK, FOREVER, true));
         slot.hold(flee);
 
         assertEquals(java.util.List.of(flee), slot.grudges());
@@ -197,9 +198,7 @@ class ResidentSlotTest {
                                 java.util.Optional.empty(),
                                 ResidentPolicy.NATIVE));
         Runnable restore = slot.restorePoint();
-        slot.hold(
-                new Grudge(
-                        java.util.UUID.randomUUID(), GrudgeStance.ATTACK, Grudge.FOREVER, false));
+        slot.hold(new Grudge(java.util.UUID.randomUUID(), GrudgeStance.ATTACK, FOREVER, false));
 
         restore.run();
 

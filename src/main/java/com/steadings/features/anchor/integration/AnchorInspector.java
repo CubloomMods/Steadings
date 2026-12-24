@@ -1,5 +1,7 @@
 package com.steadings.features.anchor.integration;
 
+import static com.steadings.core.constants.AnchorConstants.OBSIDIAN_RESISTANCE;
+
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.Optional;
@@ -19,7 +21,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * or gets no particle.
  */
 public final class AnchorInspector {
-    private static final float OBSIDIAN_RESISTANCE = 1200.0F;
 
     private AnchorInspector() {}
 

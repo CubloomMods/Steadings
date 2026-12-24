@@ -1,5 +1,8 @@
 package com.steadings.features.reaction.integration;
 
+import static com.steadings.core.constants.ReactionConstants.COMMAND_PERMISSION;
+import static com.steadings.core.constants.ResidentConstants.FOREVER;
+
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.Steadings;
@@ -40,11 +43,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Carries out a landmark's reactions to an event. Server thread only; loads no chunk. */
 public final class ReactionRunner {
-    /**
-     * What a command block has: enough to give, teleport and summon, not to stop the server or
-     * manage players.
-     */
-    private static final int COMMAND_PERMISSION = 2;
 
     public void react(MinecraftServer server, LandmarkEvent event) {
         ServerLevel level =
@@ -200,7 +198,7 @@ public final class ReactionRunner {
                     new Grudge(
                             event.player().get(),
                             stance,
-                            seconds.map(time -> now + time * 20L).orElse(Grudge.FOREVER),
+                            seconds.map(time -> now + time * 20L).orElse(FOREVER),
                             ignoreHome);
             return Optional.of(
                     new Step(

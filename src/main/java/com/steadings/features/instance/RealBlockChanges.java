@@ -1,5 +1,7 @@
 package com.steadings.features.instance;
 
+import static com.steadings.core.constants.InstanceConstants.POWDER;
+
 import java.util.List;
 import java.util.Set;
 
@@ -27,7 +29,6 @@ public final class RealBlockChanges {
                             "minecraft:warped_nylium"));
     private static final List<String> COPPER_AGES =
             List.of("waxed_", "exposed_", "weathered_", "oxidized_");
-    private static final String POWDER = "_powder";
 
     private RealBlockChanges() {}
 

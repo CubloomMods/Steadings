@@ -1,5 +1,7 @@
 package com.steadings;
 
+import static com.steadings.core.constants.ModConstants.MOD_ID;
+
 import com.steadings.features.anchor.integration.AnchorBlock;
 import com.steadings.features.anchor.integration.AnchorInspector;
 import com.steadings.features.anchor.integration.AnchorProcessor;
@@ -50,9 +52,8 @@ import org.slf4j.LoggerFactory;
  * Mod entry point: registers the structure type, the pool element, the processors and the anchor,
  * offers the configured landmarks as a datapack and tracks what generates.
  */
-@Mod(Steadings.MOD_ID)
+@Mod(MOD_ID)
 public final class Steadings {
-    public static final String MOD_ID = "steadings";
     public static final Logger LOG = LoggerFactory.getLogger("Steadings");
 
     private static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =

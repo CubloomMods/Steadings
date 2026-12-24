@@ -1,5 +1,9 @@
 package com.steadings.features.anchor.integration;
 
+import static com.steadings.core.constants.AnchorConstants.FIRE_SECONDS;
+import static com.steadings.core.constants.AnchorConstants.LAVA_SECONDS;
+import static com.steadings.core.constants.AnchorConstants.WITHER_TICKS;
+
 import com.steadings.core.constants.ContactType;
 import com.steadings.features.anchor.domain.Contact;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -8,9 +12,6 @@ import net.minecraft.world.entity.LivingEntity;
 
 /** What a face of an anchor does to something touching it. */
 public final class ContactHurt {
-    private static final float FIRE_SECONDS = 3.0F;
-    private static final float LAVA_SECONDS = 15.0F;
-    private static final int WITHER_TICKS = 60;
 
     private ContactHurt() {}
 

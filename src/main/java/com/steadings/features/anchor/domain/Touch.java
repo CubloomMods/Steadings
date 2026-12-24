@@ -1,15 +1,14 @@
 package com.steadings.features.anchor.domain;
 
+import static com.steadings.core.constants.AnchorConstants.TOUCH_EPSILON;
+import static com.steadings.core.constants.AnchorConstants.TOUCH_REACH;
+
 import com.steadings.core.constants.Side;
 import java.util.EnumSet;
 import java.util.Set;
 
 /** Which faces of a block's box something touches. */
 public final class Touch {
-    /** How far off a face still counts as touching it. */
-    private static final double REACH = 0.01;
-
-    private static final double EPSILON = 1.0E-6;
 
     private Touch() {}
 
@@ -43,10 +42,10 @@ public final class Touch {
     }
 
     private static boolean overlap(double min, double max, double otherMin, double otherMax) {
-        return max > otherMin + EPSILON && min < otherMax - EPSILON;
+        return max > otherMin + TOUCH_EPSILON && min < otherMax - TOUCH_EPSILON;
     }
 
     private static boolean inFront(double gap) {
-        return gap >= -EPSILON && gap <= REACH;
+        return gap >= -TOUCH_EPSILON && gap <= TOUCH_REACH;
     }
 }

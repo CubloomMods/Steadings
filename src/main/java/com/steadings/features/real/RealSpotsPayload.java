@@ -1,6 +1,7 @@
 package com.steadings.features.real;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.ModConstants.MOD_ID;
+
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.HashMap;
@@ -22,7 +23,7 @@ public record RealSpotsPayload(
         ResourceKey<Level> dimension, long chunk, Map<Long, AnchorSettings> spots)
         implements CustomPacketPayload {
     public static final Type<RealSpotsPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(Steadings.MOD_ID, "real_anchors"));
+            new Type<>(ResourceLocation.fromNamespaceAndPath(MOD_ID, "real_anchors"));
 
     /** The settings travel as the text the landmark keeps them in. */
     public static final StreamCodec<RegistryFriendlyByteBuf, RealSpotsPayload> CODEC =

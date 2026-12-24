@@ -1,5 +1,7 @@
 package com.steadings.features.quicksand;
 
+import static com.steadings.core.constants.QuicksandConstants.CUSHIONED_FALL;
+
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.real.RealAnchorLookup;
 import net.minecraft.core.BlockPos;
@@ -18,7 +20,6 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 /** Powder snow's rules, for an anchor that swallows: mixins put them on the block. */
 public final class Quicksand {
     private static final Vec3 STUCK = new Vec3(0.9, 1.5, 0.9);
-    private static final float CUSHIONED_FALL = 2.5F;
     private static final VoxelShape CUSHION = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.9F, 1.0);
 
     private Quicksand() {}

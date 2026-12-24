@@ -1,5 +1,20 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MAX_HEIGHT_DIFFERENCE;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MIN_DISTANCE;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_SEPARATION;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_SPACING;
+import static com.steadings.core.constants.LandmarkConstants.MAX_EXCLUSION_CHUNKS;
+import static com.steadings.core.constants.LandmarkConstants.MAX_HEIGHT_DIFFERENCE;
+import static com.steadings.core.constants.LandmarkConstants.MAX_HOME_RADIUS;
+import static com.steadings.core.constants.LandmarkConstants.MAX_MIN_DISTANCE;
+import static com.steadings.core.constants.LandmarkConstants.MAX_RESPAWN_SECONDS;
+import static com.steadings.core.constants.LandmarkConstants.MAX_SPACING;
+import static com.steadings.core.constants.LandmarkConstants.MAX_WEIGHT;
+import static com.steadings.core.constants.LandmarkConstants.MAX_Y_OFFSET;
+import static com.steadings.core.constants.LandmarkConstants.MIN_HOME_RADIUS;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.steadings.core.constants.CombatMode;
@@ -77,21 +92,6 @@ public final class LandmarkParser {
             Pattern.compile("((?!\\.\\.?/)[a-z0-9_.-]+/)*[a-z0-9_.-]+\\.nbt");
 
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
-
-    private static final int DEFAULT_SPACING = 32;
-    private static final int DEFAULT_SEPARATION = 8;
-    private static final int MAX_SPACING = 4096;
-    private static final int MAX_Y_OFFSET = 2000;
-    private static final int MAX_RESPAWN_SECONDS = 31_536_000; // a year
-    private static final int MIN_HOME_RADIUS = 4;
-    private static final int MAX_HOME_RADIUS = 128;
-    private static final int MAX_EXCLUSION_CHUNKS = 16; // Minecraft's limit
-    private static final int MAX_WEIGHT = 10_000;
-    private static final int DEFAULT_MAX_HEIGHT_DIFFERENCE = 10;
-    private static final int MAX_HEIGHT_DIFFERENCE = 384;
-    private static final int DEFAULT_MIN_DISTANCE = 4;
-    private static final int MAX_MIN_DISTANCE =
-            16; // each chunk more widens the search for neighbours
 
     private final Function<String, Set<String>> snbtKeys;
 
@@ -271,14 +271,14 @@ public final class LandmarkParser {
                         root,
                         "maxHeightDifference",
                         DEFAULT_MAX_HEIGHT_DIFFERENCE,
-                        Landmark.ANY_TERRAIN,
+                        ANY_TERRAIN,
                         MAX_HEIGHT_DIFFERENCE);
         if (heightmap != SurfaceHeightmap.NONE) return difference;
         if (root.has("maxHeightDifference")) {
             problems.add(
                     "\"maxHeightDifference\" is ignored: with \"heightmap\": \"none\" the height does not follow the ground");
         }
-        return Landmark.ANY_TERRAIN;
+        return ANY_TERRAIN;
     }
 
     private static boolean allowWater(

@@ -1,5 +1,19 @@
 package com.steadings.features.reaction.data;
 
+import static com.steadings.core.constants.ReactionConstants.ATTACKED_COOLDOWN;
+import static com.steadings.core.constants.ReactionConstants.DEFAULT_SECONDS;
+import static com.steadings.core.constants.ReactionConstants.MAX_ACTIONS;
+import static com.steadings.core.constants.ReactionConstants.MAX_ALIVE;
+import static com.steadings.core.constants.ReactionConstants.MAX_COMMAND;
+import static com.steadings.core.constants.ReactionConstants.MAX_COUNT;
+import static com.steadings.core.constants.ReactionConstants.MAX_FAVOR;
+import static com.steadings.core.constants.ReactionConstants.MAX_RULES;
+import static com.steadings.core.constants.ReactionConstants.MAX_SECONDS;
+import static com.steadings.core.constants.ReactionConstants.MAX_STANDING;
+import static com.steadings.core.constants.ReactionConstants.MAX_TEXT;
+import static com.steadings.core.constants.ReactionConstants.MIN_STANDING;
+import static com.steadings.core.constants.ReactionConstants.SPAWN_COOLDOWN;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -9,7 +23,6 @@ import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Condition;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
-import com.steadings.features.reaction.domain.Standing;
 import com.steadings.features.reaction.domain.Targets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -31,18 +44,6 @@ public final class ReactionParser {
     private static final Set<String> CONDITION_FIELDS = Set.of("standing", "destroyed");
     private static final Set<String> STANDING_FIELDS = Set.of("atLeast", "atMost");
     private static final Pattern ENTITY_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
-
-    private static final int MAX_RULES = 16;
-    private static final int MAX_ACTIONS = 8;
-    private static final int MAX_TEXT = 256;
-    private static final int MAX_COMMAND = 1000;
-    private static final int MAX_FAVOR = 200;
-    private static final int MAX_COUNT = 8;
-    private static final int MAX_ALIVE = 16;
-    private static final int MAX_SECONDS = 86_400;
-    private static final int DEFAULT_SECONDS = 60;
-    private static final int ATTACKED_COOLDOWN = 10;
-    private static final int SPAWN_COOLDOWN = 60;
 
     private final Predicate<String> slots;
     private final Function<String, Set<String>> snbtKeys;
@@ -212,7 +213,7 @@ public final class ReactionParser {
     private static Optional<Integer> standingBound(
             String where, JsonObject standing, String field) {
         return standing.has(field)
-                ? Optional.of(integer(where, standing, field, 0, Standing.MIN, Standing.MAX))
+                ? Optional.of(integer(where, standing, field, 0, MIN_STANDING, MAX_STANDING))
                 : Optional.empty();
     }
 

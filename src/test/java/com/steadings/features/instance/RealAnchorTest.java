@@ -1,5 +1,6 @@
 package com.steadings.features.instance;
 
+import static com.steadings.core.constants.InstanceConstants.TICKS_TO_GIVE_UP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,19 +52,19 @@ class RealAnchorTest {
 
     @Test
     void aFallingEntityIsGivenUpOnlyAfterEnoughTicksInARow() {
-        missFor(RealAnchor.TICKS_TO_GIVE_UP - 1);
+        missFor(TICKS_TO_GIVE_UP - 1);
 
         assertTrue(anchor.missed(true));
     }
 
     @Test
     void theCountStartsOverWhenItsPlaceCannotBeReadOrItIsSeen() {
-        missFor(RealAnchor.TICKS_TO_GIVE_UP - 1);
+        missFor(TICKS_TO_GIVE_UP - 1);
         assertFalse(anchor.missed(false));
-        missFor(RealAnchor.TICKS_TO_GIVE_UP - 1);
+        missFor(TICKS_TO_GIVE_UP - 1);
 
         anchor.seenAt(new Point(16, 60, 0));
 
-        missFor(RealAnchor.TICKS_TO_GIVE_UP - 1);
+        missFor(TICKS_TO_GIVE_UP - 1);
     }
 }

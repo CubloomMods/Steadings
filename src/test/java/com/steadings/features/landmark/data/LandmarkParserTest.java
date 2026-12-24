@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -247,7 +248,7 @@ class LandmarkParserTest {
                         .landmark()
                         .orElseThrow();
 
-        assertEquals(Landmark.ANY_TERRAIN, landmark.maxHeightDifference());
+        assertEquals(ANY_TERRAIN, landmark.maxHeightDifference());
         assertEquals(0, landmark.minDistance());
         assertTrue(
                 parse("hut", MINIMAL + ", \"maxHeightDifference\": 384, \"minDistance\": 16")
@@ -267,7 +268,7 @@ class LandmarkParserTest {
     @Test
     void withoutAHeightmapThereIsNoTerrainToCheck() {
         assertEquals(
-                Landmark.ANY_TERRAIN,
+                ANY_TERRAIN,
                 parse("hut", MINIMAL + ", \"heightmap\": \"none\"")
                         .landmark()
                         .orElseThrow()
@@ -276,7 +277,7 @@ class LandmarkParserTest {
         ParsedLandmark asked =
                 parse("hut", MINIMAL + ", \"heightmap\": \"none\", \"maxHeightDifference\": 3");
 
-        assertEquals(Landmark.ANY_TERRAIN, asked.landmark().orElseThrow().maxHeightDifference());
+        assertEquals(ANY_TERRAIN, asked.landmark().orElseThrow().maxHeightDifference());
         assertEquals(1, asked.problems().size());
     }
 

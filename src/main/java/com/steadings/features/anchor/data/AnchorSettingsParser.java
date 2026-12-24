@@ -1,5 +1,12 @@
 package com.steadings.features.anchor.data;
 
+import static com.steadings.core.constants.AnchorConstants.MAX_BLAST_RESISTANCE;
+import static com.steadings.core.constants.AnchorConstants.MAX_CONTACT_DAMAGE;
+import static com.steadings.core.constants.AnchorConstants.MAX_HARDNESS;
+import static com.steadings.core.constants.AnchorConstants.MAX_LIGHT;
+import static com.steadings.core.constants.AnchorConstants.MAX_SINK;
+import static com.steadings.core.constants.AnchorConstants.UNBREAKABLE;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -43,13 +50,6 @@ public final class AnchorSettingsParser {
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STATE =
             Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
-
-    private static final float UNBREAKABLE = -1.0F;
-    private static final float MAX_HARDNESS = 1000.0F;
-    private static final float MAX_BLAST_RESISTANCE = 3_600_000.0F; // bedrock's
-    private static final int MAX_LIGHT = 15;
-    private static final float MAX_CONTACT_DAMAGE = 100.0F;
-    private static final int MAX_SINK = 16;
 
     private AnchorSettingsParser() {}
 

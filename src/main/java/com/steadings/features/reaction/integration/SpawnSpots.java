@@ -1,5 +1,8 @@
 package com.steadings.features.reaction.integration;
 
+import static com.steadings.core.constants.ReactionConstants.SPAWN_HEIGHT;
+import static com.steadings.core.constants.ReactionConstants.SPAWN_REACH;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -14,15 +17,14 @@ import net.minecraft.world.phys.AABB;
  * way, in a ticking chunk.
  */
 final class SpawnSpots {
-    private static final int REACH = 3;
-    private static final int HEIGHT = 2;
 
     private final List<BlockPos> candidates = new ArrayList<>();
 
     SpawnSpots(BlockPos centre) {
-        for (int x = -REACH; x <= REACH; x++) {
-            for (int y = -HEIGHT; y <= HEIGHT; y++) {
-                for (int z = -REACH; z <= REACH; z++) candidates.add(centre.offset(x, y, z));
+        for (int x = -SPAWN_REACH; x <= SPAWN_REACH; x++) {
+            for (int y = -SPAWN_HEIGHT; y <= SPAWN_HEIGHT; y++) {
+                for (int z = -SPAWN_REACH; z <= SPAWN_REACH; z++)
+                    candidates.add(centre.offset(x, y, z));
             }
         }
         candidates.sort(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(centre)));

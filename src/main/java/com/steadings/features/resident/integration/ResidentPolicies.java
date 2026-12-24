@@ -1,5 +1,9 @@
 package com.steadings.features.resident.integration;
 
+import static com.steadings.core.constants.ResidentConstants.GRUDGE_PRIORITY;
+import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_PRIORITY;
+import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_SPEED;
+
 import com.steadings.Steadings;
 import com.steadings.core.constants.CombatMode;
 import com.steadings.core.constants.GrudgeStance;
@@ -38,11 +42,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  * answers events. Nothing ticks.
  */
 final class ResidentPolicies {
-    private static final int HOME_GOAL_PRIORITY = 5;
-    private static final double HOME_GOAL_SPEED = 1.0;
-
-    /** Ahead of everything else a mob does. */
-    static final int GRUDGE_PRIORITY = -1;
 
     private ResidentPolicies() {}
 
