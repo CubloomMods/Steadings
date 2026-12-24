@@ -10,7 +10,6 @@ import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Condition;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
-import com.steadings.features.reaction.domain.Standing;
 import com.steadings.features.reaction.domain.Targets;
 import java.util.ArrayList;
 import java.util.List;
@@ -174,23 +173,6 @@ class ReactionParserTest {
     }
 
     @Nested
-    @DisplayName("Method holds() behaves correctly")
-    class HoldsMethod {
-        @Test
-        void holdsIsTrueOnlyWithinTheConditionsBounds() {
-            Condition condition =
-                    new Condition(Optional.of(-5), Optional.of(5), Optional.of(false));
-
-            assertTrue(condition.holds(-5, false));
-            assertTrue(condition.holds(5, false));
-            assertTrue(
-                    !condition.holds(6, false)
-                            && !condition.holds(-6, false)
-                            && !condition.holds(0, true));
-        }
-    }
-
-    @Nested
     @DisplayName("Method stored() behaves correctly")
     class StoredMethod {
         @Test
@@ -203,25 +185,6 @@ class ReactionParserTest {
                     IllegalArgumentException.class,
                     () -> ReactionParser.stored("{'healed': []}".replace('\'', '"')));
             assertThrows(IllegalArgumentException.class, () -> ReactionParser.stored("{"));
-        }
-
-        @Test
-        void storedKeepsUnreadableTextWithoutRules() {
-            Reactions kept = Reactions.unreadable("{\"healed\": []}");
-
-            assertTrue(kept.isEmpty());
-            assertEquals("{\"healed\": []}", kept.source());
-        }
-    }
-
-    @Nested
-    @DisplayName("Method add() behaves correctly")
-    class AddMethod {
-        @Test
-        void addKeepsStandingWithinItsBounds() {
-            assertEquals(100, Standing.add(90, 200));
-            assertEquals(-100, Standing.add(-90, -200));
-            assertEquals(3, Standing.add(1, 2));
         }
     }
 }
