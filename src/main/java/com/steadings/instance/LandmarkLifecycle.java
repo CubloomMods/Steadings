@@ -115,7 +115,7 @@ public final class LandmarkLifecycle {
         if (anchor.isPresent() && !settings.isEmpty()) {
             String block = settings.block().map(named -> named.split("\\[")[0])
                     .orElseGet(() -> Steadings.ANCHOR.getId().toString());
-            record.anchoredBy(new RealAnchor(settings, block, Optional.empty()));
+            record.anchoredBy(new RealAnchor(settings, block, Optional.empty(), Optional.empty()));
         }
         data.index().register(record);
         data.setDirty();

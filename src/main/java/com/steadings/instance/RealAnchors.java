@@ -34,6 +34,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -84,6 +85,7 @@ public final class RealAnchors {
         bus.addListener(this::piston);
         bus.addListener(this::joined);
         bus.addListener(this::left);
+        bus.addListener(this::moved);
         bus.addListener(this::drops);
         bus.addListener(this::damaged);
         bus.addListener((ServerStoppedEvent event) -> {
@@ -101,10 +103,7 @@ public final class RealAnchors {
                 RealAnchor real = record.real().orElseThrow();
                 BlockPos pos = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) continue;
-                if (real.falling().isPresent()) {
-                    recover(level, data, record);
-                    continue;
-                }
+                if (real.falling().isPresent()) continue;
                 String found = id(level.getBlockState(pos));
                 if (found.equals(real.block())) {
                     touch(level, pos, real);
@@ -115,6 +114,7 @@ public final class RealAnchors {
                     lost(level, pos, culprit(level, pos).or(() -> underminer(level, pos)).orElse(null));
                 }
             }
+            for (LandmarkRecord record : data.index().fallingAnchors()) recover(level, data, record);
         }
         culprits.clear();
         for (ServerLevel level : event.getServer().getAllLevels()) spots(level);
@@ -133,14 +133,19 @@ public final class RealAnchors {
     }
 
     /**
-     * A falling anchor whose entity is not there though its chunk's entities are: a crash saved the two apart. It is where it started,
-     * or on the first thing below; otherwise it is gone.
+     * A falling anchor whose entity stays missing though it would be found where it was last: a crash saved the two apart. It is
+     * there, or on the first thing below; otherwise it is gone. Nothing is judged, or loaded, while that chunk or its entities are not.
      */
     private void recover(ServerLevel level, LandmarkSavedData data, LandmarkRecord record) {
         RealAnchor real = record.real().orElseThrow();
-        BlockPos pos = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
-        if (!level.areEntitiesLoaded(ChunkPos.asLong(pos)) || level.getEntity(real.falling().orElseThrow()) != null) return;
-        BlockPos where = pos;
+        if (level.getEntity(real.falling().orElseThrow()) != null) {
+            real.missed(false);
+            return;
+        }
+        BlockPos where = LandmarkSavedData.blockPos(real.fallingAt().orElseGet(() -> record.anchor().orElseThrow()));
+        boolean readable = level.getChunkSource().getChunkNow(where.getX() >> 4, where.getZ() >> 4) != null
+                && level.areEntitiesLoaded(ChunkPos.asLong(where));
+        if (!real.missed(readable)) return;
         if (level.getBlockState(where).isAir()) {
             do {
                 where = where.below();
@@ -217,23 +222,42 @@ public final class RealAnchors {
             return;
         }
         BlockPos from = falling.getStartPos();
-        at(level, from).filter(record -> record.real().orElseThrow().block().equals(id(falling.getBlockState())))
+        at(level, from).filter(record -> record.real().orElseThrow().falling().isEmpty()
+                        && record.real().orElseThrow().block().equals(id(falling.getBlockState())))
                 .ifPresent(record -> {
-                    record.real().orElseThrow().fall(falling.getUUID());
+                    LandmarkSavedData data = LandmarkSavedData.of(level);
+                    data.index().fall(record, falling.getUUID(), LandmarkSavedData.point(falling.blockPosition()));
                     underminer(level, from).ifPresent(culprit -> fellers.put(falling.getUUID(), culprit));
-                    LandmarkSavedData.of(level).setDirty();
+                    data.setDirty();
                 });
     }
 
-    /** A falling anchor that is gone for good either stands where it came down or broke. */
+    /** Keeps where a falling anchor is. This only marks the state changed: Minecraft writes it with its own next save. */
+    private void moved(EntityEvent.EnteringSection event) {
+        if (!(event.getEntity() instanceof FallingBlockEntity falling) || !(falling.level() instanceof ServerLevel level)) return;
+        LandmarkSavedData data = LandmarkSavedData.of(level);
+        data.index().falling(falling.getUUID()).ifPresent(record -> {
+            record.real().orElseThrow().seenAt(LandmarkSavedData.point(falling.blockPosition()));
+            data.setDirty();
+        });
+    }
+
+    /** A falling anchor that is gone for good either stands where it came down or broke; through a portal, it has left its landmark. */
     private void left(EntityLeaveLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof FallingBlockEntity falling)) return;
         Entity.RemovalReason reason = falling.getRemovalReason();
-        if (reason == null || !reason.shouldDestroy()) return;   // Unloaded: it falls on when it is loaded again.
+        boolean away = reason == Entity.RemovalReason.CHANGED_DIMENSION;
+        if (reason == null || !away && !reason.shouldDestroy()) return;   // Unloaded: it falls on when it is loaded again.
         LandmarkSavedData data = LandmarkSavedData.of(level);
-        data.index().realAnchored().stream()
-                .filter(record -> record.real().orElseThrow().falling().filter(falling.getUUID()::equals).isPresent())
-                .findFirst().ifPresent(record -> landed(level, data, record, falling.blockPosition()));
+        data.index().falling(falling.getUUID()).ifPresent(record -> {
+            if (!away) {
+                landed(level, data, record, falling.blockPosition());
+                return;
+            }
+            data.index().land(record);
+            data.setDirty();
+            lost(level, LandmarkSavedData.blockPos(record.anchor().orElseThrow()), fellers.remove(falling.getUUID()));
+        });
     }
 
     private void landed(ServerLevel level, LandmarkSavedData data, LandmarkRecord record, BlockPos where) {
@@ -241,7 +265,7 @@ public final class RealAnchors {
         BlockPos start = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
         String found = id(level.getBlockState(where));
         Entity feller = real.falling().map(fellers::remove).orElse(null);
-        real.land();
+        data.index().land(record);
         data.setDirty();
         if (found.equals(real.block()) || RealBlockChanges.allows(real.block(), found)) {
             real.changeTo(found);

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -114,7 +115,7 @@ class LandmarkIndexTest {
     void aRealAnchorIsWatchedUntilItsLandmarkIsDestroyedAndFollowedWhereverItLands() {
         LandmarkRecord record = new LandmarkRecord("s:r", 0, new Point(15, 64, 5), Optional.of(new Point(15, 64, 5)), false,
                 List.of(), com.steadings.reaction.Reactions.NONE);
-        record.anchoredBy(new RealAnchor(com.steadings.anchor.AnchorSettings.NONE, "minecraft:sand", Optional.empty()));
+        record.anchoredBy(new RealAnchor(com.steadings.anchor.AnchorSettings.NONE, "minecraft:sand", Optional.empty(), Optional.empty()));
         index.register(record);
         add("s:a", 1, 1);
 
@@ -142,5 +143,43 @@ class LandmarkIndexTest {
         assertEquals(List.of(), index.destroyAt(new Point(3, 64, 3)));
         assertTrue(index.nearest("s:a", 0, 0, 10).isPresent());
         assertEquals(1, index.all().size());
+    }
+
+    private LandmarkRecord addReal(int x, int z, Optional<UUID> entity, Optional<Point> at) {
+        LandmarkRecord record = new LandmarkRecord("s:real", Point.chunkKey(x >> 4, z >> 4), new Point(x, 64, z),
+                Optional.of(new Point(x, 64, z)), false, List.of(), com.steadings.reaction.Reactions.NONE);
+        record.anchoredBy(new RealAnchor(com.steadings.anchor.AnchorSettings.NONE, "minecraft:sand", entity, at));
+        assertTrue(index.register(record));
+        return record;
+    }
+
+    @Test
+    void anAnchorIsListedAsFallingOnlyUntilItLands() {
+        LandmarkRecord record = addReal(15, 0, Optional.empty(), Optional.empty());
+        UUID entity = new UUID(1, 2);
+
+        index.fall(record, entity, new Point(15, 63, 0));
+
+        assertEquals(List.of(record), index.fallingAnchors());
+        assertEquals(Optional.of(record), index.falling(entity));
+
+        index.land(record);
+
+        assertEquals(List.of(), index.fallingAnchors());
+        assertEquals(Optional.empty(), index.falling(entity));
+        assertEquals(Optional.empty(), record.real().orElseThrow().fallingAt());
+    }
+
+    @Test
+    void anAnchorSavedInTheAirIsStillFallingAndADestroyedOneIsNot() {
+        UUID entity = new UUID(1, 2);
+        LandmarkRecord record = addReal(15, 0, Optional.of(entity), Optional.of(new Point(17, 70, 0)));
+
+        assertEquals(List.of(record), index.fallingAnchors());
+
+        index.destroyAt(new Point(15, 64, 0));
+
+        assertEquals(List.of(), index.fallingAnchors());
+        assertEquals(Optional.empty(), index.falling(entity));
     }
 }

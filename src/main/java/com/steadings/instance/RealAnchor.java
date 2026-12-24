@@ -7,14 +7,20 @@ import java.util.UUID;
 
 /** A landmark's anchor that is an ordinary block of the world: what it is now, what its landmark asks of it, and whether it is falling. */
 public final class RealAnchor {
+    /** How many ticks in a row a falling entity has to be missing from where it would be found before it is given up. */
+    static final int TICKS_TO_GIVE_UP = 20;
+
     private final AnchorSettings settings;
     private String block;
     private UUID falling;
+    private Point fallingAt;
+    private int missing;
 
-    public RealAnchor(AnchorSettings settings, String block, Optional<UUID> falling) {
+    public RealAnchor(AnchorSettings settings, String block, Optional<UUID> falling, Optional<Point> fallingAt) {
         this.settings = settings;
         this.block = block;
         this.falling = falling.orElse(null);
+        this.fallingAt = fallingAt.orElse(null);
     }
 
     public AnchorSettings settings() {
@@ -31,15 +37,40 @@ public final class RealAnchor {
         return Optional.ofNullable(falling);
     }
 
+    /** Where the falling entity was last known to be; absent in a world saved before this was kept. */
+    public Optional<Point> fallingAt() {
+        return Optional.ofNullable(fallingAt);
+    }
+
     void changeTo(String changed) {
         block = changed;
     }
 
-    void fall(UUID entity) {
+    void fall(UUID entity, Point at) {
         falling = entity;
+        fallingAt = at;
+        missing = 0;
+    }
+
+    void seenAt(Point at) {
+        fallingAt = at;
+        missing = 0;
+    }
+
+    /**
+     * One more tick without the falling entity.
+     *
+     * @param readable whether it would have been found where it was last, without which the count starts over
+     * @return whether it has been missing long enough to be given up
+     */
+    boolean missed(boolean readable) {
+        missing = readable ? missing + 1 : 0;
+        return missing >= TICKS_TO_GIVE_UP;
     }
 
     void land() {
         falling = null;
+        fallingAt = null;
+        missing = 0;
     }
 }

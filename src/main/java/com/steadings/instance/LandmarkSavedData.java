@@ -248,6 +248,7 @@ public final class LandmarkSavedData extends SavedData {
                 tag2.putString("settings", real.settings().json());
                 tag2.putString("block", real.block());
                 real.falling().ifPresent(entity -> tag2.putUUID("falling", entity));
+                real.fallingAt().ifPresent(at -> tag2.putIntArray("fallingAt", array(at)));
                 entry.put("real", tag2);
             });
             ListTag slots = new ListTag();
@@ -276,7 +277,8 @@ public final class LandmarkSavedData extends SavedData {
             if (entry.contains("real", Tag.TAG_COMPOUND)) {
                 CompoundTag real = entry.getCompound("real");
                 record.anchoredBy(new RealAnchor(AnchorSettingsParser.saved(real.getString("settings")), real.getString("block"),
-                        real.hasUUID("falling") ? Optional.of(real.getUUID("falling")) : Optional.empty()));
+                        real.hasUUID("falling") ? Optional.of(real.getUUID("falling")) : Optional.empty(),
+                        real.contains("fallingAt") ? Optional.of(point(real.getIntArray("fallingAt"))) : Optional.empty()));
             }
             data.index.register(record);
         }

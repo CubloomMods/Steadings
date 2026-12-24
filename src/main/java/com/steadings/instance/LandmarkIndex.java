@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /** The landmarks of one dimension, indexed by identity, anchor and marker. A query looks only at the landmarks of the type asked for. */
 public final class LandmarkIndex {
@@ -15,6 +16,8 @@ public final class LandmarkIndex {
 
     private final Map<Long, List<LandmarkRecord>> byMarkerChunk = new HashMap<>();
     private final List<LandmarkRecord> real = new ArrayList<>();
+    /** Anchors in the air, by their entity: they are followed wherever they are, whatever their first chunk does. */
+    private final Map<UUID, LandmarkRecord> falling = new LinkedHashMap<>();
 
     /** @return false when this landmark is already known; what is known about it is kept */
     public boolean register(LandmarkRecord record) {
@@ -23,6 +26,7 @@ public final class LandmarkIndex {
         }
         record.anchor().ifPresent(anchor -> byAnchorChunk.computeIfAbsent(anchor.chunk(), chunk -> new ArrayList<>(1)).add(record));
         if (record.real().isPresent()) real.add(record);
+        record.real().flatMap(RealAnchor::falling).ifPresent(entity -> falling.put(entity, record));
         record.slots().stream().map(slot -> slot.marker().chunk()).distinct()
                 .forEach(chunk -> byMarkerChunk.computeIfAbsent(chunk, key -> new ArrayList<>(1)).add(record));
         return true;
@@ -65,12 +69,33 @@ public final class LandmarkIndex {
         List<LandmarkRecord> lost = anchoredIn(block.chunk()).stream()
                 .filter(record -> record.anchor().orElseThrow().equals(block)).toList();
         lost.forEach(LandmarkRecord::destroy);
+        lost.forEach(record -> record.real().flatMap(RealAnchor::falling).ifPresent(falling::remove));
         return lost;
     }
 
     /** The standing landmarks whose anchor is an ordinary block, which have to be looked after. */
     public List<LandmarkRecord> realAnchored() {
         return real.stream().filter(record -> !record.destroyed()).toList();
+    }
+
+    public void fall(LandmarkRecord record, UUID entity, Point at) {
+        record.real().orElseThrow().fall(entity, at);
+        falling.put(entity, record);
+    }
+
+    public void land(LandmarkRecord record) {
+        record.real().orElseThrow().falling().ifPresent(falling::remove);
+        record.real().orElseThrow().land();
+    }
+
+    /** The standing landmark whose anchor is this falling entity. */
+    public Optional<LandmarkRecord> falling(UUID entity) {
+        return Optional.ofNullable(falling.get(entity)).filter(record -> !record.destroyed());
+    }
+
+    /** The standing landmarks whose anchor is in the air. */
+    public List<LandmarkRecord> fallingAnchors() {
+        return falling.values().stream().filter(record -> !record.destroyed()).toList();
     }
 
     /** Follows a real anchor that landed, which something may have pushed aside on the way down. */
