@@ -103,4 +103,4 @@ This narrows STATE-004 for NeoForge mods.
 
 **NEOFORGE-012 — Gradle tooling (MUST).**
 - Use Gradle for build, test and analysis.
-- Select one Java formatter, through Spotless or a supported equivalent, and the analysis checks.
+- Format as JAVA-005 says, and select the analysis checks.

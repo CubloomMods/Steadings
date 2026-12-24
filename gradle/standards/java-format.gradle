@@ -1,0 +1,7 @@
+// Shared Java formatting. The build applies the Spotless plugin, then this file.
+spotless {
+    java {
+        target 'src/**/*.java'
+        googleJavaFormat('2.0.0').aosp()
+    }
+}

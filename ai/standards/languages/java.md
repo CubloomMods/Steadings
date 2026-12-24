@@ -23,3 +23,7 @@ Only what Java does differently.
 - Tests use JUnit 5 under `src/test/java`, in a `ClassNameTest` for the class they test.
 - A group is a `@Nested` class with a `@DisplayName`.
 - Write test doubles by hand until that costs more than a library.
+
+**JAVA-005 — Google Java Format (MUST).**
+- Format with `google-java-format` in AOSP mode, run by Spotless.
+- Install the [shared commit hook](../generic/commit-checks.md) instead of writing a project one.
