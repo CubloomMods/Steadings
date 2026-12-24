@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
-import com.steadings.core.constants.Scope;
+import com.steadings.core.constants.Enums.Scope;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Condition;
 import com.steadings.features.reaction.domain.Reactions;

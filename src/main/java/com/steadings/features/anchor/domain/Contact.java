@@ -1,6 +1,6 @@
 package com.steadings.features.anchor.domain;
 
-import com.steadings.core.constants.ContactType;
+import com.steadings.core.constants.Enums.ContactType;
 
 /** What one face does to a living thing that touches it. */
 public record Contact(ContactType type, float damage) {

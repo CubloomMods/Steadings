@@ -7,10 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.steadings.core.constants.CombatMode;
-import com.steadings.core.constants.Protection;
-import com.steadings.core.constants.SurfaceHeightmap;
-import com.steadings.core.constants.TerrainAdaptation;
+import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.Protection;
+import com.steadings.core.constants.Enums.SurfaceHeightmap;
+import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.landmark.domain.ExclusionZone;

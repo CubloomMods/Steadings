@@ -1,7 +1,7 @@
 package com.steadings.features.event;
 
 import com.steadings.Steadings;
-import com.steadings.core.constants.LandmarkEventKind;
+import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import java.util.HashMap;

@@ -6,6 +6,8 @@ How another mod asks Steadings about landmarks.
 `com.steadings.api.Landmarks` answers on the server thread, from saved state, without loading chunks:
 
 ```java
+import com.steadings.api.PublicEnums.LandmarkStatus;
+
 Optional<LandmarkInfo> nearest = Landmarks.findNearest(level, ResourceLocation.parse("steadings:watchtower"), pos, 2000);
 LandmarkStatus status = Landmarks.status(server, nearest.orElseThrow().ref());   // ACTIVE, DESTROYED or UNKNOWN
 ```

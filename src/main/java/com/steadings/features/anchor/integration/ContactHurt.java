@@ -4,7 +4,7 @@ import static com.steadings.core.constants.AnchorConstants.FIRE_SECONDS;
 import static com.steadings.core.constants.AnchorConstants.LAVA_SECONDS;
 import static com.steadings.core.constants.AnchorConstants.WITHER_TICKS;
 
-import com.steadings.core.constants.ContactType;
+import com.steadings.core.constants.Enums.ContactType;
 import com.steadings.features.anchor.domain.Contact;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;

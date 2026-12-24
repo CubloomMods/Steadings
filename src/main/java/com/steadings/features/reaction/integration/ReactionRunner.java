@@ -6,7 +6,7 @@ import static com.steadings.core.constants.ResidentConstants.FOREVER;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.Steadings;
-import com.steadings.core.constants.GrudgeStance;
+import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;

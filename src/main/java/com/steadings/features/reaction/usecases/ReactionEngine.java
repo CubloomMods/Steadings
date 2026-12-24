@@ -1,6 +1,6 @@
 package com.steadings.features.reaction.usecases;
 
-import com.steadings.core.constants.Scope;
+import com.steadings.core.constants.Enums.Scope;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.CommandText;
 import com.steadings.features.reaction.domain.LandmarkMemory;

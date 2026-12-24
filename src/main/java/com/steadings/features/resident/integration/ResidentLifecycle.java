@@ -4,7 +4,7 @@ import static com.steadings.core.constants.ResidentConstants.ENTITIES_LOADING_RE
 import static com.steadings.core.constants.ResidentConstants.RESIDENT_TAG;
 
 import com.steadings.Steadings;
-import com.steadings.core.constants.LandmarkEventKind;
+import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.event.LandmarkEvents;
 import com.steadings.features.instance.LandmarkRecord;

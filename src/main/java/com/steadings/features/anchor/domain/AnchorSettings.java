@@ -1,9 +1,9 @@
 package com.steadings.features.anchor.domain;
 
 import com.google.gson.JsonObject;
-import com.steadings.core.constants.AnchorTool;
-import com.steadings.core.constants.ContactType;
-import com.steadings.core.constants.Side;
+import com.steadings.core.constants.Enums.AnchorTool;
+import com.steadings.core.constants.Enums.ContactType;
+import com.steadings.core.constants.Enums.Side;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Locale;

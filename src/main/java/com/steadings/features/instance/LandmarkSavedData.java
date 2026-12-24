@@ -3,7 +3,7 @@ package com.steadings.features.instance;
 import static com.steadings.core.constants.InstanceConstants.SAVED_DATA_NAME;
 
 import com.steadings.Steadings;
-import com.steadings.core.constants.GrudgeStance;
+import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.LandmarkMemory;

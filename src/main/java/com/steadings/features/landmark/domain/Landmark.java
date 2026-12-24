@@ -1,7 +1,7 @@
 package com.steadings.features.landmark.domain;
 
-import com.steadings.core.constants.SurfaceHeightmap;
-import com.steadings.core.constants.TerrainAdaptation;
+import com.steadings.core.constants.Enums.SurfaceHeightmap;
+import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.Resident;

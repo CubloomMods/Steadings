@@ -5,9 +5,9 @@ import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_PRIORITY;
 import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_SPEED;
 
 import com.steadings.Steadings;
-import com.steadings.core.constants.CombatMode;
-import com.steadings.core.constants.GrudgeStance;
-import com.steadings.core.constants.Protection;
+import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.GrudgeStance;
+import com.steadings.core.constants.Enums.Protection;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.Resident;

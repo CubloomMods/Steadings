@@ -1,6 +1,6 @@
 package com.steadings.features.reaction.domain;
 
-import com.steadings.core.constants.Scope;
+import com.steadings.core.constants.Enums.Scope;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;

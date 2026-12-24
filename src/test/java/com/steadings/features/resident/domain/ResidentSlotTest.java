@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.core.constants.GrudgeStance;
+import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.instance.Point;
 import java.util.Optional;
 import java.util.UUID;

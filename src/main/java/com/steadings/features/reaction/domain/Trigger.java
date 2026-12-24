@@ -1,6 +1,6 @@
 package com.steadings.features.reaction.domain;
 
-import com.steadings.core.constants.LandmarkEventKind;
+import com.steadings.core.constants.Enums.LandmarkEventKind;
 import java.util.Optional;
 import java.util.UUID;
 

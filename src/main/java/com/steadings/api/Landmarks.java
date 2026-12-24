@@ -1,5 +1,6 @@
 package com.steadings.api;
 
+import com.steadings.api.PublicEnums.LandmarkStatus;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import java.util.Optional;

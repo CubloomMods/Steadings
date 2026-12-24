@@ -1,6 +1,6 @@
 package com.steadings.features.event;
 
-import com.steadings.core.constants.LandmarkEventKind;
+import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.instance.Point;
 import java.util.Optional;
 import java.util.UUID;

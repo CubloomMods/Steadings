@@ -26,6 +26,7 @@
 - Landmarks generate as `steadings:landmark` instead of `minecraft:jigsaw`.
 - For the same seed, places, rotations and buildings differ from 0.2.0.
 - A building is now centred on its chunk.
+- Mod developers must import `LandmarkStatus` from `com.steadings.api.PublicEnums`.
 - Worlds made with 0.2.0 load, and what was built stays.
 - A landmark only partly generated in 0.2.0 can stay unfinished, as templates are renamed.
 - Template file names must be lower case resource paths.

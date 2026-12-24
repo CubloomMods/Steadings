@@ -2,7 +2,7 @@ package com.steadings.features.event;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.steadings.core.constants.LandmarkEventKind;
+import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.instance.Point;
 import java.util.ArrayList;
 import java.util.List;

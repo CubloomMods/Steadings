@@ -6,7 +6,7 @@ import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY_HEIGHT;
 import static com.steadings.core.constants.ResidentConstants.FLEE_NEAR;
 import static com.steadings.core.constants.ResidentConstants.GOAL_SPEED;
 
-import com.steadings.core.constants.GrudgeStance;
+import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.resident.domain.Claim;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;

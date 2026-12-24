@@ -2,7 +2,7 @@ package com.steadings.features.resident.domain;
 
 import static com.steadings.core.constants.ResidentConstants.FOREVER;
 
-import com.steadings.core.constants.GrudgeStance;
+import com.steadings.core.constants.Enums.GrudgeStance;
 import java.util.UUID;
 
 /**
