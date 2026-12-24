@@ -13,12 +13,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -242,6 +244,19 @@ public final class AnchorBlock extends Block implements EntityBlock {
         return level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor && anchor.settings().isQuicksand();
     }
 
+    /**
+     * Slows as a soul sand disguise does. Minecraft asks a block for its speed without saying where it is, so the anchor cannot answer
+     * there; it slows the entity itself at the same point of its movement.
+     */
+    private static void slow(AnchorBlockEntity anchor, Entity entity) {
+        float factor = anchor.disguise().map(disguise -> disguise.getBlock().getSpeedFactor()).orElse(1.0F);
+        if (factor == 1.0F || anchor.settings().isQuicksand()) return;
+        if (entity instanceof LivingEntity living) {
+            factor = Mth.lerp((float) living.getAttributeValue(Attributes.MOVEMENT_EFFICIENCY), factor, 1.0F);
+        }
+        entity.setDeltaMovement(entity.getDeltaMovement().multiply(factor, 1.0, factor));
+    }
+
     /** Climbed out of by jumping, as powder snow is in leather boots. */
     @Override
     public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
@@ -278,6 +293,8 @@ public final class AnchorBlock extends Block implements EntityBlock {
         if (anchor.settings().isQuicksand() && (!(entity instanceof LivingEntity) || entity.getInBlockState().is(this))) {
             entity.makeStuckInBlock(state, STUCK);
         }
+        // Sunk into it, as into soul sand, it is the block one is in.
+        if (entity.blockPosition().equals(pos)) slow(anchor, entity);
         if (level.isClientSide || !(entity instanceof LivingEntity)) return;
         anchor.settings().contactDamage().filter(damage -> damage > 0.0F)
                 .ifPresent(damage -> entity.hurt(level.damageSources().cactus(), damage));
@@ -368,6 +385,8 @@ public final class AnchorBlock extends Block implements EntityBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!entity.isSteppingCarefully()) change(level, pos, DisguiseChanges::touched);
+        // On top of it, as with "sink": 0, it is the block under one's feet.
+        if (!entity.blockPosition().equals(pos) && level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor) slow(anchor, entity);
         if (entity instanceof LivingEntity && !entity.isSteppingCarefully() && hazard(level, pos) == AnchorHazard.BURN) {
             entity.hurt(level.damageSources().hotFloor(), BURN_DAMAGE);
         }
