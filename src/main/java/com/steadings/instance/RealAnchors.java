@@ -9,6 +9,7 @@ import com.steadings.event.LandmarkEvents;
 import com.steadings.real.RealSpots;
 import com.steadings.real.RealSpotsSync;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -70,11 +71,9 @@ public final class RealAnchors {
     /** Who broke or blew up a block this tick, by the position. */
     private final Map<ResourceKey<Level>, Map<BlockPos, Entity>> culprits = new HashMap<>();
     /** Who took away what held an anchor up, a moment ago. */
-    private final Map<ResourceKey<Level>, Map<BlockPos, Undermined>> undermined = new HashMap<>();
+    private final ShortMemory<GlobalPos, Entity> undermined = new ShortMemory<>(UNDERMINED_TICKS);
     /** Who set a falling anchor off, by its entity, until it has come down. */
     private final Map<UUID, Entity> fellers = new HashMap<>();
-
-    private record Undermined(Entity culprit, long when) {}
 
     public RealAnchors(LandmarkEvents events) {
         this.events = events;
@@ -121,6 +120,7 @@ public final class RealAnchors {
             for (LandmarkRecord record : data.index().fallingAnchors()) recover(level, data, record);
         }
         culprits.clear();
+        undermined.forgetOld(event.getServer().overworld().getGameTime());   // Every dimension has the same time.
         for (ServerLevel level : event.getServer().getAllLevels()) spots(level);
     }
 
@@ -161,7 +161,7 @@ public final class RealAnchors {
     private static Map<Long, AnchorSettings> asked(List<LandmarkRecord> records) {
         Map<Long, AnchorSettings> spots = new HashMap<>();
         for (LandmarkRecord record : records) {
-            record.real().map(RealAnchor::settings).filter(AnchorSettings::asksByPosition).ifPresent(settings ->
+            record.real().flatMap(RealAnchor::askedByPosition).ifPresent(settings ->
                     spots.put(LandmarkSavedData.blockPos(record.anchor().orElseThrow()).asLong(), settings));
         }
         return spots;
@@ -357,8 +357,7 @@ public final class RealAnchors {
 
     private void undermine(ServerLevel level, BlockPos anchor, Entity culprit) {
         if (at(level, anchor).isEmpty()) return;
-        undermined.computeIfAbsent(level.dimension(), dimension -> new HashMap<>())
-                .put(anchor.immutable(), new Undermined(culprit, level.getGameTime()));
+        undermined.note(GlobalPos.of(level.dimension(), anchor.immutable()), culprit, level.getGameTime());
     }
 
     private Optional<Entity> culprit(ServerLevel level, BlockPos pos) {
@@ -366,8 +365,7 @@ public final class RealAnchors {
     }
 
     private Optional<Entity> underminer(ServerLevel level, BlockPos pos) {
-        return Optional.ofNullable(undermined.getOrDefault(level.dimension(), Map.of()).get(pos))
-                .filter(held -> level.getGameTime() - held.when() <= UNDERMINED_TICKS).map(Undermined::culprit);
+        return undermined.recall(GlobalPos.of(level.dimension(), pos), level.getGameTime());
     }
 
     private static String id(BlockState state) {

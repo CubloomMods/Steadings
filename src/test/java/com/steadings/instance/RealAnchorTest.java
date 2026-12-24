@@ -1,17 +1,32 @@
 package com.steadings.instance;
 
 import com.steadings.anchor.AnchorSettings;
+import com.steadings.anchor.AnchorSettingsParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealAnchorTest {
     private final RealAnchor anchor = new RealAnchor(AnchorSettings.NONE, "minecraft:sand", Optional.of(new UUID(1, 2)),
             Optional.of(new Point(0, 64, 0)));
+
+    @Test
+    void nothingIsAskedByPositionWhileItIsInTheAir() {
+        AnchorSettings lit = AnchorSettingsParser.saved("{\"light\":15}");
+        RealAnchor standing = new RealAnchor(lit, "minecraft:sand", Optional.empty(), Optional.empty());
+        assertEquals(Optional.of(lit), standing.askedByPosition());
+
+        standing.fall(new UUID(1, 2), new Point(0, 64, 0));
+        assertEquals(Optional.empty(), standing.askedByPosition());
+
+        standing.land();
+        assertEquals(Optional.of(lit), standing.askedByPosition());
+    }
 
     private void missFor(int ticks) {
         for (int tick = 0; tick < ticks; tick++) assertFalse(anchor.missed(true));

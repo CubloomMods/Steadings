@@ -27,6 +27,11 @@ public final class RealAnchor {
         return settings;
     }
 
+    /** What is to be answered for by position: nothing while it is in the air, when nothing of it is where it was. */
+    Optional<AnchorSettings> askedByPosition() {
+        return falling == null && settings.asksByPosition() ? Optional.of(settings) : Optional.empty();
+    }
+
     /** The id of the block that stands there, or is falling. */
     public String block() {
         return block;
