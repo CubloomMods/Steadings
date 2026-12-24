@@ -2,12 +2,16 @@ package com.steadings.reaction;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** What one generated landmark remembers for its reactions: standing, what has fired for good and what is cooling down. */
+/**
+ * What one generated landmark remembers for its reactions: standing, what has fired for good, what is cooling down and whom it brought
+ * in.
+ */
 public final class LandmarkMemory {
     /** One rule, for one player or, without one, for the whole landmark. */
     public record Mark(String rule, Optional<UUID> player) {}
@@ -15,6 +19,7 @@ public final class LandmarkMemory {
     private final Map<UUID, Integer> standings = new LinkedHashMap<>();
     private final Set<Mark> used = new LinkedHashSet<>();
     private final Map<Mark, Long> cooling = new LinkedHashMap<>();
+    private final Map<UUID, Reinforcement> brought = new LinkedHashMap<>();
 
     public int standing(UUID player) {
         return standings.getOrDefault(player, 0);
@@ -63,11 +68,38 @@ public final class LandmarkMemory {
         return new LinkedHashMap<>(cooling);
     }
 
+    public Optional<Reinforcement> reinforcement(UUID id) {
+        return Optional.ofNullable(brought.get(id));
+    }
+
+    /** Counts one against the limits, or updates what is known of it. */
+    public void count(Reinforcement reinforcement) {
+        brought.put(reinforcement.id(), reinforcement);
+    }
+
+    public boolean forget(UUID id) {
+        return brought.remove(id) != null;
+    }
+
+    public List<Reinforcement> reinforcements() {
+        return List.copyOf(brought.values());
+    }
+
+    public int countOf(String group) {
+        return (int) brought.values().stream().filter(one -> one.group().equals(group)).count();
+    }
+
+    /** @return how many of this action's may still be brought */
+    public int room(String group, int maxAlive, int landmarkLimit) {
+        return Math.max(0, Math.min(maxAlive - countOf(group), landmarkLimit - brought.size()));
+    }
+
     /** @return puts everything back as it is now, for when what follows could not be saved */
     public Runnable restorePoint() {
         Map<UUID, Integer> standingsNow = new LinkedHashMap<>(standings);
         Set<Mark> usedNow = used();
         Map<Mark, Long> coolingNow = coolingDown();
+        Map<UUID, Reinforcement> broughtNow = new LinkedHashMap<>(brought);
         return () -> {
             standings.clear();
             standings.putAll(standingsNow);
@@ -75,6 +107,8 @@ public final class LandmarkMemory {
             used.addAll(usedNow);
             cooling.clear();
             cooling.putAll(coolingNow);
+            brought.clear();
+            brought.putAll(broughtNow);
         };
     }
 }

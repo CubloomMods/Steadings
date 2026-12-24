@@ -34,7 +34,7 @@ final class ResidentPolicies {
     private static final int HOME_GOAL_PRIORITY = 5;
     private static final double HOME_GOAL_SPEED = 1.0;
     /** Ahead of everything else a mob does. */
-    private static final int GRUDGE_PRIORITY = -1;
+    static final int GRUDGE_PRIORITY = -1;
 
     private ResidentPolicies() {}
 
@@ -70,7 +70,7 @@ final class ResidentPolicies {
 
     private static void listen(Mob mob, ResidentSlot slot) {
         if (mob.targetSelector.getAvailableGoals().stream().noneMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) {
-            mob.targetSelector.addGoal(GRUDGE_PRIORITY, new GrudgeAttackGoal(mob, slot));
+            mob.targetSelector.addGoal(GRUDGE_PRIORITY, GrudgeAttackGoal.of(mob, slot));
         }
         if (mob instanceof PathfinderMob walker && walker.goalSelector.getAvailableGoals().stream()
                 .noneMatch(goal -> goal.getGoal() instanceof GrudgeFleeGoal)) {

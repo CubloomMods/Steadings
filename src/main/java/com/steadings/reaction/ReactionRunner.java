@@ -57,6 +57,8 @@ public final class ReactionRunner {
         private final LandmarkEvent event;
         private final Optional<ServerPlayer> player;
 
+        private final ReinforcementSpawn reinforcements;
+
         private Scene(MinecraftServer server, ServerLevel level, LandmarkSavedData data, LandmarkRecord record, LandmarkEvent event) {
             this.server = server;
             this.level = level;
@@ -64,6 +66,7 @@ public final class ReactionRunner {
             this.record = record;
             this.event = event;
             this.player = event.player().map(uuid -> server.getPlayerList().getPlayer(uuid));
+            this.reinforcements = new ReinforcementSpawn(server, level, data, record, event);
         }
 
         private Trigger trigger() {
@@ -73,7 +76,8 @@ public final class ReactionRunner {
         }
 
         @Override
-        public Optional<Step> prepare(Action action) {
+        public Optional<Step> prepare(String place, Action action) {
+            if (action instanceof Action.Spawn spawn) return reinforcements.prepare(place, spawn);
             if (action instanceof Action.Say say) return say(say);
             if (action instanceof Action.Command command) return Optional.of(command(command));
             if (action instanceof Action.Leave leave) return leave(leave);

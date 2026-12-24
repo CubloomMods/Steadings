@@ -44,6 +44,37 @@ class LandmarkMemoryTest {
         assertEquals(Map.of(), memory.coolingDown());
     }
 
+    private static Reinforcement one(String group) {
+        return new Reinforcement(UUID.randomUUID(), group, "minecraft:overworld", 0, Optional.empty());
+    }
+
+    @Test
+    void reinforcementsAreLimitedPerActionAndPerLandmark() {
+        Reinforcement first = one("a");
+        memory.count(first);
+        memory.count(first.seen("minecraft:the_nether", 3));
+        memory.count(one("a"));
+        memory.count(one("b"));
+
+        assertEquals(3, memory.reinforcements().size());
+        assertEquals(1, memory.room("a", 3, 32));
+        assertEquals(0, memory.room("a", 2, 32));
+        assertEquals(0, memory.room("c", 8, 3));
+        assertTrue(memory.forget(first.id()));
+        assertFalse(memory.forget(first.id()));
+        assertEquals(1, memory.room("c", 8, 3));
+    }
+
+    @Test
+    void aReservationCanBeTakenBack() {
+        Runnable restore = memory.restorePoint();
+        memory.count(one("a"));
+
+        restore.run();
+
+        assertEquals(java.util.List.of(), memory.reinforcements());
+    }
+
     @Test
     void aRestorePointPutsEverythingBack() {
         memory.favor(player, 3);

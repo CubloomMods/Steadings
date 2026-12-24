@@ -35,8 +35,10 @@ public final class ReactionEngine {
                 String key = trigger.kind().name().toLowerCase(Locale.ROOT) + "/" + i;
                 if (!matches(rule, key, memory, trigger, standing)) continue;
                 boolean acted = false;
-                for (Action action : rule.then()) {
-                    Optional<Step> step = action instanceof Action.Favor favor ? favor(favor, memory, trigger) : stage.prepare(action);
+                for (int j = 0; j < rule.then().size(); j++) {
+                    Action action = rule.then().get(j);
+                    Optional<Step> step = action instanceof Action.Favor favor ? favor(favor, memory, trigger)
+                            : stage.prepare(key + "/" + j, action);
                     if (step.isEmpty()) continue;
                     // At once, so that the next one sees what this one has taken up.
                     step.get().record().run();

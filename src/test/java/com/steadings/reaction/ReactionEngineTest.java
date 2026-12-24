@@ -29,13 +29,15 @@ class ReactionEngineTest {
         final List<String> log = new ArrayList<>();
         /** Stands for state outside the memory that recording changes, such as a closed slot. */
         final List<String> recorded = new ArrayList<>();
+        final List<String> places = new ArrayList<>();
         boolean saves = true;
         boolean saveThrows;
         String breaks = "";
         String impossible = "";
 
         @Override
-        public Optional<Step> prepare(Action action) {
+        public Optional<Step> prepare(String place, Action action) {
+            places.add(place);
             String name = action instanceof Action.Say say ? say.text() : ((Action.Command) action).command();
             if (name.equals(impossible)) return Optional.empty();
             if (name.equals("unpreparable")) throw new IllegalStateException();
@@ -238,6 +240,13 @@ class ReactionEngineTest {
                 Optional.of("Alex"), true, 0), stage, (action, failed) -> failures.add(action));
 
         assertEquals(List.of("ruins"), stage.log);
+    }
+
+    @Test
+    void everyActionHasItsOwnPlace() {
+        run(died(say("one"), "{'then': [{'do': 'favor', 'amount': 1}, {'do': 'say', 'text': 'two'}]}"));
+
+        assertEquals(List.of("died/0/0", "died/1/1"), stage.places);
     }
 
     @Test

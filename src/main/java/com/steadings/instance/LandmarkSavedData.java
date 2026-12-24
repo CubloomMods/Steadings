@@ -4,6 +4,7 @@ import com.steadings.Steadings;
 import com.steadings.reaction.LandmarkMemory;
 import com.steadings.reaction.ReactionParser;
 import com.steadings.reaction.Reactions;
+import com.steadings.reaction.Reinforcement;
 import com.steadings.resident.Grudge;
 import com.steadings.resident.Resident;
 import com.steadings.resident.ResidentCodec;
@@ -178,6 +179,17 @@ public final class LandmarkSavedData extends SavedData {
             cooling.add(tag);
         });
         entry.put("cooling", cooling);
+        ListTag brought = new ListTag();
+        memory.reinforcements().forEach(one -> {
+            CompoundTag tag = new CompoundTag();
+            tag.putUUID("id", one.id());
+            tag.putString("group", one.group());
+            tag.putString("dimension", one.dimension());
+            tag.putLong("chunk", one.chunk());
+            one.target().ifPresent(player -> tag.putUUID("target", player));
+            brought.add(tag);
+        });
+        entry.put("reinforcements", brought);
     }
 
     private static CompoundTag save(LandmarkMemory.Mark mark) {
@@ -201,6 +213,12 @@ public final class LandmarkSavedData extends SavedData {
         entry.getList("cooling", Tag.TAG_COMPOUND).forEach(element -> {
             CompoundTag tag = (CompoundTag) element;
             memory.cool(mark(tag), tag.getLong("until"));
+        });
+        entry.getList("reinforcements", Tag.TAG_COMPOUND).forEach(element -> {
+            CompoundTag tag = (CompoundTag) element;
+            Optional<UUID> target = tag.hasUUID("target") ? Optional.of(tag.getUUID("target")) : Optional.empty();
+            memory.count(new Reinforcement(tag.getUUID("id"), tag.getString("group"), tag.getString("dimension"), tag.getLong("chunk"),
+                    target));
         });
     }
 

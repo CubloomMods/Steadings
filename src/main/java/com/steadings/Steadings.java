@@ -14,6 +14,7 @@ import com.steadings.landmark.TemplateInspector;
 import com.steadings.locate.LocateLandmarkCommand;
 import com.steadings.loot.LootContainerProcessor;
 import com.steadings.reaction.ReactionRunner;
+import com.steadings.reaction.Reinforcements;
 import com.steadings.resident.ResidentElement;
 import com.steadings.resident.ResidentLifecycle;
 import net.minecraft.core.registries.Registries;
@@ -98,6 +99,7 @@ public final class Steadings {
         residents.register(NeoForge.EVENT_BUS);
         // Last, so that what a tick noticed is delivered in that tick.
         EVENTS.register(NeoForge.EVENT_BUS);
+        new Reinforcements().register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
