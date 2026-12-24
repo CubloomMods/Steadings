@@ -34,6 +34,7 @@ Domain rules kept apart from the mechanisms around them.
 **CLEAN-005 — Explicit dependencies (MUST).**
 - Compose dependencies at stable entry points and pass them explicitly to domain/application collaborators.
 - No service location inside business operations and no hidden mutable globals.
+- A global is allowed where the framework gives no way to pass the value in, such as code injected into its classes.
 - Native framework registries and pure stateless functions are outside this rule.
 - Keep one canonical implementation of each dependency.
 

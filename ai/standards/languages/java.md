@@ -17,7 +17,7 @@ Only what Java does differently.
 
 **JAVA-003 — Visibility and values (MUST).**
 - Use the narrowest visibility that works, and make a field `final` when it is not reassigned.
-- Use `Optional` for a return value that may be absent, not for fields or parameters.
+- Use `Optional` for a return value that may be absent and for a record component. Do not use it for other fields or parameters.
 - Doc comments use `/** */`.
 
 **JAVA-004 — JUnit 5 (MUST).**
@@ -28,3 +28,7 @@ Only what Java does differently.
 **JAVA-005 — Google Java Format (MUST).**
 - Format with `google-java-format` in AOSP mode, run by Spotless.
 - Install the [shared commit hook](../generic/commit-checks.md) instead of writing a project one.
+
+**JAVA-006 — Use case shape (MUST).**
+- A use case is a class named `<Operation>UseCase` with one public method, `execute()`.
+- `execute()` takes one record named `<Operation>Params`.

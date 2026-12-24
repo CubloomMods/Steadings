@@ -42,6 +42,7 @@ How code is written in every language.
 **STYLE-006 — One failure hierarchy (MUST).**
 - Define expected failure types once, in a central domain-safe hierarchy under `core/errors/`.
 - Features refer to these types and do not declare parallel ones.
+- Keep a few general kinds. Add a kind only when code or a test treats it differently.
 - Only the types are central. The responsible layer detects, catches and translates each error.
 - The hierarchy does not depend on user interface, transport or persistence code.
 

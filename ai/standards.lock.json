@@ -1,6 +1,6 @@
 {
   "files": {
-    "architectures/clean.md": "913976b24131983d97d447bec4c636f3dc3071b5c866fc99f8070d16b3f35d60",
+    "architectures/clean.md": "146ceedcade932226e1585f2fdfc643b90df37930f0362ad9cbf4ff5ed31bff8",
     "architectures/feature-first.md": "627c89d8d66db07f9fd9095e4307f129e2d4ba1973ef393c82546ab6d84d247d",
     "architectures/state-and-contracts.md": "f377ed73ab577c4e08d77c5bc4eafafc2770bbfff8df04e50b5ece07e4847f5f",
     "frameworks/neoforge.md": "41f6f6d7918fc227f842a05269b99321dbc40a2d943f32d87d1cc9d8afd0ca7f",
@@ -10,16 +10,16 @@
     "generic/git.md": "42c69abe0a779cf74ab9a12e923464265ea7cf8fadde404af96f9aac2c0f7575",
     "generic/implementation.md": "ef6be25b6d5bf0ad3b84547e2d4ef4a512fe696fce13558226cb85621778317d",
     "generic/review.md": "e86f61f0721442a17d775714b636eabfd3ea222a0b78332bf98383cfc17dc66c",
-    "generic/style.md": "0783ff893a36b6a65d7bf740a0812cf24c1c8234b524a75275d294769d57039f",
+    "generic/style.md": "90ed4e7456f42cd554d140bb892644930c01b4d0549fa3d22e6ad709b7781095",
     "generic/testing.md": "063b315f6b1422fba85568a31e021a5bd08f11ff6f7835cfdff2303601b5ec6b",
     "generic/writing-rules.md": "41cb6cc3a32b40345cb67532b2e5346c0c55db5ad1b1a2934308a581576af834",
-    "languages/java.md": "c9ed7514f16db6ded7339e37d435fffc45f0aa669e0dbffe7d8c88f630cb5c31",
+    "languages/java.md": "8a7fca3c6d077a385fe4ed07b4513ab0d05972a35afd8f7f2d0512a250ecdf8e",
     "profiles/java-neoforge.md": "fc2c21d782dc2945d2644bb02205d3d1e8428310ebd19e4a112ab06a03505e27"
   },
   "modules": [
     "profiles/java-neoforge.md"
   ],
-  "ref": "9f182ca6d18099003188d8ab4fc999f7c1b399e0",
+  "ref": "6d8b29fc00c63c4d5d8432e0e26cb7ddbf0e5a0b",
   "repository": "https://github.com/Soneka96/engineering-standards.git",
   "resolved_modules": [
     "architectures/clean.md",
