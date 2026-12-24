@@ -147,6 +147,14 @@ class ReactionParserTest {
     }
 
     @Test
+    void textThatCannotBeReadIsKeptWithoutRules() {
+        Reactions kept = Reactions.unreadable("{\"healed\": []}");
+
+        assertTrue(kept.isEmpty());
+        assertEquals("{\"healed\": []}", kept.source());
+    }
+
+    @Test
     void standingStaysWithinItsBounds() {
         assertEquals(100, Standing.add(90, 200));
         assertEquals(-100, Standing.add(-90, -200));

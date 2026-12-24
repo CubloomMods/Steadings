@@ -150,13 +150,16 @@ public final class LandmarkSavedData extends SavedData {
         return slot;
     }
 
-    /** A landmark whose saved reactions this version cannot read goes on without them; the world still loads. */
+    /**
+     * A landmark whose saved reactions this version cannot read goes on without them; the world still loads. Their text and what the
+     * landmark remembers stay in the save.
+     */
     static Reactions reactions(String type, String source) {
         try {
             return ReactionParser.stored(source);
         } catch (IllegalArgumentException unreadable) {
             Steadings.LOG.error("Landmark '{}' has reactions that cannot be read, so it has none: {}", type, unreadable.getMessage());
-            return Reactions.NONE;
+            return Reactions.unreadable(source);
         }
     }
 
@@ -235,7 +238,7 @@ public final class LandmarkSavedData extends SavedData {
             ListTag slots = new ListTag();
             record.slots().forEach(slot -> slots.add(save(slot)));
             entry.put("slots", slots);
-            if (!record.reactions().isEmpty()) {
+            if (!record.reactions().source().isEmpty()) {
                 entry.putString("reactions", record.reactions().source());
                 save(record.memory(), entry);
             }

@@ -18,6 +18,11 @@ public record Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroy
         destroyed = List.copyOf(destroyed);
     }
 
+    /** No rules, but the saved text is kept for a version that can read it. */
+    public static Reactions unreadable(String source) {
+        return new Reactions(List.of(), List.of(), List.of(), source);
+    }
+
     public List<Rule> on(LandmarkEvent.Kind kind) {
         return switch (kind) {
             case ATTACKED -> attacked;
