@@ -8,11 +8,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 
 import java.util.Optional;
 
@@ -48,7 +50,27 @@ public final class AnchorBlockEntity extends BlockEntity {
                 ? AnchorSettingsParser.saved(tag.getString(SETTINGS_KEY))
                 : AnchorSettings.NONE;
         disguise = settings.block().flatMap(AnchorInspector::disguise);
+        light();
         redraw();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        light();
+    }
+
+    /**
+     * The light an anchor gives off depends on its data, which the light engine cannot ask for from its thread, so it is handed to
+     * NeoForge's light manager. The server's is saved with the chunk; a client's is sent with a whole chunk only, so it is also set
+     * there as the data arrives.
+     */
+    private void light() {
+        if (level == null) return;
+        AuxiliaryLightManager lights = level.getAuxLightManager(worldPosition);
+        if (lights == null) return;
+        lights.setLightAt(worldPosition, settings.light().orElseGet(() -> disguise
+                .map(state -> state.getLightEmission(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)).orElse(0)));
     }
 
     @Override

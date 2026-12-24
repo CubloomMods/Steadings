@@ -12,15 +12,19 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
+import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * The block a creator puts in a template: losing it destroys the landmark. Minecraft calls onRemove for every change of a loaded
@@ -54,6 +58,60 @@ public final class AnchorBlock extends Block implements EntityBlock {
                 .or(anchor::disguise)
                 .map(like -> like.getSoundType(level, pos, entity))
                 .orElseGet(() -> super.getSoundType(state, level, pos, entity));
+    }
+
+    /** Mined like its settings say, else like its disguise, else like the plain anchor. */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor) || anchor.settings().isEmpty()) {
+            return super.getDestroyProgress(state, player, level, pos);
+        }
+        float hardness = anchor.settings().hardness()
+                .orElseGet(() -> anchor.disguise().orElse(state).getDestroySpeed(level, pos));
+        if (hardness == -1.0F) return 0.0F;
+        BlockState mined = anchor.settings().tool().map(tool -> minedBy(tool, state))
+                .orElseGet(() -> anchor.disguise().orElse(state));
+        int ticksPerHardness = EventHooks.doPlayerHarvestCheck(player, mined, level, pos) ? 30 : 100;
+        return player.getDigSpeed(mined, pos) / hardness / ticksPerHardness;
+    }
+
+    /** A block of Minecraft's that the tool is for, so that speed, enchantments and effects count as they do there. */
+    private static BlockState minedBy(AnchorTool tool, BlockState plain) {
+        return switch (tool) {
+            case NONE -> plain;
+            case PICKAXE -> Blocks.STONE.defaultBlockState();
+            case AXE -> Blocks.OAK_PLANKS.defaultBlockState();
+            case SHOVEL -> Blocks.DIRT.defaultBlockState();
+            case HOE -> Blocks.HAY_BLOCK.defaultBlockState();
+        };
+    }
+
+    @Override
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) {
+            return super.getExplosionResistance(state, level, pos, explosion);
+        }
+        return anchor.settings().blastResistance()
+                .or(() -> anchor.disguise().map(disguise -> disguise.getExplosionResistance(level, pos, explosion)))
+                .orElseGet(() -> super.getExplosionResistance(state, level, pos, explosion));
+    }
+
+    @Override
+    public float getFriction(BlockState state, LevelReader level, BlockPos pos, Entity entity) {
+        if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return super.getFriction(state, level, pos, entity);
+        return anchor.disguise().map(disguise -> disguise.getFriction(level, pos, entity))
+                .orElseGet(() -> super.getFriction(state, level, pos, entity));
+    }
+
+    @Override
+    public boolean hasDynamicLightEmission(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        AuxiliaryLightManager lights = level.getAuxLightManager(pos);
+        return lights == null ? 0 : lights.getLightAt(pos);
     }
 
     /** Minecraft calls this on clients only, now and then, for blocks near the player. */
@@ -103,7 +161,11 @@ public final class AnchorBlock extends Block implements EntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (level instanceof ServerLevel server && !newState.is(this)) events.anchorLost(server, pos);
+        if (level instanceof ServerLevel server && !newState.is(this)) {
+            events.anchorLost(server, pos);
+            AuxiliaryLightManager lights = server.getAuxLightManager(pos);
+            if (lights != null) lights.removeLightAt(pos);
+        }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

@@ -7,6 +7,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -18,6 +19,8 @@ import java.util.function.Consumer;
  * anchor just keeps its own look, sound or lack of particle.
  */
 public final class AnchorInspector {
+    private static final float OBSIDIAN_RESISTANCE = 1200.0F;
+
     private AnchorInspector() {}
 
     public static AnchorSettings usable(AnchorSettings settings, Consumer<String> warnings) {
@@ -37,7 +40,20 @@ public final class AnchorInspector {
             warnings.accept("anchor: '" + settings.particle().get() + "' is not a particle that needs no settings of its own");
             usable = usable.withoutParticle();
         }
+        warnIfItCannotBeDestroyed(usable, warnings);
         return usable;
+    }
+
+    /** Allowed, but worth knowing: a landmark is destroyed only by losing its anchor. */
+    private static void warnIfItCannotBeDestroyed(AnchorSettings settings, Consumer<String> warnings) {
+        Optional<Block> disguise = settings.block().flatMap(AnchorInspector::disguise).map(BlockState::getBlock);
+        if (settings.hardness().or(() -> disguise.map(Block::defaultDestroyTime)).filter(hardness -> hardness == -1.0F).isPresent()) {
+            warnings.accept("anchor: players cannot mine it; set \"hardness\" if they should");
+        }
+        if (settings.blastResistance().or(() -> disguise.map(Block::getExplosionResistance))
+                .filter(resistance -> resistance >= OBSIDIAN_RESISTANCE).isPresent()) {
+            warnings.accept("anchor: explosions cannot destroy it; set \"blastResistance\" if they should");
+        }
     }
 
     /** The block state an anchor can pass for: a full, solid cube drawn by its model. */
