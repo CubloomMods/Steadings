@@ -1,6 +1,7 @@
 package com.steadings.anchor;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.steadings.Steadings;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -60,10 +61,15 @@ public final class AnchorInspector {
     public static Optional<BlockState> disguise(String text) {
         try {
             BlockState state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
-            boolean cube = state.getRenderShape() == RenderShape.MODEL
+            // An anchor passing for an anchor would ask itself for every answer, for ever.
+            boolean cube = !(state.getBlock() instanceof AnchorBlock) && state.getRenderShape() == RenderShape.MODEL
                     && state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
             return cube ? Optional.of(state) : Optional.empty();
         } catch (CommandSyntaxException unknown) {
+            return Optional.empty();
+        } catch (RuntimeException broken) {
+            // A modded block may expect a real world around it. That costs its disguise, not the landmark or the chunk.
+            Steadings.LOG.warn("Could not inspect the block '{}' for an anchor disguise", text, broken);
             return Optional.empty();
         }
     }

@@ -1,5 +1,6 @@
 package com.steadings.anchor;
 
+import com.steadings.Steadings;
 import com.steadings.event.LandmarkEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,6 +31,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import net.neoforged.neoforge.event.EventHooks;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * The block a creator puts in a template: losing it destroys the landmark. Minecraft calls onRemove for every change of a loaded
  * chunk's block (player, explosion, mob, command), so no block events and no scanning are needed. World generation does not call it.
@@ -45,6 +49,8 @@ public final class AnchorBlock extends Block implements EntityBlock {
     private static final int AMBIENT_SOUND_CHANCE = 3;
 
     private final LandmarkEvents events;
+    /** Disguises whose own particles and noises failed; only the client's thread asks. */
+    private final Set<Block> silenced = new HashSet<>();
 
     public AnchorBlock(Properties properties, LandmarkEvents events) {
         super(properties);
@@ -152,16 +158,47 @@ public final class AnchorBlock extends Block implements EntityBlock {
                 .ifPresent(damage -> entity.hurt(level.damageSources().cactus(), damage));
     }
 
+    /**
+     * Whether it is drawn at full brightness, as a magma block is. Drawing a face asks about the space in front of it, with the anchor's
+     * state, so the anchors beside that space count too.
+     */
+    public static boolean drawnFullBright(BlockState state, BlockGetter level, BlockPos pos) {
+        if (glowsAt(level, pos)) return true;
+        if (level.getBlockState(pos).is(state.getBlock())) return false;
+        for (Direction side : Direction.values()) {
+            if (glowsAt(level, pos.relative(side))) return true;
+        }
+        return false;
+    }
+
+    private static boolean glowsAt(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor
+                && anchor.disguise().filter(disguise -> disguise.emissiveRendering(level, pos)).isPresent();
+    }
+
     /** Minecraft calls this on clients only, now and then, for blocks near the player. */
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (!(level.getBlockEntity(pos) instanceof AnchorBlockEntity anchor)) return;
+        if (anchor.settings().keepsOwnAmbience()) anchor.disguise().ifPresent(disguise -> ambience(disguise, level, pos, random));
         anchor.settings().particle().ifPresent(id -> particles(level, pos, random, id));
         anchor.settings().ambientSound().ifPresent(id -> {
             if (random.nextInt(AMBIENT_SOUND_CHANCE) != 0) return;
             level.playLocalSound(pos, SoundEvent.createVariableRangeEvent(ResourceLocation.parse(id)), SoundSource.BLOCKS,
                     1.0F, 1.0F, false);
         });
+    }
+
+    /** The disguise's own particles and noises. A modded block may expect to really be there; it is then not asked again. */
+    private void ambience(BlockState disguise, Level level, BlockPos pos, RandomSource random) {
+        Block block = disguise.getBlock();
+        if (silenced.contains(block)) return;
+        try {
+            block.animateTick(disguise, level, pos, random);
+        } catch (RuntimeException broken) {
+            silenced.add(block);
+            Steadings.LOG.warn("The particles and noises of '{}' do not work for an anchor disguise", disguise, broken);
+        }
     }
 
     /** Just outside its faces, since a particle inside a full block is not seen. */

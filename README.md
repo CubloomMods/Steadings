@@ -256,7 +256,7 @@ An anchor can pass for any block. Put the plain anchor in your template as usual
 
 - Everything is optional. A landmark without `anchor` has the plain anchor, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
 - `contactDamage` hurts players, residents and other mobs alike, as a cactus does, armour included. A resident with `protectFrom: ["environment"]` is safe. To be touchable from the side, its collision box is one pixel smaller than it looks.
-- What `block` gives also includes how slippery it is. It does not include what a block does by itself, such as a magma block's burning, or how soul sand slows you.
+- What `block` gives also includes how slippery it is, how it glows (a magma block stays bright in the dark) and its own particles and noises, such as the drips of crying obsidian. Writing `particle` or `ambientSound` replaces those particles and noises. It does not include what a block does by itself, such as a magma block's burning, or how soul sand slows you.
 - An obsidian disguise is safe from TNT and a bedrock one cannot be mined, so players could not destroy that landmark. The log warns; `blastResistance` or `hardness` overrides it.
 - `block` must be a full, solid block, so not glass, leaves, stairs or chests. One the game does not have, or cannot use, is named in the log and the anchor keeps its own look.
 - Its name stays **Landmark Anchor**: the debug screen (F3), and mods that show what you look at, give it away. It still drops nothing.

@@ -91,7 +91,7 @@ public final class Steadings {
     public static final DeferredBlock<AnchorBlock> ANCHOR = BLOCKS.registerBlock("anchor", properties -> new AnchorBlock(properties, EVENTS),
             // The shape depends on the block entity, so Minecraft must ask each time; it then needs telling that the block is solid.
             BlockBehaviour.Properties.of().strength(5.0F, 6.0F).pushReaction(PushReaction.BLOCK).noLootTable()
-                    .dynamicShape().forceSolidOn());
+                    .dynamicShape().forceSolidOn().emissiveRendering(AnchorBlock::drawnFullBright));
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AnchorBlockEntity>> ANCHOR_ENTITY =

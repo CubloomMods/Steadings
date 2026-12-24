@@ -29,6 +29,11 @@ public record AnchorSettings(Optional<String> block, Optional<Float> hardness, O
         return equals(NONE);
     }
 
+    /** Whether the disguise's own particles and noises are wanted: a written one replaces them, since the block makes them as one. */
+    public boolean keepsOwnAmbience() {
+        return particle.isEmpty() && ambientSound.isEmpty();
+    }
+
     /** The landmark file's form of these settings, holding only what is set. */
     public String json() {
         JsonObject json = new JsonObject();
