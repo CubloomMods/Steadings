@@ -15,6 +15,7 @@ The full list for this mod is the [NeoForge profile](ai/standards/profiles/java-
 | Write tests | [Testing](ai/standards/generic/testing.md) |
 | Do a task | [Implementation](ai/standards/generic/implementation.md), [Git](ai/standards/generic/git.md), [Commit checks](ai/standards/generic/commit-checks.md) |
 | Review a change | [Review](ai/standards/generic/review.md) |
+| Answer the owner | [Answers](ai/standards/generic/answers.md) |
 | Write docs or the changelog | [Documentation](ai/standards/generic/documentation.md) |
 
 ## This project

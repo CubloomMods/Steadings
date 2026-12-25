@@ -25,6 +25,7 @@ class CheckRealAnchorUseCaseTest {
         private final List<String> done = new ArrayList<>();
         private String block = "minecraft:stone";
         private boolean piston;
+        private boolean refusesBlocks;
 
         @Override
         public String block() {
@@ -32,9 +33,11 @@ class CheckRealAnchorUseCaseTest {
         }
 
         @Override
-        public void place(String state) {
+        public boolean place(String state) {
             done.add("place");
+            if (refusesBlocks) return false;
             block = state;
+            return true;
         }
 
         @Override
@@ -96,6 +99,19 @@ class CheckRealAnchorUseCaseTest {
             execute();
 
             assertEquals(List.of("place", "changed", "touch", "touch"), spot.done);
+        }
+
+        @Test
+        void executeTriesAgainInsteadOfReportingLostWhenTheBlockCannotBePlaced() {
+            spot.block = "minecraft:copper_ore";
+            spot.refusesBlocks = true;
+            anchor.toPlace("minecraft:stone");
+
+            execute();
+            execute();
+
+            assertEquals(List.of("place", "place"), spot.done);
+            assertEquals(Optional.of("minecraft:stone"), anchor.unplaced());
         }
     }
 }

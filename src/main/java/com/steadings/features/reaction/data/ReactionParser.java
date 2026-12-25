@@ -305,7 +305,7 @@ public final class ReactionParser {
         if (action.has("nbt")) {
             nbt = Optional.of(text(where, action, "nbt", MAX_COMMAND));
             try {
-                snbtKeys.apply(nbt.get());
+                var unused = snbtKeys.apply(nbt.get()); // Only to check that it parses.
             } catch (IllegalArgumentException invalid) {
                 throw FailureException.within(where + "bad \"nbt\": ", invalid);
             }

@@ -4,7 +4,7 @@ How to build, run and release Steadings.
 
 Java 21, Minecraft 1.21.1, NeoForge; exact versions in gradle.properties. Use the Gradle wrapper.
 
-- ./gradlew build — check formatting, compile, test and build.
+- ./gradlew build — check formatting, compile with Error Prone, test and build.
 - ./gradlew spotlessApply — format the Java code.
 - ./gradlew runClient — development client (configured in build.gradle).
 - ./gradlew runServer — development dedicated server in run/; it needs run/eula.txt.

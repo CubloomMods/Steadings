@@ -31,7 +31,7 @@ jobs:
 
       - name: Check the shared rules and the changelog
         run: |
-          python3 "$RUNNER_TEMP/standards/tooling/sync.py" --repo . --check
+          python3 "$RUNNER_TEMP/standards/tooling/sync.py" --repo . --check --source "$RUNNER_TEMP/standards"
           python3 "$RUNNER_TEMP/standards/tooling/check_docs.py" --repo .
           python3 "$RUNNER_TEMP/standards/tooling/hooks/install.py" --repo . --check
 

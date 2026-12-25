@@ -408,11 +408,12 @@ public final class RealAnchors {
         }
 
         @Override
-        public void place(String state) {
-            AnchorInspector.block(state)
-                    .ifPresent(block ->
+        public boolean place(String state) {
+            return AnchorInspector.block(state)
+                    .map(block ->
                             level.setBlock(
-                                    pos, block, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+                                    pos, block, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE))
+                    .orElse(false);
         }
 
         @Override

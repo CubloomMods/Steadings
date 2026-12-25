@@ -26,8 +26,9 @@ Only what Java does differently.
 - A group is a `@Nested` class with a `@DisplayName`.
 - Write test doubles by hand until that costs more than a library.
 
-**JAVA-005 — Google Java Format (MUST).**
+**JAVA-005 — Format and analysis (MUST).**
 - Format with `google-java-format` in AOSP mode, run by Spotless.
+- Analyze with Error Prone while compiling. An Error Prone error blocks the commit and the build.
 - Install the [shared commit hook](../generic/commit-checks.md) instead of writing a project one.
 
 **JAVA-006 — Use case shape (MUST).**

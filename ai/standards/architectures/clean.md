@@ -11,7 +11,7 @@ Domain rules kept apart from the mechanisms around them.
 
 **CLEAN-002 — Infrastructure ownership (MUST).**
 - Persistence, HTTP clients, filesystems, game-engine callbacks, IPC and event registries own their platform access.
-- Translate between external formats and internal contracts at the responsible boundary, except where the selected stack profile defines an inherited data model/typed domain entity contract (see Flutter).
+- Translate between external formats and internal contracts at the responsible boundary.
 - In all cases, persistence/JSON operations are the data layer's responsibility.
 
 **CLEAN-003 — One use case per operation (MUST).**
@@ -58,19 +58,13 @@ Domain rules kept apart from the mechanisms around them.
 - An unexpected error stays an exception.
 
 **CLEAN-009 — Entities first, DTOs when needed (MUST).**
-- Use the `Entity` + extending serializable `Model` boundary for ordinary domain data.
+- Domain logic and presentation use entities, which need no serialization.
+- The data layer owns serialization, in models that map to and from entities.
+- A framework or language file says whether a model extends its entity or converts to it.
 - Add a separate DTO contract or DTO model only when a transfer/operation payload differs in semantics or shape from the entity and model.
 - Do not generate parallel DTO classes as boilerplate.
 - Data-only request/response representations may stay in the data layer.
 - Domain-visible DTO contracts are domain-safe and have explicit mapping at the appropriate boundary.
 - This does not bypass domain `Params` types (CLEAN-004) or generated serialization for JSON-backed data models.
-
-```text
-UserModel extends UserEntity              # Default domain-data mapping.
-CreateUserRequestDtoModel                 # Only if the create payload has
-                                          # a genuinely distinct contract.
-```
-
-- Domain logic and presentation use entities, which need no serialization. Data models extend them and own serialization.
 - Datasources return models. Repositories and use cases return entities.
 - An action that only changes the interface needs no invented data layers or use case.
