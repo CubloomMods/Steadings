@@ -54,8 +54,6 @@ Version changes and tags belong to release preparation unless explicitly approve
 
 A consumer may formally override branch naming when it has a documented reason. The naming default must not trigger renaming an in-progress branch without checking its remote and PR state.
 
-A consumer may formally override branch naming when it has a documented reason. The naming default must not trigger renaming an in-progress branch without checking its remote and PR state.
-
 **GIT-010 — Task files (MUST).**
 - Every task has a file, `docs/tasks/<task-id>.md`, written before its code.
 - `## Task` says what was asked. `## Done when` says what must be true, for the developer to correct.

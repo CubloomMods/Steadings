@@ -35,6 +35,11 @@ Applies to the documentation and changelogs of every project that follows these 
 
 **DOC-003 — One home for each fact (MUST).** State a fact in one document and link to it from the others. `AGENTS.md` links to rules and does not repeat them.
 
+**DOC-007 — Where a rule goes (MUST).**
+- A rule about how to code, test, review or work that another project could use goes in the shared standards.
+- A project's own files hold only rules that are true of that project alone.
+- When asked to document such a rule, change the shared standards and then sync the project.
+
 **DOC-004 — Documents describe today (MUST).**
 - Update the owning document in the same change that makes it wrong.
 - Delete finished plans, checklists and reports. Git keeps them.

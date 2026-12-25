@@ -106,6 +106,15 @@ This narrows STATE-004 for NeoForge mods.
 - When relevant, verify registration, world lifecycle, dedicated server compatibility, save/load and gameplay on a supported NeoForge runtime.
 - Do not attempt to mock the whole engine; deterministic fixtures and targeted runtime smoke tests are preferred.
 
+**NEOFORGE-013 — Behaviour that needs a player (MUST).**
+- Test it with a real client on a throwaway server before calling it something only the developer can check.
+- Point both runs at new game folders with an init script, and join with `--quickPlayMultiplayer`.
+- Bind the server to `127.0.0.1` with `online-mode=false`, and drive the game with RCON commands.
+- Keep away from the world spawn when a test needs chunks to unload and load again.
+- Run the same scenarios against the base branch, so that the change has something to compare with.
+- Never use the developer's worlds, and stop every process the test started.
+- Leave to the developer how it looks and feels.
+
 **NEOFORGE-012 — Gradle tooling (MUST).**
 - Use Gradle for build, test and analysis.
 - Format and analyze as JAVA-005 says.
