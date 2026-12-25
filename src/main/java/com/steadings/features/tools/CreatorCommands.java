@@ -230,7 +230,11 @@ public final class CreatorCommands {
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         var placements = state.getPlacementsForStructure(holder);
         if (placements.isEmpty()) {
-            say(source, id + " never generates in this dimension: none of its biomes are here.");
+            say(
+                    source,
+                    id
+                            + " never generates here: this dimension has none of its biomes, or the"
+                            + " world type (such as superflat) leaves it out.");
             return 0;
         }
         boolean offered =
