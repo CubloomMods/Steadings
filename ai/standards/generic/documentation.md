@@ -16,6 +16,7 @@ Applies to the documentation and changelogs of every project that follows these 
 | `docs/architecture.md` | How the parts fit together |
 | `docs/development.md` | Setup, commands and release steps |
 | `docs/roadmap.md` | Work that is left to do |
+| `docs/performance.md` | The current performance baseline |
 | `ai/standards/` | Synced shared rules, never edited by hand |
 | `ai/project/` | Rules that only this project has, and its exceptions |
 

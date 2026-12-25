@@ -54,3 +54,36 @@ What to test and how to name it, in every language.
 - Use real value objects, and do not mock the unit under test.
 - Do not add a mocking library or a wrapper only to raise coverage.
 - Assert an interaction only when it is part of the behavior.
+
+**TEST-013 — Measure on an idle machine (MUST).**
+- Before measuring performance on a developer's machine, say that measurements are about to start and how long they take.
+- Ask the developer to close other software and stop using the machine, and wait for their go-ahead.
+
+**TEST-014 — Checks and measurements (MUST).**
+- A check is a test with a pass or fail answer, such as a limit on queued work or a count of repeated calculations. It runs with the other tests.
+- A measurement times the running software or records its memory use. Run one only when the developer asks.
+- When a change could be slower, say so and offer a measurement. Do not start it.
+- When a rule needs a measurement, ask the developer for it.
+
+**TEST-015 — Same machine and settings (MUST).**
+- Record with every result the processor, memory, operating system, runtime versions, commit and command.
+- Record each setting that changes speed: power source, system power mode, vendor performance mode and graphics mode.
+- Record the display refresh rate when the result depends on drawing to the screen.
+- Read what software can read, and ask the developer to confirm the rest.
+- Compare two results only when machine, settings and scenario match.
+- When the same machine has a different setting, such as running on battery, ask the developer to restore it first.
+- When it cannot be restored, measure both sides again.
+- Record hardware specifications, never the machine name, serial number or user name.
+
+**TEST-016 — Repeatable runs (MUST).**
+- Run measurements from a committed script with fixed seeds and scenarios.
+- Run each side at least three times, alternating sides, and report the median and the range.
+- Run fewer times only when the developer agrees, and state the number of runs with the result.
+- A difference inside the range is not a change.
+
+**TEST-017 — Baselines (MUST).**
+- `docs/performance.md` holds the current baseline: results, what they ran on and the command.
+- A baseline states its commit and date, and describes that run only.
+- A code change does not by itself require a new baseline. A new measurement replaces the old one.
+- A change's before and after go in its pull request.
+- The task register links to results and holds no numbers.

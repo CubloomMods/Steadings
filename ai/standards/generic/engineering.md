@@ -73,3 +73,12 @@ These words mean the following in every rule.
 - Apply these rules to new and materially changed code, and track existing deviations as approved exceptions.
 - A task that is itself an adoption refactor may change all of the code.
 - Do not require unrelated mass refactors.
+
+**ENG-015 — Avoid obvious waste (MUST).**
+
+In code that runs per tick, frame, request or item:
+
+- Calculate once a value that needs I/O or a loop, and reuse it while its inputs are unchanged.
+- Run cheap checks before costly ones.
+- Give every cache and queue a size limit.
+- Optimize further only when a measurement shows the need.

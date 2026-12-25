@@ -98,7 +98,7 @@ This narrows STATE-004 for NeoForge mods.
 - Budget per-tick work.
 - Avoid eager chunk loading, unbounded scans and blocking operations on the game thread.
 - Favor event-driven updates, stable indexes and bounded/deferred processing with lifecycle-correct cleanup.
-- Measure worst-case behavior under realistic world sizes.
+- Design for the worst case of realistic world sizes, and check limits with tests (TEST-014).
 - Preserve deterministic world-generation constraints.
 
 **NEOFORGE-011 — Unit and runtime verification (MUST).**

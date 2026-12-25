@@ -41,6 +41,7 @@ How work is tracked and published.
 - The task, or the skill or workflow invoked for it, decides how far an agent goes: commit, push, pull request, merge, tag or deploy.
 - When it does not say, ask.
 - Permission to write code is not permission to publish it.
+- An agent skips the branch and pull request only when the developer says so for that change.
 
 **GIT-008 — Merge safety (MUST).** Review diff, CI, status, target branch and side effects before merge. Never force-push shared integration branches without explicit approval.
 
