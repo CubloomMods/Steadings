@@ -1,13 +1,14 @@
 # Tasks
 
-The task IDs of Steadings and their pull requests. An ID is never reused.
+Every task of Steadings, its status and its pull requests. An ID is never reused. Tasks from `0009` on have their own file.
 
-| Task | What | Pull requests |
-| --- | --- | --- |
-| 0001 | Configurable landmarks, their lifecycle and resident policies | #3, #4, #5 |
-| 0007 | Version 0.3.0 ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)) | #8, #9, #10, #11, #12 |
-| 0008 | Adopt the shared standards and refactor | #13 |
-| 0009 | Validate 0.3.0 together ([Issue #14](https://github.com/CubloomMods/Steadings/issues/14)) | #19 |
-| 0010 | Optional example landmark ([Issue #15](https://github.com/CubloomMods/Steadings/issues/15)) | #20 |
-| 0012 | Commands for modpack creators ([Issue #17](https://github.com/CubloomMods/Steadings/issues/17)) | #18 |
-| 0013 | Faster generation, no overlapping buildings, terminal validate and fixes | #21 |
+| Task | What | Status | Pull requests |
+| --- | --- | --- | --- |
+| 0001 | Configurable landmarks, their lifecycle and resident policies | Done | #3, #4, #5 |
+| 0007 | Version 0.3.0 features ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)) | Done | #8, #9, #10, #11, #12 |
+| 0008 | Adopt the shared standards and refactor | Done | #13 |
+| [0009](tasks/0009.md) | Validate 0.3.0 together ([Issue #14](https://github.com/CubloomMods/Steadings/issues/14)) | In review | #19 |
+| [0010](tasks/0010.md) | Optional example landmark ([Issue #15](https://github.com/CubloomMods/Steadings/issues/15)) | In review | #20 |
+| [0011](tasks/0011.md) | Gameplay screenshots, README and CurseForge ([Issue #16](https://github.com/CubloomMods/Steadings/issues/16)) | Planned | |
+| [0012](tasks/0012.md) | Commands for modpack creators ([Issue #17](https://github.com/CubloomMods/Steadings/issues/17)) | In review | #18 |
+| [0013](tasks/0013.md) | Faster generation, no overlapping buildings, terminal validate and fixes | In review | #21 |

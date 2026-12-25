@@ -10,6 +10,7 @@ import json
 import os
 import platform
 import queue
+import re
 import shutil
 import statistics
 import subprocess
@@ -77,6 +78,18 @@ def environment():
             found["G-Helper mode"] = modes.get(settings.get("performance_mode"), "unknown")
             found["G-Helper GPU"] = f"mode {settings.get('gpu_mode')}, auto {settings.get('gpu_auto')}"
     return found
+
+
+def baseline():
+    """The task file and section with the latest dated performance results, or None."""
+    dated = []
+    for file in sorted((ROOT / "docs" / "tasks").glob("*.md")):
+        found = re.search(r"^## Performance$(.*?)(?=^## |\Z)", file.read_text(encoding="utf-8"),
+                          re.MULTILINE | re.DOTALL)
+        date = found and re.search(r"\*\*Date:\*\* (\d{4}-\d{2}-\d{2})", found[1])
+        if date:
+            dated.append((date[1], file.name, found[1]))
+    return max(dated, default=None)
 
 
 def landmark(folder, name, **fields):
@@ -232,12 +245,12 @@ def main():
     machine = environment()
     if machine["Power source"] == "battery":
         sys.exit("Plug the machine in first: battery settings change the results")
-    baseline = ROOT / "docs" / "performance.md"
-    if baseline.is_file():
-        known = baseline.read_text(encoding="utf-8")
-        differs = [name for name, value in machine.items() if f"| {name} | {value} |" not in known]
+    known = baseline()
+    if known:
+        _, file, section = known
+        differs = [name for name, value in machine.items() if f"| {name} | {value} |" not in section]
         if differs:
-            print("Differs from docs/performance.md, so measure both sides again:", ", ".join(differs))
+            print(f"Differs from docs/tasks/{file}, so measure both sides again:", ", ".join(differs))
     for name, value in machine.items():
         print(f"{name}: {value}", flush=True)
     commits = {name: git("rev-parse", commit) for name, commit in sides.items()}
