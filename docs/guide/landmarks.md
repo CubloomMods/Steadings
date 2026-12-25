@@ -94,6 +94,7 @@ Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 - The set must come from Minecraft or from an installed mod, under that mod's id. Anything else, including other Steadings landmarks (use `minDistance`) and datapack-only sets, is ignored with a warning, because a missing set would stop the world from loading.
 
 ## Good to know
+- A ship or dock on water needs `"allowWater": true` and `"terrainAdaptation": "none"`. The default, `beard_thin`, builds an island under it.
 - A superflat world generates only the structure sets it lists, by default villages and strongholds, so no landmarks. Add `steadings:<id>` to `structure_overrides` to get them.
 - The template's **north side is its front**: residents face that way, however the landmark is rotated.
 - Changes to landmark files, templates and your loot tables need a restart or reopening the world. `/reload` does not apply them.
