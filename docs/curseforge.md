@@ -26,6 +26,14 @@ Steadings generates **nothing** until you configure a landmark.
 
 The buildings in these pictures are **not part of Steadings**. Church from [GYREE Structures](https://modrinth.com/datapack/gye-structures) by gye20 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), ship from [Ships](https://modrinth.com/mod/ships) by EMD123 (Apache-2.0). Residents, loot and anchor were added for the pictures, which use the Complementary Reimagined shaders.
 
+## What you can configure
+
+- **Residents:** any mob, including modded ones, with respawning, a home area and protection. Some mods' custom AI may not follow every setting.
+- **Loot:** chests filled from your own loot tables.
+- **Reactions:** speak, attack, flee, call reinforcements or run a command when players act.
+- **Standing:** each landmark remembers how each player has treated it.
+- **Anchor:** remove it and the landmark is destroyed, so its residents stop respawning.
+
 ## How it works
 
 1. Save your build with a structure block.
