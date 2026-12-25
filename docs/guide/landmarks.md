@@ -76,7 +76,7 @@ Very small `spacing` makes world generation slow, because each chunk checks the 
 
 | `spacing` | Generating a new area of 256 chunks |
 | --- | --- |
-| `8` | About 1.4 times as long as without landmarks; larger values cost less |
+| `8` | About 1.3 times as long as without landmarks; larger values cost less |
 | `4` | About twice as long |
 | `1` | About 7 times as long, enough to make a server's watchdog stop it. Do not use it with several landmarks. |
 
