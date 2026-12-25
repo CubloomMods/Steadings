@@ -1,6 +1,5 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ResidentConstants.ENTITIES_LOADING_RETRY_TICKS;
 import static com.steadings.core.constants.ResidentConstants.RESIDENT_TAG;
 
 import com.steadings.Steadings;
@@ -10,9 +9,14 @@ import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.AttackRule;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.world.usecases.FillSlotParams;
+import com.steadings.features.world.usecases.FillSlotResult;
+import com.steadings.features.world.usecases.FillSlotUseCase;
+import com.steadings.features.world.usecases.SlotStage;
 import com.steadings.shared.DueQueue;
 import com.steadings.shared.Point;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -45,6 +49,8 @@ public final class ResidentLifecycle {
     private record Carried(SlotRef ref, LandmarkSavedData data) {}
 
     private final DueQueue<SlotRef> queue = new DueQueue<>();
+
+    private final FillSlotUseCase fillSlot = new FillSlotUseCase();
 
     private final LandmarkEvents events;
 
@@ -81,33 +87,17 @@ public final class ResidentLifecycle {
             fill(server, next.get(), now);
     }
 
-    /** Spawns the resident of a due slot when its chunk and entities are loaded. */
+    /** Fills a due slot and queues it again when it should be looked at later. */
     private void fill(MinecraftServer server, SlotRef ref, long now) {
-        ResidentSlot slot = ref.slot();
         ServerLevel level = server.getLevel(ref.dimension());
-        // A later due time or a destroyed landmark makes this entry stale.
-        if (level == null || ref.record().destroyed() || !slot.readyAt(now)) return;
-        long chunk = slot.marker().chunk();
-        if (level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) == null)
-            return;
-        if (!level.areEntitiesLoaded(chunk)) {
-            queue.add(now + ENTITIES_LOADING_RETRY_TICKS, ref);
-            return;
-        }
-        ResidentSpawner.spawn(level, slot, tag(level, ref.record(), slot))
-                .ifPresentOrElse(
-                        entity -> {
-                            slot.spawned(entity.getUUID());
-                            // Only now does the entity hold the slot, so its joining the level set
-                            // nothing up.
-                            ResidentPolicies.warnUnsupported(entity, slot);
-                            ResidentPolicies.setUp(entity, ref);
-                        },
-                        () -> slot.refused(now));
-        LandmarkSavedData.of(level).setDirty();
-        if (slot.pending()) {
-            queue.add(slot.due(), ref);
-        } else if (!slot.alive()) {
+        if (level == null) return;
+        ResidentSlot slot = ref.slot();
+        FillSlotResult result =
+                fillSlot.execute(
+                        new FillSlotParams(
+                                slot, ref.record().destroyed(), now, new Marker(level, ref)));
+        result.again().ifPresent(due -> queue.add(due, ref));
+        if (result.gaveUp()) {
             Steadings.LOG.warn(
                     "Landmark '{}', slot '{}' at {}: '{}' could not spawn, so this slot stays empty for good. A resident "
                             + "with \"respawnSeconds\" is tried again, in landmarks generated after you add it.",
@@ -115,6 +105,50 @@ public final class ResidentLifecycle {
                     slot.name(),
                     LandmarkSavedData.blockPos(slot.marker()).toShortString(),
                     slot.resident().entity());
+        }
+    }
+
+    /** The game's side of one slot. */
+    private static final class Marker implements SlotStage {
+        private final ServerLevel level;
+        private final SlotRef ref;
+        private Optional<Entity> spawned = Optional.empty();
+
+        private Marker(ServerLevel level, SlotRef ref) {
+            this.level = level;
+            this.ref = ref;
+        }
+
+        @Override
+        public boolean markerLoaded() {
+            long chunk = ref.slot().marker().chunk();
+            return level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))
+                    != null;
+        }
+
+        @Override
+        public boolean entitiesLoaded() {
+            return level.areEntitiesLoaded(ref.slot().marker().chunk());
+        }
+
+        @Override
+        public Optional<UUID> spawn() {
+            spawned =
+                    ResidentSpawner.spawn(level, ref.slot(), tag(level, ref.record(), ref.slot()));
+            return spawned.map(Entity::getUUID);
+        }
+
+        @Override
+        public void settle() {
+            spawned.ifPresent(entity -> {
+                ResidentPolicies.warnUnsupported(entity, ref.slot());
+                ResidentPolicies.setUp(entity, ref);
+            });
+        }
+
+        @Override
+        public void changed() {
+            LandmarkSavedData.of(level).setDirty();
         }
     }
 
