@@ -1,0 +1,165 @@
+package com.steadings.features.tools;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.GenerationRefusal;
+import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.resident.domain.Resident;
+import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.Point;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class ToolReportsTest {
+    private static LandmarkRecord at(int x, int z) {
+        return new LandmarkRecord(
+                "s:a",
+                Point.chunkKey(x >> 4, z >> 4),
+                new Point(x, 64, z),
+                Optional.empty(),
+                false,
+                List.of(),
+                Reactions.NONE);
+    }
+
+    private static ResidentSlot slot() {
+        return new ResidentSlot(
+                "cook",
+                new Point(0, 64, 0),
+                0,
+                new Resident(
+                        "minecraft:villager",
+                        Optional.empty(),
+                        Optional.of(10),
+                        new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true)));
+    }
+
+    @Nested
+    @DisplayName("Method closest() behaves correctly")
+    class ClosestMethod {
+        @Test
+        void closestPicksTheLandmarkNearestOverTheGround() {
+            LandmarkRecord near = at(10, 0);
+
+            assertEquals(Optional.of(near), ToolReports.closest(List.of(at(100, 100), near), 0, 0));
+        }
+
+        @Test
+        void closestCountsADestroyedLandmark() {
+            LandmarkRecord destroyed =
+                    new LandmarkRecord(
+                            "s:a",
+                            0,
+                            new Point(1, 64, 1),
+                            Optional.empty(),
+                            true,
+                            List.of(),
+                            Reactions.NONE);
+
+            assertEquals(
+                    Optional.of(destroyed),
+                    ToolReports.closest(List.of(at(100, 100), destroyed), 0, 0));
+        }
+
+        @Test
+        void closestOfNoLandmarksIsEmpty() {
+            assertEquals(Optional.empty(), ToolReports.closest(List.of(), 0, 0));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method state() behaves correctly")
+    class StateMethod {
+        @Test
+        void stateOfANewSlotIsWaitingToSpawn() {
+            assertTrue(ToolReports.state(slot(), 100).startsWith("waiting to spawn"));
+        }
+
+        @Test
+        void stateAtTheMomentARespawnIsDueIsWaitingToSpawn() {
+            ResidentSlot slot = slot();
+            UUID resident = UUID.randomUUID();
+            slot.spawned(resident);
+            slot.died(resident, 100, true);
+
+            assertTrue(ToolReports.state(slot, 300).startsWith("waiting to spawn"));
+        }
+
+        @Test
+        void stateOfAnOccupiedSlotIsAlive() {
+            ResidentSlot slot = slot();
+            slot.spawned(UUID.randomUUID());
+
+            assertEquals("resident alive", ToolReports.state(slot, 100));
+        }
+
+        @Test
+        void stateAfterADeathGivesTheSecondsLeftRoundedUp() {
+            ResidentSlot slot = slot();
+            UUID resident = UUID.randomUUID();
+            slot.spawned(resident);
+            slot.died(resident, 100, true);
+
+            assertEquals("respawns in 10 s", ToolReports.state(slot, 101));
+        }
+
+        @Test
+        void stateAfterADeathWithoutRespawnIsEmpty() {
+            ResidentSlot slot = slot();
+            UUID resident = UUID.randomUUID();
+            slot.spawned(resident);
+            slot.died(resident, 100, false);
+
+            assertEquals("empty for good", ToolReports.state(slot, 101));
+        }
+
+        @Test
+        void stateOfADepartedSlotSaysItLeft() {
+            ResidentSlot slot = slot();
+            slot.depart();
+
+            assertEquals("left for good", ToolReports.state(slot, 100));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method explain() behaves correctly")
+    class ExplainMethod {
+        @Test
+        void explainNamesTheFieldToChange() {
+            Map.of(
+                            GenerationRefusal.HEIGHT, "yOffset",
+                            GenerationRefusal.BIOME, "biomes",
+                            GenerationRefusal.TERRAIN, "maxHeightDifference",
+                            GenerationRefusal.WATER, "allowWater",
+                            GenerationRefusal.CROWDED, "minDistance")
+                    .forEach((reason, field) ->
+                            assertTrue(ToolReports.explain(reason).contains("\"" + field + "\"")));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method capped() behaves correctly")
+    class CappedMethod {
+        @Test
+        void cappedKeepsAShortListAsItIs() {
+            assertEquals(List.of("a", "b"), ToolReports.capped(List.of("a", "b"), 2));
+        }
+
+        @Test
+        void cappedCountsWhatItLeavesOut() {
+            assertEquals(
+                    List.of("a", "... and 2 more"), ToolReports.capped(List.of("a", "b", "c"), 1));
+        }
+    }
+}

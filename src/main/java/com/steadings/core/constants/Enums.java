@@ -212,5 +212,26 @@ public final class Enums {
         ENCAPSULATE
     }
 
+    /** Why a landmark does not generate in a chunk that its structure set offers. */
+    public enum GenerationRefusal {
+        /** A problem found as the world loaded keeps it from generating. */
+        SUSPENDED,
+
+        /** The building would not fit between the world's bottom and top. */
+        HEIGHT,
+
+        /** The biome there is not one of the landmark's. */
+        BIOME,
+
+        /** The ground is too uneven. */
+        TERRAIN,
+
+        /** There is water or lava under the building. */
+        WATER,
+
+        /** Another landmark has the better claim to the place. */
+        CROWDED
+    }
+
     private Enums() {}
 }

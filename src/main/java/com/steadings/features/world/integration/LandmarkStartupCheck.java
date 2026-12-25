@@ -3,6 +3,9 @@ package com.steadings.features.world.integration;
 import com.steadings.Steadings;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.integration.LandmarkPackResources;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -27,13 +30,15 @@ public final class LandmarkStartupCheck {
                 .flatMap(pack -> ((LandmarkPackResources) pack).snapshot().stream())
                 .flatMap(snapshot -> snapshot.landmarks().stream())
                 .forEach(loaded -> {
-                    check(loaded.landmark(), biomes);
+                    missing(loaded.landmark(), biomes)
+                            .forEach(problem -> Steadings.LOG.warn("{}", problem));
                     LootStartupCheck.check(server, loaded);
                 });
     }
 
-    /** Warns about the biomes and entities of one landmark that this world does not have. */
-    private static void check(Landmark landmark, Registry<Biome> biomes) {
+    /** The biomes and entities one landmark names that this world does not have. */
+    public static List<String> missing(Landmark landmark, Registry<Biome> biomes) {
+        List<String> missing = new ArrayList<>();
         for (String biome : landmark.biomes()) {
             boolean known =
                     biome.startsWith("#")
@@ -44,19 +49,29 @@ public final class LandmarkStartupCheck {
                                     .isPresent()
                             : biomes.containsKey(ResourceLocation.parse(biome));
             if (!known)
-                Steadings.LOG.warn(
-                        "Landmark '{}': there is no biome or tag '{}'", landmark.id(), biome);
+                missing.add(
+                        "Landmark '"
+                                + landmark.id()
+                                + "': there is no biome or tag '"
+                                + biome
+                                + "'");
         }
-        landmark.residents()
-                .forEach((slot, resident) -> {
+        landmark.residents().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> {
+                    String entity = entry.getValue().entity();
                     if (!BuiltInRegistries.ENTITY_TYPE.containsKey(
-                            ResourceLocation.parse(resident.entity()))) {
-                        Steadings.LOG.warn(
-                                "Landmark '{}', resident '{}': there is no entity '{}' (is its mod installed?)",
-                                landmark.id(),
-                                slot,
-                                resident.entity());
+                            ResourceLocation.parse(entity))) {
+                        missing.add(
+                                "Landmark '"
+                                        + landmark.id()
+                                        + "', resident '"
+                                        + entry.getKey()
+                                        + "': there is no entity '"
+                                        + entity
+                                        + "' (is its mod installed?)");
                     }
                 });
+        return missing;
     }
 }

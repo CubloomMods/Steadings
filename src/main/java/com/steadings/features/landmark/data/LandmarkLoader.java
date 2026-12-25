@@ -5,6 +5,7 @@ import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.TEMPLATES_FOLDER;
 import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
+import static com.steadings.core.constants.ResidentConstants.RESIDENT_MARKER_PREFIX;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -191,7 +192,9 @@ public final class LandmarkLoader {
                         where
                                 + "cannot read template '"
                                 + template
-                                + "', landmark skipped ("
+                                + "', put it in "
+                                + TEMPLATES_FOLDER
+                                + "/, landmark skipped ("
                                 + unreadable
                                 + ")");
                 return Optional.empty();
@@ -225,7 +228,9 @@ public final class LandmarkLoader {
                                 where
                                         + "no template has a marker for resident slot '"
                                         + slot
-                                        + "'"));
+                                        + "', add a structure block in DATA mode with metadata "
+                                        + RESIDENT_MARKER_PREFIX
+                                        + slot));
         landmark.loot().keySet().stream()
                 .filter(name -> !containers.containsKey(name))
                 .sorted()

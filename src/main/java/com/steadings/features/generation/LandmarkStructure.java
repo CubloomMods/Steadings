@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
+import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
 import java.util.List;
@@ -51,8 +52,14 @@ public final class LandmarkStructure extends Structure {
                                 .apply(i, Variant::new));
     }
 
-    /** Where and how one landmark would generate in one chunk. */
-    private record Site(BlockPos centre, PoolElementStructurePiece piece) {}
+    /** What one landmark would do in one chunk, were there no other landmarks. */
+    private sealed interface Attempt {}
+
+    /** Where and how it would generate. */
+    private record Site(BlockPos centre, PoolElementStructurePiece piece) implements Attempt {}
+
+    /** Why it would not. */
+    private record Refused(GenerationRefusal reason) implements Attempt {}
 
     /** How the structure type is read from and written to world generation files. */
     public static final MapCodec<LandmarkStructure> CODEC =
@@ -144,11 +151,33 @@ public final class LandmarkStructure extends Structure {
         Registry<Structure> structures =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE);
         String id = structures.getKey(this).toString();
-        return site(context, id)
-                .filter(site ->
-                        !crowded(context, structures, candidate(context, id, context.chunkPos())))
-                .map(site ->
-                        new GenerationStub(site.centre(), pieces -> pieces.addPiece(site.piece())));
+        return attempt(context, structures, id) instanceof Site site
+                ? Optional.of(
+                        new GenerationStub(site.centre(), pieces -> pieces.addPiece(site.piece())))
+                : Optional.empty();
+    }
+
+    /**
+     * Why this landmark does not generate in the context's chunk, or empty when it does. It says
+     * nothing of whether the structure set offers the chunk. Nothing is placed or remembered.
+     */
+    public Optional<GenerationRefusal> refusal(GenerationContext context) {
+        Registry<Structure> structures =
+                context.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return attempt(context, structures, structures.getKey(this).toString())
+                        instanceof Refused no
+                ? Optional.of(no.reason())
+                : Optional.empty();
+    }
+
+    /** The site, or the first rule that keeps it from being used, other landmarks included. */
+    private Attempt attempt(GenerationContext context, Registry<Structure> structures, String id) {
+        Attempt attempt = site(context, id);
+        if (attempt instanceof Site
+                && crowded(context, structures, candidate(context, id, context.chunkPos()))) {
+            return new Refused(GenerationRefusal.CROWDED);
+        }
+        return attempt;
     }
 
     @Override
@@ -156,12 +185,17 @@ public final class LandmarkStructure extends Structure {
         return Steadings.LANDMARK_STRUCTURE.get();
     }
 
+    /** Whether a mistake found as the world loaded keeps this landmark from generating. */
+    public boolean suspended() {
+        return suspended;
+    }
+
     /**
-     * What would generate in the context's chunk if there were no other landmarks: empty when the
-     * place does not suit.
+     * What would generate in the context's chunk if there were no other landmarks, or why the place
+     * does not suit.
      */
-    private Optional<Site> site(GenerationContext context, String id) {
-        if (suspended) return Optional.empty();
+    private Attempt site(GenerationContext context, String id) {
+        if (suspended) return new Refused(GenerationRefusal.SUSPENDED);
         ChunkPos chunk = context.chunkPos();
         Variant variant =
                 PlacementDraw.variant(
@@ -184,7 +218,7 @@ public final class LandmarkStructure extends Structure {
         int bottom = yOffset + heightmap.map(type -> ground(context, type, x, z)).orElse(-1);
         if (bottom < context.heightAccessor().getMinBuildHeight()
                 || bottom + size.getY() > context.heightAccessor().getMaxBuildHeight()) {
-            return Optional.empty();
+            return new Refused(GenerationRefusal.HEIGHT);
         }
         BlockPos centre = new BlockPos(x, bottom + 1, z);
         if (!context.validBiome()
@@ -195,14 +229,14 @@ public final class LandmarkStructure extends Structure {
                                         QuartPos.fromBlock(bottom + 1),
                                         QuartPos.fromBlock(z),
                                         context.randomState().sampler()))) {
-            return Optional.empty();
+            return new Refused(GenerationRefusal.BIOME);
         }
         if (maxHeightDifference >= 0
                 && heightmap.isPresent()
                 && !footprint.level(
                         maxHeightDifference,
                         (column, row) -> ground(context, heightmap.get(), column, row))) {
-            return Optional.empty();
+            return new Refused(GenerationRefusal.TERRAIN);
         }
         // The two heightmaps differ exactly where there is fluid above the ground.
         if (!allowWater
@@ -211,7 +245,7 @@ public final class LandmarkStructure extends Structure {
                                 ground(context, Heightmap.Types.WORLD_SURFACE_WG, column, row),
                         (column, row) ->
                                 ground(context, Heightmap.Types.OCEAN_FLOOR_WG, column, row))) {
-            return Optional.empty();
+            return new Refused(GenerationRefusal.WATER);
         }
         // A rotated template does not extend from its origin towards positive x and z, so move the
         // origin until it covers the footprint.
@@ -220,18 +254,17 @@ public final class LandmarkStructure extends Structure {
         BlockPos origin =
                 new BlockPos(
                         footprint.minX() - turned.minX(), bottom, footprint.minZ() - turned.minZ());
-        return Optional.of(
-                new Site(
-                        centre,
-                        new PoolElementStructurePiece(
-                                context.structureTemplateManager(),
-                                element,
-                                origin,
-                                element.getGroundLevelDelta(),
-                                rotation,
-                                element.getBoundingBox(
-                                        context.structureTemplateManager(), origin, rotation),
-                                JigsawStructure.DEFAULT_LIQUID_SETTINGS)));
+        return new Site(
+                centre,
+                new PoolElementStructurePiece(
+                        context.structureTemplateManager(),
+                        element,
+                        origin,
+                        element.getGroundLevelDelta(),
+                        rotation,
+                        element.getBoundingBox(
+                                context.structureTemplateManager(), origin, rotation),
+                        JigsawStructure.DEFAULT_LIQUID_SETTINGS));
     }
 
     private static int ground(GenerationContext context, Heightmap.Types type, int x, int z) {
@@ -268,7 +301,7 @@ public final class LandmarkStructure extends Structure {
                                             other,
                                             new ChunkPos(rival.chunkX(), rival.chunkZ())),
                                     rival.landmark())
-                            .isPresent();
+                            instanceof Site;
                 });
     }
 
