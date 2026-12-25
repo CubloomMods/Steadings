@@ -82,8 +82,9 @@ What to test and how to name it, in every language.
 - A difference inside the range is not a change.
 
 **TEST-017 — Baselines (MUST).**
-- `docs/performance.md` holds the current baseline: results, what they ran on and the command.
-- A baseline states its commit and date, and describes that run only.
-- A code change does not by itself require a new baseline. A new measurement replaces the old one.
-- A change's before and after go in its pull request.
-- The task register links to results and holds no numbers.
+- Measurements go under `## Performance` in the task's file (GIT-010).
+- A result states its commit, date, command, what it ran on and its settings.
+- The current baseline is the `## Performance` section with the latest date.
+- A code change does not by itself require a new measurement.
+- A change's before and after also go in its pull request.
+- The task register holds no numbers.

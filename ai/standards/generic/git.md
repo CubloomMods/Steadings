@@ -29,9 +29,12 @@ How work is tracked and published.
 - Use `-02`, `-03`, etc. for new PRs after an earlier PR is completed or for distinct approved slices.
 
 **GIT-005 — Tracking (MUST).**
-- Assign and track project task IDs in the project's task register or equivalent approved task documentation.
+- Assign and track project task IDs in the task register, `docs/tasks.md`.
+- The register is a table with the columns `Task`, `What`, `Status` and `Pull requests`.
+- The status is `Planned`, `In progress`, `In review`, `Done` or `Dropped`.
+- The pull request that changes a task's status updates its row. The one that finishes the task sets `Done`.
 - A GitHub issue may describe a task, but its number never determines the task ID.
-- Record the internal task ID and link its PRs, follow-up fixes and relevant issues in the task's documentation.
+- Record the internal task ID and link its PRs, follow-up fixes and relevant issues in the register.
 - Avoid silently reusing IDs or renumbering historical tasks.
 - Existing repositories may retain assigned task IDs on adoption.
 
@@ -52,3 +55,13 @@ Version changes and tags belong to release preparation unless explicitly approve
 A consumer may formally override branch naming when it has a documented reason. The naming default must not trigger renaming an in-progress branch without checking its remote and PR state.
 
 A consumer may formally override branch naming when it has a documented reason. The naming default must not trigger renaming an in-progress branch without checking its remote and PR state.
+
+**GIT-010 — Task files (MUST).**
+- Every task has a file, `docs/tasks/<task-id>.md`, written before its code.
+- `## Task` says what was asked. `## Done when` says what must be true, for the developer to correct.
+- `## Notes` keeps decisions, surprises and what was not verified.
+- `## To check` lists what only the developer can check, as `- [ ]` boxes.
+- `## Performance` holds the task's measurements (TEST-017).
+- Leave out an empty section. Link to issues and pull requests instead of copying them.
+- A task with an open box is not `Done`.
+- Tasks finished before the project adopted task files need none.

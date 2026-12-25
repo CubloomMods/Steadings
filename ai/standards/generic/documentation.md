@@ -16,7 +16,8 @@ Applies to the documentation and changelogs of every project that follows these 
 | `docs/architecture.md` | How the parts fit together |
 | `docs/development.md` | Setup, commands and release steps |
 | `docs/roadmap.md` | Work that is left to do |
-| `docs/performance.md` | The current performance baseline |
+| `docs/tasks.md` | The task register: every task and its status |
+| `docs/tasks/<task-id>.md` | One task: what was asked and what was learned |
 | `ai/standards/` | Synced shared rules, never edited by hand |
 | `ai/project/` | Rules that only this project has, and its exceptions |
 
@@ -37,6 +38,7 @@ Applies to the documentation and changelogs of every project that follows these 
 **DOC-004 — Documents describe today (MUST).**
 - Update the owning document in the same change that makes it wrong.
 - Delete finished plans, checklists and reports. Git keeps them.
+- Task files stay, as a record of their date. A rule that still applies also goes in the document that owns it.
 - Keep the reason for a lasting decision in `docs/decisions/`, not in the document that states the current behaviour.
 - Remove an item from the roadmap when it is done.
 
