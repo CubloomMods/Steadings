@@ -90,6 +90,7 @@ Without `"cooldownSeconds": 0`, hits within 10 seconds of the last would not cou
 **`attack` and `flee`** steer the mob's own AI and add nothing to it.
 - A mob that cannot attack, such as a villager or cow, does not start to. One that cannot walk, such as a slime or ghast, cannot flee.
 - Wardens and modded mobs with their own AI may not follow. `NoAI` mobs do neither.
+- A warden attacks other mobs, so as a resident it kills the landmark's other residents.
 - The newest of the two wins for a resident and player. It is kept by the slot, so it survives restarts, reloading and conversion, and a replacement resident remembers. It starts working whenever the resident and player are both loaded and near.
 - An attacker must have the player within its follow range (at least 16 blocks). Creative and spectator players, and Peaceful, are respected.
 - It overrides `combat` (`passive`, `defensive`) for that player only. A resident fleeing someone does not target them.

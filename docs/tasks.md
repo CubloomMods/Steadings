@@ -7,7 +7,7 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | 0001 | Configurable landmarks, their lifecycle and resident policies | Done | #3, #4, #5 |
 | 0007 | Version 0.3.0 features ([Issue #7](https://github.com/CubloomMods/Steadings/issues/7)) | Done | #8, #9, #10, #11, #12 |
 | 0008 | Adopt the shared standards and refactor | Done | #13 |
-| [0009](tasks/0009.md) | Validate 0.3.0 together ([Issue #14](https://github.com/CubloomMods/Steadings/issues/14)) | In review | #19 |
+| [0009](tasks/0009.md) | Validate 0.3.0 together ([Issue #14](https://github.com/CubloomMods/Steadings/issues/14)) | Done | #19 |
 | [0010](tasks/0010.md) | Optional example landmark ([Issue #15](https://github.com/CubloomMods/Steadings/issues/15)) | In review | #20 |
 | [0011](tasks/0011.md) | Gameplay screenshots, README and CurseForge ([Issue #16](https://github.com/CubloomMods/Steadings/issues/16)) | Planned | |
 | [0012](tasks/0012.md) | Commands for modpack creators ([Issue #17](https://github.com/CubloomMods/Steadings/issues/17)) | Done | #18 |
