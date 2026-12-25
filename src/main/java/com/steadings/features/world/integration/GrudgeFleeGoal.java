@@ -132,7 +132,9 @@ final class GrudgeFleeGoal extends Goal {
     }
 
     private void pick() {
-        destination = Optional.ofNullable(away());
+        // The last destination stays when none is found: there is no path to work out in mid-air.
+        Vec3 next = away();
+        if (next != null) destination = Optional.of(next);
         picked = mob.tickCount;
         progress.reset();
     }
@@ -152,6 +154,9 @@ final class GrudgeFleeGoal extends Goal {
             Vec3 end = Vec3.atBottomCenterOf(path.getEndNode().asBlockPos());
             if (best == null || end.distanceToSqr(from) > best.distanceToSqr(from)) best = end;
         }
+        // The navigation remembers the last place asked about and rebuilds its path to it when a
+        // block changes, so the last one asked about has to be the one chosen.
+        if (best != null) mob.getNavigation().createPath(BlockPos.containing(best), 0);
         return best;
     }
 
