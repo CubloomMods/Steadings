@@ -10,6 +10,8 @@ How to review a pull request or a branch that someone else wrote.
 
 **REVIEW-002 — Report evidence (MUST).**
 - Look first for wrong behavior, data loss, lifecycle and concurrency errors, and broken boundaries.
+- Look for wasted work in code that runs often (ENG-015).
+- A performance finding says how often the code runs and on how much data. It is a risk unless measured.
 - Each finding names the file and line, what goes wrong and a concrete fix.
 - Mark each finding as a confirmed defect, a risk or a preference.
 - List blockers first, then other findings, then what was not verified.

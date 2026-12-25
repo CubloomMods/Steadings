@@ -3,16 +3,16 @@
     "architectures/clean.md": "aa478cc6daa90900c96e360308e55a857baf6436036617c1eb6bda09cfab569e",
     "architectures/feature-first.md": "627c89d8d66db07f9fd9095e4307f129e2d4ba1973ef393c82546ab6d84d247d",
     "architectures/state-and-contracts.md": "f377ed73ab577c4e08d77c5bc4eafafc2770bbfff8df04e50b5ece07e4847f5f",
-    "frameworks/neoforge.md": "a91fa2e3b4ff28e90291f8ba5564ae3ae693895158de2a897f7e7db148f8d85c",
+    "frameworks/neoforge.md": "1d30f19d09b2ef00c1b870455d869338f103f133a4191a011abaccaa3b290308",
     "generic/answers.md": "8acdce919f67370d4b6dd547c543e73bdfcf5283510a7877f9d0b4f5792eaf93",
     "generic/commit-checks.md": "151c9c39ca455de40513986fbe608e54b502b77b6627abb3adfb979c9a16a619",
-    "generic/documentation.md": "d3b29447d537d887351ba6c9642395b0dae4c4e98cdb3942e89183893ef990e3",
-    "generic/engineering.md": "04d2ec7c54c98a61990ae5862aefdd039e06142e5f75f6f9e001e0f7868cd8a7",
-    "generic/git.md": "42c69abe0a779cf74ab9a12e923464265ea7cf8fadde404af96f9aac2c0f7575",
+    "generic/documentation.md": "23e6c5b1c354414bd33ca759aa847e9f5c4797b88cae04b9a108f5a34b2917b9",
+    "generic/engineering.md": "cea52885a5998e0d71284bd4a3d1060fed72d8917b5e654de98a7518076f5804",
+    "generic/git.md": "93bb7dfdb70edfebfd419d6e751a7c1bc82a0acd2ee88d2c8a3f2aba8eadfff6",
     "generic/implementation.md": "ef6be25b6d5bf0ad3b84547e2d4ef4a512fe696fce13558226cb85621778317d",
-    "generic/review.md": "e86f61f0721442a17d775714b636eabfd3ea222a0b78332bf98383cfc17dc66c",
+    "generic/review.md": "0a86052d3b8e4d8442f382e426afbe22470fbaf6483ea4746d4a41b4e38f44d7",
     "generic/style.md": "90ed4e7456f42cd554d140bb892644930c01b4d0549fa3d22e6ad709b7781095",
-    "generic/testing.md": "063b315f6b1422fba85568a31e021a5bd08f11ff6f7835cfdff2303601b5ec6b",
+    "generic/testing.md": "ca1689521a9912e8346540fea81e3f68dffdc35f00f5ce605e087aab9667d737",
     "generic/writing-rules.md": "41cb6cc3a32b40345cb67532b2e5346c0c55db5ad1b1a2934308a581576af834",
     "languages/java.md": "ed9a887374e380797585638845b1408f9e25a77992247a4168a2ed6e65964da1",
     "profiles/java-neoforge.md": "39b28ded9213860d2c7e3f42f0854b9903fdc76e4637d2daac81890e417ffada"
@@ -20,7 +20,7 @@
   "modules": [
     "profiles/java-neoforge.md"
   ],
-  "ref": "eb28fb00b03eecab86ef92afbee6de48ac327842",
+  "ref": "2611c02c2c295225ed3c5f6f15661151b4ef7661",
   "repository": "https://github.com/Soneka96/engineering-standards.git",
   "resolved_modules": [
     "architectures/clean.md",

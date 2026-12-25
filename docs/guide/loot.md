@@ -50,7 +50,7 @@ Before opening it, `/data get block <x> <y> <z>` shows `LootTable`; afterwards i
 
 ### How containers behave
 - Chests, trapped chests, barrels, shulker boxes, dispensers, droppers and decorated pots can be marked. A pot holds one stack.
-- **Hoppers and crafters cannot**: a hopper would fill itself with nobody there and move the loot on, and a crafter broken before use would lose it. Containers from other mods work if they are ordinary Minecraft loot containers and keep their names; none has been tested.
+- **Hoppers and crafters cannot**: a hopper would fill itself with nobody there and move the loot on, and a crafter broken before use would lose it. Containers from other mods work if they are ordinary Minecraft loot containers and keep their names; only the iron chest of Iron Chests has been tested.
 - Every marked container rolls on its own. Two chests both named `steadings:supplies` each get the table.
 - A **double chest** is two chests: name one half for one roll, both halves for two. An unnamed half keeps what you put in it.
 - Anything you left in a marked container is replaced by the loot. Unmarked containers are left as built.

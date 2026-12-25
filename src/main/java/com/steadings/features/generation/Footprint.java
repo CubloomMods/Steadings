@@ -20,6 +20,16 @@ record Footprint(int minX, int minZ, int maxX, int maxZ) {
         return new Footprint(minX, minZ, minX + width - 1, minZ + depth - 1);
     }
 
+    /** Whether the two buildings would stand on any of the same columns. */
+    public boolean overlaps(Footprint other) {
+        return minX <= other.maxX && other.minX <= maxX && minZ <= other.maxZ && other.minZ <= maxZ;
+    }
+
+    /** The longer of its two sides, in blocks. */
+    public int longestSide() {
+        return Math.max(maxX - minX, maxZ - minZ) + 1;
+    }
+
     /**
      * Whether the ground differs by no more than allowed between the sampled columns. Stops at the
      * first column that settles the answer.

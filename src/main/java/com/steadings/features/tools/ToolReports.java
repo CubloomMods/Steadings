@@ -35,6 +35,39 @@ final class ToolReports {
         return "respawns in " + Math.ceilDiv(ticks, (long) TICKS_PER_SECOND) + " s";
     }
 
+    /**
+     * How many landmark files were left out. Every problem that leaves one out says "landmark
+     * skipped" after the file's name, and one file can have several.
+     */
+    static int skipped(List<String> problems) {
+        return (int)
+                problems.stream()
+                        .filter(problem -> problem.contains("landmark skipped"))
+                        .map(problem -> problem.substring(0, problem.indexOf(": ")))
+                        .distinct()
+                        .count();
+    }
+
+    /**
+     * Whether a validation found that something will not generate: a landmark left out or switched
+     * off, or a folder that could not be read at all.
+     */
+    static boolean failed(List<String> problems, int switchedOff) {
+        return switchedOff > 0
+                || skipped(problems) > 0
+                || problems.stream().anyMatch(problem -> problem.startsWith("could not "));
+    }
+
+    /** The first line of a validation. */
+    static String summary(int loaded, List<String> problems) {
+        return loaded
+                + " landmark(s) can load, "
+                + skipped(problems)
+                + " skipped, "
+                + problems.size()
+                + " message(s)";
+    }
+
     /** Why a landmark does not generate, with what a creator can change. */
     static String explain(GenerationRefusal reason) {
         return switch (reason) {
@@ -43,7 +76,8 @@ final class ToolReports {
             case BIOME -> "the biome here is not in \"biomes\"";
             case TERRAIN -> "the ground is too uneven, raise \"maxHeightDifference\"";
             case WATER -> "there is water or lava under it, set \"allowWater\" to allow that";
-            case CROWDED -> "another landmark has the better claim, see \"minDistance\"";
+            case CROWDED ->
+                    "another landmark has the better claim: its building would overlap, or see \"minDistance\"";
         };
     }
 

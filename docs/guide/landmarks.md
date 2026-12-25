@@ -52,7 +52,7 @@ One landmark can look different from place to place:
 A landmark is centred on its chunk. A spot Minecraft offers is left empty when:
 
 - the biome under its middle is not in `biomes`;
-- there is water or lava where it would stand, unless `allowWater` is `true`. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
+- there is water or lava where it would stand, unless `allowWater` is `true`. Lava lakes are added after this check and can still cut into a building. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
 - the ground is too uneven: the highest and lowest ground sampled under the building, after rotation, differ by more than `maxHeightDifference`. Samples are about 8 blocks apart, at most 5 to a side, so a narrow ravine between them goes unnoticed. Raise the number or use `-1` for buildings meant to stand on cliffs;
 - the building would not fit between the bottom and the top of the world;
 - another Steadings landmark has the better claim to it, see [Other structures and density](#other-structures-and-density).
@@ -62,23 +62,23 @@ Nothing is flattened to make room; `terrainAdaptation` shapes the edges as for a
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
 ## Other structures and density
-`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one:
+`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one. Separately, no two Steadings buildings are placed overlapping, copies of one landmark included. One underground and one on the surface may share the same spot, since they do not touch.
 
 - Two different landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
 - When two could, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.
 - The loser does not generate, even in the rare case where the winner itself then loses to a third, or is kept out by its own `exclusionZone`. A few spots stay empty.
-- It compares starting chunks, **not the size of the buildings**. At the default of `4`, two templates up to 48 blocks wide cannot touch; larger ones need a larger number.
+- `minDistance` compares starting chunks. Overlap compares the ground each template covers, so large buildings take room on their own and need no larger number for that.
 - It does not look at villages or other mods' structures.
 
 The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes, terrain and `frequency`), so ten such landmarks are up to ten times as many buildings.
 
 Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Measured with six landmarks on one machine:
 
-| `spacing` | Generating a new area |
+| `spacing` | Generating a new area of 256 chunks |
 | --- | --- |
-| `8` or more | About as fast as without landmarks |
-| `4` | About 2.5 times as long |
-| `1` | A new world does not finish starting in minutes. Do not use it with several landmarks. |
+| `8` | About 1.3 times as long as without landmarks; larger values cost less |
+| `4` | About twice as long |
+| `1` | About 7 times as long, enough to make a server's watchdog stop it. Do not use it with several landmarks. |
 
 ### Same seed, same places
 With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.

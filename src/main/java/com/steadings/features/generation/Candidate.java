@@ -5,8 +5,30 @@ package com.steadings.features.generation;
  *
  * @param minDistance how many chunks this landmark wants between itself and the start of a
  *     different Steadings landmark
+ * @param footprint the ground its building would cover there
  */
-record Candidate(String landmark, int chunkX, int chunkZ, int minDistance, long priority) {
+record Candidate(
+        String landmark,
+        int chunkX,
+        int chunkZ,
+        int minDistance,
+        long priority,
+        Footprint footprint) {
+    /** Whether both are the same landmark in the same chunk. */
+    public boolean samePlace(Candidate other) {
+        return chunkX == other.chunkX && chunkZ == other.chunkZ && landmark.equals(other.landmark);
+    }
+
+    /** Whether their buildings would stand on any of the same columns, or they are kept apart. */
+    public boolean conflicts(Candidate other) {
+        return footprint.overlaps(other.footprint) || keptApart(other);
+    }
+
+    /** Whether they are different landmarks closer than one of them wants, at any height. */
+    public boolean keptApart(Candidate other) {
+        return !landmark.equals(other.landmark) && tooClose(other);
+    }
+
     /**
      * Measured as a square, as Minecraft's exclusion zones are. The larger of the two distances
      * counts.
@@ -21,9 +43,17 @@ record Candidate(String landmark, int chunkX, int chunkZ, int minDistance, long 
 
     /** A total order: of two different candidates exactly one outranks the other. */
     public boolean outranks(Candidate other) {
-        if (priority != other.priority) return priority > other.priority;
-        int byLandmark = landmark.compareTo(other.landmark);
+        return other.outrankedBy(landmark, chunkX, chunkZ, priority);
+    }
+
+    /**
+     * Whether a landmark's candidate in a chunk, with this priority, would outrank this one. It
+     * needs no footprint, so a rival that would lose is never worked out further.
+     */
+    public boolean outrankedBy(String other, int otherX, int otherZ, long otherPriority) {
+        if (priority != otherPriority) return otherPriority > priority;
+        int byLandmark = other.compareTo(landmark);
         if (byLandmark != 0) return byLandmark < 0;
-        return chunkX != other.chunkX ? chunkX < other.chunkX : chunkZ < other.chunkZ;
+        return otherX != chunkX ? otherX < chunkX : otherZ < chunkZ;
     }
 }

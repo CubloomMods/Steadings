@@ -21,8 +21,10 @@
 - Landmarks are left out on uneven ground (`maxHeightDifference`, default 10).
 - Landmarks no longer generate on water or lava unless `allowWater` is set.
 - Different Steadings landmarks keep their starting points apart (`minDistance`, default 4 chunks).
+- Steadings buildings are never placed overlapping one another.
 - `/steadings validate`, `list`, `info` and `check` help find why a landmark is wrong or missing.
 - An optional example landmark to copy, with a template, loot table and reactions.
+- A server can validate landmark files and exit, without loading a world.
 
 ### Changed
 - Landmarks generate as `steadings:landmark` instead of `minecraft:jigsaw`.

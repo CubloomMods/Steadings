@@ -28,9 +28,9 @@ Steadings generates **nothing** until you configure a landmark.
 }
 ```
 
-The first start creates the `config/steadings/` folders. Steadings generates no structure of its own. To try it without building one, copy the [example](docs/guide/example.md).
+The first start creates the `config/steadings/` folders. To check your files, run `/steadings validate`, then create a new world (or travel somewhere new) and run `/steadings locate watchtower`. The log names every file it skipped and why.
 
-To check it, run `/steadings validate`, then create a new world (or travel somewhere new) and run `/steadings locate watchtower`. The log names every file it skipped and why.
+Steadings generates no structure of its own. To try it without building one, copy the [example](docs/guide/example.md), whose landmark is called `outpost`.
 
 ## Guide
 

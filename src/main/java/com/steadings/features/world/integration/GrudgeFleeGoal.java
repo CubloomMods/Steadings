@@ -4,14 +4,20 @@ import static com.steadings.core.constants.ResidentConstants.BRAIN_SPEED;
 import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY;
 import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY_HEIGHT;
 import static com.steadings.core.constants.ResidentConstants.FLEE_NEAR;
+import static com.steadings.core.constants.ResidentConstants.FLEE_PICK_TICKS;
+import static com.steadings.core.constants.ResidentConstants.FLEE_STUCK_DISTANCE;
+import static com.steadings.core.constants.ResidentConstants.FLEE_STUCK_TICKS;
+import static com.steadings.core.constants.ResidentConstants.FLEE_TRIES;
 import static com.steadings.core.constants.ResidentConstants.GOAL_SPEED;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.resident.domain.Claim;
 import com.steadings.features.resident.domain.Grudge;
+import com.steadings.features.resident.domain.Progress;
 import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.EnumSet;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -19,11 +25,14 @@ import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Walks a mob away from a nearby player its slot is to flee, with Minecraft's own path finding. A
- * mob that moves by memory gets a walk target instead, or its brain would steer it back.
+ * Walks a mob away from a nearby player its slot is to flee, with Minecraft's own path finding. It
+ * heads for where a path really ends, and picks again when it stops getting anywhere, so that a
+ * wall does not hold it. A mob that moves by memory gets a walk target instead, or its brain would
+ * steer it back.
  */
 final class GrudgeFleeGoal extends Goal {
 
@@ -34,6 +43,11 @@ final class GrudgeFleeGoal extends Goal {
      * The walk target this goal wrote last: a brain mob's other behaviours write the same memory.
      */
     private final Claim<WalkTarget> walking = new Claim<>();
+
+    private final Progress progress = new Progress(FLEE_STUCK_TICKS, FLEE_STUCK_DISTANCE);
+
+    /** The mob's age in ticks when it last chose where to go. */
+    private int picked;
 
     private Optional<Player> threat = Optional.empty();
     private Optional<Vec3> destination = Optional.empty();
@@ -49,7 +63,7 @@ final class GrudgeFleeGoal extends Goal {
     public boolean canUse() {
         threat = Optional.ofNullable(find());
         if (threat.isEmpty()) return false;
-        destination = Optional.ofNullable(away());
+        pick();
         return destination.isPresent();
     }
 
@@ -73,10 +87,15 @@ final class GrudgeFleeGoal extends Goal {
     public void tick() {
         if (threat.filter(player -> mob.getTarget() == player).isPresent()) mob.setTarget(null);
         mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
-        if (destination.isEmpty()
-                || mob.position().closerThan(destination.get(), 2)
-                || !byBrain() && mob.getNavigation().isDone()) {
-            destination = Optional.ofNullable(away());
+        // Asked every tick, so that it times each destination from the start.
+        boolean stuck = progress.stuck(mob.getX(), mob.getY(), mob.getZ());
+        boolean over =
+                destination.isEmpty()
+                        || mob.position().closerThan(destination.get(), 2)
+                        || !byBrain() && mob.getNavigation().isDone();
+        if (stuck || over && mob.tickCount - picked >= FLEE_PICK_TICKS) {
+            if (stuck) mob.getNavigation().stop();
+            pick();
         }
         walk();
     }
@@ -112,9 +131,33 @@ final class GrudgeFleeGoal extends Goal {
         }
     }
 
+    private void pick() {
+        // The last destination stays when none is found: there is no path to work out in mid-air.
+        Vec3 next = away();
+        if (next != null) destination = Optional.of(next);
+        picked = mob.tickCount;
+        progress.reset();
+    }
+
+    /**
+     * Where the path that gets furthest from the threat ends, out of a few tries. A place behind a
+     * wall counts only as far as the path to it goes.
+     */
     private Vec3 away() {
-        return DefaultRandomPos.getPosAway(
-                mob, FLEE_AWAY, FLEE_AWAY_HEIGHT, threat.get().position());
+        Vec3 from = threat.get().position();
+        Vec3 best = null;
+        for (int i = 0; i < FLEE_TRIES; i++) {
+            Vec3 wanted = DefaultRandomPos.getPosAway(mob, FLEE_AWAY, FLEE_AWAY_HEIGHT, from);
+            if (wanted == null) continue;
+            Path path = mob.getNavigation().createPath(BlockPos.containing(wanted), 0);
+            if (path == null || path.getEndNode() == null) continue;
+            Vec3 end = Vec3.atBottomCenterOf(path.getEndNode().asBlockPos());
+            if (best == null || end.distanceToSqr(from) > best.distanceToSqr(from)) best = end;
+        }
+        // The navigation remembers the last place asked about and rebuilds its path to it when a
+        // block changes, so the last one asked about has to be the one chosen.
+        if (best != null) mob.getNavigation().createPath(BlockPos.containing(best), 0);
+        return best;
     }
 
     /** The nearby player the slot is to flee, if there is one. */

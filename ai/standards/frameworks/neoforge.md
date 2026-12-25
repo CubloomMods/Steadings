@@ -98,13 +98,22 @@ This narrows STATE-004 for NeoForge mods.
 - Budget per-tick work.
 - Avoid eager chunk loading, unbounded scans and blocking operations on the game thread.
 - Favor event-driven updates, stable indexes and bounded/deferred processing with lifecycle-correct cleanup.
-- Measure worst-case behavior under realistic world sizes.
+- Design for the worst case of realistic world sizes, and check limits with tests (TEST-014).
 - Preserve deterministic world-generation constraints.
 
 **NEOFORGE-011 — Unit and runtime verification (MUST).**
 - Use JUnit for meaningful pure domain, parser, codec and selection tests.
 - When relevant, verify registration, world lifecycle, dedicated server compatibility, save/load and gameplay on a supported NeoForge runtime.
 - Do not attempt to mock the whole engine; deterministic fixtures and targeted runtime smoke tests are preferred.
+
+**NEOFORGE-013 — Behaviour that needs a player (MUST).**
+- Test it with a real client on a throwaway server before calling it something only the developer can check.
+- Point both runs at new game folders with an init script, and join with `--quickPlayMultiplayer`.
+- Bind the server to `127.0.0.1` with `online-mode=false`, and drive the game with RCON commands.
+- Keep away from the world spawn when a test needs chunks to unload and load again.
+- Run the same scenarios against the base branch, so that the change has something to compare with.
+- Never use the developer's worlds, and stop every process the test started.
+- Leave to the developer how it looks and feels.
 
 **NEOFORGE-012 — Gradle tooling (MUST).**
 - Use Gradle for build, test and analysis.

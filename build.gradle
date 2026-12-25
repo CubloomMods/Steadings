@@ -19,6 +19,12 @@ neoForge {
     runs {
         client { client() }
         server { server() }
+        // `gradlew validateLandmarks`: a server that validates the landmark files and exits.
+        validate {
+            server()
+            gameDirectory = project.file('build/validate')
+            systemProperty 'steadings.validate', 'true'
+        }
     }
     mods {
         "${mod_id}" { sourceSet sourceSets.main }
@@ -33,6 +39,32 @@ dependencies {
 }
 
 tasks.test { useJUnitPlatform() }
+
+// Its own game folder, so that no world is touched. -PlandmarkConfig=<folder> validates another config folder.
+def prepareValidate = tasks.register('prepareValidate') {
+    def config = file(findProperty('landmarkConfig') ?: 'run/config/steadings')
+    def eula = file('run/eula.txt')
+    def mods = file('run/mods')
+    def target = layout.buildDirectory.dir('validate').get().asFile
+    doLast {
+        // A folder without it is the wrong one, and would validate as nothing at all.
+        if (!new File(config, 'landmarks').isDirectory())
+            throw new GradleException("No landmarks folder in $config")
+        delete target
+        copy { from config; into new File(target, 'config/steadings') }
+        // Other mods' blocks, entities and biomes have to exist, as they do in the dev client.
+        if (mods.isDirectory()) copy { from mods; into new File(target, 'mods') }
+        if (eula.isFile()) copy { from eula; into target }
+        else logger.warn('Set eula=true in build/validate/eula.txt, or run the server once and accept it')
+        new File(target, 'server.properties').text = 'server-port=0\n'
+    }
+}
+tasks.matching { it.name == 'runValidate' }.configureEach { dependsOn prepareValidate }
+tasks.register('validateLandmarks') {
+    group = 'verification'
+    description = 'Validates the landmark config folder with the game, then exits.'
+    dependsOn 'runValidate'
+}
 
 // Reproducible jars: the same sources always give the same bytes, so a published release can be pinned by its hash.
 tasks.withType(AbstractArchiveTask).configureEach {

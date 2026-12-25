@@ -1,6 +1,7 @@
 package com.steadings.features.tools;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.core.constants.Enums.CombatMode;
@@ -42,6 +43,50 @@ class ToolReportsTest {
                         Optional.empty(),
                         Optional.of(10),
                         new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true)));
+    }
+
+    @Nested
+    @DisplayName("Method summary() behaves correctly")
+    class SummaryMethod {
+        @Test
+        void summaryCountsEachSkippedFileOnce() {
+            List<String> problems =
+                    List.of(
+                            "landmarks/a.json: there is no table 'x', landmark skipped",
+                            "landmarks/a.json: there is no table 'y', landmark skipped",
+                            "landmarks/b.json: cannot read template 't', landmark skipped (gone)",
+                            "landmarks/c.json: unknown field \"z\" is ignored");
+
+            assertEquals(
+                    "1 landmark(s) can load, 2 skipped, 4 message(s)",
+                    ToolReports.summary(1, problems));
+        }
+
+        @Test
+        void summarySaysZeroSkippedWithoutProblems() {
+            assertEquals(
+                    "3 landmark(s) can load, 0 skipped, 0 message(s)",
+                    ToolReports.summary(3, List.of()));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method failed() behaves correctly")
+    class FailedMethod {
+        @Test
+        void failedIsTrueForASkippedOrSwitchedOffLandmarkOrAnUnreadableFolder() {
+            assertTrue(ToolReports.failed(List.of("landmarks/a.json: landmark skipped"), 0));
+            assertTrue(ToolReports.failed(List.of(), 1));
+            assertTrue(ToolReports.failed(List.of("could not use the config folder x"), 0));
+            assertTrue(ToolReports.failed(List.of("could not read the loot tables in x"), 0));
+        }
+
+        @Test
+        void failedIsFalseForWarningsOnly() {
+            assertFalse(
+                    ToolReports.failed(
+                            List.of("landmarks/c.json: unknown field \"z\" is ignored"), 0));
+        }
     }
 
     @Nested

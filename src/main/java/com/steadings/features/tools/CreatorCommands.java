@@ -4,6 +4,7 @@ import static com.steadings.core.constants.ModConstants.MOD_ID;
 import static com.steadings.core.constants.ToolsConstants.CHECK_ARGUMENT;
 import static com.steadings.core.constants.ToolsConstants.MAX_REPORT_LINES;
 import static com.steadings.core.constants.ToolsConstants.TOOLS_PERMISSION;
+import static com.steadings.core.constants.ToolsConstants.VALIDATE_PROPERTY;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -33,6 +34,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -40,6 +42,8 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import org.apache.logging.log4j.LogManager;
 
 /**
  * `/steadings validate`, `list`, `info` and `check`: what a creator needs to find out why a
@@ -54,6 +58,13 @@ public final class CreatorCommands {
                                     + name
                                     + "' in this world. Run /steadings validate"));
 
+    /** How many landmarks can load, and everything found wrong. */
+    record Validation(int loaded, List<String> problems) {
+        Validation {
+            problems = List.copyOf(problems);
+        }
+    }
+
     private final Supplier<LandmarkSnapshot> loader;
     private final BiFunction<Landmark, Registry<Biome>, List<String>> missing;
 
@@ -66,6 +77,40 @@ public final class CreatorCommands {
             BiFunction<Landmark, Registry<Biome>, List<String>> missing) {
         this.loader = loader;
         this.missing = missing;
+    }
+
+    /**
+     * For a dedicated server started with {@code -Dsteadings.validate=true}: validates before any
+     * world is loaded, writes the result to the log and ends the process, with status 1 when a
+     * landmark was left out. It does nothing otherwise, so that the property never closes a game.
+     */
+    public void validateAndExit(ServerAboutToStartEvent event) {
+        if (!Boolean.getBoolean(VALIDATE_PROPERTY) || !event.getServer().isDedicatedServer())
+            return;
+        Validation validation = validation(event.getServer());
+        List<String> switchedOff =
+                event
+                        .getServer()
+                        .registryAccess()
+                        .registryOrThrow(Registries.STRUCTURE)
+                        .entrySet()
+                        .stream()
+                        .filter(entry ->
+                                entry.getValue() instanceof LandmarkStructure landmark
+                                        && landmark.suspended())
+                        .map(entry -> entry.getKey().location().toString())
+                        .sorted()
+                        .toList();
+        validation.problems().forEach(problem -> Steadings.LOG.warn("{}", problem));
+        switchedOff.forEach(id -> Steadings.LOG.warn("{} is switched off", id));
+        Steadings.LOG.info(
+                "Validation: {}, {} switched off",
+                ToolReports.summary(validation.loaded(), validation.problems()),
+                switchedOff.size());
+        boolean failed = ToolReports.failed(validation.problems(), switchedOff.size());
+        LogManager.shutdown();
+        // Not System.exit: the server's shutdown hook would wait for this very thread.
+        Runtime.getRuntime().halt(failed ? 1 : 0);
     }
 
     /** Adds the commands. */
@@ -125,23 +170,24 @@ public final class CreatorCommands {
      */
     private int validate(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
+        Validation validation = validation(source.getServer());
+        validation.problems().forEach(problem -> Steadings.LOG.warn("{}", problem));
+        say(source, ToolReports.summary(validation.loaded(), validation.problems()));
+        ToolReports.capped(validation.problems(), MAX_REPORT_LINES)
+                .forEach(line -> say(source, line));
+        say(source, "Changes to the files take effect when the world is opened again.");
+        return validation.loaded();
+    }
+
+    /** What reading the config folder now finds, with what this game does not have. */
+    Validation validation(MinecraftServer server) {
         LandmarkSnapshot snapshot = loader.get();
-        Registry<Biome> biomes =
-                source.getServer().registryAccess().registryOrThrow(Registries.BIOME);
+        Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
         List<String> problems = new ArrayList<>(snapshot.problems());
         for (LoadedLandmark loaded : snapshot.landmarks()) {
             problems.addAll(missing.apply(loaded.landmark(), biomes));
         }
-        problems.forEach(problem -> Steadings.LOG.warn("{}", problem));
-        say(
-                source,
-                snapshot.landmarks().size()
-                        + " landmark(s) can load, "
-                        + problems.size()
-                        + " problem(s)");
-        ToolReports.capped(problems, MAX_REPORT_LINES).forEach(line -> say(source, line));
-        say(source, "Changes to the files take effect when the world is opened again.");
-        return snapshot.landmarks().size();
+        return new Validation(snapshot.landmarks().size(), problems);
     }
 
     /** The landmarks this world loaded, with how many of each are known in this dimension. */

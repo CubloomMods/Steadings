@@ -152,6 +152,15 @@ class AnchorSettingsParserTest {
         }
 
         @Test
+        void parseNamesContactWhenAReplacedFieldIsWritten() {
+            parse("{\"contactDamage\":2,\"contactType\":\"fire\"}");
+
+            assertEquals(2, problems.size());
+            for (String said : List.of("\"contact\"", "\"all\"", "\"none\""))
+                assertTrue(problems.stream().allMatch(problem -> problem.contains(said)), said);
+        }
+
+        @Test
         void parseResultKeepsTheRestWhenWhatTheGameLacksIsDropped() {
             AnchorSettings settings =
                     parse(EVERYTHING).withoutBlock().withoutSoundsLike().withoutParticle();

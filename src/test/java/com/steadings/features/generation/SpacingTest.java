@@ -16,7 +16,14 @@ import org.junit.jupiter.api.Test;
 
 class SpacingTest {
     private static Candidate at(String landmark, int x, int z, int minDistance, long priority) {
-        return new Candidate(landmark, x, z, minDistance, priority);
+        return building(landmark, x, z, minDistance, priority, 1);
+    }
+
+    /** A candidate with a square building of the given side, centred on its chunk. */
+    private static Candidate building(
+            String landmark, int x, int z, int minDistance, long priority, int side) {
+        Footprint footprint = Footprint.centred(x * 16 + 7, z * 16 + 7, side, side, 0);
+        return new Candidate(landmark, x, z, minDistance, priority, footprint);
     }
 
     private static boolean yields(Candidate self, Candidate... rivals) {
@@ -46,7 +53,17 @@ class SpacingTest {
             assertFalse(yields(at("a", 0, 0, 4, 1), at("b", 4, 0, 4, 2)));
             assertTrue(yields(at("a", 0, 0, 0, 1), at("b", 5, 5, 6, 2)));
             assertTrue(yields(at("a", 0, 0, 6, 1), at("b", 5, 5, 0, 2)));
-            assertFalse(yields(at("a", 0, 0, 0, 1), at("b", 0, 0, 0, 2)));
+            assertFalse(yields(at("a", 0, 0, 0, 1), at("b", 1, 0, 0, 2)));
+        }
+
+        @Test
+        void yieldsForOverlappingBuildingsWhateverTheDistanceWishes() {
+            Candidate self = building("a", 0, 0, 0, 1, 40);
+
+            assertTrue(yields(self, building("b", 2, 0, 0, 2, 40)));
+            assertTrue(yields(self, building("a", 2, 0, 0, 2, 40)));
+            assertFalse(yields(self, building("b", 3, 0, 0, 2, 40)));
+            assertFalse(yields(self, building("b", 2, 0, 0, 0, 40)));
         }
 
         @Test
@@ -131,6 +148,33 @@ class SpacingTest {
                             one.landmark().equals(other.landmark()) || !one.tooClose(other),
                             one + " " + other);
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("Method clashes() behaves correctly")
+    class ClashesMethod {
+        private final Candidate self = building("a", 0, 0, 0, 1, 40);
+        private final Candidate rival = building("b", 1, 0, 0, 2, 40);
+        private final Span surface = new Span(64, 70);
+        private final Span cellar = new Span(-40, -30);
+
+        @Test
+        void clashesLetsBuildingsAtDifferentHeightsShareColumns() {
+            assertFalse(Spacing.clashes(self, rival, false, surface, cellar));
+            assertTrue(Spacing.clashes(self, rival, false, surface, new Span(70, 80)));
+        }
+
+        @Test
+        void clashesCountsColumnsAloneForBuildingsOnTheSameGround() {
+            assertTrue(Spacing.clashes(self, rival, true, surface, cellar));
+        }
+
+        @Test
+        void clashesKeepsDifferentLandmarksApartAtAnyHeight() {
+            Candidate wanting = building("a", 0, 0, 4, 1, 40);
+
+            assertTrue(Spacing.clashes(wanting, rival, false, surface, cellar));
         }
     }
 

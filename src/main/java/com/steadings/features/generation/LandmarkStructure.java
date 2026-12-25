@@ -1,5 +1,7 @@
 package com.steadings.features.generation;
 
+import static com.steadings.core.constants.GenerationConstants.MAX_KNOWN_HEIGHTS;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -7,9 +9,11 @@ import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
@@ -21,6 +25,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -35,8 +40,9 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * generates there and what.
  *
  * <p>Everything is worked out from the world seed, the registries, the biome source and the terrain
- * noise. No chunk is read and nothing is remembered, so the answer is the same whenever it is
- * asked, on any thread, and a neighbour's answer can be worked out from here.
+ * noise. No chunk is read, so the answer is the same whenever it is asked, on any thread, and a
+ * neighbour's answer can be worked out from here. The one thing remembered is ground heights, which
+ * only saves working them out again.
  */
 public final class LandmarkStructure extends Structure {
     private record Variant(ResourceLocation template, int weight) {
@@ -60,6 +66,16 @@ public final class LandmarkStructure extends Structure {
 
     /** Why it would not. */
     private record Refused(GenerationRefusal reason) implements Attempt {}
+
+    /**
+     * The heights known of each dimension. Minecraft makes a new {@link RandomState} for every
+     * dimension of every world, and an entry goes when its state does.
+     */
+    private static final Map<RandomState, Heights<Heightmap.Types>> HEIGHTS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The building one landmark would put in one chunk, before the ground is looked at. */
+    private record Draw(ResidentElement element, int turns, Vec3i size, Footprint footprint) {}
 
     /** How the structure type is read from and written to world generation files. */
     public static final MapCodec<LandmarkStructure> CODEC =
@@ -172,12 +188,23 @@ public final class LandmarkStructure extends Structure {
 
     /** The site, or the first rule that keeps it from being used, other landmarks included. */
     private Attempt attempt(GenerationContext context, Registry<Structure> structures, String id) {
-        Attempt attempt = site(context, id);
-        if (attempt instanceof Site
-                && crowded(context, structures, candidate(context, id, context.chunkPos()))) {
+        Heights<Heightmap.Types> heights = heights(context);
+        Attempt attempt = site(context, id, heights);
+        if (attempt instanceof Site site
+                && crowded(
+                        context,
+                        structures,
+                        candidate(context, id, context.chunkPos()),
+                        site,
+                        heights)) {
             return new Refused(GenerationRefusal.CROWDED);
         }
         return attempt;
+    }
+
+    private static Heights<Heightmap.Types> heights(GenerationContext context) {
+        return HEIGHTS.computeIfAbsent(
+                context.randomState(), state -> new Heights<>(MAX_KNOWN_HEIGHTS));
     }
 
     @Override
@@ -194,28 +221,19 @@ public final class LandmarkStructure extends Structure {
      * What would generate in the context's chunk if there were no other landmarks, or why the place
      * does not suit.
      */
-    private Attempt site(GenerationContext context, String id) {
+    private Attempt site(GenerationContext context, String id, Heights<Heightmap.Types> heights) {
         if (suspended) return new Refused(GenerationRefusal.SUSPENDED);
         ChunkPos chunk = context.chunkPos();
-        Variant variant =
-                PlacementDraw.variant(
-                        context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
-        int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
-        Rotation rotation = Rotation.values()[turns];
-        ResidentElement element =
-                ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
-        Vec3i size = element.size(context.structureTemplateManager());
-        Footprint footprint =
-                Footprint.centred(
-                        chunk.getMiddleBlockX(),
-                        chunk.getMiddleBlockZ(),
-                        size.getX(),
-                        size.getZ(),
-                        turns);
+        Draw draw = draw(context, id, chunk);
+        Rotation rotation = Rotation.values()[draw.turns()];
+        ResidentElement element = draw.element();
+        Vec3i size = draw.size();
+        Footprint footprint = draw.footprint();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
         // The template's bottom layer replaces the top block of the ground under the middle.
-        int bottom = yOffset + heightmap.map(type -> ground(context, type, x, z)).orElse(-1);
+        int bottom =
+                yOffset + heightmap.map(type -> ground(heights, context, type, x, z)).orElse(-1);
         if (bottom < context.heightAccessor().getMinBuildHeight()
                 || bottom + size.getY() > context.heightAccessor().getMaxBuildHeight()) {
             return new Refused(GenerationRefusal.HEIGHT);
@@ -235,16 +253,26 @@ public final class LandmarkStructure extends Structure {
                 && heightmap.isPresent()
                 && !footprint.level(
                         maxHeightDifference,
-                        (column, row) -> ground(context, heightmap.get(), column, row))) {
+                        (column, row) -> ground(heights, context, heightmap.get(), column, row))) {
             return new Refused(GenerationRefusal.TERRAIN);
         }
         // The two heightmaps differ exactly where there is fluid above the ground.
         if (!allowWater
                 && !footprint.dry(
                         (column, row) ->
-                                ground(context, Heightmap.Types.WORLD_SURFACE_WG, column, row),
+                                ground(
+                                        heights,
+                                        context,
+                                        Heightmap.Types.WORLD_SURFACE_WG,
+                                        column,
+                                        row),
                         (column, row) ->
-                                ground(context, Heightmap.Types.OCEAN_FLOOR_WG, column, row))) {
+                                ground(
+                                        heights,
+                                        context,
+                                        Heightmap.Types.OCEAN_FLOOR_WG,
+                                        column,
+                                        row))) {
             return new Refused(GenerationRefusal.WATER);
         }
         // A rotated template does not extend from its origin towards positive x and z, so move the
@@ -267,24 +295,82 @@ public final class LandmarkStructure extends Structure {
                         JigsawStructure.DEFAULT_LIQUID_SETTINGS));
     }
 
-    private static int ground(GenerationContext context, Heightmap.Types type, int x, int z) {
-        return context.chunkGenerator()
-                .getFirstOccupiedHeight(
-                        x, z, type, context.heightAccessor(), context.randomState());
+    private static int ground(
+            Heights<Heightmap.Types> heights,
+            GenerationContext context,
+            Heightmap.Types type,
+            int x,
+            int z) {
+        return heights.at(
+                type,
+                x,
+                z,
+                () ->
+                        context.chunkGenerator()
+                                .getFirstOccupiedHeight(
+                                        x,
+                                        z,
+                                        type,
+                                        context.heightAccessor(),
+                                        context.randomState()));
     }
 
+    private Draw draw(GenerationContext context, String id, ChunkPos chunk) {
+        Variant variant = variant(context, id, chunk);
+        int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
+        ResidentElement element =
+                ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
+        Vec3i size = element.size(context.structureTemplateManager());
+        return new Draw(element, turns, size, footprint(chunk, size, turns));
+    }
+
+    private Variant variant(GenerationContext context, String id, ChunkPos chunk) {
+        return PlacementDraw.variant(
+                context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
+    }
+
+    private static Footprint footprint(ChunkPos chunk, Vec3i size, int turns) {
+        return Footprint.centred(
+                chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), size.getX(), size.getZ(), turns);
+    }
+
+    /** The longest side any of its buildings can have, in blocks. */
+    private int longestSide(GenerationContext context) {
+        return variants.stream()
+                .map(variant ->
+                        context.structureTemplateManager()
+                                .getOrCreate(variant.template())
+                                .getSize())
+                .mapToInt(size -> Math.max(size.getX(), size.getZ()))
+                .max()
+                .orElse(0);
+    }
+
+    /** The claim on a chunk, worked out from the template's size alone. */
     private Candidate candidate(GenerationContext context, String id, ChunkPos chunk) {
+        Vec3i size =
+                context.structureTemplateManager()
+                        .getOrCreate(variant(context, id, chunk).template())
+                        .getSize();
         return new Candidate(
                 id,
                 chunk.x,
                 chunk.z,
                 minDistance,
-                PlacementDraw.priority(context.seed(), id, chunk.x, chunk.z));
+                PlacementDraw.priority(context.seed(), id, chunk.x, chunk.z),
+                footprint(
+                        chunk,
+                        size,
+                        PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z)));
     }
 
     /** Whether another landmark has the better claim to this place. */
     private boolean crowded(
-            GenerationContext context, Registry<Structure> structures, Candidate self) {
+            GenerationContext context,
+            Registry<Structure> structures,
+            Candidate self,
+            Site site,
+            Heights<Heightmap.Types> heights) {
         Stream<Candidate> rivals =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).stream()
                         .flatMap(set -> rivals(context, structures, set, self));
@@ -295,14 +381,27 @@ public final class LandmarkStructure extends Structure {
                     LandmarkStructure other =
                             (LandmarkStructure)
                                     structures.get(ResourceLocation.parse(rival.landmark()));
-                    return other.site(
+                    Attempt there =
+                            other.site(
                                     at(
                                             context,
                                             other,
                                             new ChunkPos(rival.chunkX(), rival.chunkZ())),
-                                    rival.landmark())
-                            instanceof Site;
+                                    rival.landmark(),
+                                    heights);
+                    return there instanceof Site theirs
+                            && Spacing.clashes(
+                                    self,
+                                    rival,
+                                    heightmap.isPresent() && heightmap.equals(other.heightmap),
+                                    span(site),
+                                    span(theirs));
                 });
+    }
+
+    private static Span span(Site site) {
+        BoundingBox box = site.piece().getBoundingBox();
+        return new Span(box.minY(), box.maxY());
     }
 
     /** The chunks near a candidate where the landmarks of one structure set could start. */
@@ -317,16 +416,20 @@ public final class LandmarkStructure extends Structure {
                 .map(entry -> entry.structure().value())
                 .filter(LandmarkStructure.class::isInstance)
                 .map(LandmarkStructure.class::cast)
+                // One that cannot generate takes no space, and its templates may be unusable.
+                .filter(other -> !other.suspended())
                 .flatMap(other -> {
-                    int reach = Math.max(minDistance, other.minDistance) - 1;
-                    if (reach < 0) return Stream.empty();
                     String id = structures.getKey(other).toString();
-                    // Spacing would drop them all; working out where they are is wasted.
-                    if (id.equals(self.landmark())) return Stream.empty();
-                    return Spacing.cells(self.chunkX(), reach, spread.spacing())
+                    // Buildings centred on their chunks can meet only this many chunks apart.
+                    int reach = (self.footprint().longestSide() + other.longestSide(context)) / 32;
+                    // Copies of one landmark are kept apart by their structure set.
+                    if (!id.equals(self.landmark()))
+                        reach = Math.max(reach, Math.max(minDistance, other.minDistance) - 1);
+                    int within = reach;
+                    return Spacing.cells(self.chunkX(), within, spread.spacing())
                             .boxed()
                             .flatMap(cellX ->
-                                    Spacing.cells(self.chunkZ(), reach, spread.spacing())
+                                    Spacing.cells(self.chunkZ(), within, spread.spacing())
                                             .mapToObj(cellZ ->
                                                     spread.getPotentialStructureChunk(
                                                             context.seed(),
@@ -335,6 +438,14 @@ public final class LandmarkStructure extends Structure {
                             .filter(chunk ->
                                     spread.applyAdditionalChunkRestrictions(
                                             chunk.x, chunk.z, context.seed()))
+                            // Asked before the building is worked out, which a loser never needs.
+                            .filter(chunk ->
+                                    self.outrankedBy(
+                                            id,
+                                            chunk.x,
+                                            chunk.z,
+                                            PlacementDraw.priority(
+                                                    context.seed(), id, chunk.x, chunk.z)))
                             .map(chunk -> other.candidate(context, id, chunk));
                 });
     }
