@@ -74,11 +74,11 @@ The numbers add up. Each landmark has one possible spot in every `spacing` × `s
 
 Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Measured with six landmarks on one machine:
 
-| `spacing` | Generating a new area |
+| `spacing` | Generating a new area of 256 chunks |
 | --- | --- |
-| `8` or more | About as fast as without landmarks |
-| `4` | About 2.5 times as long |
-| `1` | A new world does not finish starting in minutes. Do not use it with several landmarks. |
+| `8` | About 1.4 times as long as without landmarks; larger values cost less |
+| `4` | About twice as long |
+| `1` | About 7 times as long, enough to make a server's watchdog stop it. Do not use it with several landmarks. |
 
 ### Same seed, same places
 With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.

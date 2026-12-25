@@ -28,5 +28,5 @@ Not covered by the automated tests or by any run so far:
 
 ## Later
 
-- Faster generation with very small `spacing`: it needs a cache in world generation, which the architecture rules out so far.
+- Faster generation with `spacing` below `4`.
 - Equivalent Access integration is optional and needs separate repository authorization.
