@@ -80,12 +80,13 @@ public final class CreatorCommands {
     }
 
     /**
-     * For a server started with {@code -Dsteadings.validate=true}: validates before any world is
-     * loaded, writes the result to the log and ends the process, with status 1 when a landmark was
-     * left out. It does nothing otherwise.
+     * For a dedicated server started with {@code -Dsteadings.validate=true}: validates before any
+     * world is loaded, writes the result to the log and ends the process, with status 1 when a
+     * landmark was left out. It does nothing otherwise, so that the property never closes a game.
      */
     public void validateAndExit(ServerAboutToStartEvent event) {
-        if (!Boolean.getBoolean(VALIDATE_PROPERTY)) return;
+        if (!Boolean.getBoolean(VALIDATE_PROPERTY) || !event.getServer().isDedicatedServer())
+            return;
         Validation validation = validation(event.getServer());
         List<String> switchedOff =
                 event

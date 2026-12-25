@@ -21,7 +21,7 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 Its first line counts the landmarks that can load, the files skipped and all the messages. A message without "landmark skipped" is a warning: that landmark still loads.
 
 ## Without joining a world
-A server started with `-Dsteadings.validate=true` validates the files and exits before loading any world. The exit status is `1` when a landmark is skipped or switched off or a folder cannot be read, and `0` otherwise.
+A dedicated server started with `-Dsteadings.validate=true` validates the files and exits before loading any world. The exit status is `1` when a landmark is skipped or switched off or a folder cannot be read, and `0` otherwise.
 
 - Add the flag to the server's `user_jvm_args.txt` for one start, then remove it.
 - In this repository, `./gradlew validateLandmarks` does it for `run/config/steadings` with the mods in `run/mods`. `-PlandmarkConfig=<folder>` checks another folder, which must hold a `landmarks/` folder.
