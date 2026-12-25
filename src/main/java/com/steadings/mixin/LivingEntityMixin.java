@@ -1,12 +1,15 @@
 package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.steadings.quicksand.Quicksand;
+import com.steadings.features.quicksand.Quicksand;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Lets one climb out of a real quicksand anchor by jumping, and keeps sneaking from holding one still in it. */
+/**
+ * Lets one climb out of a real quicksand anchor by jumping, and keeps sneaking from holding one
+ * still in it.
+ */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
     @ModifyReturnValue(method = "onClimbable", at = @At("RETURN"))

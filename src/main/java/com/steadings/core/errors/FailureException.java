@@ -1,0 +1,43 @@
+package com.steadings.core.errors;
+
+/**
+ * Carries a failure out of the depth of a parser to the method that returns it as a result. It does
+ * not leave the parsers.
+ */
+public final class FailureException extends IllegalArgumentException {
+    private final transient Failure failure;
+
+    private FailureException(Failure failure, Throwable cause) {
+        super(failure.message(), cause);
+        this.failure = failure;
+    }
+
+    /** A value that cannot be used. */
+    public static FailureException invalid(String message) {
+        return new FailureException(new Failure.Invalid(message), null);
+    }
+
+    /** Text that cannot be read at all. */
+    public static FailureException unreadable(String message, Throwable cause) {
+        return new FailureException(new Failure.Unreadable(message), cause);
+    }
+
+    /** The same kind of failure, told with where it happened in front. */
+    public static FailureException within(String where, IllegalArgumentException cause) {
+        String message = where + cause.getMessage();
+        return new FailureException(
+                of(cause) instanceof Failure.Unreadable
+                        ? new Failure.Unreadable(message)
+                        : new Failure.Invalid(message),
+                cause);
+    }
+
+    /**
+     * The failure behind an exception; one the parsers did not raise counts as an invalid value.
+     */
+    public static Failure of(IllegalArgumentException exception) {
+        return exception instanceof FailureException known
+                ? known.failure
+                : new Failure.Invalid(exception.getMessage());
+    }
+}

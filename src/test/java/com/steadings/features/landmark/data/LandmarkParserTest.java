@@ -1,0 +1,578 @@
+package com.steadings.features.landmark.data;
+
+import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParser;
+import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.Protection;
+import com.steadings.core.constants.Enums.SurfaceHeightmap;
+import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.errors.Failure;
+import com.steadings.core.errors.FailureException;
+import com.steadings.features.landmark.domain.ExclusionZone;
+import com.steadings.features.landmark.domain.Landmark;
+import com.steadings.features.landmark.domain.ParsedLandmark;
+import com.steadings.features.landmark.domain.Variant;
+import com.steadings.features.resident.domain.ResidentPolicy;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class LandmarkParserTest {
+    private static final String MINIMAL =
+            "\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"]";
+
+    private final LandmarkParser parser =
+            new LandmarkParser(snbt -> {
+                if (!snbt.startsWith("{"))
+                    throw FailureException.unreadable("expected a compound", null);
+                return snbt.contains("UUID") ? Set.of("UUID", "Age") : Set.of("Age");
+            });
+
+    private ParsedLandmark parse(String id, String fields) {
+        return parser.parse(id, JsonParser.parseString("{" + fields + "}").getAsJsonObject());
+    }
+
+    private ParsedLandmark variants(String list) {
+        return parse("hut", "\"biomes\": [\"minecraft:plains\"], \"variants\": " + list);
+    }
+
+    private ParsedLandmark resident(String fields) {
+        return parse(
+                "hut",
+                MINIMAL
+                        + ", \"residents\": {\"guard\": {\"entity\": \"minecraft:iron_golem\""
+                        + fields
+                        + "}}");
+    }
+
+    private ResidentPolicy policyOf(ParsedLandmark parsed) {
+        return parsed.landmark().orElseThrow().residents().get("guard").policy();
+    }
+
+    @Nested
+    @DisplayName("Method parse() behaves correctly")
+    class ParseMethod {
+        @Test
+        void parseReturnsAnInvalidFailureForABadValueAndAnUnreadableOneForBrokenNbt() {
+            ParsedLandmark bad = parse("hut", MINIMAL + ", \"spacing\": 0");
+            ParsedLandmark broken = resident(", \"nbt\": \"broken\"");
+
+            assertInstanceOf(Failure.Invalid.class, bad.failure().orElseThrow());
+            assertInstanceOf(Failure.Unreadable.class, broken.failure().orElseThrow());
+        }
+
+        @Test
+        void parseGivesAMinimalLandmarkTheDefaults() {
+            ParsedLandmark parsed = parse("hut", MINIMAL);
+
+            Landmark landmark = parsed.landmark().orElseThrow();
+            assertEquals(List.of(), parsed.problems());
+            assertTrue(landmark.enabled());
+            assertEquals(32, landmark.spacing());
+            assertEquals(8, landmark.separation());
+            assertEquals("hut".hashCode() & Integer.MAX_VALUE, landmark.salt());
+            assertEquals(1.0F, landmark.frequency());
+            assertEquals(TerrainAdaptation.BEARD_THIN, landmark.terrainAdaptation());
+            assertEquals(SurfaceHeightmap.WORLD_SURFACE_WG, landmark.heightmap());
+            assertEquals(0, landmark.yOffset());
+            assertEquals(List.of(new Variant("a.nbt", 1)), landmark.variants());
+            assertEquals(10, landmark.maxHeightDifference());
+            assertEquals(4, landmark.minDistance());
+            assertFalse(landmark.allowWater());
+            assertTrue(landmark.residents().isEmpty());
+            assertTrue(landmark.loot().isEmpty());
+        }
+
+        @Test
+        void parseReadsEverySetting() {
+            Landmark landmark =
+                    parse(
+                                    "hut",
+                                    MINIMAL
+                                            + ", \"enabled\": false, \"spacing\": 10, \"separation\": 2, \"salt\": 5,"
+                                            + " \"frequency\": 0.5, \"terrainAdaptation\": \"bury\", \"heightmap\": \"none\", \"yOffset\": -20,"
+                                            + " \"residents\": {\"trainer\": {\"entity\": \"mod:npc\", \"nbt\": \"{Age:1}\"}}")
+                            .landmark()
+                            .orElseThrow();
+
+            assertEquals(false, landmark.enabled());
+            assertEquals(10, landmark.spacing());
+            assertEquals(2, landmark.separation());
+            assertEquals(5, landmark.salt());
+            assertEquals(0.5F, landmark.frequency());
+            assertEquals(TerrainAdaptation.BURY, landmark.terrainAdaptation());
+            assertEquals(SurfaceHeightmap.NONE, landmark.heightmap());
+            assertEquals(-20, landmark.yOffset());
+            assertEquals("mod:npc", landmark.residents().get("trainer").entity());
+            assertEquals(Optional.of("{Age:1}"), landmark.residents().get("trainer").nbt());
+        }
+
+        @Test
+        void parseRejectsAWrongValueAndNamesTheField() {
+            String[][] cases = {
+                {"spacing", "\"spacing\": 0"},
+                {"spacing", "\"spacing\": 2.5"},
+                {"spacing", "\"spacing\": \"9\""},
+                {"spacing", "\"spacing\": 5000"},
+                {"separation", "\"spacing\": 4, \"separation\": 4"},
+                {"separation", "\"spacing\": 4"},
+                {"salt", "\"salt\": -1"},
+                {"frequency", "\"frequency\": 1.5"},
+                {"enabled", "\"enabled\": \"yes\""},
+                {"terrainAdaptation", "\"terrainAdaptation\": \"flat\""},
+                {"heightmap", "\"heightmap\": 3"},
+                {"yOffset", "\"yOffset\": 9000"},
+                {"residents", "\"residents\": []"},
+                {"Trainer", "\"residents\": {\"Trainer\": {\"entity\": \"a:b\"}}"},
+                {"entity", "\"residents\": {\"a\": {\"entity\": \"villager\"}}"},
+                {"nbt", "\"residents\": {\"a\": {\"entity\": \"a:b\", \"nbt\": {}}}"},
+                {"nbt", "\"residents\": {\"a\": {\"entity\": \"a:b\", \"nbt\": \"oops\"}}"}
+            };
+            for (String[] bad : cases) {
+                ParsedLandmark parsed = parse("hut", MINIMAL + ", " + bad[1]);
+
+                assertTrue(parsed.landmark().isEmpty(), bad[1]);
+                assertTrue(
+                        parsed.problems().get(0).contains(bad[0]),
+                        bad[1] + " -> " + parsed.problems());
+            }
+        }
+
+        @Test
+        void parseGivesResidentsNoRespawnUnlessADelayIsSet() {
+            String residents =
+                    ", \"residents\": {\"a\": {\"entity\": \"a:b\"}, \"b\": {\"entity\": \"a:b\", \"respawnSeconds\": 1}}";
+
+            Landmark landmark = parse("hut", MINIMAL + residents).landmark().orElseThrow();
+
+            assertEquals(Optional.empty(), landmark.residents().get("a").respawnSeconds());
+            assertEquals(Optional.of(1), landmark.residents().get("b").respawnSeconds());
+        }
+
+        @Test
+        void parseAcceptsOnlyAWholeRespawnDelayAboveZero() {
+            for (String bad : new String[] {"0", "-5", "1.5", "\"10\"", "null", "31536001"}) {
+                ParsedLandmark parsed =
+                        parse(
+                                "hut",
+                                MINIMAL
+                                        + ", \"residents\": {\"a\": {\"entity\": \"a:b\", \"respawnSeconds\": "
+                                        + bad
+                                        + "}}");
+
+                assertTrue(parsed.landmark().isEmpty(), bad);
+                assertTrue(
+                        parsed.problems().get(0).contains("resident 'a': \"respawnSeconds\""),
+                        parsed.problems().toString());
+            }
+        }
+
+        @Test
+        void parseRequiresATemplateAndBiomes() {
+            assertTrue(parse("hut", "\"biomes\": [\"minecraft:plains\"]").landmark().isEmpty());
+            assertTrue(
+                    parse("hut", "\"template\": \"a.schem\", \"biomes\": [\"minecraft:plains\"]")
+                            .landmark()
+                            .isEmpty());
+            assertTrue(parse("hut", "\"template\": \"a.nbt\"").landmark().isEmpty());
+            assertTrue(
+                    parse("hut", "\"template\": \"a.nbt\", \"biomes\": []").landmark().isEmpty());
+            assertTrue(
+                    parse("hut", "\"template\": \"a.nbt\", \"biomes\": [\"plains\"]")
+                            .landmark()
+                            .isEmpty());
+            assertTrue(
+                    parse("hut", "\"template\": \"a.nbt\", \"biomes\": [\"#minecraft:is_forest\"]")
+                            .landmark()
+                            .isPresent());
+        }
+
+        @Test
+        void parseReadsVariantsInOrderWithWeightOneByDefault() {
+            ParsedLandmark parsed =
+                    variants(
+                            "[{\"template\": \"b.nbt\"}, {\"template\": \"old/a-1.v2.nbt\", \"weight\": 10000}]");
+
+            assertEquals(
+                    List.of(new Variant("b.nbt", 1), new Variant("old/a-1.v2.nbt", 10_000)),
+                    parsed.landmark().orElseThrow().variants());
+            assertEquals("old/a-1.v2", parsed.landmark().orElseThrow().variants().get(1).name());
+            assertEquals(List.of(), parsed.problems());
+        }
+
+        @Test
+        void parseSkipsTheLandmarkAndNamesAnInvalidVariantOrWeight() {
+            String ok = "{\"template\": \"a.nbt\"}, ";
+            for (String weight : new String[] {"0", "-1", "1.5", "\"2\"", "10001", "null"}) {
+                ParsedLandmark parsed =
+                        variants(
+                                "["
+                                        + ok
+                                        + "{\"template\": \"b.nbt\", \"weight\": "
+                                        + weight
+                                        + "}]");
+
+                assertTrue(parsed.landmark().isEmpty(), weight);
+                assertTrue(
+                        parsed.problems().get(0).startsWith("variant 2: \"weight\""),
+                        parsed.problems().toString());
+            }
+            for (String list :
+                    new String[] {
+                        "[]",
+                        "{}",
+                        "\"a.nbt\"",
+                        "[\"a.nbt\"]",
+                        "[{}]",
+                        "[{\"template\": \"a\"}]",
+                        "[" + ok + "{\"template\": \"a.nbt\", \"weight\": 2}]"
+                    }) {
+                assertTrue(variants(list).landmark().isEmpty(), list);
+            }
+        }
+
+        @Test
+        void parseRequiresExactlyOneOfTemplateAndVariants() {
+            ParsedLandmark both =
+                    parse("hut", MINIMAL + ", \"variants\": [{\"template\": \"a.nbt\"}]");
+
+            assertTrue(both.landmark().isEmpty());
+            assertEquals("set either \"template\" or \"variants\"", both.problems().get(0));
+        }
+
+        @Test
+        void parseAcceptsOnlyARelativeTemplatePathInsideTheFolder() {
+            for (String path :
+                    new String[] {
+                        "../a.nbt",
+                        "a/../b.nbt",
+                        "./a.nbt",
+                        "/a.nbt",
+                        "C:/a.nbt",
+                        "a\\\\b.nbt",
+                        "My Hut.nbt",
+                        "Hut.nbt",
+                        "a//b.nbt"
+                    }) {
+                assertTrue(
+                        parse(
+                                        "hut",
+                                        "\"biomes\": [\"minecraft:plains\"], \"template\": \""
+                                                + path
+                                                + "\"")
+                                .landmark()
+                                .isEmpty(),
+                        path);
+            }
+            assertTrue(
+                    parse(
+                                    "hut",
+                                    "\"biomes\": [\"minecraft:plains\"], \"template\": \"a/.b/..c.nbt\"")
+                            .landmark()
+                            .isPresent());
+        }
+
+        @Test
+        void parseReadsAndBoundsTheTerrainAndDistanceRules() {
+            Landmark landmark =
+                    parse("hut", MINIMAL + ", \"maxHeightDifference\": -1, \"minDistance\": 0")
+                            .landmark()
+                            .orElseThrow();
+
+            assertEquals(ANY_TERRAIN, landmark.maxHeightDifference());
+            assertEquals(0, landmark.minDistance());
+            assertTrue(
+                    parse("hut", MINIMAL + ", \"maxHeightDifference\": 384, \"minDistance\": 16")
+                            .landmark()
+                            .isPresent());
+            for (String bad :
+                    new String[] {
+                        "\"maxHeightDifference\": -2",
+                        "\"maxHeightDifference\": 385",
+                        "\"minDistance\": -1",
+                        "\"minDistance\": 17"
+                    }) {
+                assertTrue(parse("hut", MINIMAL + ", " + bad).landmark().isEmpty(), bad);
+            }
+        }
+
+        @Test
+        void parseDropsTheTerrainCheckWithoutAHeightmap() {
+            assertEquals(
+                    ANY_TERRAIN,
+                    parse("hut", MINIMAL + ", \"heightmap\": \"none\"")
+                            .landmark()
+                            .orElseThrow()
+                            .maxHeightDifference());
+
+            ParsedLandmark asked =
+                    parse("hut", MINIMAL + ", \"heightmap\": \"none\", \"maxHeightDifference\": 3");
+
+            assertEquals(ANY_TERRAIN, asked.landmark().orElseThrow().maxHeightDifference());
+            assertEquals(1, asked.problems().size());
+        }
+
+        @Test
+        void parseSkipsWaterUnlessAllowedAndOnlyForTheSurfaceHeightmap() {
+            assertTrue(
+                    parse("hut", MINIMAL + ", \"allowWater\": true")
+                            .landmark()
+                            .orElseThrow()
+                            .allowWater());
+            assertTrue(parse("hut", MINIMAL + ", \"allowWater\": 1").landmark().isEmpty());
+            for (String heightmap : new String[] {"ocean_floor_wg", "none"}) {
+                ParsedLandmark asked =
+                        parse(
+                                "hut",
+                                MINIMAL
+                                        + ", \"heightmap\": \""
+                                        + heightmap
+                                        + "\", \"allowWater\": false");
+
+                assertTrue(asked.landmark().orElseThrow().allowWater(), heightmap);
+                assertEquals(1, asked.problems().size(), heightmap);
+            }
+        }
+
+        @Test
+        void parseRefusesAnInvalidFileName() {
+            assertTrue(parse("My Hut", MINIMAL).landmark().isEmpty());
+        }
+
+        @Test
+        void parseReportsUnknownFieldsAndProtectedKeysButKeepsTheLandmark() {
+            ParsedLandmark parsed =
+                    parse(
+                            "hut",
+                            MINIMAL
+                                    + ", \"spacng\": 3, \"residents\": {\"a\": {\"entity\": \"a:b\", \"nbt\": \"{UUID:1}\", \"name\": 1}}");
+
+            assertTrue(parsed.landmark().isPresent());
+            assertEquals(3, parsed.problems().size(), parsed.problems().toString());
+        }
+
+        @Test
+        void parseAcceptsTheLimitsThemselves() {
+            for (String fields :
+                    new String[] {
+                        "\"spacing\": 1, \"separation\": 0",
+                        "\"spacing\": 4096, \"separation\": 4095",
+                        "\"salt\": 0",
+                        "\"frequency\": 0",
+                        "\"yOffset\": -2000",
+                        "\"yOffset\": 2000"
+                    }) {
+                assertTrue(parse("hut", MINIMAL + ", " + fields).landmark().isPresent(), fields);
+            }
+        }
+
+        @Test
+        void parseRefusesValuesJustOutsideTheLimitsAndNulls() {
+            for (String fields :
+                    new String[] {
+                        "\"frequency\": -0.1",
+                        "\"yOffset\": -2001",
+                        "\"spacing\": 4097",
+                        "\"spacing\": null",
+                        "\"residents\": {\"a\": null}",
+                        "\"residents\": {\"good\": {\"entity\": \"a:b\"}, \"bad\": {}}"
+                    }) {
+                assertTrue(parse("hut", MINIMAL + ", " + fields).landmark().isEmpty(), fields);
+            }
+            assertTrue(
+                    parse("hut", "\"template\": \"a.nbt\", \"biomes\": [1]").landmark().isEmpty());
+            assertTrue(parse("", MINIMAL).landmark().isEmpty());
+        }
+
+        @Test
+        void parseRequiresAnExclusionZoneSetAndAnAcceptedChunkCount() {
+            String set = "\"exclusionZone\": {\"otherSet\": \"minecraft:villages\"";
+
+            assertEquals(
+                    Optional.of(new ExclusionZone("minecraft:villages", 16)),
+                    parse("hut", MINIMAL + ", " + set + ", \"chunkCount\": 16}")
+                            .landmark()
+                            .orElseThrow()
+                            .exclusionZone());
+            assertEquals(
+                    Optional.empty(),
+                    parse("hut", MINIMAL).landmark().orElseThrow().exclusionZone());
+            for (String bad :
+                    new String[] {
+                        set + "}",
+                        set + ", \"chunkCount\": 0}",
+                        set + ", \"chunkCount\": 17}",
+                        "\"exclusionZone\": {\"chunkCount\": 4}",
+                        "\"exclusionZone\": \"minecraft:villages\""
+                    }) {
+                assertTrue(parse("hut", MINIMAL + ", " + bad).landmark().isEmpty(), bad);
+            }
+        }
+
+        @Test
+        void parseKeepsAResidentNativeWithoutPolicyFields() {
+            ParsedLandmark parsed = resident("");
+
+            assertEquals(ResidentPolicy.NATIVE, policyOf(parsed));
+            assertEquals(List.of(), parsed.problems());
+        }
+
+        @Test
+        void parseReadsEveryPolicyField() {
+            ParsedLandmark parsed =
+                    resident(
+                            ", \"combat\": \"defensive\", \"homeRadius\": 24, "
+                                    + "\"protectFrom\": [\"hostile_mobs\", \"players\", \"environment\"], \"dropLoot\": false");
+
+            assertEquals(
+                    new ResidentPolicy(
+                            CombatMode.DEFENSIVE,
+                            Optional.of(24),
+                            Set.of(
+                                    Protection.HOSTILE_MOBS,
+                                    Protection.PLAYERS,
+                                    Protection.ENVIRONMENT),
+                            false),
+                    policyOf(parsed));
+            assertEquals(List.of(), parsed.problems());
+        }
+
+        @Test
+        void parseAcceptsWrittenDefaultsAndCountsARepeatedProtectionOnce() {
+            assertEquals(
+                    ResidentPolicy.NATIVE,
+                    policyOf(
+                            resident(
+                                    ", \"combat\": \"native\", \"protectFrom\": [], \"dropLoot\": true")));
+            assertEquals(
+                    Set.of(Protection.PLAYERS),
+                    policyOf(resident(", \"protectFrom\": [\"players\", \"players\"]"))
+                            .protectFrom());
+        }
+
+        @Test
+        void parseAcceptsTheHomeRadiusBounds() {
+            assertEquals(Optional.of(4), policyOf(resident(", \"homeRadius\": 4")).homeRadius());
+            assertEquals(
+                    Optional.of(128), policyOf(resident(", \"homeRadius\": 128")).homeRadius());
+        }
+
+        @Test
+        void parseSkipsTheLandmarkAndNamesAWrongPolicyValue() {
+            Map.of(
+                            "\"combat\": \"aggressive\"",
+                            "combat",
+                            "\"homeRadius\": 3",
+                            "homeRadius",
+                            "\"homeRadius\": 129",
+                            "homeRadius",
+                            "\"protectFrom\": \"players\"",
+                            "protectFrom",
+                            "\"protectFrom\": [\"wolves\"]",
+                            "protectFrom",
+                            "\"dropLoot\": \"no\"",
+                            "dropLoot")
+                    .forEach((field, name) -> {
+                        ParsedLandmark parsed = resident(", " + field);
+
+                        assertTrue(parsed.landmark().isEmpty(), field);
+                        assertTrue(
+                                parsed.problems()
+                                        .getFirst()
+                                        .startsWith("resident 'guard': \"" + name + "\""),
+                                field);
+                    });
+        }
+
+        @Test
+        void parseReadsTheLootMapping() {
+            ParsedLandmark parsed =
+                    parse(
+                            "hut",
+                            MINIMAL
+                                    + ", \"loot\": {\"supplies\": \"steadings:camp/supplies\", \"treasure_2\": \"some_mod:chests/a.b-c\"}");
+
+            assertEquals(List.of(), parsed.problems());
+            assertEquals(
+                    Map.of(
+                            "supplies",
+                            "steadings:camp/supplies",
+                            "treasure_2",
+                            "some_mod:chests/a.b-c"),
+                    parsed.landmark().orElseThrow().loot());
+        }
+
+        @Test
+        void parseRejectsMalformedLootAndSaysWhy() {
+            for (String loot :
+                    List.of(
+                            "[]",
+                            "\"minecraft:chests/simple_dungeon\"",
+                            "{\"Supplies\": \"a:b\"}",
+                            "{\"a:b\": \"a:b\"}",
+                            "{\"supplies\": 3}",
+                            "{\"supplies\": \"no_namespace\"}",
+                            "{\"supplies\": \"a:B\"}",
+                            "{\"supplies\": {}}")) {
+                ParsedLandmark parsed = parse("hut", MINIMAL + ", \"loot\": " + loot);
+
+                assertTrue(parsed.landmark().isEmpty(), loot);
+                assertTrue(parsed.problems().get(0).contains("loot"), loot);
+            }
+        }
+
+        @Test
+        void parseTakesAnEmptyLootMappingAsNone() {
+            ParsedLandmark parsed = parse("hut", MINIMAL + ", \"loot\": {}");
+
+            assertEquals(List.of(), parsed.problems());
+            assertTrue(parsed.landmark().orElseThrow().loot().isEmpty());
+        }
+
+        @Test
+        void parseSkipsTheLandmarkForAMistakeInReactions() {
+            ParsedLandmark parsed =
+                    parse("hut", MINIMAL + ", \"reactions\": {\"died\": [{\"onec\": \"player\"}]}");
+
+            assertTrue(parsed.landmark().isEmpty());
+            assertTrue(parsed.problems().get(0).contains("onec"));
+        }
+
+        @Test
+        void parseGivesNoReactionsToALandmarkWithoutThem() {
+            assertTrue(parse("hut", MINIMAL).landmark().orElseThrow().reactions().isEmpty());
+        }
+
+        @Test
+        void parseTreatsAnchorSettingsAsOptional() {
+            assertTrue(parse("hut", MINIMAL).landmark().orElseThrow().anchor().isEmpty());
+
+            ParsedLandmark parsed =
+                    parse(
+                            "hut",
+                            MINIMAL + ", \"anchor\": {\"block\": \"minecraft:stone\", \"odd\": 1}");
+
+            assertEquals(
+                    Optional.of("minecraft:stone"),
+                    parsed.landmark().orElseThrow().anchor().block());
+            assertEquals(List.of("anchor: unknown field \"odd\" is ignored"), parsed.problems());
+        }
+
+        @Test
+        void parseRejectsTheLandmarkForABadAnchorValue() {
+            ParsedLandmark parsed = parse("hut", MINIMAL + ", \"anchor\": {\"light\": 99}");
+
+            assertTrue(parsed.landmark().isEmpty());
+            assertTrue(parsed.problems().get(0).contains("light"));
+        }
+    }
+}

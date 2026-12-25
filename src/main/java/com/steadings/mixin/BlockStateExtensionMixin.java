@@ -1,10 +1,13 @@
 package com.steadings.mixin;
 
+import static com.steadings.core.constants.AnchorConstants.PLANK_FLAMMABILITY;
+import static com.steadings.core.constants.AnchorConstants.PLANK_SPREAD_SPEED;
+
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.steadings.Steadings;
-import com.steadings.anchor.AnchorSettings;
-import com.steadings.anchor.Mining;
-import com.steadings.real.RealAnchorLookup;
+import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.integration.Mining;
+import com.steadings.features.real.RealAnchorLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,28 +24,35 @@ import net.neoforged.neoforge.event.EventHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** What NeoForge asks a block state by position, answered for a real anchor by its landmark: fire, mining, explosions and sounds. */
+/**
+ * What NeoForge asks a block state by position, answered for a real anchor by its landmark: fire,
+ * mining, explosions and sounds.
+ */
 @Mixin(IBlockStateExtension.class)
 public interface BlockStateExtensionMixin {
+    /** The flammability of an anchor that is told to burn or not to. */
     @ModifyReturnValue(method = "getFlammability", at = @At("RETURN"))
     private int steadings$flammability(int own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
-        return anchor == null ? own : anchor.fire(own, AnchorSettings.PLANK_FLAMMABILITY);
+        return anchor == null ? own : anchor.fire(own, PLANK_FLAMMABILITY);
     }
 
+    /** The fire spread speed of an anchor that is told to burn or not to. */
     @ModifyReturnValue(method = "getFireSpreadSpeed", at = @At("RETURN"))
     private int steadings$spread(int own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
-        return anchor == null ? own : anchor.fire(own, AnchorSettings.PLANK_SPREAD_SPEED);
+        return anchor == null ? own : anchor.fire(own, PLANK_SPREAD_SPEED);
     }
 
     /** Asked apart, since some blocks answer this without their numbers. */
     @ModifyReturnValue(method = "isFlammable", at = @At("RETURN"))
-    private boolean steadings$flammable(boolean own, BlockGetter level, BlockPos pos, Direction side) {
+    private boolean steadings$flammable(
+            boolean own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         return anchor == null ? own : anchor.flammable().orElse(own);
     }
 
+    /** Whether lava may set the anchor alight. */
     @ModifyReturnValue(method = "ignitedByLava", at = @At("RETURN"))
     private boolean steadings$lava(boolean own, BlockGetter level, BlockPos pos, Direction side) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
@@ -54,21 +64,28 @@ public interface BlockStateExtensionMixin {
     private boolean steadings$harvest(boolean own, BlockGetter level, BlockPos pos, Player player) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         if (anchor == null || anchor.tool().isEmpty()) return own;
-        BlockState mined = Mining.minedAs(anchor, (BlockState) this, Steadings.ANCHOR.get().defaultBlockState());
+        BlockState mined =
+                Mining.minedAs(
+                        anchor, (BlockState) this, Steadings.ANCHOR.get().defaultBlockState());
         return EventHooks.doPlayerHarvestCheck(player, mined, level, pos);
     }
 
+    /** The blast resistance the anchor asks for. */
     @ModifyReturnValue(method = "getExplosionResistance", at = @At("RETURN"))
     private float steadings$blast(float own, BlockGetter level, BlockPos pos, Explosion explosion) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         return anchor == null ? own : anchor.blastResistance().orElse(own);
     }
 
+    /** The sounds of the block the anchor borrows them from. */
     @ModifyReturnValue(method = "getSoundType", at = @At("RETURN"))
-    private SoundType steadings$sound(SoundType own, LevelReader level, BlockPos pos, Entity entity) {
+    private SoundType steadings$sound(
+            SoundType own, LevelReader level, BlockPos pos, Entity entity) {
         AnchorSettings anchor = RealAnchorLookup.at(level, pos);
         if (anchor == null || anchor.soundsLike().isEmpty()) return own;
-        return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(anchor.soundsLike().get()))
-                .map(block -> block.defaultBlockState().getSoundType()).orElse(own);
+        return BuiltInRegistries.BLOCK
+                .getOptional(ResourceLocation.parse(anchor.soundsLike().get()))
+                .map(block -> block.defaultBlockState().getSoundType())
+                .orElse(own);
     }
 }

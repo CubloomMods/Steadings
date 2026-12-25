@@ -1,0 +1,502 @@
+package com.steadings.features.landmark.data;
+
+import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MAX_HEIGHT_DIFFERENCE;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MIN_DISTANCE;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_SEPARATION;
+import static com.steadings.core.constants.LandmarkConstants.DEFAULT_SPACING;
+import static com.steadings.core.constants.LandmarkConstants.MAX_EXCLUSION_CHUNKS;
+import static com.steadings.core.constants.LandmarkConstants.MAX_HEIGHT_DIFFERENCE;
+import static com.steadings.core.constants.LandmarkConstants.MAX_HOME_RADIUS;
+import static com.steadings.core.constants.LandmarkConstants.MAX_MIN_DISTANCE;
+import static com.steadings.core.constants.LandmarkConstants.MAX_RESPAWN_SECONDS;
+import static com.steadings.core.constants.LandmarkConstants.MAX_SPACING;
+import static com.steadings.core.constants.LandmarkConstants.MAX_WEIGHT;
+import static com.steadings.core.constants.LandmarkConstants.MAX_Y_OFFSET;
+import static com.steadings.core.constants.LandmarkConstants.MIN_HOME_RADIUS;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.Protection;
+import com.steadings.core.constants.Enums.SurfaceHeightmap;
+import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.errors.Failure;
+import com.steadings.core.errors.FailureException;
+import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.landmark.domain.ExclusionZone;
+import com.steadings.features.landmark.domain.Landmark;
+import com.steadings.features.landmark.domain.ParsedLandmark;
+import com.steadings.features.landmark.domain.Variant;
+import com.steadings.features.loot.LootMarkers;
+import com.steadings.features.reaction.data.ReactionParser;
+import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.resident.domain.Markers;
+import com.steadings.features.resident.domain.Resident;
+import com.steadings.features.resident.domain.ResidentPolicy;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+
+/**
+ * Reads one landmark definition. A wrong value rejects the landmark, because Minecraft refuses to
+ * load a world with invalid world generation; an unknown field or a protected NBT key is only
+ * reported.
+ */
+public final class LandmarkParser {
+    private static final Set<String> FIELDS =
+            Set.of(
+                    "enabled",
+                    "template",
+                    "variants",
+                    "biomes",
+                    "spacing",
+                    "separation",
+                    "salt",
+                    "frequency",
+                    "terrainAdaptation",
+                    "heightmap",
+                    "yOffset",
+                    "maxHeightDifference",
+                    "allowWater",
+                    "minDistance",
+                    "residents",
+                    "loot",
+                    "exclusionZone",
+                    "reactions",
+                    "anchor");
+    private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight");
+    private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
+    private static final Set<String> RESIDENT_FIELDS =
+            Set.of(
+                    "entity",
+                    "nbt",
+                    "respawnSeconds",
+                    "combat",
+                    "homeRadius",
+                    "protectFrom",
+                    "dropLoot");
+    private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
+
+    /**
+     * A relative path of folders and an .nbt file that is also a resource path; no segment is "."
+     * or "..".
+     */
+    private static final Pattern TEMPLATE =
+            Pattern.compile("((?!\\.\\.?/)[a-z0-9_.-]+/)*[a-z0-9_.-]+\\.nbt");
+
+    private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+
+    private final Function<String, Set<String>> snbtKeys;
+
+    /**
+     * @param snbtKeys the top-level keys of an SNBT compound; throws IllegalArgumentException when
+     *     the text is not one
+     */
+    public LandmarkParser(Function<String, Set<String>> snbtKeys) {
+        this.snbtKeys = snbtKeys;
+    }
+
+    /** Reads one landmark file. A wrong value rejects the landmark, and every problem is listed. */
+    public ParsedLandmark parse(String id, JsonObject root) {
+        List<String> problems = new ArrayList<>();
+        if (!ID.matcher(id).matches()) {
+            Failure failure =
+                    new Failure.Invalid(
+                            "the file name may only use lower case letters, digits and underscores");
+            return new ParsedLandmark(
+                    Optional.empty(), List.of(failure.message()), Optional.of(failure));
+        }
+        try {
+            unknownFields("", root, FIELDS, problems);
+            int spacing = integer(root, "spacing", DEFAULT_SPACING, 1, MAX_SPACING);
+            int separation = integer(root, "separation", DEFAULT_SEPARATION, 0, MAX_SPACING);
+            if (separation >= spacing) {
+                throw FailureException.invalid(
+                        "\"separation\" ("
+                                + separation
+                                + ") must be smaller than \"spacing\" ("
+                                + spacing
+                                + ")");
+            }
+            SurfaceHeightmap heightmap =
+                    option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG);
+            Map<String, Resident> residents = residents(root, problems);
+            Landmark landmark =
+                    new Landmark(
+                            id,
+                            bool(root, "enabled", true),
+                            variants(root, problems),
+                            biomes(root),
+                            spacing,
+                            separation,
+                            integer(
+                                    root,
+                                    "salt",
+                                    id.hashCode() & Integer.MAX_VALUE,
+                                    0,
+                                    Integer.MAX_VALUE),
+                            frequency(root),
+                            option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN),
+                            heightmap,
+                            integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET),
+                            maxHeightDifference(root, heightmap, problems),
+                            allowWater(root, heightmap, problems),
+                            integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE),
+                            residents,
+                            loot(root),
+                            exclusionZone(root, problems),
+                            reactions(root, residents.keySet(), problems),
+                            anchor(root, problems));
+            return new ParsedLandmark(Optional.of(landmark), problems, Optional.empty());
+        } catch (IllegalArgumentException invalid) {
+            Failure failure = FailureException.of(invalid);
+            problems.add(failure.message());
+            return new ParsedLandmark(Optional.empty(), problems, Optional.of(failure));
+        }
+    }
+
+    /** Warns about fields that are not known, which are ignored. */
+    private static void unknownFields(
+            String where, JsonObject object, Set<String> known, List<String> problems) {
+        for (String field : object.keySet()) {
+            if (!known.contains(field))
+                problems.add(where + "unknown field \"" + field + "\" is ignored");
+        }
+    }
+
+    /** A true or false field with a default. */
+    private static boolean bool(JsonObject root, String field, boolean fallback) {
+        JsonElement value = root.get(field);
+        if (value == null) return fallback;
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw FailureException.invalid("\"" + field + "\" must be true or false");
+        }
+        return value.getAsBoolean();
+    }
+
+    /** A whole number field with a default and a range. */
+    private static int integer(JsonObject root, String field, int fallback, int min, int max) {
+        JsonElement value = root.get(field);
+        if (value == null) return fallback;
+        String message = "\"" + field + "\" must be a whole number from " + min + " to " + max;
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+            throw FailureException.invalid(message);
+        try {
+            int number = value.getAsBigDecimal().intValueExact();
+            if (number < min || number > max) throw FailureException.invalid(message);
+            return number;
+        } catch (ArithmeticException notWhole) {
+            throw FailureException.invalid(message);
+        }
+    }
+
+    /** Reads {@code frequency}, a number from 0 to 1. */
+    private static float frequency(JsonObject root) {
+        JsonElement value = root.get("frequency");
+        if (value == null) return 1.0F;
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+            float number = value.getAsFloat();
+            if (number >= 0.0F && number <= 1.0F) return number;
+        }
+        throw FailureException.invalid("\"frequency\" must be a number from 0 to 1");
+    }
+
+    /** A field that must name one of an enum's values, in lower case. */
+    private static <E extends Enum<E>> E option(JsonObject root, String field, E fallback) {
+        JsonElement value = root.get(field);
+        if (value == null) return fallback;
+        List<String> allowed = new ArrayList<>();
+        for (E constant : fallback.getDeclaringClass().getEnumConstants()) {
+            String name = constant.name().toLowerCase(Locale.ROOT);
+            if (isString(value) && value.getAsString().equals(name)) return constant;
+            allowed.add(name);
+        }
+        throw FailureException.invalid(
+                "\"" + field + "\" must be one of " + String.join(", ", allowed));
+    }
+
+    private static boolean isString(JsonElement value) {
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
+    }
+
+    /** "template" is the short form of one variant. */
+    private static List<Variant> variants(JsonObject root, List<String> problems) {
+        JsonElement single = root.get("template");
+        JsonElement list = root.get("variants");
+        if ((single == null) == (list == null)) {
+            throw FailureException.invalid("set either \"template\" or \"variants\"");
+        }
+        if (single != null) return List.of(new Variant(template("", single), 1));
+        String message =
+                "\"variants\" must be a list such as [{\"template\": \"a.nbt\", \"weight\": 3}]";
+        if (!list.isJsonArray() || list.getAsJsonArray().isEmpty())
+            throw FailureException.invalid(message);
+        Map<String, Variant> variants = new LinkedHashMap<>();
+        for (JsonElement entry : list.getAsJsonArray()) {
+            if (!entry.isJsonObject()) throw FailureException.invalid(message);
+            String where = "variant " + (variants.size() + 1) + ": ";
+            JsonObject object = entry.getAsJsonObject();
+            unknownFields(where, object, VARIANT_FIELDS, problems);
+            String template = template(where, object.get("template"));
+            int weight;
+            try {
+                weight = integer(object, "weight", 1, 1, MAX_WEIGHT);
+            } catch (IllegalArgumentException invalid) {
+                throw FailureException.within(where, invalid);
+            }
+            if (variants.put(template, new Variant(template, weight)) != null) {
+                throw FailureException.invalid(
+                        where
+                                + "'"
+                                + template
+                                + "' is listed twice; give it one larger \"weight\"");
+            }
+        }
+        return List.copyOf(variants.values());
+    }
+
+    /** Checks that a variant names a template file by a safe relative path. */
+    private static String template(String where, JsonElement value) {
+        if (!isString(value) || !TEMPLATE.matcher(value.getAsString()).matches()) {
+            throw FailureException.invalid(
+                    where
+                            + "\"template\" must name an .nbt file in the templates folder, with a relative "
+                            + "path of lower case letters, digits, '_', '-', '.' and '/'");
+        }
+        return value.getAsString();
+    }
+
+    /** The height difference allowed, which does not apply without a surface heightmap. */
+    private static int maxHeightDifference(
+            JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
+        int difference =
+                integer(
+                        root,
+                        "maxHeightDifference",
+                        DEFAULT_MAX_HEIGHT_DIFFERENCE,
+                        ANY_TERRAIN,
+                        MAX_HEIGHT_DIFFERENCE);
+        if (heightmap != SurfaceHeightmap.NONE) return difference;
+        if (root.has("maxHeightDifference")) {
+            problems.add(
+                    "\"maxHeightDifference\" is ignored: with \"heightmap\": \"none\" the height does not follow the ground");
+        }
+        return ANY_TERRAIN;
+    }
+
+    /** Whether water is allowed, which only applies with the surface heightmap. */
+    private static boolean allowWater(
+            JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
+        boolean allowed = bool(root, "allowWater", false);
+        if (heightmap == SurfaceHeightmap.WORLD_SURFACE_WG) return allowed;
+        if (root.has("allowWater")) {
+            problems.add(
+                    "\"allowWater\" is ignored: it only applies with \"heightmap\": \"world_surface_wg\"");
+        }
+        return true;
+    }
+
+    /** Reads {@code biomes}: at least one biome id or tag. */
+    private static List<String> biomes(JsonObject root) {
+        JsonElement value = root.get("biomes");
+        String message =
+                "\"biomes\" must be a list of biome ids or #tags, such as [\"minecraft:plains\", \"#minecraft:is_forest\"]";
+        if (value == null || !value.isJsonArray() || value.getAsJsonArray().isEmpty())
+            throw FailureException.invalid(message);
+        List<String> biomes = new ArrayList<>();
+        for (JsonElement entry : value.getAsJsonArray()) {
+            if (!isString(entry)) throw FailureException.invalid(message);
+            String biome = entry.getAsString();
+            if (!RESOURCE_ID
+                    .matcher(biome.startsWith("#") ? biome.substring(1) : biome)
+                    .matches()) {
+                throw FailureException.invalid(
+                        "\"biomes\": '" + biome + "' is not a biome id or #tag");
+            }
+            biomes.add(biome);
+        }
+        return biomes;
+    }
+
+    /** Reads the optional exclusion zone. */
+    private static Optional<ExclusionZone> exclusionZone(JsonObject root, List<String> problems) {
+        JsonElement value = root.get("exclusionZone");
+        if (value == null) return Optional.empty();
+        String message =
+                "\"exclusionZone\" must be {\"otherSet\": \"minecraft:villages\", \"chunkCount\": 1 to "
+                        + MAX_EXCLUSION_CHUNKS
+                        + "}";
+        if (!value.isJsonObject()) throw FailureException.invalid(message);
+        JsonObject zone = value.getAsJsonObject();
+        unknownFields("exclusionZone: ", zone, EXCLUSION_ZONE_FIELDS, problems);
+        JsonElement otherSet = zone.get("otherSet");
+        if (!isString(otherSet)
+                || !RESOURCE_ID.matcher(otherSet.getAsString()).matches()
+                || !zone.has("chunkCount")) {
+            throw FailureException.invalid(message);
+        }
+        return Optional.of(
+                new ExclusionZone(
+                        otherSet.getAsString(),
+                        integer(zone, "chunkCount", 0, 1, MAX_EXCLUSION_CHUNKS)));
+    }
+
+    /** Reads the reaction rules, which may name only the landmark's own slots. */
+    private Reactions reactions(JsonObject root, Set<String> slots, List<String> problems) {
+        JsonElement value = root.get("reactions");
+        return value == null
+                ? Reactions.NONE
+                : new ReactionParser(slots::contains, snbtKeys, problems).parse(value);
+    }
+
+    /** Reads the anchor settings, or none. */
+    private static AnchorSettings anchor(JsonObject root, List<String> problems) {
+        JsonElement value = root.get("anchor");
+        return value == null
+                ? AnchorSettings.NONE
+                : AnchorSettingsParser.parse(value, problems::add);
+    }
+
+    /** Reads the resident of each slot. */
+    private Map<String, Resident> residents(JsonObject root, List<String> problems) {
+        JsonElement value = root.get("residents");
+        if (value == null) return Map.of();
+        if (!value.isJsonObject())
+            throw FailureException.invalid("\"residents\" must be an object of slot names");
+        Map<String, Resident> residents = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
+            String slot = entry.getKey();
+            String where = "resident '" + slot + "': ";
+            if (!Markers.validSlot(slot))
+                throw FailureException.invalid(
+                        where + "slot names use lower case letters, digits and underscores");
+            if (!entry.getValue().isJsonObject())
+                throw FailureException.invalid(where + "needs an object with an \"entity\" id");
+            JsonObject resident = entry.getValue().getAsJsonObject();
+            unknownFields(where, resident, RESIDENT_FIELDS, problems);
+            JsonElement entity = resident.get("entity");
+            if (!isString(entity) || !RESOURCE_ID.matcher(entity.getAsString()).matches()) {
+                throw FailureException.invalid(
+                        where + "\"entity\" must be an id such as \"minecraft:villager\"");
+            }
+            residents.put(
+                    slot,
+                    new Resident(
+                            entity.getAsString(),
+                            nbt(where, resident.get("nbt"), problems),
+                            respawnSeconds(where, resident),
+                            policy(where, resident)));
+        }
+        return residents;
+    }
+
+    /** Reads which loot table each container name gets. */
+    private static Map<String, String> loot(JsonObject root) {
+        JsonElement value = root.get("loot");
+        if (value == null) return Map.of();
+        String message =
+                "\"loot\" must be an object of container names and loot table ids, such as "
+                        + "{\"supplies\": \"minecraft:chests/simple_dungeon\"}";
+        if (!value.isJsonObject()) throw FailureException.invalid(message);
+        Map<String, String> loot = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
+            String where = "loot '" + entry.getKey() + "': ";
+            if (!LootMarkers.validName(entry.getKey())) {
+                throw FailureException.invalid(
+                        where + "container names use lower case letters, digits and underscores");
+            }
+            if (!isString(entry.getValue())
+                    || !RESOURCE_ID.matcher(entry.getValue().getAsString()).matches()) {
+                throw FailureException.invalid(
+                        where
+                                + "needs a loot table id such as \"minecraft:chests/simple_dungeon\"");
+            }
+            loot.put(entry.getKey(), entry.getValue().getAsString());
+        }
+        return loot;
+    }
+
+    /** Reads the optional respawn time, naming the slot when it is wrong. */
+    private static Optional<Integer> respawnSeconds(String where, JsonObject resident) {
+        if (!resident.has("respawnSeconds")) return Optional.empty();
+        try {
+            return Optional.of(integer(resident, "respawnSeconds", 0, 1, MAX_RESPAWN_SECONDS));
+        } catch (IllegalArgumentException invalid) {
+            throw FailureException.within(where, invalid);
+        }
+    }
+
+    /** Reads what a landmark changes about one resident's behaviour. */
+    private static ResidentPolicy policy(String where, JsonObject resident) {
+        try {
+            Optional<Integer> homeRadius =
+                    resident.has("homeRadius")
+                            ? Optional.of(
+                                    integer(
+                                            resident,
+                                            "homeRadius",
+                                            0,
+                                            MIN_HOME_RADIUS,
+                                            MAX_HOME_RADIUS))
+                            : Optional.empty();
+            return new ResidentPolicy(
+                    option(resident, "combat", CombatMode.NATIVE),
+                    homeRadius,
+                    protections(resident),
+                    bool(resident, "dropLoot", true));
+        } catch (IllegalArgumentException invalid) {
+            throw FailureException.within(where, invalid);
+        }
+    }
+
+    /** Reads {@code protectFrom}. */
+    private static Set<Protection> protections(JsonObject resident) {
+        JsonElement value = resident.get("protectFrom");
+        if (value == null) return Set.of();
+        Map<String, Protection> names = new LinkedHashMap<>();
+        for (Protection protection : Protection.values())
+            names.put(protection.name().toLowerCase(Locale.ROOT), protection);
+        String message = "\"protectFrom\" must be a list of " + String.join(", ", names.keySet());
+        if (!value.isJsonArray()) throw FailureException.invalid(message);
+        Set<Protection> protections = new HashSet<>();
+        for (JsonElement entry : value.getAsJsonArray()) {
+            if (!isString(entry) || !names.containsKey(entry.getAsString()))
+                throw FailureException.invalid(message);
+            protections.add(names.get(entry.getAsString()));
+        }
+        return protections;
+    }
+
+    /** Checks that a resident's nbt can be read, and warns about keys that are ignored. */
+    private Optional<String> nbt(String where, JsonElement value, List<String> problems) {
+        if (value == null) return Optional.empty();
+        if (!isString(value))
+            throw FailureException.invalid(
+                    where + "\"nbt\" must be SNBT text, such as \"{NoGravity:1b}\"");
+        Set<String> keys;
+        try {
+            keys = snbtKeys.apply(value.getAsString());
+        } catch (IllegalArgumentException invalid) {
+            throw FailureException.within(where + "bad \"nbt\": ", invalid);
+        }
+        keys.stream()
+                .filter(Resident.PROTECTED_NBT_KEYS::contains)
+                .sorted()
+                .forEach(key ->
+                        problems.add(
+                                where
+                                        + "nbt key \""
+                                        + key
+                                        + "\" is set by Steadings and is ignored"));
+        return Optional.of(value.getAsString());
+    }
+}

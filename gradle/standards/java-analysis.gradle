@@ -1,0 +1,9 @@
+// Shared Java analysis. The build applies the Error Prone plugin (net.ltgt.errorprone), then this
+// file. It runs inside compileJava and compileTestJava, so the hook and the build both run it.
+dependencies {
+    errorprone 'com.google.errorprone:error_prone_core:2.36.0'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.errorprone.disableWarningsInGeneratedCode = true
+}

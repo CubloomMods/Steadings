@@ -3,11 +3,19 @@
 ## Unreleased
 
 ### Added
-- Reactions: a landmark file can say what happens when a resident is `attacked` or `died` and when the landmark is `destroyed`: `say`, `favor`, `attack`, `flee`, `leave`, `spawn` and `command`, with conditions, `once` and cooldowns.
+- Reactions: a landmark file says what happens when residents are `attacked` or `died`.
+- Reactions when a landmark is `destroyed`.
+- Reaction actions: `say`, `favor`, `attack`, `flee`, `leave`, `spawn` and `command`.
+- Reaction rules can have conditions, `once` and cooldowns.
 - Standing: each landmark remembers a number for each player, which rules can ask about.
-- A landmark can name the block its anchor is (`anchor`): any block in one piece, with all of its own behaviour. It can also change its hardness, mining tool, blast resistance, drops, light, fire, sounds and particles, give each of its sides its own contact damage (as a cactus, fire, lava, wither or magma), and make it sink or swallow like powder snow. Some of this uses mixins.
+- A landmark can make its anchor any one-piece block (`anchor`), with that block's own behaviour.
+- Anchors can change hardness, mining tool, blast resistance, drops, light, fire, sounds and particles.
+- Each anchor side can do contact damage: cactus, fire, lava, wither or magma.
+- Anchors can make players sink, or swallow them like powder snow.
+- Some anchor settings use mixins, so mods changing the same game code could interfere.
 - `/steadings locate <landmark>` finds the nearest landmark that has not been destroyed.
-- Loot: a container renamed `steadings:<name>` in a template is filled from the loot table that `loot` in the landmark file gives that name.
+- Loot: rename a container `steadings:<name>` in a template to fill it from a loot table.
+- The `loot` field in the landmark file gives each container name its table.
 - Your own loot tables in `config/steadings/loot_tables/`, loaded without a datapack as `steadings:<path>`.
 - Landmarks can have several templates with weights (`variants`).
 - Landmarks are left out on uneven ground (`maxHeightDifference`, default 10).
@@ -15,23 +23,28 @@
 - Different Steadings landmarks keep their starting points apart (`minDistance`, default 4 chunks).
 
 ### Changed
-- Landmarks generate as their own structure type, `steadings:landmark`, instead of `minecraft:jigsaw`. For the same seed, places, rotations and buildings differ from 0.2.0.
+- Landmarks generate as `steadings:landmark` instead of `minecraft:jigsaw`.
+- For the same seed, places, rotations and buildings differ from 0.2.0.
 - A building is now centred on its chunk.
-- A world made with 0.2.0 loads, and what was built stays. A landmark only partly generated there can stay unfinished, because its template is now stored under another name.
+- Mod developers must import `LandmarkStatus` from `com.steadings.api.PublicEnums`.
+- Worlds made with 0.2.0 load, and what was built stays.
+- A landmark only partly generated in 0.2.0 can stay unfinished, as templates are renamed.
 - Template file names must be lower case resource paths.
 - Templates up to 240 blocks wide generate whole (was 128).
 
 ### Removed
 - Jigsaw expansion: jigsaw blocks in a template no longer attach further pieces.
 
-## 0.2.0
+## 0.2.0 - 2026-12-23
 
 ### Added
 - Optional resident settings: `combat` (`passive` or `defensive`), `homeRadius`, `protectFrom` (players, hostile mobs, environment) and `dropLoot`. Residents behave natively without them.
 - Residents can respawn: `respawnSeconds` on a resident, off by default.
 - Generated landmarks are remembered in the world save. Removing a landmark's `steadings:anchor` block destroys it for good.
 - A public API (`com.steadings.api`) to find active landmarks and check whether one was destroyed.
-- Landmarks are defined by files: `config/steadings/landmarks/<id>.json` with a structure template in `config/steadings/templates/`. Each sets its biomes, spacing, separation, frequency, terrain handling and resident slots, and can be switched off.
+- Landmarks are defined in `config/steadings/landmarks/<id>.json`, with templates in `config/steadings/templates/`.
+- Each landmark sets biomes, spacing, separation, frequency, terrain handling and resident slots.
+- A landmark can be switched off.
 - Resident `nbt` is SNBT text and is applied after the game's own spawn setup.
 - Broken definitions and templates are skipped and reported; the rest load.
 - A landmark can keep away from one vanilla or mod structure set with `exclusionZone`.
@@ -46,10 +59,13 @@
 - `config/steadings/residents.json`; residents are now part of each landmark file.
 - Rarity and on/off settings through Cristel Lib; use the landmark file.
 
-## 0.1.0
+## 0.1.0 - 2026-12-22
 
 ### Added
-- Training Hall (`steadings:training_hall`): a small stone hall with a `trainer` resident slot, built from vanilla blocks as placeholder art. It is placed every 24 chunks (at least 8 apart) in 17 land biomes.
-- Residents: `config/steadings/residents.json` says which entity stands in each slot, optionally per landmark (`landmark/slot`). A sample file is written when it is missing. A resident spawns once, faces the door and never despawns.
+- Training Hall (`steadings:training_hall`): a small placeholder stone hall with a `trainer` resident slot.
+- The Training Hall generates every 24 chunks, at least 8 apart, in 17 land biomes.
+- Residents: `config/steadings/residents.json` sets which entity stands in each slot.
+- Slots can be set per landmark (`landmark/slot`), and a sample file is written when missing.
+- A resident spawns once, faces the door and never despawns.
 - `steadings:resident_element` structure pool element: a structure block in DATA mode with metadata `steadings:<slot>` marks a resident slot.
 - With Cristel Lib, each landmark's rarity can be changed or the landmark switched off.

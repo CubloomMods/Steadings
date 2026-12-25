@@ -1,0 +1,371 @@
+package com.steadings.features.instance;
+
+import static com.steadings.core.constants.InstanceConstants.SAVED_DATA_NAME;
+
+import com.steadings.Steadings;
+import com.steadings.core.constants.Enums.GrudgeStance;
+import com.steadings.features.anchor.data.AnchorSettingsParser;
+import com.steadings.features.anchor.data.AnchorSettingsWriter;
+import com.steadings.features.reaction.data.ReactionParser;
+import com.steadings.features.reaction.domain.LandmarkMemory;
+import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.domain.Reinforcement;
+import com.steadings.features.resident.data.ResidentCodec;
+import com.steadings.features.resident.domain.Grudge;
+import com.steadings.features.resident.domain.Resident;
+import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.Point;
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.common.IOUtilities;
+
+/**
+ * The only owner of a dimension's landmark state, saved with that dimension. Server thread only.
+ */
+public final class LandmarkSavedData extends SavedData {
+    private static final Factory<LandmarkSavedData> FACTORY =
+            new Factory<>(LandmarkSavedData::new, LandmarkSavedData::load);
+
+    private final LandmarkIndex index = new LandmarkIndex();
+    private boolean committing;
+    private boolean committed;
+
+    /** The landmark state of a dimension, created empty when it has none. Server thread only. */
+    public static LandmarkSavedData of(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(FACTORY, SAVED_DATA_NAME);
+    }
+
+    /** The landmarks of this dimension. */
+    public LandmarkIndex index() {
+        return index;
+    }
+
+    /**
+     * Destroys whatever is anchored at a block that no longer holds its anchor.
+     *
+     * @return the landmarks destroyed just now
+     */
+    public List<LandmarkRecord> anchorLost(BlockPos pos) {
+        List<LandmarkRecord> lost = index.destroyAt(point(pos));
+        for (LandmarkRecord record : lost) {
+            Steadings.LOG.info(
+                    "Landmark '{}' at {} was destroyed", record.type(), pos.toShortString());
+            setDirty();
+        }
+        return lost;
+    }
+
+    /**
+     * Whether a standing landmark's anchor here is looked after tick by tick, rather than by the
+     * anchor block.
+     */
+    public boolean watches(BlockPos pos) {
+        Point block = point(pos);
+        return index.anchoredIn(block.chunk()).stream()
+                .anyMatch(record ->
+                        record.real().isPresent() && record.anchor().orElseThrow().equals(block));
+    }
+
+    /**
+     * Writes this state to disk now and waits for it. Minecraft's own save writes later and only
+     * logs a failure.
+     *
+     * @return whether the state is on disk
+     */
+    public boolean commit(ServerLevel level) {
+        committing = true;
+        committed = false;
+        try {
+            level.getDataStorage().save();
+        } finally {
+            committing = false;
+        }
+        return committed;
+    }
+
+    /**
+     * Minecraft's save, except during a commit: then the file is written here, whether or not
+     * anything changed since a save.
+     */
+    @Override
+    public void save(File file, HolderLookup.Provider registries) {
+        if (!committing) {
+            super.save(file, registries);
+            return;
+        }
+        try {
+            // An earlier save still on its way must not land on top of this one.
+            IOUtilities.waitUntilIOWorkerComplete();
+            CompoundTag root = new CompoundTag();
+            root.put("data", save(new CompoundTag(), registries));
+            NbtUtils.addCurrentDataVersion(root);
+            IOUtilities.writeNbtCompressed(root, file.toPath());
+            setDirty(false);
+            committed = true;
+        } catch (IOException | RuntimeException failed) {
+            setDirty();
+            Steadings.LOG.error("Could not save {}", file, failed);
+        }
+    }
+
+    /** The game-free form of a block position. */
+    public static Point point(BlockPos pos) {
+        return new Point(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** The game's form of a point. */
+    public static BlockPos blockPos(Point point) {
+        return new BlockPos(point.x(), point.y(), point.z());
+    }
+
+    private static int[] array(Point point) {
+        return new int[] {point.x(), point.y(), point.z()};
+    }
+
+    private static Point point(int[] array) {
+        return new Point(array[0], array[1], array[2]);
+    }
+
+    /** One resident slot as it is saved. */
+    private static CompoundTag save(ResidentSlot slot) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("name", slot.name());
+        tag.putIntArray("marker", array(slot.marker()));
+        tag.putInt("rotation", slot.rotation());
+        tag.put(
+                "resident",
+                ResidentCodec.CODEC.encodeStart(NbtOps.INSTANCE, slot.resident()).getOrThrow());
+        slot.occupant().ifPresent(occupant -> tag.putUUID("occupant", occupant));
+        tag.putBoolean("alive", slot.alive());
+        tag.putLong("due", slot.due());
+        if (slot.departed()) tag.putBoolean("departed", true);
+        if (!slot.grudges().isEmpty()) {
+            ListTag grudges = new ListTag();
+            slot.grudges()
+                    .forEach(grudge -> {
+                        CompoundTag entry = new CompoundTag();
+                        entry.putUUID("player", grudge.player());
+                        entry.putString("stance", grudge.stance().name());
+                        entry.putLong("until", grudge.until());
+                        entry.putBoolean("ignoreHome", grudge.ignoreHome());
+                        grudges.add(entry);
+                    });
+            tag.put("grudges", grudges);
+        }
+        return tag;
+    }
+
+    /** Reads one saved resident slot. */
+    private static ResidentSlot slot(CompoundTag tag) {
+        Resident resident =
+                ResidentCodec.CODEC
+                        .parse(NbtOps.INSTANCE, tag.getCompound("resident"))
+                        .getOrThrow();
+        ResidentSlot slot =
+                new ResidentSlot(
+                        tag.getString("name"),
+                        point(tag.getIntArray("marker")),
+                        tag.getInt("rotation"),
+                        resident,
+                        tag.hasUUID("occupant")
+                                ? Optional.of(tag.getUUID("occupant"))
+                                : Optional.empty(),
+                        tag.getBoolean("alive"),
+                        tag.getLong("due"));
+        tag.getList("grudges", Tag.TAG_COMPOUND)
+                .forEach(element -> {
+                    CompoundTag grudge = (CompoundTag) element;
+                    slot.hold(
+                            new Grudge(
+                                    grudge.getUUID("player"),
+                                    GrudgeStance.valueOf(grudge.getString("stance")),
+                                    grudge.getLong("until"),
+                                    grudge.getBoolean("ignoreHome")));
+                });
+        if (tag.getBoolean("departed")) slot.depart();
+        return slot;
+    }
+
+    /**
+     * A landmark whose saved reactions this version cannot read goes on without them; the world
+     * still loads. Their text and what the landmark remembers stay in the save.
+     */
+    public static Reactions reactions(String type, String source) {
+        try {
+            return ReactionParser.stored(source);
+        } catch (IllegalArgumentException unreadable) {
+            Steadings.LOG.error(
+                    "Landmark '{}' has reactions that cannot be read, so it has none: {}",
+                    type,
+                    unreadable.getMessage());
+            return Reactions.unreadable(source);
+        }
+    }
+
+    private static void save(LandmarkMemory memory, CompoundTag entry) {
+        ListTag standings = new ListTag();
+        memory.standings()
+                .forEach((player, value) -> {
+                    CompoundTag standing = new CompoundTag();
+                    standing.putUUID("player", player);
+                    standing.putInt("value", value);
+                    standings.add(standing);
+                });
+        entry.put("standings", standings);
+        ListTag used = new ListTag();
+        memory.used().forEach(mark -> used.add(save(mark)));
+        entry.put("used", used);
+        ListTag cooling = new ListTag();
+        memory.coolingDown()
+                .forEach((mark, until) -> {
+                    CompoundTag tag = save(mark);
+                    tag.putLong("until", until);
+                    cooling.add(tag);
+                });
+        entry.put("cooling", cooling);
+        ListTag brought = new ListTag();
+        memory.reinforcements()
+                .forEach(one -> {
+                    CompoundTag tag = new CompoundTag();
+                    tag.putUUID("id", one.id());
+                    tag.putString("group", one.group());
+                    tag.putString("dimension", one.dimension());
+                    tag.putLong("chunk", one.chunk());
+                    one.target().ifPresent(player -> tag.putUUID("target", player));
+                    brought.add(tag);
+                });
+        entry.put("reinforcements", brought);
+    }
+
+    private static CompoundTag save(LandmarkMemory.Mark mark) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("rule", mark.rule());
+        mark.player().ifPresent(player -> tag.putUUID("player", player));
+        return tag;
+    }
+
+    /** Reads a once-only or cooldown mark, with its player when it has one. */
+    private static LandmarkMemory.Mark mark(CompoundTag tag) {
+        Optional<UUID> player =
+                tag.hasUUID("player") ? Optional.of(tag.getUUID("player")) : Optional.empty();
+        return new LandmarkMemory.Mark(tag.getString("rule"), player);
+    }
+
+    /** Restores a landmark's memory from its saved form. */
+    private static void load(CompoundTag entry, LandmarkMemory memory) {
+        entry.getList("standings", Tag.TAG_COMPOUND)
+                .forEach(element -> {
+                    CompoundTag standing = (CompoundTag) element;
+                    memory.setStanding(standing.getUUID("player"), standing.getInt("value"));
+                });
+        entry.getList("used", Tag.TAG_COMPOUND)
+                .forEach(element -> memory.use(mark((CompoundTag) element)));
+        entry.getList("cooling", Tag.TAG_COMPOUND)
+                .forEach(element -> {
+                    CompoundTag tag = (CompoundTag) element;
+                    memory.cool(mark(tag), tag.getLong("until"));
+                });
+        entry.getList("reinforcements", Tag.TAG_COMPOUND)
+                .forEach(element -> {
+                    CompoundTag tag = (CompoundTag) element;
+                    Optional<UUID> target =
+                            tag.hasUUID("target")
+                                    ? Optional.of(tag.getUUID("target"))
+                                    : Optional.empty();
+                    memory.count(
+                            new Reinforcement(
+                                    tag.getUUID("id"),
+                                    tag.getString("group"),
+                                    tag.getString("dimension"),
+                                    tag.getLong("chunk"),
+                                    target));
+                });
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag landmarks = new ListTag();
+        for (LandmarkRecord record : index.all()) {
+            CompoundTag entry = new CompoundTag();
+            entry.putString("type", record.type());
+            entry.putLong("start", record.startChunk());
+            entry.putIntArray("pos", array(record.position()));
+            record.anchor().ifPresent(anchor -> entry.putIntArray("anchor", array(anchor)));
+            entry.putBoolean("destroyed", record.destroyed());
+            record.real()
+                    .ifPresent(real -> {
+                        CompoundTag tag2 = new CompoundTag();
+                        tag2.putString("settings", AnchorSettingsWriter.json(real.settings()));
+                        tag2.putString("block", real.block());
+                        real.unplaced().ifPresent(state -> tag2.putString("unplaced", state));
+                        real.falling().ifPresent(entity -> tag2.putUUID("falling", entity));
+                        real.fallingAt().ifPresent(at -> tag2.putIntArray("fallingAt", array(at)));
+                        entry.put("real", tag2);
+                    });
+            ListTag slots = new ListTag();
+            record.slots().forEach(slot -> slots.add(save(slot)));
+            entry.put("slots", slots);
+            if (!record.reactions().source().isEmpty()) {
+                entry.putString("reactions", record.reactions().source());
+                save(record.memory(), entry);
+            }
+            landmarks.add(entry);
+        }
+        tag.put("landmarks", landmarks);
+        return tag;
+    }
+
+    /** Reads the saved landmarks of a dimension. */
+    private static LandmarkSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+        LandmarkSavedData data = new LandmarkSavedData();
+        for (Tag element : tag.getList("landmarks", Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) element;
+            Optional<Point> anchor =
+                    entry.contains("anchor")
+                            ? Optional.of(point(entry.getIntArray("anchor")))
+                            : Optional.empty();
+            LandmarkRecord record =
+                    new LandmarkRecord(
+                            entry.getString("type"),
+                            entry.getLong("start"),
+                            point(entry.getIntArray("pos")),
+                            anchor,
+                            entry.getBoolean("destroyed"),
+                            entry.getList("slots", Tag.TAG_COMPOUND).stream()
+                                    .map(slot -> slot((CompoundTag) slot))
+                                    .toList(),
+                            reactions(entry.getString("type"), entry.getString("reactions")));
+            load(entry, record.memory());
+            if (entry.contains("real", Tag.TAG_COMPOUND)) {
+                CompoundTag real = entry.getCompound("real");
+                RealAnchor standing =
+                        new RealAnchor(
+                                AnchorSettingsParser.saved(
+                                        real.getString("settings"), Steadings.LOG::warn),
+                                real.getString("block"),
+                                real.hasUUID("falling")
+                                        ? Optional.of(real.getUUID("falling"))
+                                        : Optional.empty(),
+                                real.contains("fallingAt")
+                                        ? Optional.of(point(real.getIntArray("fallingAt")))
+                                        : Optional.empty());
+                if (real.contains("unplaced")) standing.toPlace(real.getString("unplaced"));
+                record.anchoredBy(standing);
+            }
+            data.index.register(record);
+        }
+        return data;
+    }
+}

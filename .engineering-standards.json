@@ -1,0 +1,5 @@
+{
+  "repository": "https://github.com/Soneka96/engineering-standards.git",
+  "ref": "eb28fb00b03eecab86ef92afbee6de48ac327842",
+  "modules": ["profiles/java-neoforge.md"]
+}

@@ -1,0 +1,109 @@
+package com.steadings.features.instance;
+
+import com.steadings.features.reaction.domain.LandmarkMemory;
+import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.Point;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * One generated landmark. Its type and start chunk identify it within a dimension, because
+ * Minecraft starts a structure at most once in a chunk. Destruction is permanent.
+ */
+public final class LandmarkRecord {
+    private final String type;
+    private final long startChunk;
+    private Point position;
+    private Optional<Point> anchor;
+    private final List<ResidentSlot> slots;
+    private boolean destroyed;
+    private Optional<RealAnchor> real = Optional.empty();
+    private final Reactions reactions;
+    private final LandmarkMemory memory = new LandmarkMemory();
+
+    /** A landmark as generated or as read back from the save. */
+    public LandmarkRecord(
+            String type,
+            long startChunk,
+            Point position,
+            Optional<Point> anchor,
+            boolean destroyed,
+            List<ResidentSlot> slots,
+            Reactions reactions) {
+        this.reactions = reactions;
+        this.type = type;
+        this.startChunk = startChunk;
+        this.position = position;
+        this.anchor = anchor;
+        this.destroyed = destroyed;
+        this.slots = List.copyOf(slots);
+    }
+
+    /** The landmark's id. */
+    public String type() {
+        return type;
+    }
+
+    /** The chunk the landmark starts in, which identifies it together with its type. */
+    public long startChunk() {
+        return startChunk;
+    }
+
+    /** The anchor, or the middle of a landmark that has none. */
+    public Point position() {
+        return position;
+    }
+
+    /** Where the anchor is, when the template has one. */
+    public Optional<Point> anchor() {
+        return anchor;
+    }
+
+    /** Whether the anchor was removed. It never becomes false again. */
+    public boolean destroyed() {
+        return destroyed;
+    }
+
+    /** The resident slots, one for each marker. */
+    public List<ResidentSlot> slots() {
+        return slots;
+    }
+
+    /** The slot at a marker. */
+    public Optional<ResidentSlot> slot(Point marker) {
+        return slots.stream().filter(slot -> slot.marker().equals(marker)).findFirst();
+    }
+
+    /** The rules the landmark was generated with. */
+    public Reactions reactions() {
+        return reactions;
+    }
+
+    /** Standing, used marks, cooldowns and reinforcements. */
+    public LandmarkMemory memory() {
+        return memory;
+    }
+
+    /** Present when the anchor is an ordinary block. Set before the landmark is indexed. */
+    public Optional<RealAnchor> real() {
+        return real;
+    }
+
+    /** Records that the anchor is an ordinary block, which has to be watched. */
+    public void anchoredBy(RealAnchor anchor) {
+        real = Optional.of(anchor);
+    }
+
+    /** The landmark is wherever its anchor is. */
+    void moveAnchor(Point to) {
+        anchor = Optional.of(to);
+        position = to;
+    }
+
+    /** Nobody comes to a destroyed landmark; whoever is there stays. */
+    void destroy() {
+        destroyed = true;
+        slots.forEach(ResidentSlot::cancel);
+    }
+}
