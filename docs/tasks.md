@@ -10,3 +10,4 @@ The task IDs of Steadings and their pull requests. An ID is never reused.
 | 0009 | Validate 0.3.0 together ([Issue #14](https://github.com/CubloomMods/Steadings/issues/14)) | #19 |
 | 0010 | Optional example landmark ([Issue #15](https://github.com/CubloomMods/Steadings/issues/15)) | #20 |
 | 0012 | Commands for modpack creators ([Issue #17](https://github.com/CubloomMods/Steadings/issues/17)) | #18 |
+| 0013 | Faster generation, no overlapping buildings, terminal validate and fixes | |

@@ -1,6 +1,8 @@
 package com.steadings.features.landmark.data;
 
 import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
+import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
+import static com.steadings.core.constants.ResidentConstants.RESIDENT_MARKER_PREFIX;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -19,12 +21,15 @@ import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -74,6 +79,29 @@ class LandmarkParserTest {
 
             assertEquals(List.of(), parsed.problems());
             assertTrue(parsed.landmark().isPresent());
+        }
+
+        @Test
+        void parseResultNamesOnlyMarkersTheShippedExampleTemplateHas() throws IOException {
+            String file = Files.readString(Path.of("examples/outpost/landmarks/outpost.json"));
+            String template;
+            try (InputStream in =
+                    new GZIPInputStream(
+                            Files.newInputStream(
+                                    Path.of("examples/outpost/templates/outpost.nbt")))) {
+                template = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+            }
+
+            Landmark landmark =
+                    new LandmarkParser(snbt -> Set.of())
+                            .parse("outpost", JsonParser.parseString(file).getAsJsonObject())
+                            .landmark()
+                            .orElseThrow();
+
+            for (String slot : landmark.residents().keySet())
+                assertTrue(template.contains(RESIDENT_MARKER_PREFIX + slot), slot);
+            for (String container : landmark.loot().keySet())
+                assertTrue(template.contains(LOOT_MARKER_PREFIX + container), container);
         }
 
         @Test
