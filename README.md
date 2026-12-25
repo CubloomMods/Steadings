@@ -1,10 +1,30 @@
 # Steadings
 
+![A stone church with a tall spire in a snowy forest at golden hour](docs/images/church.jpg)
+
 Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world, puts your residents in it (any entity from any mod) and fills its chests from your loot tables. No Java, no datapack and no rebuilding.
 
 The mod depends only on NeoForge.
 
 Steadings generates **nothing** until you configure a landmark.
+
+## What a landmark can be
+
+**On land or on water.** A church in the snow, or a ship riding the open sea.
+
+![A wooden ship with white sails on calm water](docs/images/ship.jpg)
+
+**Lived in.** Residents spawn where you mark them, stay close to home and can come back after they die.
+
+![A captain and two sailors on the deck of the ship](docs/images/crew.jpg)
+
+![A priest and an iron golem inside the church](docs/images/inside.jpg)
+
+**It answers back.** Hit the captain and the landmark can speak, call help and remember you.
+
+![The captain shouting about mutiny while a vindicator arrives](docs/images/reaction.jpg)
+
+The buildings in these pictures are **not part of Steadings**. Church from [GYREE Structures](https://modrinth.com/datapack/gye-structures) by gye20 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), ship from [Ships](https://modrinth.com/mod/ships) by EMD123 (Apache-2.0). Residents, loot and anchor were added for the pictures, which use the Complementary Reimagined shaders.
 
 ## Make a landmark
 1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`.
