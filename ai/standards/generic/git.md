@@ -59,6 +59,8 @@ A consumer may formally override branch naming when it has a documented reason. 
 - `## Task` says what was asked. `## Done when` says what must be true, for the developer to correct.
 - `## Notes` keeps decisions, surprises and what was not verified.
 - `## To check` lists what only the developer can check, as `- [ ]` boxes.
+- `## Done when` and `## To check` hold only what can be met before the task's last pull request merges.
+- What follows the merge, such as tagging or publishing, is not a condition of the task, release preparation included.
 - `## Performance` holds the task's measurements (TEST-017).
 - Leave out an empty section. Link to issues and pull requests instead of copying them.
 - A task with an open box is not `Done`.
