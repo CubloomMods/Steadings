@@ -72,6 +72,14 @@ A file with a mistake is skipped and the log says which field is wrong; the othe
 
 The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes, terrain and `frequency`), so ten such landmarks are up to ten times as many buildings.
 
+Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Measured with six landmarks on one machine:
+
+| `spacing` | Generating a new area |
+| --- | --- |
+| `8` or more | About as fast as without landmarks |
+| `4` | About 2.5 times as long |
+| `1` | A new world does not finish starting in minutes. Do not use it with several landmarks. |
+
 ### Same seed, same places
 With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.
 
@@ -86,6 +94,7 @@ Minecraft's exclusion zone can keep a landmark away from **one** structure set:
 - The set must come from Minecraft or from an installed mod, under that mod's id. Anything else, including other Steadings landmarks (use `minDistance`) and datapack-only sets, is ignored with a warning, because a missing set would stop the world from loading.
 
 ## Good to know
+- A superflat world generates only the structure sets it lists, by default villages and strongholds, so no landmarks. Add `steadings:<id>` to `structure_overrides` to get them.
 - The template's **north side is its front**: residents face that way, however the landmark is rotated.
 - Changes to landmark files, templates and your loot tables need a restart or reopening the world. `/reload` does not apply them.
 - A crash between two saves can lose or double a resident, as it can any entity.
