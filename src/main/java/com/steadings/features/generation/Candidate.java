@@ -5,8 +5,29 @@ package com.steadings.features.generation;
  *
  * @param minDistance how many chunks this landmark wants between itself and the start of a
  *     different Steadings landmark
+ * @param footprint the ground its building would cover there
  */
-record Candidate(String landmark, int chunkX, int chunkZ, int minDistance, long priority) {
+record Candidate(
+        String landmark,
+        int chunkX,
+        int chunkZ,
+        int minDistance,
+        long priority,
+        Footprint footprint) {
+    /** Whether both are the same landmark in the same chunk. */
+    public boolean samePlace(Candidate other) {
+        return chunkX == other.chunkX && chunkZ == other.chunkZ && landmark.equals(other.landmark);
+    }
+
+    /**
+     * Whether the two cannot both stand: their buildings would overlap, or they are different
+     * landmarks closer than one of them wants.
+     */
+    public boolean conflicts(Candidate other) {
+        return footprint.overlaps(other.footprint)
+                || !landmark.equals(other.landmark) && tooClose(other);
+    }
+
     /**
      * Measured as a square, as Minecraft's exclusion zones are. The larger of the two distances
      * counts.

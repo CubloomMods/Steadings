@@ -62,12 +62,12 @@ Nothing is flattened to make room; `terrainAdaptation` shapes the edges as for a
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
 ## Other structures and density
-`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one:
+`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one. Separately, no two Steadings buildings are placed overlapping, copies of one landmark included.
 
 - Two different landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
 - When two could, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.
 - The loser does not generate, even in the rare case where the winner itself then loses to a third, or is kept out by its own `exclusionZone`. A few spots stay empty.
-- It compares starting chunks, **not the size of the buildings**. At the default of `4`, two templates up to 48 blocks wide cannot touch; larger ones need a larger number.
+- `minDistance` compares starting chunks. Overlap compares the ground each template covers, so large buildings take room on their own and need no larger number for that.
 - It does not look at villages or other mods' structures.
 
 The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes, terrain and `frequency`), so ten such landmarks are up to ten times as many buildings.

@@ -74,6 +74,9 @@ public final class LandmarkStructure extends Structure {
     private static final Map<RandomState, Heights<Heightmap.Types>> HEIGHTS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** The building one landmark would put in one chunk, before the ground is looked at. */
+    private record Draw(ResidentElement element, int turns, Vec3i size, Footprint footprint) {}
+
     /** How the structure type is read from and written to world generation files. */
     public static final MapCodec<LandmarkStructure> CODEC =
             RecordCodecBuilder.mapCodec(i ->
@@ -217,21 +220,11 @@ public final class LandmarkStructure extends Structure {
     private Attempt site(GenerationContext context, String id, Heights<Heightmap.Types> heights) {
         if (suspended) return new Refused(GenerationRefusal.SUSPENDED);
         ChunkPos chunk = context.chunkPos();
-        Variant variant =
-                PlacementDraw.variant(
-                        context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
-        int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
-        Rotation rotation = Rotation.values()[turns];
-        ResidentElement element =
-                ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
-        Vec3i size = element.size(context.structureTemplateManager());
-        Footprint footprint =
-                Footprint.centred(
-                        chunk.getMiddleBlockX(),
-                        chunk.getMiddleBlockZ(),
-                        size.getX(),
-                        size.getZ(),
-                        turns);
+        Draw draw = draw(context, id, chunk);
+        Rotation rotation = Rotation.values()[draw.turns()];
+        ResidentElement element = draw.element();
+        Vec3i size = draw.size();
+        Footprint footprint = draw.footprint();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
         // The template's bottom layer replaces the top block of the ground under the middle.
@@ -318,13 +311,44 @@ public final class LandmarkStructure extends Structure {
                                         context.randomState()));
     }
 
+    private Draw draw(GenerationContext context, String id, ChunkPos chunk) {
+        Variant variant =
+                PlacementDraw.variant(
+                        context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
+        int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
+        ResidentElement element =
+                ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
+        Vec3i size = element.size(context.structureTemplateManager());
+        Footprint footprint =
+                Footprint.centred(
+                        chunk.getMiddleBlockX(),
+                        chunk.getMiddleBlockZ(),
+                        size.getX(),
+                        size.getZ(),
+                        turns);
+        return new Draw(element, turns, size, footprint);
+    }
+
+    /** The longest side any of its buildings can have, in blocks. */
+    private int longestSide(GenerationContext context) {
+        return variants.stream()
+                .map(variant ->
+                        context.structureTemplateManager()
+                                .getOrCreate(variant.template())
+                                .getSize())
+                .mapToInt(size -> Math.max(size.getX(), size.getZ()))
+                .max()
+                .orElse(0);
+    }
+
     private Candidate candidate(GenerationContext context, String id, ChunkPos chunk) {
         return new Candidate(
                 id,
                 chunk.x,
                 chunk.z,
                 minDistance,
-                PlacementDraw.priority(context.seed(), id, chunk.x, chunk.z));
+                PlacementDraw.priority(context.seed(), id, chunk.x, chunk.z),
+                draw(context, id, chunk).footprint());
     }
 
     /** Whether another landmark has the better claim to this place. */
@@ -366,16 +390,20 @@ public final class LandmarkStructure extends Structure {
                 .map(entry -> entry.structure().value())
                 .filter(LandmarkStructure.class::isInstance)
                 .map(LandmarkStructure.class::cast)
+                // One that cannot generate takes no space, and its templates may be unusable.
+                .filter(other -> !other.suspended())
                 .flatMap(other -> {
-                    int reach = Math.max(minDistance, other.minDistance) - 1;
-                    if (reach < 0) return Stream.empty();
                     String id = structures.getKey(other).toString();
-                    // Spacing would drop them all; working out where they are is wasted.
-                    if (id.equals(self.landmark())) return Stream.empty();
-                    return Spacing.cells(self.chunkX(), reach, spread.spacing())
+                    // Buildings centred on their chunks can meet only this many chunks apart.
+                    int reach = (self.footprint().longestSide() + other.longestSide(context)) / 32;
+                    // Copies of one landmark are kept apart by their structure set.
+                    if (!id.equals(self.landmark()))
+                        reach = Math.max(reach, Math.max(minDistance, other.minDistance) - 1);
+                    int within = reach;
+                    return Spacing.cells(self.chunkX(), within, spread.spacing())
                             .boxed()
                             .flatMap(cellX ->
-                                    Spacing.cells(self.chunkZ(), reach, spread.spacing())
+                                    Spacing.cells(self.chunkZ(), within, spread.spacing())
                                             .mapToObj(cellZ ->
                                                     spread.getPotentialStructureChunk(
                                                             context.seed(),

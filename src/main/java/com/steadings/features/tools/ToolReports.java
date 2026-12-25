@@ -43,7 +43,8 @@ final class ToolReports {
             case BIOME -> "the biome here is not in \"biomes\"";
             case TERRAIN -> "the ground is too uneven, raise \"maxHeightDifference\"";
             case WATER -> "there is water or lava under it, set \"allowWater\" to allow that";
-            case CROWDED -> "another landmark has the better claim, see \"minDistance\"";
+            case CROWDED ->
+                    "another landmark has the better claim: its building would overlap, or see \"minDistance\"";
         };
     }
 
