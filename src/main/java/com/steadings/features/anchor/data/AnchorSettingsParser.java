@@ -59,8 +59,8 @@ public final class AnchorSettingsParser {
         if (field.equals("contactDamage") || field.equals("contactType"))
             return "anchor: \""
                     + field
-                    + "\" was replaced by \"contact\", such as \"contact\": {\"top\": \"prick\"};"
-                    + " it is ignored";
+                    + "\" was replaced by \"contact\", which is set by side: {\"all\": \"prick\"} hurts"
+                    + " all round, {\"top\": \"none\"} stops magma burning. It is ignored";
         return "anchor: unknown field \"" + field + "\" is ignored";
     }
 

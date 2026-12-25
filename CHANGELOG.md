@@ -27,7 +27,6 @@
 - A server can validate landmark files and exit, without loading a world.
 
 ### Changed
-- Generating and locating landmarks repeats less terrain work, so both are faster.
 - Landmarks generate as `steadings:landmark` instead of `minecraft:jigsaw`.
 - For the same seed, places, rotations and buildings differ from 0.2.0.
 - A building is now centred on its chunk.

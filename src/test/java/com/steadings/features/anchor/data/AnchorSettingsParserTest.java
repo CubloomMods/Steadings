@@ -156,7 +156,8 @@ class AnchorSettingsParserTest {
             parse("{\"contactDamage\":2,\"contactType\":\"fire\"}");
 
             assertEquals(2, problems.size());
-            assertTrue(problems.stream().allMatch(problem -> problem.contains("\"contact\"")));
+            for (String said : List.of("\"contact\"", "\"all\"", "\"none\""))
+                assertTrue(problems.stream().allMatch(problem -> problem.contains(said)), said);
         }
 
         @Test
