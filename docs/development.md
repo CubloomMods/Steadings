@@ -11,6 +11,14 @@ Java 21, Minecraft 1.21.1, NeoForge; exact versions in gradle.properties. Use th
 
 Install the commit hook once per clone with `tooling/hooks/install.py --repo PATH`, from a clone of engineering-standards.
 
+## Measuring performance
+
+Only when asked, and with the machine left alone:
+
+- `python scripts/measure/measure.py --side before=main --side after=HEAD` runs every scenario three times a side.
+- `--only spacing4,locate-one` limits the scenarios; `--runs` changes the count.
+- The current baseline is in [performance.md](performance.md).
+
 Use disposable worlds for runtime verification. Check dedicated-server compatibility when adding common/server code.
 
 ## Releasing
