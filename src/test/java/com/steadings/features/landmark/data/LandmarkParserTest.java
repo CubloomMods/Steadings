@@ -18,6 +18,9 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.resident.domain.ResidentPolicy;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -61,6 +64,18 @@ class LandmarkParserTest {
     @Nested
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
+        @Test
+        void parseReadsTheShippedExampleWithoutProblems() throws IOException {
+            String file = Files.readString(Path.of("examples/outpost/landmarks/outpost.json"));
+
+            ParsedLandmark parsed =
+                    new LandmarkParser(snbt -> Set.of())
+                            .parse("outpost", JsonParser.parseString(file).getAsJsonObject());
+
+            assertEquals(List.of(), parsed.problems());
+            assertTrue(parsed.landmark().isPresent());
+        }
+
         @Test
         void parseReturnsAnInvalidFailureForABadValueAndAnUnreadableOneForBrokenNbt() {
             ParsedLandmark bad = parse("hut", MINIMAL + ", \"spacing\": 0");
