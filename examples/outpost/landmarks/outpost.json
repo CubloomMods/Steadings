@@ -1,0 +1,46 @@
+{
+  "template": "outpost.nbt",
+  "biomes": ["minecraft:plains", "#minecraft:is_forest"],
+  "spacing": 24,
+  "separation": 8,
+  "maxHeightDifference": 4,
+  "residents": {
+    "keeper": {
+      "entity": "minecraft:villager",
+      "nbt": "{CustomName:'\"Keeper\"',VillagerData:{profession:\"minecraft:cartographer\",level:2,type:\"minecraft:plains\"},Xp:10}",
+      "respawnSeconds": 1200,
+      "homeRadius": 8,
+      "protectFrom": ["hostile_mobs", "environment"]
+    },
+    "guard": {
+      "entity": "minecraft:iron_golem",
+      "respawnSeconds": 600,
+      "homeRadius": 16
+    }
+  },
+  "loot": {
+    "supplies": "steadings:outpost"
+  },
+  "reactions": {
+    "attacked": [
+      {
+        "of": "keeper",
+        "cooldownSeconds": 30,
+        "then": [
+          { "do": "say", "speaker": "keeper", "text": "Guard! Help me!" },
+          { "do": "attack", "who": "guard", "seconds": 30 },
+          { "do": "favor", "amount": -10 }
+        ]
+      }
+    ],
+    "destroyed": [
+      {
+        "then": [
+          { "do": "say", "text": "The outpost has fallen." },
+          { "do": "attack", "who": "guard", "seconds": 120 },
+          { "do": "flee", "who": "keeper", "seconds": 120 }
+        ]
+      }
+    ]
+  }
+}
