@@ -1,5 +1,7 @@
 package com.steadings.features.generation;
 
+import static com.steadings.core.constants.GenerationConstants.MAX_KNOWN_HEIGHTS;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -7,9 +9,11 @@ import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
@@ -21,6 +25,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -35,8 +40,9 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * generates there and what.
  *
  * <p>Everything is worked out from the world seed, the registries, the biome source and the terrain
- * noise. No chunk is read and nothing is remembered, so the answer is the same whenever it is
- * asked, on any thread, and a neighbour's answer can be worked out from here.
+ * noise. No chunk is read, so the answer is the same whenever it is asked, on any thread, and a
+ * neighbour's answer can be worked out from here. The one thing remembered is ground heights, which
+ * only saves working them out again.
  */
 public final class LandmarkStructure extends Structure {
     private record Variant(ResourceLocation template, int weight) {
@@ -60,6 +66,13 @@ public final class LandmarkStructure extends Structure {
 
     /** Why it would not. */
     private record Refused(GenerationRefusal reason) implements Attempt {}
+
+    /**
+     * The heights known of each dimension. Minecraft makes a new {@link RandomState} for every
+     * dimension of every world, and an entry goes when its state does.
+     */
+    private static final Map<RandomState, Heights<Heightmap.Types>> HEIGHTS =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     /** How the structure type is read from and written to world generation files. */
     public static final MapCodec<LandmarkStructure> CODEC =
@@ -172,8 +185,7 @@ public final class LandmarkStructure extends Structure {
 
     /** The site, or the first rule that keeps it from being used, other landmarks included. */
     private Attempt attempt(GenerationContext context, Registry<Structure> structures, String id) {
-        // The rivals stand close by and ask about much of the same ground.
-        Heights<Heightmap.Types> heights = new Heights<>();
+        Heights<Heightmap.Types> heights = heights(context);
         Attempt attempt = site(context, id, heights);
         if (attempt instanceof Site
                 && crowded(
@@ -181,6 +193,11 @@ public final class LandmarkStructure extends Structure {
             return new Refused(GenerationRefusal.CROWDED);
         }
         return attempt;
+    }
+
+    private static Heights<Heightmap.Types> heights(GenerationContext context) {
+        return HEIGHTS.computeIfAbsent(
+                context.randomState(), state -> new Heights<>(MAX_KNOWN_HEIGHTS));
     }
 
     @Override

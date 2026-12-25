@@ -20,5 +20,8 @@ public final class GenerationConstants {
     /** How many ways a building can be turned. */
     public static final int ROTATIONS = 4;
 
+    /** Most ground heights remembered for one dimension, about ten megabytes of them. */
+    public static final int MAX_KNOWN_HEIGHTS = 1 << 17;
+
     private GenerationConstants() {}
 }

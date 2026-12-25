@@ -13,7 +13,7 @@ class HeightsTest {
     class AtMethod {
         @Test
         void atAsksOnceAndRepeatsTheAnswerForTheSameColumn() {
-            Heights<String> heights = new Heights<>();
+            Heights<String> heights = new Heights<>(8);
             AtomicInteger asked = new AtomicInteger();
 
             int first = heights.at("surface", 3, -4, () -> 70 + asked.getAndIncrement());
@@ -26,13 +26,25 @@ class HeightsTest {
 
         @Test
         void atAsksAgainForAnotherKindOrColumn() {
-            Heights<String> heights = new Heights<>();
+            Heights<String> heights = new Heights<>(8);
 
             heights.at("surface", 3, -4, () -> 70);
 
             assertEquals(60, heights.at("floor", 3, -4, () -> 60));
             assertEquals(61, heights.at("surface", -4, 3, () -> 61));
             assertEquals(62, heights.at("surface", 3, 4, () -> 62));
+        }
+
+        @Test
+        void atForgetsEverythingOnReachingTheLimit() {
+            Heights<String> heights = new Heights<>(2);
+            heights.at("surface", 0, 0, () -> 1);
+            heights.at("surface", 1, 0, () -> 2);
+
+            heights.at("surface", 2, 0, () -> 3);
+
+            assertEquals(9, heights.at("surface", 0, 0, () -> 9));
+            assertEquals(3, heights.at("surface", 2, 0, () -> 9));
         }
     }
 }
