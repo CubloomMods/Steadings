@@ -7,6 +7,7 @@
     "BlockLightEngineMixin",
     "BlockStateBaseMixin",
     "BlockStateExtensionMixin",
+    "LakeFeatureMixin",
     "LivingEntityMixin",
     "PathNavigationRegionAccessor",
     "WalkNodeEvaluatorMixin"

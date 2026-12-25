@@ -26,6 +26,8 @@ No mixin, no change to structure records and no new state.
 
 `generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against other landmarks and overlapping buildings (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
+`lake` keeps Minecraft's lakes off landmarks. Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter.
+
 `instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
 `anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor. The block marks the spot in a template. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts the named block where the template has the anchor, turned with the building.

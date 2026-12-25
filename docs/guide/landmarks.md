@@ -52,7 +52,7 @@ One landmark can look different from place to place:
 A landmark is centred on its chunk. A spot Minecraft offers is left empty when:
 
 - the biome under its middle is not in `biomes`;
-- there is water or lava where it would stand, unless `allowWater` is `true`. Lava lakes are added after this check and can still cut into a building. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
+- there is water or lava where it would stand, unless `allowWater` is `true`. Minecraft's lava lakes are kept off the building; lava that other mods add in their own way is not. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
 - the ground is too uneven: the highest and lowest ground sampled under the building, after rotation, differ by more than `maxHeightDifference`. Samples are about 8 blocks apart, at most 5 to a side, so a narrow ravine between them goes unnoticed. Raise the number or use `-1` for buildings meant to stand on cliffs;
 - the building would not fit between the bottom and the top of the world;
 - another Steadings landmark has the better claim to it, see [Other structures and density](#other-structures-and-density).

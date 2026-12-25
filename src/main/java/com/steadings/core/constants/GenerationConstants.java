@@ -23,5 +23,17 @@ public final class GenerationConstants {
     /** Most ground heights remembered for one dimension, about ten megabytes of them. */
     public static final int MAX_KNOWN_HEIGHTS = 1 << 17;
 
+    /** The width and length of the box Minecraft's lake feature works in. */
+    public static final int LAKE_WIDTH = 16;
+
+    /** The height of that box. */
+    public static final int LAKE_HEIGHT = 8;
+
+    /** How far that box starts below the place the lake is asked at. */
+    public static final int LAKE_BELOW = 4;
+
+    /** Blocks kept between a lake's box and a landmark, as lava sets nearby wood on fire. */
+    public static final int LAKE_MARGIN = 2;
+
     private GenerationConstants() {}
 }
