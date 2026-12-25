@@ -1,0 +1,63 @@
+package com.steadings.features.world.usecases;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.instance.LandmarkIndex;
+import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.instance.RealAnchor;
+import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.shared.Point;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class SettleFallenAnchorUseCaseTest {
+    private static final Point START = new Point(1, 70, 1);
+    private static final Point LANDING = new Point(1, 60, 1);
+
+    private final LandmarkIndex index = new LandmarkIndex();
+    private final LandmarkRecord record =
+            new LandmarkRecord(
+                    "s:sand",
+                    Point.chunkKey(0, 0),
+                    START,
+                    Optional.of(START),
+                    false,
+                    List.of(),
+                    Reactions.NONE);
+
+    private boolean execute(String found) {
+        record.anchoredBy(
+                new RealAnchor(
+                        AnchorSettings.NONE, "minecraft:sand", Optional.empty(), Optional.empty()));
+        index.register(record);
+        index.fall(record, new UUID(1, 2), START);
+        return new SettleFallenAnchorUseCase()
+                .execute(new SettleFallenAnchorParams(index, record, found, LANDING));
+    }
+
+    @Nested
+    @DisplayName("Method execute() behaves correctly")
+    class ExecuteMethod {
+        @Test
+        void executeMovesTheAnchorToWhereItLanded() {
+            assertTrue(execute("minecraft:sand"));
+
+            assertEquals(Optional.of(LANDING), record.anchor());
+            assertEquals(Optional.empty(), record.real().orElseThrow().falling());
+        }
+
+        @Test
+        void executeSaysAnAnchorThatBrokeIsLost() {
+            assertFalse(execute("minecraft:air"));
+
+            assertEquals(Optional.of(START), record.anchor());
+        }
+    }
+}

@@ -12,7 +12,6 @@ Tracked in [Issue #7](https://github.com/CubloomMods/Steadings/issues/7).
 
 ## Standards adoption
 
-- Give the multi-step operations of resident spawning, reinforcements and real anchors their own use cases.
 - Choose an analysis check beyond compiling.
 
 ## Checks still open before the release

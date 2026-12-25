@@ -12,9 +12,13 @@ import com.steadings.features.anchor.integration.ContactHurt;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.instance.RealAnchor;
-import com.steadings.features.instance.RealBlockChanges;
 import com.steadings.features.real.RealSpots;
 import com.steadings.features.real.RealSpotsSync;
+import com.steadings.features.world.usecases.AnchorSpot;
+import com.steadings.features.world.usecases.CheckRealAnchorParams;
+import com.steadings.features.world.usecases.CheckRealAnchorUseCase;
+import com.steadings.features.world.usecases.SettleFallenAnchorParams;
+import com.steadings.features.world.usecases.SettleFallenAnchorUseCase;
 import com.steadings.shared.ShortMemory;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -69,6 +73,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * was responsible, follow it when it falls and add what its landmark asks of it.
  */
 public final class RealAnchors {
+    private final CheckRealAnchorUseCase checkRealAnchor = new CheckRealAnchorUseCase();
+    private final SettleFallenAnchorUseCase settleFallenAnchor = new SettleFallenAnchorUseCase();
 
     private final LandmarkEvents events;
 
@@ -113,19 +119,8 @@ public final class RealAnchors {
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null)
                     continue;
                 if (real.falling().isPresent()) continue;
-                if (real.unplaced().isPresent()) restore(level, data, pos, real);
-                String found = id(level.getBlockState(pos));
-                if (found.equals(real.block())) {
-                    touch(level, pos, real);
-                } else if (RealBlockChanges.allows(real.block(), found)) {
-                    real.changeTo(found);
-                    data.setDirty();
-                } else if (!level.getBlockState(pos).is(Blocks.MOVING_PISTON)) {
-                    lost(
-                            level,
-                            pos,
-                            culprit(level, pos).or(() -> underminer(level, pos)).orElse(null));
-                }
+                checkRealAnchor.execute(
+                        new CheckRealAnchorParams(real, new Spot(level, data, pos, real)));
             }
             for (LandmarkRecord record : data.index().fallingAnchors())
                 recover(level, data, record);
@@ -134,22 +129,6 @@ public final class RealAnchors {
         undermined.forgetOld(
                 event.getServer().overworld().getGameTime()); // Every dimension has the same time.
         for (ServerLevel level : event.getServer().getAllLevels()) spots(level);
-    }
-
-    /**
-     * Puts the anchor's block back if world generation put something else there after the building.
-     * Done once, before the anchor can be taken for destroyed.
-     */
-    private void restore(ServerLevel level, LandmarkSavedData data, BlockPos pos, RealAnchor real) {
-        if (!id(level.getBlockState(pos)).equals(real.block())) {
-            real.unplaced()
-                    .flatMap(AnchorInspector::block)
-                    .ifPresent(state ->
-                            level.setBlock(
-                                    pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
-        }
-        real.placed();
-        data.setDirty();
     }
 
     /**
@@ -392,20 +371,69 @@ public final class RealAnchors {
                 });
     }
 
-    /** Decides what a fallen anchor became: still the anchor where it landed, or destroyed. */
+    /** Settles a fallen anchor, and reports its loss when it broke. */
     private void landed(
             ServerLevel level, LandmarkSavedData data, LandmarkRecord record, BlockPos where) {
-        RealAnchor real = record.real().orElseThrow();
         BlockPos start = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
-        String found = id(level.getBlockState(where));
-        Optional<UUID> feller = real.feller();
-        data.index().land(record);
+        // Read before the fall ends, which forgets who set it off.
+        Optional<UUID> feller = record.real().orElseThrow().feller();
+        boolean stands =
+                settleFallenAnchor.execute(
+                        new SettleFallenAnchorParams(
+                                data.index(),
+                                record,
+                                id(level.getBlockState(where)),
+                                LandmarkSavedData.point(where)));
         data.setDirty();
-        if (found.equals(real.block()) || RealBlockChanges.allows(real.block(), found)) {
-            real.changeTo(found);
-            data.index().relocate(record, LandmarkSavedData.point(where));
-        } else {
-            lostTo(level, start, feller);
+        if (!stands) lostTo(level, start, feller);
+    }
+
+    /** The game's side of one real anchor's place. */
+    private final class Spot implements AnchorSpot {
+        private final ServerLevel level;
+        private final LandmarkSavedData data;
+        private final BlockPos pos;
+        private final RealAnchor real;
+
+        private Spot(ServerLevel level, LandmarkSavedData data, BlockPos pos, RealAnchor real) {
+            this.level = level;
+            this.data = data;
+            this.pos = pos;
+            this.real = real;
+        }
+
+        @Override
+        public String block() {
+            return id(level.getBlockState(pos));
+        }
+
+        @Override
+        public void place(String state) {
+            AnchorInspector.block(state)
+                    .ifPresent(block ->
+                            level.setBlock(
+                                    pos, block, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        }
+
+        @Override
+        public boolean movingPiston() {
+            return level.getBlockState(pos).is(Blocks.MOVING_PISTON);
+        }
+
+        @Override
+        public void touch() {
+            RealAnchors.touch(level, pos, real);
+        }
+
+        @Override
+        public void changed() {
+            data.setDirty();
+        }
+
+        @Override
+        public void lost() {
+            RealAnchors.this.lost(
+                    level, pos, culprit(level, pos).or(() -> underminer(level, pos)).orElse(null));
         }
     }
 
