@@ -45,6 +45,31 @@ class ToolReportsTest {
     }
 
     @Nested
+    @DisplayName("Method summary() behaves correctly")
+    class SummaryMethod {
+        @Test
+        void summaryCountsEachSkippedFileOnce() {
+            List<String> problems =
+                    List.of(
+                            "landmarks/a.json: there is no table 'x', landmark skipped",
+                            "landmarks/a.json: there is no table 'y', landmark skipped",
+                            "landmarks/b.json: cannot read template 't', landmark skipped (gone)",
+                            "landmarks/c.json: unknown field \"z\" is ignored");
+
+            assertEquals(
+                    "1 landmark(s) can load, 2 skipped, 4 message(s)",
+                    ToolReports.summary(1, problems));
+        }
+
+        @Test
+        void summarySaysZeroSkippedWithoutProblems() {
+            assertEquals(
+                    "3 landmark(s) can load, 0 skipped, 0 message(s)",
+                    ToolReports.summary(3, List.of()));
+        }
+    }
+
+    @Nested
     @DisplayName("Method closest() behaves correctly")
     class ClosestMethod {
         @Test

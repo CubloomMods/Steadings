@@ -148,13 +148,15 @@ public final class Steadings {
         EVENTS.register(NeoForge.EVENT_BUS);
         new Reinforcements().register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
-        NeoForge.EVENT_BUS.addListener(
-                new CreatorCommands(() -> loader().load(), LandmarkStartupCheck::missing)
-                        ::register);
+        CreatorCommands creators =
+                new CreatorCommands(() -> loader().load(), LandmarkStartupCheck::missing);
+        NeoForge.EVENT_BUS.addListener(creators::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         NeoForge.EVENT_BUS.addListener(
                 (ServerAboutToStartEvent event) -> LandmarkStartupCheck.check(event.getServer()));
+        // After the startup check, which is what switches a landmark off.
+        NeoForge.EVENT_BUS.addListener(creators::validateAndExit);
     }
 
     /** Offers the configured landmarks as a datapack to each world that is opened. */

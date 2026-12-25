@@ -54,6 +54,16 @@ public final class AnchorSettingsParser {
 
     private AnchorSettingsParser() {}
 
+    /** Says that a field does nothing, and what took its place when something did. */
+    private static String ignored(String field) {
+        if (field.equals("contactDamage") || field.equals("contactType"))
+            return "anchor: \""
+                    + field
+                    + "\" was replaced by \"contact\", such as \"contact\": {\"top\": \"prick\"};"
+                    + " it is ignored";
+        return "anchor: unknown field \"" + field + "\" is ignored";
+    }
+
     /**
      * @param problems gets a message for every unknown field
      * @throws IllegalArgumentException for a value that cannot be meant
@@ -66,8 +76,7 @@ public final class AnchorSettingsParser {
         JsonObject anchor = value.getAsJsonObject();
         anchor.keySet().stream()
                 .filter(field -> !FIELDS.contains(field))
-                .forEach(field ->
-                        problems.accept("anchor: unknown field \"" + field + "\" is ignored"));
+                .forEach(field -> problems.accept(ignored(field)));
         return new AnchorSettings(
                 text(anchor, "block", STATE, "a block such as \"minecraft:oak_log[axis=x]\""),
                 hardness(anchor),

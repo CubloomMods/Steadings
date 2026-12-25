@@ -60,21 +60,24 @@ public final class AnchorInspector {
         return usable;
     }
 
-    /** Allowed, but worth knowing: a landmark is destroyed only by losing its anchor. */
+    /**
+     * Allowed, but worth knowing: a landmark is destroyed only by losing its anchor. Said only of
+     * what the block brings by itself: a value the file sets was meant.
+     */
     private static void warnIfItCannotBeDestroyed(
             AnchorSettings settings, Consumer<String> warnings) {
         Optional<Block> named =
                 settings.block().flatMap(AnchorInspector::block).map(BlockState::getBlock);
-        if (settings.hardness()
-                .or(() -> named.map(Block::defaultDestroyTime))
-                .filter(hardness -> hardness == -1.0F)
-                .isPresent()) {
+        if (settings.hardness().isEmpty()
+                && named.map(Block::defaultDestroyTime)
+                        .filter(hardness -> hardness == -1.0F)
+                        .isPresent()) {
             warnings.accept("anchor: players cannot mine it; set \"hardness\" if they should");
         }
-        if (settings.blastResistance()
-                .or(() -> named.map(Block::getExplosionResistance))
-                .filter(resistance -> resistance >= OBSIDIAN_RESISTANCE)
-                .isPresent()) {
+        if (settings.blastResistance().isEmpty()
+                && named.map(Block::getExplosionResistance)
+                        .filter(resistance -> resistance >= OBSIDIAN_RESISTANCE)
+                        .isPresent()) {
             warnings.accept(
                     "anchor: explosions cannot destroy it; set \"blastResistance\" if they should");
         }

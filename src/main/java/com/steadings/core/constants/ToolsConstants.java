@@ -11,5 +11,8 @@ public final class ToolsConstants {
     /** Name of the check command's landmark argument. */
     public static final String CHECK_ARGUMENT = "landmark";
 
+    /** The system property that makes a server validate and exit. */
+    public static final String VALIDATE_PROPERTY = "steadings.validate";
+
     private ToolsConstants() {}
 }

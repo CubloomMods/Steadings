@@ -24,6 +24,7 @@
 - Steadings buildings are never placed overlapping one another.
 - `/steadings validate`, `list`, `info` and `check` help find why a landmark is wrong or missing.
 - An optional example landmark to copy, with a template, loot table and reactions.
+- A server can validate landmark files and exit, without loading a world.
 
 ### Changed
 - Generating and locating landmarks repeats less terrain work, so both are faster.

@@ -102,4 +102,25 @@ class FootprintTest {
                             (x, z) -> x == footprint.maxX() && z == footprint.maxZ() ? 60 : 63));
         }
     }
+
+    @Nested
+    @DisplayName("Method overlaps() behaves correctly")
+    class OverlapsMethod {
+        @Test
+        void overlapsIsTrueForASharedColumnOrOneInsideTheOther() {
+            Footprint footprint = new Footprint(0, 0, 9, 9);
+
+            assertTrue(footprint.overlaps(new Footprint(9, 9, 12, 12)));
+            assertTrue(footprint.overlaps(new Footprint(3, 3, 4, 4)));
+            assertTrue(new Footprint(3, 3, 4, 4).overlaps(footprint));
+        }
+
+        @Test
+        void overlapsIsFalseForNeighboursAndForSharingOnlyOneAxis() {
+            Footprint footprint = new Footprint(0, 0, 9, 9);
+
+            assertFalse(footprint.overlaps(new Footprint(10, 0, 19, 9)));
+            assertFalse(footprint.overlaps(new Footprint(0, -5, 9, -1)));
+        }
+    }
 }

@@ -35,6 +35,29 @@ final class ToolReports {
         return "respawns in " + Math.ceilDiv(ticks, (long) TICKS_PER_SECOND) + " s";
     }
 
+    /**
+     * How many landmark files were left out. Every problem that leaves one out says "landmark
+     * skipped" after the file's name, and one file can have several.
+     */
+    static int skipped(List<String> problems) {
+        return (int)
+                problems.stream()
+                        .filter(problem -> problem.contains("landmark skipped"))
+                        .map(problem -> problem.substring(0, problem.indexOf(": ")))
+                        .distinct()
+                        .count();
+    }
+
+    /** The first line of a validation. */
+    static String summary(int loaded, List<String> problems) {
+        return loaded
+                + " landmark(s) can load, "
+                + skipped(problems)
+                + " skipped, "
+                + problems.size()
+                + " message(s)";
+    }
+
     /** Why a landmark does not generate, with what a creator can change. */
     static String explain(GenerationRefusal reason) {
         return switch (reason) {
