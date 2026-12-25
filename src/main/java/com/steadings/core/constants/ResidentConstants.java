@@ -26,6 +26,18 @@ public final class ResidentConstants {
     /** How far up or down a fleeing resident looks for a place to go. */
     public static final int FLEE_AWAY_HEIGHT = 7;
 
+    /** How many places a fleeing resident tries before it picks the one that gets it furthest. */
+    public static final int FLEE_TRIES = 8;
+
+    /** Ticks after which a fleeing resident that has not moved picks another place. */
+    public static final int FLEE_STUCK_TICKS = 20;
+
+    /** Blocks a fleeing resident has to move within that time. */
+    public static final double FLEE_STUCK_DISTANCE = 1.0;
+
+    /** Least ticks between two such choices, since each one tries several paths. */
+    public static final int FLEE_PICK_TICKS = 10;
+
     /** Walking speed of a fleeing mob that moves by goals. */
     public static final double GOAL_SPEED = 1.25;
 
