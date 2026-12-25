@@ -1,0 +1,38 @@
+package com.steadings.features.generation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class HeightsTest {
+    @Nested
+    @DisplayName("Method at() behaves correctly")
+    class AtMethod {
+        @Test
+        void atAsksOnceAndRepeatsTheAnswerForTheSameColumn() {
+            Heights<String> heights = new Heights<>();
+            AtomicInteger asked = new AtomicInteger();
+
+            int first = heights.at("surface", 3, -4, () -> 70 + asked.getAndIncrement());
+            int second = heights.at("surface", 3, -4, () -> 70 + asked.getAndIncrement());
+
+            assertEquals(70, first);
+            assertEquals(70, second);
+            assertEquals(1, asked.get());
+        }
+
+        @Test
+        void atAsksAgainForAnotherKindOrColumn() {
+            Heights<String> heights = new Heights<>();
+
+            heights.at("surface", 3, -4, () -> 70);
+
+            assertEquals(60, heights.at("floor", 3, -4, () -> 60));
+            assertEquals(61, heights.at("surface", -4, 3, () -> 61));
+            assertEquals(62, heights.at("surface", 3, 4, () -> 62));
+        }
+    }
+}
