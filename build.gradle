@@ -44,11 +44,16 @@ tasks.test { useJUnitPlatform() }
 def prepareValidate = tasks.register('prepareValidate') {
     def config = file(findProperty('landmarkConfig') ?: 'run/config/steadings')
     def eula = file('run/eula.txt')
+    def mods = file('run/mods')
     def target = layout.buildDirectory.dir('validate').get().asFile
     doLast {
-        if (!config.isDirectory()) throw new GradleException("No landmark config folder at $config")
+        // A folder without it is the wrong one, and would validate as nothing at all.
+        if (!new File(config, 'landmarks').isDirectory())
+            throw new GradleException("No landmarks folder in $config")
         delete target
         copy { from config; into new File(target, 'config/steadings') }
+        // Other mods' blocks, entities and biomes have to exist, as they do in the dev client.
+        if (mods.isDirectory()) copy { from mods; into new File(target, 'mods') }
         if (eula.isFile()) copy { from eula; into target }
         else logger.warn('Set eula=true in build/validate/eula.txt, or run the server once and accept it')
         new File(target, 'server.properties').text = 'server-port=0\n'

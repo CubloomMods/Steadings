@@ -48,6 +48,16 @@ final class ToolReports {
                         .count();
     }
 
+    /**
+     * Whether a validation found that something will not generate: a landmark left out or switched
+     * off, or a folder that could not be read at all.
+     */
+    static boolean failed(List<String> problems, int switchedOff) {
+        return switchedOff > 0
+                || skipped(problems) > 0
+                || problems.stream().anyMatch(problem -> problem.startsWith("could not "));
+    }
+
     /** The first line of a validation. */
     static String summary(int loaded, List<String> problems) {
         return loaded

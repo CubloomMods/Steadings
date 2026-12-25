@@ -106,7 +106,7 @@ public final class CreatorCommands {
                 "Validation: {}, {} switched off",
                 ToolReports.summary(validation.loaded(), validation.problems()),
                 switchedOff.size());
-        boolean failed = ToolReports.skipped(validation.problems()) > 0 || !switchedOff.isEmpty();
+        boolean failed = ToolReports.failed(validation.problems(), switchedOff.size());
         LogManager.shutdown();
         // Not System.exit: the server's shutdown hook would wait for this very thread.
         Runtime.getRuntime().halt(failed ? 1 : 0);

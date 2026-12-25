@@ -1,6 +1,7 @@
 package com.steadings.features.tools;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.core.constants.Enums.CombatMode;
@@ -66,6 +67,25 @@ class ToolReportsTest {
             assertEquals(
                     "3 landmark(s) can load, 0 skipped, 0 message(s)",
                     ToolReports.summary(3, List.of()));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method failed() behaves correctly")
+    class FailedMethod {
+        @Test
+        void failedIsTrueForASkippedOrSwitchedOffLandmarkOrAnUnreadableFolder() {
+            assertTrue(ToolReports.failed(List.of("landmarks/a.json: landmark skipped"), 0));
+            assertTrue(ToolReports.failed(List.of(), 1));
+            assertTrue(ToolReports.failed(List.of("could not use the config folder x"), 0));
+            assertTrue(ToolReports.failed(List.of("could not read the loot tables in x"), 0));
+        }
+
+        @Test
+        void failedIsFalseForWarningsOnly() {
+            assertFalse(
+                    ToolReports.failed(
+                            List.of("landmarks/c.json: unknown field \"z\" is ignored"), 0));
         }
     }
 
