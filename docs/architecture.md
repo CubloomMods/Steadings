@@ -24,7 +24,7 @@ The mapping is saved with the generated structure's processors. The creator's ta
 
 No mixin, no change to structure records and no new state.
 
-`generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against different landmarks (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
+`generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against other landmarks and overlapping buildings (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
 `instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
@@ -77,7 +77,7 @@ Reinforcements carry their landmark in persistent data; a place is saved before 
 
 - One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
 - Generation is a pure function of seed, registries, biome source and terrain noise. It reads no chunk and keeps no state, so chunk order, threads and restarts cannot matter. The one cache holds ground heights, up to a limit and per dimension of the running world; a height never differs, so the cache changes only the time taken. Vanilla's per-chunk structure random is not used, because every structure starting in a chunk shares it.
-- Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival of a different landmark within range that is eligible by biome, height and terrain.
+- Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival that is eligible by biome, height and terrain and is either a different landmark within range or any landmark whose building would overlap, copies of its own included. Overlap counts columns for buildings on the same surface, and heights too otherwise.
 - Eligibility never asks about the rival's own neighbours, so there is no recursion. A rival's `exclusionZone` is not evaluated, because a structure cannot reach the generator state it needs.
 - The chosen variant is saved in the structure piece (its template id), named after the template file. Variants are written sorted by that name, so reordering them in the file changes nothing.
 - Own (`steadings:`) tables with no readable file skip the landmark at load. Whether Minecraft accepts a table is known only after the world generation files are built, so LootStartupCheck, before any chunk generates, sets an unsaved flag on that world's LandmarkStructure to keep it from generating or competing for space.

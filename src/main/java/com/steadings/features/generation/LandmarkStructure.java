@@ -190,9 +190,13 @@ public final class LandmarkStructure extends Structure {
     private Attempt attempt(GenerationContext context, Registry<Structure> structures, String id) {
         Heights<Heightmap.Types> heights = heights(context);
         Attempt attempt = site(context, id, heights);
-        if (attempt instanceof Site
+        if (attempt instanceof Site site
                 && crowded(
-                        context, structures, candidate(context, id, context.chunkPos()), heights)) {
+                        context,
+                        structures,
+                        candidate(context, id, context.chunkPos()),
+                        site,
+                        heights)) {
             return new Refused(GenerationRefusal.CROWDED);
         }
         return attempt;
@@ -312,21 +316,22 @@ public final class LandmarkStructure extends Structure {
     }
 
     private Draw draw(GenerationContext context, String id, ChunkPos chunk) {
-        Variant variant =
-                PlacementDraw.variant(
-                        context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
+        Variant variant = variant(context, id, chunk);
         int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
         ResidentElement element =
                 ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
         Vec3i size = element.size(context.structureTemplateManager());
-        Footprint footprint =
-                Footprint.centred(
-                        chunk.getMiddleBlockX(),
-                        chunk.getMiddleBlockZ(),
-                        size.getX(),
-                        size.getZ(),
-                        turns);
-        return new Draw(element, turns, size, footprint);
+        return new Draw(element, turns, size, footprint(chunk, size, turns));
+    }
+
+    private Variant variant(GenerationContext context, String id, ChunkPos chunk) {
+        return PlacementDraw.variant(
+                context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
+    }
+
+    private static Footprint footprint(ChunkPos chunk, Vec3i size, int turns) {
+        return Footprint.centred(
+                chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), size.getX(), size.getZ(), turns);
     }
 
     /** The longest side any of its buildings can have, in blocks. */
@@ -341,14 +346,22 @@ public final class LandmarkStructure extends Structure {
                 .orElse(0);
     }
 
+    /** The claim on a chunk, worked out from the template's size alone. */
     private Candidate candidate(GenerationContext context, String id, ChunkPos chunk) {
+        Vec3i size =
+                context.structureTemplateManager()
+                        .getOrCreate(variant(context, id, chunk).template())
+                        .getSize();
         return new Candidate(
                 id,
                 chunk.x,
                 chunk.z,
                 minDistance,
                 PlacementDraw.priority(context.seed(), id, chunk.x, chunk.z),
-                draw(context, id, chunk).footprint());
+                footprint(
+                        chunk,
+                        size,
+                        PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z)));
     }
 
     /** Whether another landmark has the better claim to this place. */
@@ -356,6 +369,7 @@ public final class LandmarkStructure extends Structure {
             GenerationContext context,
             Registry<Structure> structures,
             Candidate self,
+            Site site,
             Heights<Heightmap.Types> heights) {
         Stream<Candidate> rivals =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).stream()
@@ -367,15 +381,27 @@ public final class LandmarkStructure extends Structure {
                     LandmarkStructure other =
                             (LandmarkStructure)
                                     structures.get(ResourceLocation.parse(rival.landmark()));
-                    return other.site(
+                    Attempt there =
+                            other.site(
                                     at(
                                             context,
                                             other,
                                             new ChunkPos(rival.chunkX(), rival.chunkZ())),
                                     rival.landmark(),
-                                    heights)
-                            instanceof Site;
+                                    heights);
+                    return there instanceof Site theirs
+                            && Spacing.clashes(
+                                    self,
+                                    rival,
+                                    heightmap.isPresent() && heightmap.equals(other.heightmap),
+                                    span(site),
+                                    span(theirs));
                 });
+    }
+
+    private static Span span(Site site) {
+        BoundingBox box = site.piece().getBoundingBox();
+        return new Span(box.minY(), box.maxY());
     }
 
     /** The chunks near a candidate where the landmarks of one structure set could start. */
@@ -412,6 +438,14 @@ public final class LandmarkStructure extends Structure {
                             .filter(chunk ->
                                     spread.applyAdditionalChunkRestrictions(
                                             chunk.x, chunk.z, context.seed()))
+                            // Asked before the building is worked out, which a loser never needs.
+                            .filter(chunk ->
+                                    self.outrankedBy(
+                                            id,
+                                            chunk.x,
+                                            chunk.z,
+                                            PlacementDraw.priority(
+                                                    context.seed(), id, chunk.x, chunk.z)))
                             .map(chunk -> other.candidate(context, id, chunk));
                 });
     }

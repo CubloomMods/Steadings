@@ -152,6 +152,33 @@ class SpacingTest {
     }
 
     @Nested
+    @DisplayName("Method clashes() behaves correctly")
+    class ClashesMethod {
+        private final Candidate self = building("a", 0, 0, 0, 1, 40);
+        private final Candidate rival = building("b", 1, 0, 0, 2, 40);
+        private final Span surface = new Span(64, 70);
+        private final Span cellar = new Span(-40, -30);
+
+        @Test
+        void clashesLetsBuildingsAtDifferentHeightsShareColumns() {
+            assertFalse(Spacing.clashes(self, rival, false, surface, cellar));
+            assertTrue(Spacing.clashes(self, rival, false, surface, new Span(70, 80)));
+        }
+
+        @Test
+        void clashesCountsColumnsAloneForBuildingsOnTheSameGround() {
+            assertTrue(Spacing.clashes(self, rival, true, surface, cellar));
+        }
+
+        @Test
+        void clashesKeepsDifferentLandmarksApartAtAnyHeight() {
+            Candidate wanting = building("a", 0, 0, 4, 1, 40);
+
+            assertTrue(Spacing.clashes(wanting, rival, false, surface, cellar));
+        }
+    }
+
+    @Nested
     @DisplayName("Method cells() behaves correctly")
     class CellsMethod {
         @Test

@@ -28,6 +28,22 @@ public final class Spacing {
     }
 
     /**
+     * Whether a winner in conflict, and able to generate, really takes the place. Two buildings
+     * whose heights follow different rules, such as one underground and one on the surface, can
+     * share columns without ever touching.
+     *
+     * @param sameGround whether both get their height from the same surface
+     */
+    public static boolean clashes(
+            Candidate self,
+            Candidate rival,
+            boolean sameGround,
+            Span selfHeights,
+            Span rivalHeights) {
+        return self.keptApart(rival) || sameGround || selfHeights.meets(rivalHeights);
+    }
+
+    /**
      * The cells of a random spread grid that have a chunk within reach of a chunk, along one axis.
      */
     public static IntStream cells(int chunk, int reach, int spacing) {

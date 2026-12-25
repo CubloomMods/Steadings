@@ -62,7 +62,7 @@ Nothing is flattened to make room; `terrainAdaptation` shapes the edges as for a
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
 ## Other structures and density
-`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one. Separately, no two Steadings buildings are placed overlapping, copies of one landmark included.
+`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one. Separately, no two Steadings buildings are placed overlapping, copies of one landmark included. One underground and one on the surface may share the same spot, since they do not touch.
 
 - Two different landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
 - When two could, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.
