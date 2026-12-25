@@ -30,7 +30,7 @@ Steadings generates **nothing** until you configure a landmark.
 
 The first start creates the `config/steadings/` folders. Steadings ships no structure of its own: every landmark is one you make.
 
-To check it, create a new world (or travel somewhere new) and run `/locate structure steadings:watchtower`. The log names every file it skipped and why.
+To check it, run `/steadings validate`, then create a new world (or travel somewhere new) and run `/steadings locate watchtower`. The log names every file it skipped and why.
 
 ## Guide
 
@@ -41,6 +41,7 @@ To check it, create a new world (or travel somewhere new) and run `/locate struc
 | How to fill a landmark's containers | [Loot](docs/guide/loot.md) |
 | How a landmark is destroyed and what its anchor block can be | [Anchor](docs/guide/anchor.md) |
 | What a landmark does when players act | [Reactions](docs/guide/reactions.md) |
+| Why a landmark is wrong or missing | [Commands](docs/guide/commands.md) |
 | How another mod asks Steadings about landmarks | [For mod developers](docs/guide/api.md) |
 
 ## For developers

@@ -18,6 +18,8 @@ Ores and other later world generation can overwrite an anchor's spot. The first 
 
 The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`.
 
+`tools` owns the creator commands `validate`, `list`, `info` and `check`. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
+
 `locate` owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearch over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
 
 No mixin, no change to structure records and no new state.

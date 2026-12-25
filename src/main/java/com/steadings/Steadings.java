@@ -17,6 +17,7 @@ import com.steadings.features.locate.LocateLandmarkCommand;
 import com.steadings.features.loot.LootContainerProcessor;
 import com.steadings.features.quicksand.Quicksand;
 import com.steadings.features.real.RealSpotsSync;
+import com.steadings.features.tools.CreatorCommands;
 import com.steadings.features.world.integration.LandmarkEvents;
 import com.steadings.features.world.integration.LandmarkLifecycle;
 import com.steadings.features.world.integration.LandmarkStartupCheck;
@@ -147,6 +148,9 @@ public final class Steadings {
         EVENTS.register(NeoForge.EVENT_BUS);
         new Reinforcements().register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
+        NeoForge.EVENT_BUS.addListener(
+                new CreatorCommands(() -> loader().load(), LandmarkStartupCheck::missing)
+                        ::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         NeoForge.EVENT_BUS.addListener(
@@ -158,13 +162,16 @@ public final class Steadings {
         // A trusted repository lists what a client may skip downloading; these files exist only
         // where the config is.
         if (event.getPackType() != PackType.SERVER_DATA || event.isTrusted()) return;
-        LandmarkLoader loader =
-                new LandmarkLoader(
-                        FMLPaths.CONFIGDIR.get().resolve(MOD_ID),
-                        new LandmarkParser(SnbtKeys::of),
-                        TemplateInspector::inspect,
-                        StructureSets::isShipped,
-                        AnchorInspector::usable);
-        event.addRepositorySource(new LandmarkPackSource(MOD_ID, version, loader::load));
+        event.addRepositorySource(new LandmarkPackSource(MOD_ID, version, loader()::load));
+    }
+
+    /** The reader of the creator's config folder. */
+    private static LandmarkLoader loader() {
+        return new LandmarkLoader(
+                FMLPaths.CONFIGDIR.get().resolve(MOD_ID),
+                new LandmarkParser(SnbtKeys::of),
+                TemplateInspector::inspect,
+                StructureSets::isShipped,
+                AnchorInspector::usable);
     }
 }
