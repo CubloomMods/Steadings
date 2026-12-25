@@ -22,7 +22,6 @@ Not covered by the automated tests or by any run so far:
 - Loot in a client: renaming in an anvil and saving the template, opening single and double chests, player luck.
 - Loot containers from other mods.
 - Modded terrain generators.
-- Reactions in a real client: messages, fleeing and chasing as a player sees them, and a real player's death and return.
 - Reactions with modded mobs, wardens and residents that change dimension.
 - Anchors that are other blocks, in singleplayer, with modded blocks and beside mods that change lighting or collision.
 
