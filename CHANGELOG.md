@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-25
 
 ### Added
 - Reactions: a landmark file says what happens when residents are `attacked` or `died`.

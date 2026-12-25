@@ -13,3 +13,4 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0012](tasks/0012.md) | Commands for modpack creators ([Issue #17](https://github.com/CubloomMods/Steadings/issues/17)) | Done | #18 |
 | [0013](tasks/0013.md) | Faster generation, no overlapping buildings, terminal validate and fixes | Done | #21 |
 | [0014](tasks/0014.md) | Lava lakes cutting into landmarks ([Issue #22](https://github.com/CubloomMods/Steadings/issues/22)) | Done | |
+| [0015](tasks/0015.md) | Release 0.3.0 | In progress | |
