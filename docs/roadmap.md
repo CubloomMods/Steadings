@@ -18,4 +18,3 @@ Tracked in [Issue #7](https://github.com/CubloomMods/Steadings/issues/7).
 
 - Faster generation with `spacing` below `4`.
 - Equivalent Access integration is optional and needs separate repository authorization.
-- Lava lakes can cut into a finished landmark. `allowWater` only sees the bare terrain, and Minecraft adds lakes afterwards, also from neighbouring chunks ([Issue #22](https://github.com/CubloomMods/Steadings/issues/22)).
