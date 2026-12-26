@@ -21,7 +21,6 @@ import com.steadings.features.reaction.usecases.RunReactionsParams;
 import com.steadings.features.reaction.usecases.RunReactionsUseCase;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -217,12 +216,17 @@ public final class ReactionRunner {
 
         /** The slots an action names, in the landmark's order. */
         private List<ResidentSlot> chosen(Targets who) {
-            Optional<Point> self = event.resident().map(LandmarkEvent.ResidentRef::marker);
+            Optional<LandmarkEvent.ResidentRef> self = event.resident();
             return record.slots().stream()
                     .filter(slot ->
                             who.all()
                                     || who.slots().contains(slot.name())
-                                    || who.self() && self.filter(slot.marker()::equals).isPresent())
+                                    || who.self()
+                                            && self.filter(ref ->
+                                                            ref.slot().equals(slot.name())
+                                                                    && ref.marker()
+                                                                            .equals(slot.marker()))
+                                                    .isPresent())
                     .toList();
         }
 

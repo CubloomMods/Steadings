@@ -158,6 +158,7 @@ public final class ResidentLifecycle {
         tag.putString("dimension", level.dimension().location().toString());
         tag.putString("type", record.type());
         tag.putLong("start", record.startChunk());
+        tag.putString("slot", slot.name());
         tag.putIntArray(
                 "marker", new int[] {slot.marker().x(), slot.marker().y(), slot.marker().z()});
         return tag;
@@ -259,7 +260,9 @@ public final class ResidentLifecycle {
         return data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .flatMap(record ->
-                        record.slot(new Point(marker[0], marker[1], marker[2]))
+                        record.slot(
+                                        tag.getString("slot"),
+                                        new Point(marker[0], marker[1], marker[2]))
                                 .map(slot ->
                                         new Carried(
                                                 new SlotRef(home.dimension(), record, slot),

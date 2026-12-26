@@ -182,11 +182,38 @@ class LandmarkIndexTest {
 
             assertEquals(List.of(record), index.markedIn(Point.chunkKey(1, 0)));
             assertEquals(List.of(), index.markedIn(Point.chunkKey(0, 0)));
-            assertEquals(Optional.of(living), record.slot(new Point(21, 64, 0)));
+            assertEquals(Optional.of(living), record.slot("cook", new Point(21, 64, 0)));
             index.destroyAt(new Point(0, 64, 0));
 
             assertFalse(waiting.pending());
             assertTrue(living.alive());
+        }
+    }
+
+    @Nested
+    @DisplayName("Method slot() behaves correctly")
+    class SlotMethod {
+        @Test
+        void slotTellsResidentsAtOnePositionApartByName() {
+            Resident resident =
+                    new Resident("a:b", Optional.empty(), Optional.empty(), ResidentPolicy.NATIVE);
+            Point shared = new Point(1, 64, 1);
+            ResidentSlot guard = new ResidentSlot("guard", shared, 0, resident);
+            ResidentSlot cook = new ResidentSlot("cook", shared, 0, resident);
+            LandmarkRecord record =
+                    new LandmarkRecord(
+                            "s:a",
+                            0,
+                            shared,
+                            Optional.empty(),
+                            false,
+                            List.of(guard, cook),
+                            com.steadings.features.reaction.domain.Reactions.NONE);
+
+            assertEquals(Optional.of(guard), record.slot("guard", shared));
+            assertEquals(Optional.of(cook), record.slot("cook", shared));
+            assertEquals(Optional.empty(), record.slot("smith", shared));
+            assertEquals(Optional.empty(), record.slot("cook", new Point(2, 64, 1)));
         }
     }
 

@@ -76,14 +76,19 @@ public final class LandmarkRecord {
         return destroyed;
     }
 
-    /** The resident slots, one for each marker. */
+    /** The resident slots, one for each resident and position. */
     public List<ResidentSlot> slots() {
         return slots;
     }
 
-    /** The slot at a marker. */
-    public Optional<ResidentSlot> slot(Point marker) {
-        return slots.stream().filter(slot -> slot.marker().equals(marker)).findFirst();
+    /**
+     * The slot of a resident at a position. Both are needed: different residents may share a
+     * position, and one resident may have several.
+     */
+    public Optional<ResidentSlot> slot(String name, Point marker) {
+        return slots.stream()
+                .filter(slot -> slot.name().equals(name) && slot.marker().equals(marker))
+                .findFirst();
     }
 
     /** The rules the landmark was generated with. */
