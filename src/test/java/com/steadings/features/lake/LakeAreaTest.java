@@ -10,14 +10,14 @@ class LakeAreaTest {
     private final LakeArea lake = new LakeArea(0, 64, 0);
 
     private boolean reaches(int x, int y, int z) {
-        return lake.reaches(x, y, z, x, y, z);
+        return lake.reaches(x, y, z, x, y, z, 2);
     }
 
     @Test
     void reachesWhatItDigs() {
         assertTrue(reaches(0, 60, 0));
         assertTrue(reaches(15, 67, 15));
-        assertTrue(lake.reaches(-40, 40, -40, 40, 90, 40));
+        assertTrue(lake.reaches(-40, 40, -40, 40, 90, 40, 2));
     }
 
     @Test

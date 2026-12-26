@@ -1,5 +1,7 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.GenerationConstants.LAKE_MARGIN;
+import static com.steadings.core.constants.GenerationConstants.MAX_LAKE_MARGIN;
 import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
 import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MAX_HEIGHT_DIFFERENCE;
 import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MIN_DISTANCE;
@@ -20,7 +22,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.DecorationStep;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
@@ -28,6 +32,7 @@ import com.steadings.core.errors.Failure;
 import com.steadings.core.errors.FailureException;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
@@ -77,7 +82,10 @@ public final class LandmarkParser {
                     "loot",
                     "exclusionZone",
                     "reactions",
-                    "anchor");
+                    "anchor",
+                    "rotation",
+                    "step",
+                    "lakeMargin");
     private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
     private static final Set<String> AT_FIELDS = Set.of("residents", "loot", "anchor");
     private static final Set<String> LOOT_FIELDS = Set.of("table", "at");
@@ -172,7 +180,11 @@ public final class LandmarkParser {
                             loot,
                             exclusionZone(root, problems),
                             reactions(root, residents.keySet(), problems),
-                            anchor(root, problems));
+                            anchor(root, problems),
+                            new Building(
+                                    option(root, "rotation", BuildingRotation.RANDOM),
+                                    option(root, "step", DecorationStep.SURFACE_STRUCTURES),
+                                    integer(root, "lakeMargin", LAKE_MARGIN, -1, MAX_LAKE_MARGIN)));
             return new ParsedLandmark(Optional.of(landmark), problems, Optional.empty());
         } catch (IllegalArgumentException invalid) {
             Failure failure = FailureException.of(invalid);

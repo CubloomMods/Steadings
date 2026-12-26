@@ -23,6 +23,7 @@ import java.util.Optional;
  * @param loot loot table ids by the name of the containers that get them
  * @param reactions what it does about what happens to it
  * @param anchor how its anchor looks and behaves
+ * @param building how its building is put into the world
  */
 public record Landmark(
         String id,
@@ -43,7 +44,52 @@ public record Landmark(
         Map<String, String> loot,
         Optional<ExclusionZone> exclusionZone,
         Reactions reactions,
-        AnchorSettings anchor) {
+        AnchorSettings anchor,
+        Building building) {
+
+    /** A landmark whose building is put into the world the usual way. */
+    public Landmark(
+            String id,
+            boolean enabled,
+            List<Variant> variants,
+            List<String> biomes,
+            int spacing,
+            int separation,
+            int salt,
+            float frequency,
+            TerrainAdaptation terrainAdaptation,
+            SurfaceHeightmap heightmap,
+            int yOffset,
+            int maxHeightDifference,
+            boolean allowWater,
+            int minDistance,
+            Map<String, Resident> residents,
+            Map<String, String> loot,
+            Optional<ExclusionZone> exclusionZone,
+            Reactions reactions,
+            AnchorSettings anchor) {
+        this(
+                id,
+                enabled,
+                variants,
+                biomes,
+                spacing,
+                separation,
+                salt,
+                frequency,
+                terrainAdaptation,
+                heightmap,
+                yOffset,
+                maxHeightDifference,
+                allowWater,
+                minDistance,
+                residents,
+                loot,
+                exclusionZone,
+                reactions,
+                anchor,
+                Building.DEFAULT);
+    }
 
     public Landmark {
         variants = List.copyOf(variants);
@@ -73,7 +119,8 @@ public record Landmark(
                 loot,
                 Optional.empty(),
                 reactions,
-                anchor);
+                anchor,
+                building);
     }
 
     /** This landmark with other anchor settings. */
@@ -97,6 +144,7 @@ public record Landmark(
                 loot,
                 exclusionZone,
                 reactions,
-                changed);
+                changed,
+                building);
     }
 }

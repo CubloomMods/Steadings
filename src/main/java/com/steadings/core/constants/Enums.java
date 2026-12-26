@@ -194,6 +194,60 @@ public final class Enums {
         NONE
     }
 
+    /** Which way the front of a building faces; its place in the list after RANDOM is its turns. */
+    public enum BuildingRotation {
+        /** Drawn for each place. */
+        RANDOM,
+
+        /** As saved. */
+        NORTH,
+
+        /** A quarter turn clockwise. */
+        EAST,
+
+        /** Half a turn. */
+        SOUTH,
+
+        /** A quarter turn counterclockwise. */
+        WEST
+    }
+
+    /** A step of world generation a structure can be built at; the names are Minecraft's own. */
+    public enum DecorationStep {
+        /** The first step. */
+        RAW_GENERATION,
+
+        /** With lakes. */
+        LAKES,
+
+        /** With local changes to the terrain. */
+        LOCAL_MODIFICATIONS,
+
+        /** With underground structures. */
+        UNDERGROUND_STRUCTURES,
+
+        /** With surface structures. */
+        SURFACE_STRUCTURES,
+
+        /** With strongholds. */
+        STRONGHOLDS,
+
+        /** With ores. */
+        UNDERGROUND_ORES,
+
+        /** With underground decoration. */
+        UNDERGROUND_DECORATION,
+
+        /** With springs. */
+        FLUID_SPRINGS,
+
+        /** With plants and trees. */
+        VEGETAL_DECORATION,
+
+        /** The last step. */
+        TOP_LAYER_MODIFICATION
+    }
+
     /** How the terrain is shaped around a landmark; the names are Minecraft's own. */
     public enum TerrainAdaptation {
         /** The terrain is left as it is. */

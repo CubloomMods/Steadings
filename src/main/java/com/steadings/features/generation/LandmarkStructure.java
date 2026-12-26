@@ -1,5 +1,6 @@
 package com.steadings.features.generation;
 
+import static com.steadings.core.constants.GenerationConstants.LAKE_MARGIN;
 import static com.steadings.core.constants.GenerationConstants.MAX_KNOWN_HEIGHTS;
 
 import com.mojang.serialization.Codec;
@@ -126,7 +127,13 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.reactions),
                                     Codec.STRING
                                             .optionalFieldOf("anchor", "")
-                                            .forGetter(structure -> structure.anchor))
+                                            .forGetter(structure -> structure.anchor),
+                                    Codec.intRange(0, 3)
+                                            .optionalFieldOf("quarter_turns")
+                                            .forGetter(structure -> structure.quarterTurns),
+                                    Codec.INT
+                                            .optionalFieldOf("lake_margin", LAKE_MARGIN)
+                                            .forGetter(structure -> structure.lakeMargin))
                             .apply(i, LandmarkStructure::new));
 
     private final List<Variant> variants;
@@ -139,6 +146,8 @@ public final class LandmarkStructure extends Structure {
     private final Map<String, ResourceLocation> loot;
     private final String reactions;
     private final String anchor;
+    private final Optional<Integer> quarterTurns;
+    private final int lakeMargin;
 
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
@@ -154,7 +163,9 @@ public final class LandmarkStructure extends Structure {
             int minDistance,
             Map<String, ResourceLocation> loot,
             String reactions,
-            String anchor) {
+            String anchor,
+            Optional<Integer> quarterTurns,
+            int lakeMargin) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -166,6 +177,13 @@ public final class LandmarkStructure extends Structure {
         this.loot = Map.copyOf(loot);
         this.reactions = reactions;
         this.anchor = anchor;
+        this.quarterTurns = quarterTurns;
+        this.lakeMargin = lakeMargin;
+    }
+
+    /** Blocks kept between this landmark and lakes; below zero lakes are not kept off. */
+    public int lakeMargin() {
+        return lakeMargin;
     }
 
     /**
@@ -332,7 +350,9 @@ public final class LandmarkStructure extends Structure {
 
     private Draw draw(GenerationContext context, String id, ChunkPos chunk) {
         Variant variant = variant(context, id, chunk);
-        int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
+        int turns =
+                quarterTurns.orElseGet(
+                        () -> PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z));
         ResidentElement element =
                 ResidentElement.of(
                         variant.template(),

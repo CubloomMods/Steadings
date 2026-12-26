@@ -7,12 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.DecorationStep;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.core.errors.Failure;
 import com.steadings.core.errors.FailureException;
+import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
@@ -65,6 +68,40 @@ class LandmarkParserTest {
     @Nested
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
+        @Test
+        void parseGivesTheUsualBuildingSettingsWhenNoneAreWritten() {
+            assertEquals(
+                    Building.DEFAULT, parse("hut", MINIMAL).landmark().orElseThrow().building());
+        }
+
+        @Test
+        void parseReadsTheBuildingSettings() {
+            var landmark =
+                    parse(
+                                    "hut",
+                                    MINIMAL
+                                            + ", \"rotation\": \"east\", \"step\": \"underground_structures\","
+                                            + " \"lakeMargin\": -1")
+                            .landmark()
+                            .orElseThrow();
+
+            assertEquals(
+                    new Building(BuildingRotation.EAST, DecorationStep.UNDERGROUND_STRUCTURES, -1),
+                    landmark.building());
+        }
+
+        @Test
+        void parseRejectsAWrongBuildingSetting() {
+            for (String field :
+                    List.of(
+                            "\"rotation\": \"up\"",
+                            "\"step\": \"later\"",
+                            "\"lakeMargin\": -2",
+                            "\"lakeMargin\": 17")) {
+                assertTrue(parse("hut", MINIMAL + ", " + field).landmark().isEmpty(), field);
+            }
+        }
+
         @Test
         void parseTakesAnInstalledTemplatesIdBesideAFileName() {
             var landmark =

@@ -6,7 +6,8 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
  * Keeps Minecraft's lakes off landmarks. It asks for the structures Minecraft has already recorded
@@ -30,8 +31,7 @@ public final class LakeGuard {
                                 new ChunkPos(x, z),
                                 structure -> structure instanceof LandmarkStructure)
                         .stream()
-                        .flatMap(start -> start.getPieces().stream())
-                        .anyMatch(piece -> reaches(lake, piece.getBoundingBox()))) {
+                        .anyMatch(start -> reaches(lake, start))) {
                     return true;
                 }
             }
@@ -39,7 +39,19 @@ public final class LakeGuard {
         return false;
     }
 
-    private static boolean reaches(LakeArea lake, BoundingBox box) {
-        return lake.reaches(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+    private static boolean reaches(LakeArea lake, StructureStart start) {
+        int margin = ((LandmarkStructure) start.getStructure()).lakeMargin();
+        return margin >= 0
+                && start.getPieces().stream()
+                        .map(StructurePiece::getBoundingBox)
+                        .anyMatch(box ->
+                                lake.reaches(
+                                        box.minX(),
+                                        box.minY(),
+                                        box.minZ(),
+                                        box.maxX(),
+                                        box.maxY(),
+                                        box.maxZ(),
+                                        margin));
     }
 }

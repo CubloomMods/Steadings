@@ -79,6 +79,50 @@ class LandmarkDatapackTest {
     @DisplayName("Method files() behaves correctly")
     class FilesMethod {
         @Test
+        void filesWritesAFixedRotationAsTurnsAndNothingForARandomOne() {
+            for (var written :
+                    Map.of("\"north\"", 0, "\"east\"", 1, "\"south\"", 2, "\"west\"", 3)
+                            .entrySet()) {
+                assertEquals(
+                        written.getValue(),
+                        structureOf("\"rotation\": " + written.getKey())
+                                .get("quarter_turns")
+                                .getAsInt());
+            }
+            assertFalse(structureOf("\"rotation\": \"random\"").has("quarter_turns"));
+        }
+
+        @Test
+        void filesWritesTheStepAndTheLakeMargin() {
+            var structure = structureOf("\"step\": \"top_layer_modification\", \"lakeMargin\": 0");
+
+            assertEquals("top_layer_modification", structure.get("step").getAsString());
+            assertEquals(0, structure.get("lake_margin").getAsInt());
+        }
+
+        private JsonObject structureOf(String fields) {
+            var landmark =
+                    new LandmarkParser(snbt -> Set.of())
+                            .parse(
+                                    "hut",
+                                    JsonParser.parseString(
+                                                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], "
+                                                            + fields
+                                                            + "}")
+                                            .getAsJsonObject())
+                            .landmark()
+                            .orElseThrow();
+            return json(
+                    LandmarkDatapack.files(
+                            "steadings",
+                            new LandmarkSnapshot(
+                                    List.of(new LoadedLandmark(landmark, Map.of(), Map.of())),
+                                    Map.of(),
+                                    List.of())),
+                    "worldgen/structure/hut.json");
+        }
+
+        @Test
         void filesWritesAnInstalledTemplatesIdUnchangedAndShipsNoFileForIt() {
             var parsed =
                     new LandmarkParser(snbt -> Set.of())

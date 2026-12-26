@@ -3,6 +3,7 @@ package com.steadings.features.landmark.data;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.features.anchor.data.AnchorSettingsWriter;
@@ -149,7 +150,10 @@ public final class LandmarkDatapack {
         JsonObject structure = new JsonObject();
         structure.addProperty("type", namespace + ":landmark");
         structure.addProperty("biomes", "#" + namespace + ":landmark/" + landmark.id());
-        structure.addProperty("step", "surface_structures");
+        structure.addProperty("step", name(landmark.building().step()));
+        if (landmark.building().rotation() != BuildingRotation.RANDOM)
+            structure.addProperty("quarter_turns", quarterTurns(landmark.building().rotation()));
+        structure.addProperty("lake_margin", landmark.building().lakeMargin());
         structure.add("spawn_overrides", new JsonObject());
         structure.addProperty("terrain_adaptation", name(landmark.terrainAdaptation()));
         structure.add("variants", variants(namespace, landmark));
@@ -173,6 +177,16 @@ public final class LandmarkDatapack {
         structure.addProperty("allow_water", landmark.allowWater());
         structure.addProperty("min_distance", landmark.minDistance());
         return structure;
+    }
+
+    /** How many quarter turns clockwise put a building's front that way. */
+    private static int quarterTurns(BuildingRotation rotation) {
+        return switch (rotation) {
+            case EAST -> 1;
+            case SOUTH -> 2;
+            case WEST -> 3;
+            case NORTH, RANDOM -> 0;
+        };
     }
 
     private static JsonObject set(String namespace, Landmark landmark) {

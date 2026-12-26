@@ -35,5 +35,8 @@ public final class GenerationConstants {
     /** Blocks kept between a lake's box and a landmark, as lava sets nearby wood on fire. */
     public static final int LAKE_MARGIN = 2;
 
+    /** The widest margin a landmark file may ask lakes to keep. */
+    public static final int MAX_LAKE_MARGIN = 16;
+
     private GenerationConstants() {}
 }
