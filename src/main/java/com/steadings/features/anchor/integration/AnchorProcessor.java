@@ -59,7 +59,7 @@ public final class AnchorProcessor extends StructureProcessor {
             StructurePlaceSettings placement,
             StructureTemplate template) {
         // The original block is still where the template has it, before turning.
-        if (at.filter(original.pos()::equals).isEmpty()) return current;
+        if (at.filter(original.pos()::equals).isEmpty() || settings.keepsBlock()) return current;
         BlockState block =
                 settings.block()
                         .flatMap(AnchorInspector::block)

@@ -3,12 +3,15 @@ package com.steadings.features.landmark.integration;
 import static com.steadings.core.constants.LandmarkConstants.MAX_NBT_BYTES;
 import static com.steadings.core.constants.LandmarkConstants.MAX_WIDTH;
 
+import com.steadings.features.anchor.integration.AnchorInspector;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.shared.Point;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -52,6 +55,7 @@ public final class TemplateInspector {
             if (palette.isEmpty() || blocks.isEmpty())
                 return TemplateCheck.unusable("it has no blocks");
             Map<Point, String> placed = new HashMap<>();
+            Set<Point> keepable = new HashSet<>();
             for (int i = 0; i < blocks.size(); i++) {
                 CompoundTag block = blocks.getCompound(i);
                 int state = block.getInt("state");
@@ -62,20 +66,39 @@ public final class TemplateInspector {
                 }
                 String name = palette.getCompound(state).getString("Name");
                 ListTag at = block.getList("pos", Tag.TAG_INT);
-                placed.put(new Point(at.getInt(0), at.getInt(1), at.getInt(2)), name);
+                Point point = new Point(at.getInt(0), at.getInt(1), at.getInt(2));
+                placed.put(point, name);
+                if (canBeKept(root, state, name)) keepable.add(point);
             }
             Point measured = new Point(size.getInt(0), size.getInt(1), size.getInt(2));
             if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH)
-                return TemplateCheck.usable().sized(measured).holding(placed);
+                return TemplateCheck.usable().sized(measured).holding(placed).keeping(keepable);
             return TemplateCheck.oversized(
                             "it is more than "
                                     + MAX_WIDTH
                                     + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start")
                     .sized(measured)
-                    .holding(placed);
+                    .holding(placed)
+                    .keeping(keepable);
         } catch (RuntimeException unreadable) {
             return TemplateCheck.unusable(
                     "it is not a structure template (" + unreadable.getMessage() + ")");
         }
+    }
+
+    /**
+     * Whether the block of a palette entry can stay as the anchor: one that is placed as it is, in
+     * one piece, and the same whichever palette the template is placed with.
+     */
+    private static boolean canBeKept(CompoundTag root, int state, String name) {
+        if (name.equals("minecraft:structure_block") || name.equals("minecraft:jigsaw"))
+            return false;
+        ListTag palettes = root.getList("palettes", Tag.TAG_LIST);
+        for (int i = 0; i < palettes.size(); i++) {
+            if (!palettes.getList(i)
+                    .getCompound(state)
+                    .equals(palettes.getList(0).getCompound(state))) return false;
+        }
+        return AnchorInspector.block(name).isPresent();
     }
 }

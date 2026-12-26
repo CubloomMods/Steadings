@@ -65,5 +65,8 @@ public final class AnchorConstants {
     /** Most often a landmark file may ask for particles and sounds, compared with the usual. */
     public static final float MAX_AMBIENCE_RATE = 10.0F;
 
+    /** The "block" value that makes the block the template already has there the anchor. */
+    public static final String KEEP_BLOCK = "keep";
+
     private AnchorConstants() {}
 }

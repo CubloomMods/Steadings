@@ -15,7 +15,7 @@ Say where it goes with `at`, counted like a [resident's position](residents.md#p
 "anchor": { "at": [7, 0, 7] }
 ```
 
-It **replaces** the block there, so hide it in a floor or show it off, as your pack needs. Choose a block **inside** the building: at its outer edge the terrain or later world generation can overwrite a plain anchor, and the landmark then counts as destroyed. Without a position the landmark works but cannot be destroyed. The position must be part of the saved template: air counts, a structure void does not. With `variants`, each building has its own, as `"at": { "anchor": [7, 0, 7] }`. An anchor block saved in the template is only decoration.
+It **replaces** the block there, unless [`block` is `keep`](#keep-the-buildings-own-block), so hide it in a floor or show it off, as your pack needs. Choose a block **inside** the building: at its outer edge the terrain or later world generation can overwrite a plain anchor, and the landmark then counts as destroyed. Without a position the landmark works but cannot be destroyed. The position must be part of the saved template: air counts, a structure void does not. With `variants`, each building has its own, as `"at": { "anchor": [7, 0, 7] }`. An anchor block saved in the template is only decoration.
 
 The anchor item does not drop by itself (give it a `drops` table that lists `steadings:anchor` if it should) and pistons cannot move it; you can make it another block altogether, see below.
 
@@ -38,7 +38,7 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `block` | the plain anchor | The block that stands there. Block states such as `[axis=x]` turn with the building |
+| `block` | the plain anchor | The block that stands there, or `keep`. Block states such as `[axis=x]` turn with the building |
 | `hardness` | the block's | How long it takes to mine. `-1` cannot be mined |
 | `tool` | the block's | The tool that mines it fast: `pickaxe`, `axe`, `shovel`, `hoe` or `none`. With `pickaxe` it is slow by hand and drops nothing that way, as stone does |
 | `blastResistance` | the block's | How well it stands up to explosions; `1200` is obsidian's |
@@ -61,6 +61,15 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 - It catches a long fall, leather boots walk on it, mobs avoid it, and nobody suffocates or freezes in it. It takes the place of `sink`.
 - A block that glows by itself, such as glowstone, still looks bright with `"light": 0`; it only lights nothing around it.
 - A landmark's own settings are put on the block by changing the game's code at that one spot (mixins). A mod that rewrites the same things, such as a lighting engine, could interfere.
+
+### Keep the building's own block
+`"anchor": { "at": [7, 1, 7], "block": "keep" }` makes the block already there the anchor.
+
+- It stays as built, with the way it faces and what it holds. Breaking it destroys the landmark.
+- Your other anchor settings apply to it as to a named block.
+- Air, liquids, structure and jigsaw blocks, and two-block things such as doors and beds cannot be kept. The landmark is skipped and the log says why.
+- With an installed template that has several palettes, the block must be the same in all of them.
+- If later world generation overwrites it, the same block is put back without what it held.
 
 ### Sides that hurt
 `contact` says what each side does. A named side beats `sides` (the four walls), which beats `all`; a side nothing covers does nothing.

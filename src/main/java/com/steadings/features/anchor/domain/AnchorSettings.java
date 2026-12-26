@@ -1,5 +1,7 @@
 package com.steadings.features.anchor.domain;
 
+import static com.steadings.core.constants.AnchorConstants.KEEP_BLOCK;
+
 import com.steadings.core.constants.Enums.AnchorTool;
 import com.steadings.core.constants.Enums.ContactType;
 import com.steadings.core.constants.Enums.Side;
@@ -121,6 +123,11 @@ public record AnchorSettings(
                 || sink.isPresent()
                 || flammable.isPresent()
                 || hurts();
+    }
+
+    /** Whether the block the template has at the anchor's position stays and is the anchor. */
+    public boolean keepsBlock() {
+        return block.filter(KEEP_BLOCK::equals).isPresent();
     }
 
     /** Whether one sinks through this anchor as through powder snow. */

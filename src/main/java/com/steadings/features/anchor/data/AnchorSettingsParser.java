@@ -1,5 +1,6 @@
 package com.steadings.features.anchor.data;
 
+import static com.steadings.core.constants.AnchorConstants.KEEP_BLOCK;
 import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RANGE;
 import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RATE;
 import static com.steadings.core.constants.AnchorConstants.MAX_BLAST_RESISTANCE;
@@ -85,7 +86,7 @@ public final class AnchorSettingsParser {
                 .filter(field -> !FIELDS.contains(field))
                 .forEach(field -> problems.accept(ignored(field)));
         return new AnchorSettings(
-                text(anchor, "block", STATE, "a block such as \"minecraft:oak_log[axis=x]\""),
+                block(anchor),
                 hardness(anchor),
                 number(anchor, "blastResistance", 0.0F, MAX_BLAST_RESISTANCE),
                 choice(anchor, "tool", AnchorTool.values()),
@@ -191,6 +192,18 @@ public final class AnchorSettingsParser {
             throw FailureException.invalid("anchor: \"" + field + "\" must be " + expected);
         }
         return Optional.of(value.getAsString());
+    }
+
+    /** Reads {@code block}: a block state, or the word that keeps the template's own block. */
+    private static Optional<String> block(JsonObject anchor) {
+        JsonElement value = anchor.get("block");
+        if (value != null && value.isJsonPrimitive() && KEEP_BLOCK.equals(value.getAsString()))
+            return Optional.of(KEEP_BLOCK);
+        return text(
+                anchor,
+                "block",
+                STATE,
+                "a block such as \"minecraft:oak_log[axis=x]\", or \"keep\"");
     }
 
     /** Reads {@code hardness}: the value that means unbreakable, or a number up to the limit. */

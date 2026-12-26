@@ -157,7 +157,23 @@ public final class LandmarkLifecycle {
                         LandmarkSavedData.reactions(type, element.reactions()));
         element.templateId().ifPresent(id -> record.builtFrom(id.toString()));
         // Its walls turn with the building, as its block does.
-        AnchorSettings settings = element.anchor().turned(piece.getRotation().ordinal());
+        AnchorSettings written = element.anchor();
+        // A kept block is named from here on, as if the file had named it.
+        if (written.keepsBlock()) {
+            written =
+                    element.keptBlock(
+                                    level.getStructureManager(),
+                                    level.holderLookup(Registries.BLOCK))
+                            .map(BlockStateParser::serialize)
+                            .map(written::withBlock)
+                            .orElseGet(() -> {
+                                Steadings.LOG.warn(
+                                        "Landmark '{}': no block to keep at the anchor's position, so it has a plain anchor's settings",
+                                        type);
+                                return element.anchor().withoutBlock();
+                            });
+        }
+        AnchorSettings settings = written.turned(piece.getRotation().ordinal());
         if (anchor.isPresent() && !settings.isEmpty()) {
             String block =
                     settings.block()

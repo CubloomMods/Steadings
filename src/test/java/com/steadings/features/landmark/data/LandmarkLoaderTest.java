@@ -496,6 +496,22 @@ class LandmarkLoaderTest {
         }
 
         @Test
+        void loadSkipsALandmarkThatKeepsABlockWhichCannotBeKept() throws IOException {
+            write("templates/a.nbt", "ok");
+            write(
+                    "landmarks/a.json",
+                    landmark("a.nbt")
+                            .replace(
+                                    "]}",
+                                    "], \"anchor\": {\"block\": \"keep\", \"at\": [0, 0, 0]}}"));
+
+            LandmarkSnapshot snapshot = load();
+
+            assertEquals(List.of(), ids(snapshot));
+            assertTrue(snapshot.problems().get(0).contains("cannot be kept"));
+        }
+
+        @Test
         void loadReportsALootNameWithoutAPosition() throws IOException {
             write("templates/a.nbt", "ok");
             write(

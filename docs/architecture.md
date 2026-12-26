@@ -32,7 +32,7 @@ No mixin, no change to structure records and no new state.
 
 `instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
-`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor, including how long a side burns and how far and often particles show. The landmark file says where it goes in the building. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts it, or the named block, at its position, turned with the building.
+`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor, including how long a side burns and how far and often particles show. The landmark file says where it goes in the building. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts it, or the named block, at its position, turned with the building. With `keep`, the processor leaves the template's block, and registration names it from the template, so from then on it is an ordinary named block. ResidentElement runs the processor first, so that no other processor drops the spot before it.
 
 Without a `block` it is the anchor block.
 

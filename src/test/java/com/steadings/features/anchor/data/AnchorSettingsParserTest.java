@@ -1,6 +1,7 @@
 package com.steadings.features.anchor.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -226,6 +227,36 @@ class AnchorSettingsParserTest {
             assertEquals(Optional.empty(), settings.particle());
             assertEquals(Optional.of(7), settings.light());
             assertEquals(Optional.of("minecraft:block.beacon.ambient"), settings.ambientSound());
+        }
+    }
+
+    @Nested
+    @DisplayName("Method parse() behaves correctly for a kept block")
+    class ParseKeptBlock {
+        @Test
+        void parseReadsKeepAndSavesItAgain() {
+            var settings = AnchorSettingsParser.saved("{\"block\":\"keep\"}", problem -> {});
+
+            assertTrue(settings.keepsBlock());
+            assertEquals("{\"block\":\"keep\"}", AnchorSettingsWriter.json(settings));
+        }
+
+        @Test
+        void parseDoesNotTakeANamedBlockAsKept() {
+            var settings =
+                    AnchorSettingsParser.saved("{\"block\":\"minecraft:stone\"}", problem -> {});
+
+            assertFalse(settings.keepsBlock());
+        }
+
+        @Test
+        void parseRejectsAnyOtherSpellingOfKeep() {
+            for (String block : new String[] {"\"Keep\"", "true"}) {
+                var settings =
+                        AnchorSettingsParser.saved("{\"block\":" + block + "}", problem -> {});
+
+                assertTrue(settings.isEmpty(), block);
+            }
         }
     }
 

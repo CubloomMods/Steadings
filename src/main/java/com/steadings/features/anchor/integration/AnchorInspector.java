@@ -30,7 +30,9 @@ public final class AnchorInspector {
      */
     public static AnchorSettings usable(AnchorSettings settings, Consumer<String> warnings) {
         AnchorSettings usable = settings;
-        if (settings.block().isPresent() && block(settings.block().get()).isEmpty()) {
+        if (settings.block().isPresent()
+                && !settings.keepsBlock()
+                && block(settings.block().get()).isEmpty()) {
             warnings.accept(
                     "anchor: '"
                             + settings.block().get()

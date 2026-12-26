@@ -211,7 +211,9 @@ public final class LandmarkLoader {
                     .ifPresent(warning ->
                             problems.add(where + "template '" + template + "': " + warning));
             Optional<String> misplaced =
-                    variant.at().problem(check.size(), check.blocks().keySet());
+                    variant.at()
+                            .problem(check.size(), check.blocks().keySet())
+                            .or(() -> check.keepProblem(landmark.anchor(), variant.at().anchor()));
             if (misplaced.isPresent()) {
                 problems.add(
                         where

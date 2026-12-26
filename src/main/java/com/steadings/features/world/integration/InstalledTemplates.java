@@ -45,6 +45,7 @@ public final class InstalledTemplates {
             TemplateCheck check = TemplateInspector.inspect(found.get().save(new CompoundTag()));
             check.problem()
                     .or(() -> variant.at().problem(check.size(), check.blocks().keySet()))
+                    .or(() -> check.keepProblem(loaded.landmark().anchor(), variant.at().anchor()))
                     .ifPresent(problem ->
                             fatal.add(where + "template '" + template + "': " + problem));
             check.warning()

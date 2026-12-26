@@ -431,7 +431,8 @@ public final class LandmarkParser {
                     where + "two loot entries name the same container position");
         if (at.anchor().filter(containers::contains).isPresent())
             throw FailureException.invalid(
-                    where + "the anchor would replace a loot container, give it its own position");
+                    where
+                            + "the anchor cannot share a position with a loot container, give it its own");
         return at;
     }
 

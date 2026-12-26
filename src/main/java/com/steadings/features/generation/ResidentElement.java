@@ -19,9 +19,16 @@ import java.util.Optional;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
@@ -128,6 +135,36 @@ public class ResidentElement extends SinglePoolElement {
                 .flatMap(processor -> ((AnchorProcessor) processor).position().stream())
                 .findFirst()
                 .map(at -> StructureTemplate.calculateRelativePosition(turned, at).offset(origin));
+    }
+
+    /**
+     * The state of the block the template has at the anchor's position, not turned, for a landmark
+     * that keeps it as its anchor.
+     */
+    public Optional<BlockState> keptBlock(
+            StructureTemplateManager manager, HolderGetter<Block> blocks) {
+        Optional<BlockPos> at =
+                processors.value().list().stream()
+                        .filter(processor -> processor instanceof AnchorProcessor)
+                        .flatMap(processor -> ((AnchorProcessor) processor).position().stream())
+                        .findFirst();
+        if (at.isEmpty()) return Optional.empty();
+        CompoundTag saved =
+                template.map(manager::getOrCreate, direct -> direct).save(new CompoundTag());
+        ListTag palette =
+                saved.contains("palettes", Tag.TAG_LIST)
+                        ? saved.getList("palettes", Tag.TAG_LIST).getList(0)
+                        : saved.getList("palette", Tag.TAG_COMPOUND);
+        ListTag placed = saved.getList("blocks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < placed.size(); i++) {
+            CompoundTag block = placed.getCompound(i);
+            ListTag pos = block.getList("pos", Tag.TAG_INT);
+            if (at.get().equals(new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2))))
+                return Optional.of(
+                        NbtUtils.readBlockState(
+                                blocks, palette.getCompound(block.getInt("state"))));
+        }
+        return Optional.empty();
     }
 
     /** The template's id, which names the variant this piece is. */
