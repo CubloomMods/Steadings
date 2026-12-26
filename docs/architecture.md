@@ -20,7 +20,7 @@ A variant may name an installed template instead of a file. The loader cannot re
 
 The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`.
 
-`tools` owns the creator commands `validate`, `list`, `info`, `check`, `position` and `convert`. `position` turns a block of a generated building back into the position a landmark file writes; `convert` reads the old markers of a template file. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
+`tools` owns the creator commands `validate`, `list`, `info`, `check` and `position`. `position` turns a block of a generated building back into the position a landmark file writes. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
 
 `locate` owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearch over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
 

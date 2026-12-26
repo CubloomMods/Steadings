@@ -4,17 +4,13 @@ import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
 
 /** What the commands for creators say, worked out without the game. */
 final class ToolReports {
@@ -117,30 +113,5 @@ final class ToolReports {
     /** A position as a landmark file writes it. */
     static String text(Point point) {
         return "[" + point.x() + ", " + point.y() + ", " + point.z() + "]";
-    }
-
-    /** A variant's "at" for these positions, as JSON text. */
-    static String at(Positions positions) {
-        List<String> fields = new ArrayList<>();
-        if (!positions.residents().isEmpty())
-            fields.add("\"residents\": " + named(positions.residents()));
-        if (!positions.loot().isEmpty()) fields.add("\"loot\": " + named(positions.loot()));
-        positions.anchor().ifPresent(anchor -> fields.add("\"anchor\": " + text(anchor)));
-        return "\"at\": {" + String.join(", ", fields) + "}";
-    }
-
-    /** Positions by name as a JSON object, sorted by name. */
-    private static String named(Map<String, List<Point>> places) {
-        return new TreeMap<>(places)
-                .entrySet().stream()
-                        .map(entry ->
-                                "\""
-                                        + entry.getKey()
-                                        + "\": ["
-                                        + entry.getValue().stream()
-                                                .map(ToolReports::text)
-                                                .collect(Collectors.joining(", "))
-                                        + "]")
-                        .collect(Collectors.joining(", ", "{", "}"));
     }
 }

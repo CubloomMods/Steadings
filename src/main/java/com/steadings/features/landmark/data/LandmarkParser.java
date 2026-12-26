@@ -41,13 +41,13 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.loot.LootMarkers;
+import com.steadings.features.loot.LootNames;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.Manner;
-import com.steadings.features.resident.domain.Markers;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.features.resident.domain.SlotNames;
 import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -586,7 +586,7 @@ public final class LandmarkParser {
         for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
             String slot = entry.getKey();
             String where = "resident '" + slot + "': ";
-            if (!Markers.validSlot(slot))
+            if (!SlotNames.validSlot(slot))
                 throw FailureException.invalid(
                         where + "slot names use lower case letters, digits and underscores");
             if (!entry.getValue().isJsonObject())
@@ -620,7 +620,7 @@ public final class LandmarkParser {
         Map<String, String> loot = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
             String where = "loot '" + entry.getKey() + "': ";
-            if (!LootMarkers.validName(entry.getKey())) {
+            if (!LootNames.validName(entry.getKey())) {
                 throw FailureException.invalid(
                         where + "loot names use lower case letters, digits and underscores");
             }

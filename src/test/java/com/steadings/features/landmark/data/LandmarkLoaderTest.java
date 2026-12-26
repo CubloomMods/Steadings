@@ -25,7 +25,9 @@ class LandmarkLoaderTest {
 
     private final LandmarkParser parser = new LandmarkParser(snbt -> Set.of());
 
-    /** A template whose first byte is 'x' is broken; every other one is fine and has no markers. */
+    /**
+     * A template whose first byte is 'x' is broken; every other one is fine and lists no blocks.
+     */
     private LandmarkSnapshot load() {
         return new LandmarkLoader(
                         directory,
@@ -33,7 +35,7 @@ class LandmarkLoaderTest {
                         bytes ->
                                 bytes.length > 0 && bytes[0] == 'x'
                                         ? TemplateCheck.unusable("broken")
-                                        : TemplateCheck.usable(Set.of(), Map.of()),
+                                        : TemplateCheck.usable(),
                         "minecraft:villages"::equals,
                         (anchor, warnings) -> {
                             if (anchor.block().filter("mod:gone"::equals).isEmpty()) return anchor;
@@ -78,7 +80,7 @@ class LandmarkLoaderTest {
                         directory,
                         parser,
                         bytes ->
-                                TemplateCheck.usable(Set.of())
+                                TemplateCheck.usable()
                                         .holding(
                                                 Map.of(
                                                         new Point(0, 0, 0), "minecraft:chest",
@@ -123,7 +125,7 @@ class LandmarkLoaderTest {
                                     directory,
                                     parser,
                                     bytes ->
-                                            TemplateCheck.usable(Set.of())
+                                            TemplateCheck.usable()
                                                     .holding(
                                                             Map.of(
                                                                     new Point(0, 0, 0),
@@ -140,11 +142,6 @@ class LandmarkLoaderTest {
                             .anyMatch(p ->
                                     p.startsWith("landmarks/c.json")
                                             && p.contains("cannot be destroyed")));
-            assertTrue(
-                    snapshot.problems().stream()
-                            .anyMatch(p ->
-                                    p.startsWith("landmarks/d.json")
-                                            && p.contains("placed anchor")));
         }
 
         @Test
@@ -252,9 +249,7 @@ class LandmarkLoaderTest {
                         new LandmarkLoader(
                                         directory,
                                         parser,
-                                        bytes ->
-                                                TemplateCheck.usable(Set.of())
-                                                        .sized(new Point(3, 4, 5)),
+                                        bytes -> TemplateCheck.usable().sized(new Point(3, 4, 5)),
                                         set -> false,
                                         (anchor, warnings) -> anchor)
                                 .load();
@@ -296,25 +291,6 @@ class LandmarkLoaderTest {
                             .get(1)
                             .startsWith(
                                     "landmarks/b_broken.json: template 'bad.nbt' cannot be used"));
-        }
-
-        @Test
-        void loadReportsLeftoverMarkersAsDoingNothing() throws IOException {
-            write("templates/a.nbt", "ok");
-            write("landmarks/a.json", landmark("a.nbt"));
-
-            LandmarkSnapshot snapshot =
-                    new LandmarkLoader(
-                                    directory,
-                                    parser,
-                                    bytes -> TemplateCheck.usable(Set.of("trainer")),
-                                    set -> false,
-                                    (anchor, warnings) -> anchor)
-                            .load();
-
-            assertEquals(List.of("a"), ids(snapshot));
-            assertEquals(1, snapshot.problems().size());
-            assertTrue(snapshot.problems().get(0).contains("does nothing"));
         }
 
         @Test

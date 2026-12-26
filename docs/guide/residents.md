@@ -23,7 +23,6 @@ A position is `[x, y, z]`, counted in blocks from the building's lowest north-we
 - Give the block the resident stands **in**, usually the air above a floor.
 - A position outside the building skips the whole landmark, and the log says which.
 - With `variants`, each building has its own positions, in its own `at`, see [Variants](landmarks.md#variants).
-- Structure block markers from 0.3.0 do nothing any more; the log names them.
 
 ### Resident settings
 Everything here is optional. A resident without these fields behaves exactly like the same mob anywhere else.

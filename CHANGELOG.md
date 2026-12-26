@@ -5,7 +5,6 @@
 ### Added
 - `template` can name a building shipped by an installed mod or datapack, without copying it.
 - `/steadings position` gives a block's position in a landmark, ready for the landmark file.
-- `/steadings convert` turns a 0.3.0 template's markers into positions.
 - `rotation`, `step` and `lakeMargin` settings for a landmark's building.
 - Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
 - Reaction limits for where reinforcements appear, how many live and the standing range.
@@ -15,7 +14,7 @@
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
 - `loot` entries give a `table` and container positions; renamed chests no longer count.
 - The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
-- Worlds and landmark files made with 0.3.0 are not supported: convert your files and use new worlds.
+- Worlds and landmark files made with 0.3.0 are not supported: rewrite your files and use new worlds.
 
 ## 0.3.0 - 2026-12-25
 

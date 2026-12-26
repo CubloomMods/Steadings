@@ -222,8 +222,6 @@ public final class LandmarkLoader {
                                 + ", landmark skipped");
                 return Optional.empty();
             }
-            check.leftovers()
-                    .forEach(left -> problems.add(where + "template '" + template + "' " + left));
             variant.at()
                     .loot()
                     .forEach((name, points) ->

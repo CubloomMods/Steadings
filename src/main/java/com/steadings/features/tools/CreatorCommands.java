@@ -5,11 +5,9 @@ import static com.steadings.core.constants.ToolsConstants.CHECK_ARGUMENT;
 import static com.steadings.core.constants.ToolsConstants.LOOK_DISTANCE;
 import static com.steadings.core.constants.ToolsConstants.MAX_REPORT_LINES;
 import static com.steadings.core.constants.ToolsConstants.POSITION_ARGUMENT;
-import static com.steadings.core.constants.ToolsConstants.TEMPLATE_ARGUMENT;
 import static com.steadings.core.constants.ToolsConstants.TOOLS_PERMISSION;
 import static com.steadings.core.constants.ToolsConstants.VALIDATE_PROPERTY;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -21,7 +19,6 @@ import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
-import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.shared.Point;
@@ -30,7 +27,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -88,24 +84,18 @@ public final class CreatorCommands {
     /** What is wrong with the installed templates a landmark names. */
     private final BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed;
 
-    /** Where a template file has its 0.3.0 markers. */
-    private final Function<String, Optional<Positions>> markers;
-
     /**
      * @param loader reads the config folder as it is now
      * @param missing what a landmark names that the world does not have
      * @param installed what is wrong with the installed templates a landmark names
-     * @param markers where a template file of the config folder has its old markers
      */
     public CreatorCommands(
             Supplier<LandmarkSnapshot> loader,
             BiFunction<Landmark, Registry<Biome>, List<String>> missing,
-            BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed,
-            Function<String, Optional<Positions>> markers) {
+            BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed) {
         this.loader = loader;
         this.missing = missing;
         this.installed = installed;
-        this.markers = markers;
     }
 
     /**
@@ -191,16 +181,7 @@ public final class CreatorCommands {
                                                                                         BlockPosArgument
                                                                                                 .getBlockPos(
                                                                                                         context,
-                                                                                                        POSITION_ARGUMENT))))))
-                                .then(
-                                        Commands.literal("convert")
-                                                .requires(CreatorCommands::allowed)
-                                                .then(
-                                                        Commands.argument(
-                                                                        TEMPLATE_ARGUMENT,
-                                                                        StringArgumentType
-                                                                                .greedyString())
-                                                                .executes(this::convert))));
+                                                                                                        POSITION_ARGUMENT)))))));
     }
 
     /** The block a player is looking at, within reach of a long look. */
@@ -249,25 +230,6 @@ public final class CreatorCommands {
         }
         say(source, pos.toShortString() + " is not in a generated landmark.");
         return 0;
-    }
-
-    /** The "at" of a template that still has 0.3.0 markers. */
-    private int convert(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
-        String template = StringArgumentType.getString(context, TEMPLATE_ARGUMENT);
-        Optional<Positions> found = markers.apply(template);
-        if (found.isEmpty()) {
-            say(source, "Cannot read a template '" + template + "' in the templates folder.");
-            return 0;
-        }
-        String at = ToolReports.at(found.get());
-        Steadings.LOG.info("{}: {}", template, at);
-        copyable(source, template, at);
-        say(
-                source,
-                "With a single \"template\", give each resident and loot entry its list as \"at\","
-                        + " and the anchor its position.");
-        return 1;
     }
 
     /** A line that copies its value when clicked. */

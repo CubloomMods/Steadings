@@ -1,7 +1,5 @@
 package com.steadings.core.constants;
 
-import static com.steadings.core.constants.ModConstants.ID_PREFIX;
-
 /** Named values of the landmark code. */
 public final class LandmarkConstants {
     /** Config folder of the landmark files. */
@@ -70,9 +68,6 @@ public final class LandmarkConstants {
      * inside them.
      */
     public static final int MAX_WIDTH = 240;
-
-    /** The id of the anchor block as a template stores it. */
-    public static final String ANCHOR = ID_PREFIX + "anchor";
 
     private LandmarkConstants() {}
 }

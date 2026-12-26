@@ -50,10 +50,6 @@ public final class InstalledTemplates {
             check.warning()
                     .ifPresent(warning ->
                             warnings.add(where + "template '" + template + "': " + warning));
-            warnings.addAll(
-                    check.leftovers().stream()
-                            .map(left -> where + "template '" + template + "' " + left)
-                            .toList());
             variant.at()
                     .loot()
                     .forEach((name, points) -> {

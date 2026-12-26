@@ -1,6 +1,5 @@
 package com.steadings;
 
-import static com.steadings.core.constants.LandmarkConstants.TEMPLATES_FOLDER;
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
 import com.steadings.features.anchor.integration.AnchorBlock;
@@ -10,7 +9,6 @@ import com.steadings.features.generation.LandmarkStructure;
 import com.steadings.features.generation.ResidentElement;
 import com.steadings.features.landmark.data.LandmarkLoader;
 import com.steadings.features.landmark.data.LandmarkParser;
-import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.integration.LandmarkPackSource;
 import com.steadings.features.landmark.integration.SnbtKeys;
 import com.steadings.features.landmark.integration.StructureSets;
@@ -28,9 +26,6 @@ import com.steadings.features.world.integration.ReactionRunner;
 import com.steadings.features.world.integration.RealAnchors;
 import com.steadings.features.world.integration.Reinforcements;
 import com.steadings.features.world.integration.ResidentLifecycle;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
@@ -158,8 +153,7 @@ public final class Steadings {
                 new CreatorCommands(
                         () -> loader().load(),
                         LandmarkStartupCheck::missing,
-                        InstalledTemplates::check,
-                        Steadings::templateMarkers);
+                        InstalledTemplates::check);
         NeoForge.EVENT_BUS.addListener(creators::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
@@ -175,23 +169,6 @@ public final class Steadings {
         // where the config is.
         if (event.getPackType() != PackType.SERVER_DATA || event.isTrusted()) return;
         event.addRepositorySource(new LandmarkPackSource(MOD_ID, version, loader()::load));
-    }
-
-    /** Where a template of the config folder has its 0.3.0 markers, for the convert command. */
-    private static Optional<Positions> templateMarkers(String template) {
-        if (!LandmarkParser.isTemplateFile(template)) return Optional.empty();
-        try {
-            return TemplateInspector.markers(
-                    Files.readAllBytes(
-                            FMLPaths.CONFIGDIR
-                                    .get()
-                                    .resolve(MOD_ID)
-                                    .resolve(TEMPLATES_FOLDER)
-                                    .resolve(template)));
-        } catch (IOException unreadable) {
-            LOG.warn("Cannot read template '{}'", template, unreadable);
-            return Optional.empty();
-        }
     }
 
     /** The reader of the creator's config folder. */

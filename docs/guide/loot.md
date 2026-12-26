@@ -48,7 +48,6 @@ Before opening it, `/data get block <x> <y> <z>` shows `LootTable`; afterwards i
 - Every position rolls on its own. Two chests listed under `supplies` each get the table.
 - A **double chest** is two chests: list one half for one roll, both halves for two. An unlisted half keeps what you put in it.
 - Anything you left in a listed container is replaced by the loot. Other containers are left as built.
-- Chests renamed `steadings:<name>`, as in 0.3.0, do nothing any more; the log names them.
 - The loot is rolled once, the first time the container is used or broken. It never refills.
 - A variant gives loot only where its `at` places it, as with residents.
 - A landmark keeps the table **names** it generated with. A table's **contents** are read when the container is first used, so editing your file changes unopened chests too, and deleting it leaves them empty.

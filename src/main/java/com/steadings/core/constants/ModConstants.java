@@ -8,7 +8,7 @@ public final class ModConstants {
     /** Game ticks in one second. */
     public static final long TICKS_PER_SECOND = 20;
 
-    /** What the ids and markers of the mod start with. */
+    /** What the ids of the mod start with. */
     public static final String ID_PREFIX = MOD_ID + ":";
 
     private ModConstants() {}
