@@ -250,6 +250,22 @@ class ToolReportsTest {
     }
 
     @Nested
+    @DisplayName("Method template() behaves correctly")
+    class TemplateMethod {
+        @Test
+        void templateNamesTheTemplate() {
+            assertEquals(
+                    "Template: minecraft:igloo/top",
+                    ToolReports.template(Optional.of("minecraft:igloo/top")));
+        }
+
+        @Test
+        void templateSaysUnknownWithoutOne() {
+            assertEquals("Template: unknown", ToolReports.template(Optional.empty()));
+        }
+    }
+
+    @Nested
     @DisplayName("Method capped() behaves correctly")
     class CappedMethod {
         @Test

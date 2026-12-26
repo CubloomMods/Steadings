@@ -300,6 +300,7 @@ public final class LandmarkSavedData extends SavedData {
         for (LandmarkRecord record : index.all()) {
             CompoundTag entry = new CompoundTag();
             entry.putString("type", record.type());
+            record.template().ifPresent(id -> entry.putString("template", id));
             entry.putLong("start", record.startChunk());
             entry.putIntArray("pos", array(record.position()));
             record.anchor().ifPresent(anchor -> entry.putIntArray("anchor", array(anchor)));
@@ -348,6 +349,7 @@ public final class LandmarkSavedData extends SavedData {
                                     .toList(),
                             reactions(entry.getString("type"), entry.getString("reactions")));
             load(entry, record.memory());
+            if (entry.contains("template")) record.builtFrom(entry.getString("template"));
             if (entry.contains("real", Tag.TAG_COMPOUND)) {
                 CompoundTag real = entry.getCompound("real");
                 RealAnchor standing =

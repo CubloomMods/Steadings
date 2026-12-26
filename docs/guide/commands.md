@@ -6,8 +6,8 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 | --- | --- |
 | `/steadings validate` | What is wrong with the files in `config/steadings/`, as they are now. |
 | `/steadings list` | Which landmarks this world loaded, and how many of each are standing or destroyed. |
-| `/steadings info` | The nearest known landmark: position, your standing and every resident slot. |
-| `/steadings check <landmark>` | Why it would or would not generate in the chunk you are in. |
+| `/steadings info` | The nearest known landmark: position, template, your standing and every resident slot. |
+| `/steadings check <landmark>` | The template the chunk you are in would get, and why it would or would not generate there. |
 | `/steadings locate <landmark>` | Where the nearest landmark that has not been destroyed is. |
 
 - All of them only read. Nothing is placed or changed.

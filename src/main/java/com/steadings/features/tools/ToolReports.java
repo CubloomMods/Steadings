@@ -109,6 +109,11 @@ final class ToolReports {
         };
     }
 
+    /** The line that names a building's template. */
+    static String template(Optional<String> id) {
+        return "Template: " + id.orElse("unknown");
+    }
+
     /** A position as a landmark file writes it. */
     static String text(Point point) {
         return "[" + point.x() + ", " + point.y() + ", " + point.z() + "]";

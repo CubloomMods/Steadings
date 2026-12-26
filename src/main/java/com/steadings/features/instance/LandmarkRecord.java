@@ -20,6 +20,7 @@ public final class LandmarkRecord {
     private boolean destroyed;
     private Optional<RealAnchor> real = Optional.empty();
     private final Reactions reactions;
+    private Optional<String> template = Optional.empty();
     private final LandmarkMemory memory = new LandmarkMemory();
 
     /** A landmark as generated or as read back from the save. */
@@ -43,6 +44,16 @@ public final class LandmarkRecord {
     /** The landmark's id. */
     public String type() {
         return type;
+    }
+
+    /** The id of the template it was built from, when the save names it. */
+    public Optional<String> template() {
+        return template;
+    }
+
+    /** Records which template it was built from. */
+    public void builtFrom(String id) {
+        template = Optional.of(id);
     }
 
     /** The chunk the landmark starts in, which identifies it together with its type. */

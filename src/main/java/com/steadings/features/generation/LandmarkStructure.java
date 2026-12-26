@@ -224,6 +224,14 @@ public final class LandmarkStructure extends Structure {
                 : Optional.empty();
     }
 
+    /** The id of the template the context's chunk would get, whether or not it generates there. */
+    public ResourceLocation template(GenerationContext context) {
+        Registry<Structure> structures =
+                context.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        String id = structures.getKey(this).toString();
+        return variant(context, id, context.chunkPos()).template();
+    }
+
     /** The site, or the first rule that keeps it from being used, other landmarks included. */
     private Attempt attempt(GenerationContext context, Registry<Structure> structures, String id) {
         Heights<Heightmap.Types> heights = heights(context);

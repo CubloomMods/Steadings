@@ -155,6 +155,7 @@ public final class LandmarkLifecycle {
                         false,
                         element.slots(piece.getPosition(), piece.getRotation()),
                         LandmarkSavedData.reactions(type, element.reactions()));
+        element.templateId().ifPresent(id -> record.builtFrom(id.toString()));
         // Its walls turn with the building, as its block does.
         AnchorSettings settings = element.anchor().turned(piece.getRotation().ordinal());
         if (anchor.isPresent() && !settings.isEmpty()) {

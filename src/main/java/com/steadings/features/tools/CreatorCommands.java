@@ -379,6 +379,7 @@ public final class CreatorCommands {
                         + (int) ToolReports.distance(record, from.getX(), from.getZ())
                         + " blocks away, "
                         + (record.destroyed() ? "destroyed" : "standing"));
+        say(source, ToolReports.template(record.template()));
         if (source.getPlayer() != null) {
             say(source, "Your standing: " + record.memory().standing(source.getPlayer().getUUID()));
         }
@@ -427,19 +428,20 @@ public final class CreatorCommands {
                 placements.stream()
                         .anyMatch(placement -> placement.isStructureChunk(state, chunk.x, chunk.z));
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        var refusal =
-                landmark.refusal(
-                        new Structure.GenerationContext(
-                                level.registryAccess(),
-                                generator,
-                                generator.getBiomeSource(),
-                                level.getChunkSource().randomState(),
-                                level.getStructureManager(),
-                                level.getSeed(),
-                                chunk,
-                                level,
-                                landmark.biomes()::contains));
+        var here =
+                new Structure.GenerationContext(
+                        level.registryAccess(),
+                        generator,
+                        generator.getBiomeSource(),
+                        level.getChunkSource().randomState(),
+                        level.getStructureManager(),
+                        level.getSeed(),
+                        chunk,
+                        level,
+                        landmark.biomes()::contains);
+        var refusal = landmark.refusal(here);
         say(source, id + " in chunk " + chunk.x + ", " + chunk.z + ":");
+        say(source, ToolReports.template(Optional.of(landmark.template(here).toString())));
         say(
                 source,
                 offered
