@@ -2,8 +2,8 @@ package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.anchor.integration.RealAnchorLookup;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.game.services.RealAnchorService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,7 +25,7 @@ public abstract class BlockLightEngineMixin {
                                             + "getLightEmission(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)I"))
     private int steadings$anchorLight(
             BlockState state, BlockGetter getter, BlockPos pos, Operation<Integer> own) {
-        AnchorSettings anchor = RealAnchorLookup.at(getter, pos);
+        AnchorSettingsEntity anchor = RealAnchorService.at(getter, pos);
         return anchor != null && anchor.light().isPresent()
                 ? anchor.light().get()
                 : (int) own.call(state, getter, pos);

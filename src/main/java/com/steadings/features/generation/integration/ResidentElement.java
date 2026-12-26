@@ -5,8 +5,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
-import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.anchor.integration.AnchorProcessor;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.game.processors.AnchorProcessor;
 import com.steadings.features.loot.game.processors.LootContainerProcessor;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
@@ -122,8 +122,8 @@ public class ResidentElement extends SinglePoolElement {
     }
 
     /** What the landmark asks of its anchor. */
-    public AnchorSettings anchor() {
-        return anchorProcessor().map(AnchorProcessor::settings).orElse(AnchorSettings.NONE);
+    public AnchorSettingsEntity anchor() {
+        return anchorProcessor().map(AnchorProcessor::settings).orElse(AnchorSettingsEntity.NONE);
     }
 
     /** Where the anchor is once placed at an origin and rotation, if this building has one. */

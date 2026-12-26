@@ -46,8 +46,8 @@ import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.core.errors.exceptions.FailureException;
 import com.steadings.core.errors.failures.Failure;
 import com.steadings.core.errors.failures.InvalidFailure;
-import com.steadings.features.anchor.data.AnchorSettingsParser;
-import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
@@ -518,10 +518,10 @@ public final class LandmarkParser {
     }
 
     /** Reads the anchor settings, or none. */
-    private static AnchorSettings anchor(JsonObject root, List<String> problems) {
+    private static AnchorSettingsEntity anchor(JsonObject root, List<String> problems) {
         JsonElement value = root.get("anchor");
         return value == null
-                ? AnchorSettings.NONE
+                ? AnchorSettingsEntity.NONE
                 : AnchorSettingsParser.parse(value, problems::add);
     }
 

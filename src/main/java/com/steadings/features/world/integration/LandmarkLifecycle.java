@@ -4,12 +4,12 @@ import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.steadings.Steadings;
-import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.anchor.integration.AnchorInspector;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
+import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.generation.integration.ResidentElement;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.instance.RealAnchor;
 import com.steadings.shared.game.mappers.PointMapper;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
@@ -184,7 +184,7 @@ public final class LandmarkLifecycle {
                         LandmarkSavedData.reactions(type, element.reactions()));
         element.templateId().ifPresent(id -> record.builtFrom(id.toString()));
         // Its walls turn with the building, as its block does.
-        AnchorSettings written = element.anchor();
+        AnchorSettingsEntity written = element.anchor();
         // A kept block is named from here on, as if the file had named it.
         if (written.keepsBlock()) {
             written =
@@ -200,16 +200,17 @@ public final class LandmarkLifecycle {
                                 return element.anchor().withoutBlock();
                             });
         }
-        AnchorSettings settings = written.turned(piece.getRotation().ordinal());
+        AnchorSettingsEntity settings = written.turned(piece.getRotation().ordinal());
         if (anchor.isPresent() && !settings.isEmpty()) {
             String block =
                     settings.block()
                             .map(named -> named.split("\\[")[0])
                             .orElseGet(() -> Steadings.ANCHOR.getId().toString());
-            RealAnchor real = new RealAnchor(settings, block, Optional.empty(), Optional.empty());
+            RealAnchorEntity real =
+                    new RealAnchorEntity(settings, block, Optional.empty(), Optional.empty());
             // World generation goes on after the building: an ore vein can take the anchor's spot.
             settings.block()
-                    .flatMap(AnchorInspector::block)
+                    .flatMap(AnchorSettingsMapper::block)
                     .map(state -> state.rotate(piece.getRotation()))
                     .ifPresent(state -> real.toPlace(BlockStateParser.serialize(state)));
             record.anchoredBy(real);

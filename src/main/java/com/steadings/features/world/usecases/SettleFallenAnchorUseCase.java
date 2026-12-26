@@ -1,7 +1,7 @@
 package com.steadings.features.world.usecases;
 
-import com.steadings.features.instance.RealAnchor;
-import com.steadings.features.instance.RealBlockChanges;
+import com.steadings.features.anchor.domain.calculators.BlockChangeCalculator;
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 
 /** Settles a fallen anchor that came down. */
 public final class SettleFallenAnchorUseCase {
@@ -11,10 +11,10 @@ public final class SettleFallenAnchorUseCase {
      * @return whether it is still the anchor, now at the new spot; when not, it is lost
      */
     public boolean execute(SettleFallenAnchorParams params) {
-        RealAnchor anchor = params.record().real().orElseThrow();
+        RealAnchorEntity anchor = params.record().real().orElseThrow();
         params.index().land(params.record());
         if (!params.found().equals(anchor.block())
-                && !RealBlockChanges.allows(anchor.block(), params.found())) {
+                && !BlockChangeCalculator.allows(anchor.block(), params.found())) {
             return false;
         }
         anchor.changeTo(params.found());

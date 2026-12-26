@@ -8,7 +8,7 @@ import static com.steadings.core.constants.Constants.Landmark.TEMPLATES_FOLDER;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
@@ -55,7 +55,7 @@ public final class LandmarkLoader {
     private final Predicate<String> structureSets;
 
     /** Drops the anchor settings this game cannot show, saying which. */
-    private final BiFunction<AnchorSettings, Consumer<String>, AnchorSettings> anchors;
+    private final BiFunction<AnchorSettingsEntity, Consumer<String>, AnchorSettingsEntity> anchors;
 
     /**
      * Reads with game checks: template contents, certain structure sets and what an anchor may ask.
@@ -65,7 +65,7 @@ public final class LandmarkLoader {
             LandmarkParser parser,
             Function<byte[], TemplateCheck> inspector,
             Predicate<String> structureSets,
-            BiFunction<AnchorSettings, Consumer<String>, AnchorSettings> anchors) {
+            BiFunction<AnchorSettingsEntity, Consumer<String>, AnchorSettingsEntity> anchors) {
         this.directory = directory;
         this.parser = parser;
         this.inspector = inspector;

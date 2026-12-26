@@ -1,5 +1,6 @@
 package com.steadings.features.instance;
 
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -44,7 +45,9 @@ public final class LandmarkIndex {
                         byAnchorChunk
                                 .computeIfAbsent(anchor.chunk(), chunk -> new ArrayList<>(1))
                                 .add(record));
-        record.real().flatMap(RealAnchor::falling).ifPresent(entity -> falling.put(entity, record));
+        record.real()
+                .flatMap(RealAnchorEntity::falling)
+                .ifPresent(entity -> falling.put(entity, record));
         record.slots().stream()
                 .map(slot -> slot.position().chunk())
                 .distinct()
@@ -102,8 +105,8 @@ public final class LandmarkIndex {
                         .filter(record -> record.anchor().orElseThrow().equals(block))
                         .toList();
         lost.forEach(LandmarkRecord::destroy);
-        lost.forEach(
-                record -> record.real().flatMap(RealAnchor::falling).ifPresent(falling::remove));
+        lost.forEach(record ->
+                record.real().flatMap(RealAnchorEntity::falling).ifPresent(falling::remove));
         return lost;
     }
 

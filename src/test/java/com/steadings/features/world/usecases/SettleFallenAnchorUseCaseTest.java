@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.instance.LandmarkIndex;
 import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.RealAnchor;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
@@ -34,8 +34,11 @@ class SettleFallenAnchorUseCaseTest {
 
     private boolean execute(String found) {
         record.anchoredBy(
-                new RealAnchor(
-                        AnchorSettings.NONE, "minecraft:sand", Optional.empty(), Optional.empty()));
+                new RealAnchorEntity(
+                        AnchorSettingsEntity.NONE,
+                        "minecraft:sand",
+                        Optional.empty(),
+                        Optional.empty()));
         index.register(record);
         index.fall(record, new UUID(1, 2), START);
         return new SettleFallenAnchorUseCase()

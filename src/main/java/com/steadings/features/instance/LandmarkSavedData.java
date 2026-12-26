@@ -4,8 +4,9 @@ import static com.steadings.core.constants.Constants.Instance.SAVED_DATA_NAME;
 import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
-import com.steadings.features.anchor.data.AnchorSettingsParser;
-import com.steadings.features.anchor.data.AnchorSettingsWriter;
+import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
+import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
@@ -318,7 +319,7 @@ public final class LandmarkSavedData extends SavedData {
             record.real()
                     .ifPresent(real -> {
                         CompoundTag tag2 = new CompoundTag();
-                        tag2.putString("settings", AnchorSettingsWriter.json(real.settings()));
+                        tag2.putString("settings", AnchorSettingsFormatter.json(real.settings()));
                         tag2.putString("block", real.block());
                         real.unplaced().ifPresent(state -> tag2.putString("unplaced", state));
                         real.falling().ifPresent(entity -> tag2.putUUID("falling", entity));
@@ -380,8 +381,8 @@ public final class LandmarkSavedData extends SavedData {
         if (entry.contains("template")) record.builtFrom(entry.getString("template"));
         if (entry.contains("real", Tag.TAG_COMPOUND)) {
             CompoundTag real = entry.getCompound("real");
-            RealAnchor standing =
-                    new RealAnchor(
+            RealAnchorEntity standing =
+                    new RealAnchorEntity(
                             AnchorSettingsParser.saved(real.getString("settings"), LOG::warn),
                             real.getString("block"),
                             real.hasUUID("falling")

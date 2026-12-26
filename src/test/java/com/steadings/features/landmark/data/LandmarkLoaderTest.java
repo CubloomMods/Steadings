@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.features.anchor.data.AnchorSettingsWriter;
+import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.shared.domain.entities.PointEntity;
@@ -544,7 +544,7 @@ class LandmarkLoaderTest {
             assertEquals(List.of("a"), ids(snapshot));
             assertEquals(
                     "{\"light\":3}",
-                    AnchorSettingsWriter.json(snapshot.landmarks().get(0).landmark().anchor()));
+                    AnchorSettingsFormatter.json(snapshot.landmarks().get(0).landmark().anchor()));
             assertEquals(List.of("landmarks/a.json: no such block"), snapshot.problems());
         }
     }

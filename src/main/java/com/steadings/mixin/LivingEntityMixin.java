@@ -1,7 +1,7 @@
 package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.steadings.features.anchor.integration.Quicksand;
+import com.steadings.features.anchor.game.handlers.QuicksandHandler;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,12 +13,12 @@ public abstract class LivingEntityMixin {
     @ModifyReturnValue(method = "onClimbable", at = @At("RETURN"))
     private boolean steadings$climbOut(boolean climbable) {
         LivingEntity self = (LivingEntity) (Object) this;
-        return climbable || !self.isSpectator() && Quicksand.holds(self);
+        return climbable || !self.isSpectator() && QuicksandHandler.holds(self);
     }
 
     /** Keeps something in quicksand from being held up as on a ladder. */
     @ModifyReturnValue(method = "isSuppressingSlidingDownLadder", at = @At("RETURN"))
     private boolean steadings$sink(boolean holding) {
-        return holding && !Quicksand.holds((LivingEntity) (Object) this);
+        return holding && !QuicksandHandler.holds((LivingEntity) (Object) this);
     }
 }

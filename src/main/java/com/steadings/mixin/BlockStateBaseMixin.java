@@ -2,10 +2,10 @@ package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.steadings.Steadings;
-import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.anchor.integration.Mining;
-import com.steadings.features.anchor.integration.Quicksand;
-import com.steadings.features.anchor.integration.RealAnchorLookup;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.game.calculators.MiningCalculator;
+import com.steadings.features.anchor.game.handlers.QuicksandHandler;
+import com.steadings.features.anchor.game.services.RealAnchorService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -33,13 +33,13 @@ public abstract class BlockStateBaseMixin {
             at = @At("RETURN"))
     private VoxelShape steadings$giveWay(
             VoxelShape shape, BlockGetter getter, BlockPos pos, CollisionContext context) {
-        if (!RealAnchorLookup.anywhere()) return shape;
+        if (!RealAnchorService.anywhere()) return shape;
         Entity entity = context instanceof EntityCollisionContext of ? of.getEntity() : null;
         Level level =
                 entity != null ? entity.level() : getter instanceof Level world ? world : null;
         if (level == null) return shape;
-        if (Quicksand.at(level, pos)) return Quicksand.shape(pos, context, entity);
-        AnchorSettings anchor = RealAnchorLookup.at(level, pos);
+        if (QuicksandHandler.at(level, pos)) return QuicksandHandler.shape(pos, context, entity);
+        AnchorSettingsEntity anchor = RealAnchorService.at(level, pos);
         if (anchor == null || anchor.sink().isEmpty() || shape.isEmpty()) return shape;
         int sink = anchor.sink().get();
         return sink >= 16
@@ -50,9 +50,9 @@ public abstract class BlockStateBaseMixin {
     /** Nobody suffocates in it, and is not pushed out of it either. */
     @ModifyReturnValue(method = "isSuffocating", at = @At("RETURN"))
     private boolean steadings$breathe(boolean suffocating, BlockGetter getter, BlockPos pos) {
-        if (!suffocating || !RealAnchorLookup.anywhere() || !(getter instanceof Level level))
+        if (!suffocating || !RealAnchorService.anywhere() || !(getter instanceof Level level))
             return suffocating;
-        AnchorSettings anchor = RealAnchorLookup.at(level, pos);
+        AnchorSettingsEntity anchor = RealAnchorService.at(level, pos);
         return anchor == null || !anchor.isQuicksand() && anchor.sink().orElse(0) == 0;
     }
 
@@ -60,18 +60,18 @@ public abstract class BlockStateBaseMixin {
     @ModifyReturnValue(method = "isViewBlocking", at = @At("RETURN"))
     private boolean steadings$blind(boolean blocking, BlockGetter getter, BlockPos pos) {
         return blocking
-                || Quicksand.anywhere()
+                || QuicksandHandler.anywhere()
                         && getter instanceof Level level
-                        && Quicksand.at(level, pos);
+                        && QuicksandHandler.at(level, pos);
     }
 
     /** A written hardness or tool changes how long it takes, by the same sum as Minecraft's. */
     @ModifyReturnValue(method = "getDestroyProgress", at = @At("RETURN"))
     private float steadings$mine(float own, Player player, BlockGetter getter, BlockPos pos) {
-        AnchorSettings anchor = RealAnchorLookup.at(getter, pos);
+        AnchorSettingsEntity anchor = RealAnchorService.at(getter, pos);
         if (anchor == null || anchor.hardness().isEmpty() && anchor.tool().isEmpty()) return own;
         BlockState state = (BlockState) (Object) this;
-        return Mining.progress(
+        return MiningCalculator.progress(
                 anchor,
                 state,
                 Steadings.ANCHOR.get().defaultBlockState(),
@@ -84,6 +84,7 @@ public abstract class BlockStateBaseMixin {
     /** Catches an entity that is inside a quicksand anchor. */
     @Inject(method = "entityInside", at = @At("HEAD"))
     private void steadings$catch(Level level, BlockPos pos, Entity entity, CallbackInfo callback) {
-        if (Quicksand.anywhere() && Quicksand.at(level, pos)) Quicksand.catchIn(level, pos, entity);
+        if (QuicksandHandler.anywhere() && QuicksandHandler.at(level, pos))
+            QuicksandHandler.catchIn(level, pos, entity);
     }
 }

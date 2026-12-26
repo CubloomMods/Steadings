@@ -2,7 +2,7 @@ package com.steadings.features.landmark.domain;
 
 import static com.steadings.core.constants.Constants.Landmark.ANY_SIZE;
 
-import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.Map;
 import java.util.Optional;
@@ -47,7 +47,7 @@ public record TemplateCheck(
     }
 
     /** Why the block at the anchor's position cannot be kept as the anchor, if it cannot. */
-    public Optional<String> keepProblem(AnchorSettings anchor, Optional<PointEntity> at) {
+    public Optional<String> keepProblem(AnchorSettingsEntity anchor, Optional<PointEntity> at) {
         if (!anchor.keepsBlock()) return Optional.empty();
         return at.filter(point -> !keepable.contains(point))
                 .map(point ->

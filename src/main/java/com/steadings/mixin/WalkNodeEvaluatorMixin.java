@@ -1,8 +1,8 @@
 package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.anchor.integration.RealAnchorLookup;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.game.services.RealAnchorService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.PathNavigationRegion;
@@ -17,10 +17,11 @@ public abstract class WalkNodeEvaluatorMixin {
     /** Makes mobs keep away from an anchor that hurts or swallows. */
     @ModifyReturnValue(method = "getPathTypeFromState", at = @At("RETURN"))
     private static PathType steadings$avoid(PathType type, BlockGetter getter, BlockPos pos) {
-        if (!RealAnchorLookup.anywhere() || !(getter instanceof PathNavigationRegion region))
+        if (!RealAnchorService.anywhere() || !(getter instanceof PathNavigationRegion region))
             return type;
-        AnchorSettings anchor =
-                RealAnchorLookup.at(((PathNavigationRegionAccessor) region).steadings$level(), pos);
+        AnchorSettingsEntity anchor =
+                RealAnchorService.at(
+                        ((PathNavigationRegionAccessor) region).steadings$level(), pos);
         if (anchor == null) return type;
         if (anchor.isQuicksand()) return PathType.POWDER_SNOW;
         return anchor.hurts() ? PathType.DAMAGE_OTHER : type;

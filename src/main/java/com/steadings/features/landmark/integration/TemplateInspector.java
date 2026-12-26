@@ -3,7 +3,7 @@ package com.steadings.features.landmark.integration;
 import static com.steadings.core.constants.Constants.Landmark.MAX_NBT_BYTES;
 import static com.steadings.core.constants.Constants.Landmark.MAX_WIDTH;
 
-import com.steadings.features.anchor.integration.AnchorInspector;
+import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.io.ByteArrayInputStream;
@@ -110,6 +110,6 @@ public final class TemplateInspector {
                                 .sorted()
                                 .map(key -> key + "=" + properties.getString(key))
                                 .collect(Collectors.joining(",", name + "[", "]"));
-        return AnchorInspector.block(written).isPresent();
+        return AnchorSettingsMapper.block(written).isPresent();
     }
 }

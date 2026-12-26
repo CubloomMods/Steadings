@@ -3,11 +3,11 @@ package com.steadings;
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
-import com.steadings.features.anchor.integration.AnchorBlock;
-import com.steadings.features.anchor.integration.AnchorInspector;
-import com.steadings.features.anchor.integration.AnchorProcessor;
-import com.steadings.features.anchor.integration.Quicksand;
-import com.steadings.features.anchor.integration.RealSpotsSync;
+import com.steadings.features.anchor.game.blocks.AnchorBlock;
+import com.steadings.features.anchor.game.handlers.QuicksandHandler;
+import com.steadings.features.anchor.game.handlers.RealSpotSyncHandler;
+import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
+import com.steadings.features.anchor.game.processors.AnchorProcessor;
 import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.generation.integration.ResidentElement;
 import com.steadings.features.landmark.data.LandmarkLoader;
@@ -144,8 +144,8 @@ public final class Steadings {
         // Before the events, so that what it notices is delivered in the same tick.
         new RealAnchors(EVENTS).register(NeoForge.EVENT_BUS);
         // After the real anchors, so that a client hears of a spot in the tick it appears.
-        new RealSpotsSync().register(modBus, NeoForge.EVENT_BUS);
-        Quicksand.register(NeoForge.EVENT_BUS);
+        new RealSpotSyncHandler().register(modBus, NeoForge.EVENT_BUS);
+        QuicksandHandler.register(NeoForge.EVENT_BUS);
         new LandmarkLifecycle(residents, EVENTS).register(NeoForge.EVENT_BUS);
         // After the landmarks, so that a tick confirms anchors before anyone spawns.
         residents.register(NeoForge.EVENT_BUS);
@@ -182,6 +182,6 @@ public final class Steadings {
                 new LandmarkParser(SnbtKeys::of),
                 TemplateInspector::inspect,
                 StructureSets::isShipped,
-                AnchorInspector::usable);
+                AnchorSettingsMapper::usable);
     }
 }

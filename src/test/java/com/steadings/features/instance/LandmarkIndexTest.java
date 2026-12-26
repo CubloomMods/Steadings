@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -43,8 +44,8 @@ class LandmarkIndexTest {
                         List.of(),
                         com.steadings.features.reaction.domain.Reactions.NONE);
         record.anchoredBy(
-                new RealAnchor(
-                        com.steadings.features.anchor.domain.AnchorSettings.NONE,
+                new RealAnchorEntity(
+                        com.steadings.features.anchor.domain.entities.AnchorSettingsEntity.NONE,
                         "minecraft:sand",
                         Optional.ofNullable(entity),
                         Optional.ofNullable(at)));
@@ -234,8 +235,8 @@ class LandmarkIndexTest {
                             List.of(),
                             com.steadings.features.reaction.domain.Reactions.NONE);
             record.anchoredBy(
-                    new RealAnchor(
-                            com.steadings.features.anchor.domain.AnchorSettings.NONE,
+                    new RealAnchorEntity(
+                            com.steadings.features.anchor.domain.entities.AnchorSettingsEntity.NONE,
                             "minecraft:sand",
                             Optional.empty(),
                             Optional.empty()));

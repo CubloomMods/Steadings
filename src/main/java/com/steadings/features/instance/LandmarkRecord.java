@@ -1,5 +1,6 @@
 package com.steadings.features.instance;
 
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -31,7 +32,7 @@ public final class LandmarkRecord {
     private boolean destroyed;
 
     /** The anchor with settings, when it has one. */
-    private Optional<RealAnchor> real = Optional.empty();
+    private Optional<RealAnchorEntity> real = Optional.empty();
 
     /** What it does about what happens to it. */
     private final Reactions reactions;
@@ -121,12 +122,12 @@ public final class LandmarkRecord {
     }
 
     /** Present when the anchor is an ordinary block. Set before the landmark is indexed. */
-    public Optional<RealAnchor> real() {
+    public Optional<RealAnchorEntity> real() {
         return real;
     }
 
     /** Records that the anchor is an ordinary block, which has to be watched. */
-    public void anchoredBy(RealAnchor anchor) {
+    public void anchoredBy(RealAnchorEntity anchor) {
         real = Optional.of(anchor);
     }
 

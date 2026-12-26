@@ -1,16 +1,16 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.features.anchor.integration.AnchorInspector;
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
+import com.steadings.features.anchor.domain.gateways.AnchorSpotGateway;
+import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.instance.RealAnchor;
-import com.steadings.features.world.usecases.AnchorSpot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /** The game's side of one real anchor's place. */
-final class GameAnchorSpot implements AnchorSpot {
+final class GameAnchorSpot implements AnchorSpotGateway {
     /** The watcher this place belongs to. */
     private final RealAnchors anchors;
 
@@ -24,7 +24,7 @@ final class GameAnchorSpot implements AnchorSpot {
     private final BlockPos pos;
 
     /** What the landmark records about it. */
-    private final RealAnchor real;
+    private final RealAnchorEntity real;
 
     /** The place of one real anchor, watched by these anchors. */
     GameAnchorSpot(
@@ -32,7 +32,7 @@ final class GameAnchorSpot implements AnchorSpot {
             ServerLevel level,
             LandmarkSavedData data,
             BlockPos pos,
-            RealAnchor real) {
+            RealAnchorEntity real) {
         this.anchors = anchors;
         this.level = level;
         this.data = data;
@@ -47,7 +47,7 @@ final class GameAnchorSpot implements AnchorSpot {
 
     @Override
     public boolean place(String state) {
-        return AnchorInspector.block(state)
+        return AnchorSettingsMapper.block(state)
                 .map(block ->
                         level.setBlock(pos, block, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE))
                 .orElse(false);

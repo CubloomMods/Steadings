@@ -3,7 +3,7 @@ package com.steadings.features.world.integration;
 import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.anchor.integration.AnchorRemovals;
+import com.steadings.features.anchor.game.handlers.AnchorRemovalHandler;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.world.domain.LandmarkEvent;
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * with reactions is handed over only once its mark is on disk, so it can be lost but never
  * repeated; without reactions the mark waits for Minecraft's next save.
  */
-public final class LandmarkEvents implements AnchorRemovals {
+public final class LandmarkEvents implements AnchorRemovalHandler {
     /** The events waiting to be delivered. */
     private final PendingEvents pending = new PendingEvents();
 

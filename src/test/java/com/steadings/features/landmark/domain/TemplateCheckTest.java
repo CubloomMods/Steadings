@@ -3,7 +3,7 @@ package com.steadings.features.landmark.domain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.Optional;
 import java.util.Set;
@@ -18,7 +18,7 @@ class TemplateCheckTest {
     @Nested
     @DisplayName("Method keepProblem() behaves correctly")
     class KeepProblemMethod {
-        private final AnchorSettings keep = AnchorSettings.NONE.withBlock("keep");
+        private final AnchorSettingsEntity keep = AnchorSettingsEntity.NONE.withBlock("keep");
 
         @Test
         void keepProblemAcceptsABlockThatCanBeKept() {
@@ -34,7 +34,7 @@ class TemplateCheckTest {
         void keepProblemIgnoresAnAnchorThatReplacesOrHasNoPosition() {
             var other = Optional.of(new PointEntity(0, 0, 0));
 
-            assertEquals(Optional.empty(), CHECK.keepProblem(AnchorSettings.NONE, other));
+            assertEquals(Optional.empty(), CHECK.keepProblem(AnchorSettingsEntity.NONE, other));
             assertEquals(Optional.empty(), CHECK.keepProblem(keep, Optional.empty()));
         }
     }

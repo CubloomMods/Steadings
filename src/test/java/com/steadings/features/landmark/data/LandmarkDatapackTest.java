@@ -12,8 +12,8 @@ import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
-import com.steadings.features.anchor.data.AnchorSettingsParser;
-import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
@@ -58,7 +58,7 @@ class LandmarkDatapackTest {
                         Map.of(),
                         Optional.empty(),
                         com.steadings.features.reaction.domain.Reactions.NONE,
-                        AnchorSettings.NONE,
+                        AnchorSettingsEntity.NONE,
                         Building.DEFAULT);
         return LandmarkDatapack.files(
                 "steadings",
@@ -334,7 +334,7 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Optional.empty(),
                             com.steadings.features.reaction.domain.Reactions.NONE,
-                            AnchorSettings.NONE,
+                            AnchorSettingsEntity.NONE,
                             Building.DEFAULT);
             Landmark second =
                     new Landmark(
@@ -356,7 +356,7 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Optional.of(new ExclusionZone("minecraft:villages", 6)),
                             com.steadings.features.reaction.domain.Reactions.NONE,
-                            AnchorSettings.NONE,
+                            AnchorSettingsEntity.NONE,
                             Building.DEFAULT);
 
             var files =
@@ -425,7 +425,7 @@ class LandmarkDatapackTest {
                                     "steadings:camp/supplies"),
                             Optional.empty(),
                             com.steadings.features.reaction.domain.Reactions.NONE,
-                            AnchorSettings.NONE,
+                            AnchorSettingsEntity.NONE,
                             Building.DEFAULT);
 
             var files =
@@ -500,7 +500,7 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Optional.empty(),
                             reactions,
-                            AnchorSettings.NONE,
+                            AnchorSettingsEntity.NONE,
                             Building.DEFAULT);
             var files =
                     LandmarkDatapack.files(
@@ -525,7 +525,7 @@ class LandmarkDatapackTest {
                     json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json")
                             .has("anchor"));
 
-            AnchorSettings anchor =
+            AnchorSettingsEntity anchor =
                     AnchorSettingsParser.parse(
                             JsonParser.parseString(
                                     "{\"block\": \"minecraft:stone\", \"light\": 4}"),

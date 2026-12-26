@@ -2,7 +2,7 @@ package com.steadings.features.landmark.domain;
 
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
-import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.Resident;
 import java.util.List;
@@ -43,7 +43,7 @@ public record Landmark(
         /** What it does about what happens to it. */
         Reactions reactions,
         /** How its anchor looks and behaves. */
-        AnchorSettings anchor,
+        AnchorSettingsEntity anchor,
         /** How its building is put into the world. */
         Building building) {
 
@@ -80,7 +80,7 @@ public record Landmark(
     }
 
     /** This landmark with other anchor settings. */
-    public Landmark withAnchor(AnchorSettings changed) {
+    public Landmark withAnchor(AnchorSettingsEntity changed) {
         return new Landmark(
                 id,
                 enabled,

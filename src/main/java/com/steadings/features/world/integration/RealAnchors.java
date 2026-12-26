@@ -5,18 +5,18 @@ import static com.steadings.core.constants.Constants.Instance.UNDERMINED_TICKS;
 import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.Steadings;
-import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.anchor.domain.Contact;
-import com.steadings.features.anchor.domain.RealSpots;
-import com.steadings.features.anchor.domain.Touch;
-import com.steadings.features.anchor.domain.TouchBox;
-import com.steadings.features.anchor.integration.ContactHurt;
-import com.steadings.features.anchor.integration.RealSpotsSync;
+import com.steadings.features.anchor.domain.calculators.TouchCalculator;
+import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.domain.entities.ContactEntity;
+import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
+import com.steadings.features.anchor.domain.entities.TouchBoxEntity;
+import com.steadings.features.anchor.domain.states.RealSpotState;
+import com.steadings.features.anchor.domain.usecases.CheckRealAnchorParams;
+import com.steadings.features.anchor.domain.usecases.CheckRealAnchorUseCase;
+import com.steadings.features.anchor.game.handlers.ContactHandler;
+import com.steadings.features.anchor.game.handlers.RealSpotSyncHandler;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.instance.RealAnchor;
-import com.steadings.features.world.usecases.CheckRealAnchorParams;
-import com.steadings.features.world.usecases.CheckRealAnchorUseCase;
 import com.steadings.features.world.usecases.SettleFallenAnchorParams;
 import com.steadings.features.world.usecases.SettleFallenAnchorUseCase;
 import com.steadings.shared.domain.caches.ShortMemoryCache;
@@ -119,7 +119,7 @@ public final class RealAnchors {
             LandmarkSavedData data = LandmarkSavedData.of(level);
             List<LandmarkRecord> anchored = data.index().realLoaded();
             for (LandmarkRecord record : anchored) {
-                RealAnchor real = record.real().orElseThrow();
+                RealAnchorEntity real = record.real().orElseThrow();
                 BlockPos pos = PointMapper.blockPos(record.anchor().orElseThrow());
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null)
                     continue;
@@ -143,30 +143,30 @@ public final class RealAnchors {
      */
     private static void spots(ServerLevel level) {
         List<LandmarkRecord> loaded = LandmarkSavedData.of(level).index().realLoaded();
-        Map<Long, AnchorSettings> spots = asked(loaded);
-        Set<Long> changed = RealSpots.SERVER.set(level.dimension(), spots);
+        Map<Long, AnchorSettingsEntity> spots = asked(loaded);
+        Set<Long> changed = RealSpotState.SERVER.set(level.dimension(), spots);
         if (changed.isEmpty()) return;
-        Map<ChunkPos, Map<Long, AnchorSettings>> byChunk = new HashMap<>();
+        Map<ChunkPos, Map<Long, AnchorSettingsEntity>> byChunk = new HashMap<>();
         for (long pos : changed) {
-            if (level.isLoaded(BlockPos.of(pos))) RealSpotsSync.relight(level, pos);
+            if (level.isLoaded(BlockPos.of(pos))) RealSpotSyncHandler.relight(level, pos);
             byChunk.put(new ChunkPos(BlockPos.of(pos)), new HashMap<>());
         }
         spots.forEach((pos, settings) -> {
-            Map<Long, AnchorSettings> there = byChunk.get(new ChunkPos(BlockPos.of(pos)));
+            Map<Long, AnchorSettingsEntity> there = byChunk.get(new ChunkPos(BlockPos.of(pos)));
             if (there != null) there.put(pos, settings);
         });
-        byChunk.forEach((chunk, there) -> RealSpotsSync.tell(level, chunk, there));
+        byChunk.forEach((chunk, there) -> RealSpotSyncHandler.tell(level, chunk, there));
     }
 
     /** A chunk on its way to a player is followed by what is in it. */
     private void sent(ChunkWatchEvent.Sent event) {
-        Map<Long, AnchorSettings> spots =
+        Map<Long, AnchorSettingsEntity> spots =
                 asked(
                         LandmarkSavedData.of(event.getLevel())
                                 .index()
                                 .anchoredIn(event.getPos().toLong()));
         if (!spots.isEmpty())
-            RealSpotsSync.tell(event.getPlayer(), event.getLevel(), event.getPos(), spots);
+            RealSpotSyncHandler.tell(event.getPlayer(), event.getLevel(), event.getPos(), spots);
     }
 
     /**
@@ -174,15 +174,15 @@ public final class RealAnchors {
      * client does not say when it drops one that is already out of its reach.
      */
     private void unwatched(ChunkWatchEvent.UnWatch event) {
-        RealSpotsSync.tell(event.getPlayer(), event.getLevel(), event.getPos(), Map.of());
+        RealSpotSyncHandler.tell(event.getPlayer(), event.getLevel(), event.getPos(), Map.of());
     }
 
     /** Of these landmarks, the real anchors that have something to be asked by position. */
-    private static Map<Long, AnchorSettings> asked(List<LandmarkRecord> records) {
-        Map<Long, AnchorSettings> spots = new HashMap<>();
+    private static Map<Long, AnchorSettingsEntity> asked(List<LandmarkRecord> records) {
+        Map<Long, AnchorSettingsEntity> spots = new HashMap<>();
         for (LandmarkRecord record : records) {
             record.real()
-                    .flatMap(RealAnchor::askedByPosition)
+                    .flatMap(RealAnchorEntity::askedByPosition)
                     .ifPresent(settings ->
                             spots.put(
                                     PointMapper.blockPos(record.anchor().orElseThrow()).asLong(),
@@ -197,7 +197,7 @@ public final class RealAnchors {
      * Nothing is judged, or loaded, while that chunk or its entities are not.
      */
     private void recover(ServerLevel level, LandmarkSavedData data, LandmarkRecord record) {
-        RealAnchor real = record.real().orElseThrow();
+        RealAnchorEntity real = record.real().orElseThrow();
         if (level.getEntity(real.falling().orElseThrow()) != null) {
             real.missed(false);
             return;
@@ -234,8 +234,8 @@ public final class RealAnchors {
      * What the faces each thing touches do to it, the worst first, since a moment's safety follows
      * a hit.
      */
-    static void touch(ServerLevel level, BlockPos pos, RealAnchor real) {
-        AnchorSettings settings = real.settings();
+    static void touch(ServerLevel level, BlockPos pos, RealAnchorEntity real) {
+        AnchorSettingsEntity settings = real.settings();
         if (!settings.hurts()) return;
         for (LivingEntity entity :
                 level.getEntitiesOfClass(
@@ -244,18 +244,18 @@ public final class RealAnchors {
                     level.getBlockState(pos)
                             .getCollisionShape(level, pos, CollisionContext.of(entity));
             AABB block = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos);
-            Touch.sides(box(entity.getBoundingBox()), box(block)).stream()
+            TouchCalculator.sides(box(entity.getBoundingBox()), box(block)).stream()
                     .map(settings.contact()::get)
                     .filter(Objects::nonNull)
                     .distinct()
-                    .sorted(Comparator.comparingDouble(Contact::damage).reversed())
-                    .forEach(contact -> ContactHurt.hurt(entity, contact));
+                    .sorted(Comparator.comparingDouble(ContactEntity::damage).reversed())
+                    .forEach(contact -> ContactHandler.hurt(entity, contact));
         }
     }
 
     /** A game box as a plain one. */
-    private static TouchBox box(AABB box) {
-        return new TouchBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+    private static TouchBoxEntity box(AABB box) {
+        return new TouchBoxEntity(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
     /** Names the player who broke an anchor, or the block under one. */
