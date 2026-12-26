@@ -22,6 +22,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -159,6 +160,28 @@ public class ResidentElement extends SinglePoolElement {
                                             resident)));
                 });
         return slots;
+    }
+
+    /**
+     * Minecraft's settings with the anchor's processor first: structure blocks and jigsaws that
+     * turn into nothing are dropped before later processors, and the anchor would go with them.
+     */
+    @Override
+    protected StructurePlaceSettings getSettings(
+            Rotation rotation,
+            BoundingBox box,
+            LiquidSettings liquidSettings,
+            boolean keepJigsaws) {
+        StructurePlaceSettings settings =
+                super.getSettings(rotation, box, liquidSettings, keepJigsaws);
+        List<StructureProcessor> order = settings.getProcessors();
+        processors.value().list().stream()
+                .filter(processor -> processor instanceof AnchorProcessor)
+                .forEach(anchor -> {
+                    order.remove(anchor);
+                    order.add(0, anchor);
+                });
+        return settings;
     }
 
     @Override
