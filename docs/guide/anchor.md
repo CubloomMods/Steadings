@@ -15,7 +15,7 @@ Say where it goes with `at`, counted like a [resident's position](residents.md#p
 "anchor": { "at": [7, 0, 7] }
 ```
 
-It **replaces** the block there, so hide it in a floor or show it off, as your pack needs. Without a position the landmark works but cannot be destroyed. The position must be part of the saved template: air counts, a structure void does not. With `variants`, each building has its own, as `"at": { "anchor": [7, 0, 7] }`. Anchor blocks placed in the building, as in 0.3.0, no longer count.
+It **replaces** the block there, so hide it in a floor or show it off, as your pack needs. Choose a block **inside** the building: at its outer edge the terrain or later world generation can overwrite a plain anchor, and the landmark then counts as destroyed. Without a position the landmark works but cannot be destroyed. The position must be part of the saved template: air counts, a structure void does not. With `variants`, each building has its own, as `"at": { "anchor": [7, 0, 7] }`. Anchor blocks placed in the building, as in 0.3.0, no longer count.
 
 The anchor item never drops and pistons cannot move it; you can make it another block altogether, see below.
 

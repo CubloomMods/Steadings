@@ -2,6 +2,7 @@ package com.steadings.features.world.integration;
 
 import com.steadings.Steadings;
 import com.steadings.features.landmark.domain.Landmark;
+import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.landmark.integration.LandmarkPackResources;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,14 @@ public final class LandmarkStartupCheck {
                     missing(loaded.landmark(), biomes)
                             .forEach(problem -> Steadings.LOG.warn("{}", problem));
                     LootStartupCheck.check(server, loaded);
+                    TemplateReport report = InstalledTemplates.check(server, loaded);
+                    report.warnings().forEach(warning -> Steadings.LOG.warn("{}", warning));
+                    report.fatal()
+                            .forEach(problem ->
+                                    Steadings.LOG.error("{}, so it will not generate", problem));
+                    LootStartupCheck.containers(loaded.landmark().id(), report.containers());
+                    if (!report.fatal().isEmpty())
+                        LootStartupCheck.suspend(server, loaded.landmark().id());
                 });
     }
 

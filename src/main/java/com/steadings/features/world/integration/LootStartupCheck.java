@@ -8,6 +8,7 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.loot.LootContainers;
 import com.steadings.features.loot.LootTableIds;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,8 +35,7 @@ final class LootStartupCheck {
     static void check(MinecraftServer server, LoadedLandmark loaded) {
         Landmark landmark = loaded.landmark();
         String where = "Landmark '" + landmark.id() + "'";
-        new TreeMap<>(loaded.containers())
-                .forEach((name, blocks) -> container(where, name, blocks));
+        containers(landmark.id(), loaded.containers());
         new TreeMap<>(landmark.loot())
                 .forEach((name, table) ->
                         table(
@@ -48,6 +48,12 @@ final class LootStartupCheck {
                 .drops()
                 .ifPresent(table ->
                         table(server, landmark.id(), where, table, "the anchor drops nothing"));
+    }
+
+    /** Checks the blocks at each loot name's positions. */
+    static void containers(String id, Map<String, Set<String>> byName) {
+        new TreeMap<>(byName)
+                .forEach((name, blocks) -> container("Landmark '" + id + "'", name, blocks));
     }
 
     /**
@@ -99,7 +105,7 @@ final class LootStartupCheck {
     }
 
     /** Keeps a landmark from generating in this world. */
-    private static void suspend(MinecraftServer server, String id) {
+    static void suspend(MinecraftServer server, String id) {
         if (server.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
                         .get(ResourceLocation.fromNamespaceAndPath(MOD_ID, id))

@@ -94,6 +94,20 @@ class LandmarkLoaderTest {
     @DisplayName("Method load() behaves correctly")
     class LoadMethod {
         @Test
+        void loadKeepsALandmarkWithAnInstalledTemplateWithoutReadingAFile() throws IOException {
+            write(
+                    "landmarks/a.json",
+                    "{\"template\": \"mod:house\", \"biomes\": [\"minecraft:plains\"], \"loot\":"
+                            + " {\"box\": {\"table\": \"x:y\", \"at\": [[900, 0, 0]]}}}");
+
+            LandmarkSnapshot snapshot = load();
+
+            assertEquals(List.of("a"), ids(snapshot));
+            assertEquals(Map.of(), snapshot.landmarks().get(0).templates());
+            assertEquals(List.of(), snapshot.problems());
+        }
+
+        @Test
         void loadSkipsAnAnchorThatIsOutsideOrInAHoleAndReportsOneWithoutAPosition()
                 throws IOException {
             write("templates/a.nbt", "ok");

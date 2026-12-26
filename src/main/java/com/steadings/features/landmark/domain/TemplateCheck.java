@@ -1,9 +1,14 @@
 package com.steadings.features.landmark.domain;
 
+import static com.steadings.core.constants.LandmarkConstants.ANCHOR;
+
 import com.steadings.shared.Point;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
@@ -43,6 +48,28 @@ public record TemplateCheck(
     public static TemplateCheck usable(Set<String> slots, Map<String, Set<String>> containers) {
         return new TemplateCheck(
                 slots, ANY_SIZE, Map.of(), containers, Optional.empty(), Optional.empty());
+    }
+
+    /** What the template still carries from 0.3.0, each as the end of a sentence about it. */
+    public List<String> leftovers() {
+        List<String> leftovers = new ArrayList<>();
+        new TreeSet<>(slots)
+                .forEach(slot ->
+                        leftovers.add(
+                                "has a marker for '"
+                                        + slot
+                                        + "', which does nothing: give the position with \"at\""));
+        new TreeSet<>(containers.keySet())
+                .forEach(name ->
+                        leftovers.add(
+                                "has a container named for loot '"
+                                        + name
+                                        + "', which does nothing: give its position with \"at\""));
+        if (blocks.containsValue(ANCHOR))
+            leftovers.add(
+                    "has a placed anchor block, which does nothing: give the position with"
+                            + " \"anchor\": {\"at\": ...}");
+        return leftovers;
     }
 
     /** This check for a template of the given size. */

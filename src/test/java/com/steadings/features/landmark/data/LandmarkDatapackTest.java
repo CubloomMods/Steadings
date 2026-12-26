@@ -4,6 +4,7 @@ import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -77,6 +78,33 @@ class LandmarkDatapackTest {
     @Nested
     @DisplayName("Method files() behaves correctly")
     class FilesMethod {
+        @Test
+        void filesWritesAnInstalledTemplatesIdUnchangedAndShipsNoFileForIt() {
+            var parsed =
+                    new LandmarkParser(snbt -> Set.of())
+                            .parse(
+                                    "hut",
+                                    JsonParser.parseString(
+                                                    "{\"template\": \"mod:houses/tall\", \"biomes\": [\"minecraft:plains\"]}")
+                                            .getAsJsonObject())
+                            .landmark()
+                            .orElseThrow();
+            var files =
+                    LandmarkDatapack.files(
+                            "steadings",
+                            new LandmarkSnapshot(
+                                    List.of(new LoadedLandmark(parsed, Map.of(), Map.of())),
+                                    Map.of(),
+                                    List.of()));
+
+            assertEquals(
+                    "[{\"template\":\"mod:houses/tall\",\"weight\":1}]",
+                    json(files, "worldgen/structure/hut.json")
+                            .getAsJsonArray("variants")
+                            .toString());
+            assertTrue(files.keySet().stream().noneMatch(path -> path.startsWith("structure/")));
+        }
+
         @Test
         void filesWritesAVariantsPositionsAndNoneForAnEmptyBuilding() {
             var parsed =

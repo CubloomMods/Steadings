@@ -14,6 +14,7 @@ import static com.steadings.core.constants.LandmarkConstants.MAX_SPACING;
 import static com.steadings.core.constants.LandmarkConstants.MAX_WEIGHT;
 import static com.steadings.core.constants.LandmarkConstants.MAX_Y_OFFSET;
 import static com.steadings.core.constants.LandmarkConstants.MIN_HOME_RADIUS;
+import static com.steadings.core.constants.LandmarkConstants.TEMPLATE_EXTENSION;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -99,6 +100,9 @@ public final class LandmarkParser {
      */
     private static final Pattern TEMPLATE =
             Pattern.compile("((?!\\.\\.?/)[a-z0-9_.-]+/)*[a-z0-9_.-]+\\.nbt");
+
+    /** A "." or ".." folder, which must never reach the file system. */
+    private static final Pattern DOT_SEGMENT = Pattern.compile("[:/]\\.\\.?(/|$)");
 
     private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
@@ -428,10 +432,17 @@ public final class LandmarkParser {
 
     /** Checks that a variant names a template file by a safe relative path. */
     private static String template(String where, JsonElement value) {
+        if (isString(value)) {
+            String named = value.getAsString();
+            if (RESOURCE_ID.matcher(named).matches()
+                    && !named.endsWith(TEMPLATE_EXTENSION)
+                    && !DOT_SEGMENT.matcher(named).find()) return named;
+        }
         if (!isString(value) || !TEMPLATE.matcher(value.getAsString()).matches()) {
             throw FailureException.invalid(
                     where
-                            + "\"template\" must name an .nbt file in the templates folder, with a relative "
+                            + "\"template\" must be an installed template's id, such as \"minecraft:igloo/top\","
+                            + " or an .nbt file in the templates folder, with a relative "
                             + "path of lower case letters, digits, '_', '-', '.' and '/'");
         }
         return value.getAsString();

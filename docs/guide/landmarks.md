@@ -6,7 +6,7 @@ Every setting of a landmark file and where landmarks generate.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `template` | one of the two | File in `config/steadings/templates/` |
+| `template` | one of the two | File in `config/steadings/templates/`, or an [installed template](#templates-from-installed-mods) id |
 | `variants` | one of the two | Several templates with weights, see below |
 | `biomes` | required | Biome ids and `#tags`. Missing ones are skipped and named in the log |
 | `enabled` | `true` | `false` stops it generating |
@@ -51,6 +51,23 @@ One landmark can look different from place to place:
 ```
 - Which variant and which of the four rotations a place gets comes from the world seed, the landmark id and the chunk, so it is the same every time.
 - Each template may be listed once. If any one is missing or broken, the whole landmark is skipped, so the mix is never changed behind your back.
+
+### Templates from installed mods
+`template` can also name a building that an installed mod or datapack already ships, by its id:
+
+```json
+{
+  "template": "minecraft:village/plains/houses/plains_weaponsmith_1",
+  "biomes": ["minecraft:plains"],
+  "residents": { "smith": { "entity": "minecraft:iron_golem", "at": [[2, 2, 5]] } }
+}
+```
+
+- Nothing is copied, so you do not need the right to share the building.
+- You cannot edit it: residents, loot and the anchor are placed by position in your file.
+- One template is placed. A structure assembled from jigsaw pieces gives only the piece you name.
+- It is checked when a server starts. A missing mod, or a position outside the building, keeps the landmark from generating, and the log says why. The `steadings.validate` run and `/steadings validate` report it too.
+- Loot tables already in its containers stay, unless you give that position another one.
 
 ### Where it generates
 A landmark is centred on its chunk. A spot Minecraft offers is left empty when:

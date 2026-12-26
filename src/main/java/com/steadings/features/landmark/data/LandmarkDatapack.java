@@ -80,7 +80,11 @@ public final class LandmarkDatapack {
                         .sorted(Comparator.comparing(Variant::template))
                         .toList()) {
             JsonObject entry = new JsonObject();
-            entry.addProperty("template", namespace + ":" + landmark.id() + "/" + variant.name());
+            entry.addProperty(
+                    "template",
+                    variant.installed()
+                            ? variant.template()
+                            : namespace + ":" + landmark.id() + "/" + variant.name());
             entry.addProperty("weight", variant.weight());
             if (!variant.at().residents().isEmpty())
                 entry.add("residents", positions(variant.at().residents()));

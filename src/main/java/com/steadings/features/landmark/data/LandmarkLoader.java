@@ -1,6 +1,5 @@
 package com.steadings.features.landmark.data;
 
-import static com.steadings.core.constants.LandmarkConstants.ANCHOR;
 import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
 import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
@@ -14,11 +13,9 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
-import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.loot.LootTableIds;
-import com.steadings.shared.Point;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -177,71 +173,14 @@ public final class LandmarkLoader {
                 anchors.apply(landmark.anchor(), warning -> problems.add(where + warning)));
     }
 
-    /** The first position that is not inside a building of this size. */
-    private static Optional<String> outside(Positions at, Point size) {
-        Stream<String> anchor =
-                at.anchor().stream()
-                        .filter(point -> !within(point, size))
-                        .map(point -> "the anchor is at " + describe(point, size));
-        return Stream.concat(
-                        Stream.concat(
-                                outside("resident", at.residents(), size),
-                                outside("loot", at.loot(), size)),
-                        anchor)
-                .findFirst();
-    }
-
-    /**
-     * The anchor's place must be part of the template: where a template holds no block at all, the
-     * ground stays and the landmark would count as destroyed at once.
-     */
-    private static Optional<String> hole(Positions at, Map<Point, String> blocks) {
-        if (blocks.isEmpty()) return Optional.empty();
-        return at.anchor()
-                .filter(point -> !blocks.containsKey(point))
-                .map(point -> "the template has no block where the anchor goes");
-    }
-
-    private static Stream<String> outside(
-            String kind, Map<String, List<Point>> places, Point size) {
-        return new TreeMap<>(places)
-                .entrySet().stream()
-                        .flatMap(entry ->
-                                entry.getValue().stream()
-                                        .filter(point -> !within(point, size))
-                                        .map(point ->
-                                                kind
-                                                        + " '"
-                                                        + entry.getKey()
-                                                        + "' is at "
-                                                        + describe(point, size)));
-    }
-
-    private static boolean within(Point point, Point size) {
-        return point.x() < size.x() && point.y() < size.y() && point.z() < size.z();
-    }
-
-    private static String describe(Point point, Point size) {
-        return "["
-                + point.x()
-                + ", "
-                + point.y()
-                + ", "
-                + point.z()
-                + "], outside its size "
-                + size.x()
-                + "x"
-                + size.y()
-                + "x"
-                + size.z();
-    }
-
     /** Every variant must be usable: leaving one out would change which buildings generate. */
     private Optional<LoadedLandmark> templates(
             Landmark landmark, String where, List<String> problems) {
         Map<String, byte[]> templates = new LinkedHashMap<>();
         Map<String, Set<String>> containers = new HashMap<>();
         for (Variant variant : landmark.variants()) {
+            // An installed template can only be read once a server has its files.
+            if (variant.installed()) continue;
             String template = variant.template();
             byte[] bytes;
             try {
@@ -271,17 +210,20 @@ public final class LandmarkLoader {
             check.warning()
                     .ifPresent(warning ->
                             problems.add(where + "template '" + template + "': " + warning));
-            Optional<String> outside = outside(variant.at(), check.size());
-            if (outside.isPresent()) {
+            Optional<String> misplaced =
+                    variant.at().problem(check.size(), check.blocks().keySet());
+            if (misplaced.isPresent()) {
                 problems.add(
                         where
                                 + "template '"
                                 + template
                                 + "': "
-                                + outside.get()
+                                + misplaced.get()
                                 + ", landmark skipped");
                 return Optional.empty();
             }
+            check.leftovers()
+                    .forEach(left -> problems.add(where + "template '" + template + "' " + left));
             variant.at()
                     .loot()
                     .forEach((name, points) ->
@@ -292,45 +234,6 @@ public final class LandmarkLoader {
                                                     check.blocks()
                                                             .getOrDefault(
                                                                     point, "minecraft:air"))));
-            Optional<String> hole = hole(variant.at(), check.blocks());
-            if (hole.isPresent()) {
-                problems.add(
-                        where
-                                + "template '"
-                                + template
-                                + "': "
-                                + hole.get()
-                                + ", landmark skipped");
-                return Optional.empty();
-            }
-            long placed = check.blocks().values().stream().filter(ANCHOR::equals).count();
-            if (placed > 0)
-                problems.add(
-                        where
-                                + "template '"
-                                + template
-                                + "' has a placed anchor block, which does nothing: give the position"
-                                + " with \"anchor\": {\"at\": ...}");
-            check.containers().keySet().stream()
-                    .sorted()
-                    .forEach(name ->
-                            problems.add(
-                                    where
-                                            + "template '"
-                                            + template
-                                            + "' has a container named for loot '"
-                                            + name
-                                            + "', which does nothing: give its position with \"at\""));
-            check.slots().stream()
-                    .sorted()
-                    .forEach(slot ->
-                            problems.add(
-                                    where
-                                            + "template '"
-                                            + template
-                                            + "' has a marker for '"
-                                            + slot
-                                            + "', which does nothing: give the position with \"at\""));
             templates.put(template, bytes);
         }
         landmark.residents().keySet().stream()
@@ -345,7 +248,9 @@ public final class LandmarkLoader {
                                         + slot
                                         + "' has no position, so nobody spawns: add \"at\""));
         landmark.loot().keySet().stream()
-                .filter(name -> !containers.containsKey(name))
+                .filter(name ->
+                        landmark.variants().stream()
+                                .noneMatch(variant -> variant.at().loot().containsKey(name)))
                 .sorted()
                 .forEach(name ->
                         problems.add(

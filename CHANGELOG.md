@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- `template` can name a building shipped by an installed mod or datapack, without copying it.
+
 ### Changed
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
 - `loot` entries give a `table` and container positions; renamed chests no longer count.

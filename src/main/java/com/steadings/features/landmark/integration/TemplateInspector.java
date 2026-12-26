@@ -30,9 +30,18 @@ public final class TemplateInspector {
     /** Reads a template file and reports its slots and containers, or why it cannot be used. */
     public static TemplateCheck inspect(byte[] file) {
         try {
-            CompoundTag root =
+            return inspect(
                     NbtIo.readCompressed(
-                            new ByteArrayInputStream(file), NbtAccounter.create(MAX_NBT_BYTES));
+                            new ByteArrayInputStream(file), NbtAccounter.create(MAX_NBT_BYTES)));
+        } catch (IOException | RuntimeException unreadable) {
+            return TemplateCheck.unusable(
+                    "it is not a structure template (" + unreadable.getMessage() + ")");
+        }
+    }
+
+    /** The same for a template already read, such as one an installed mod ships. */
+    public static TemplateCheck inspect(CompoundTag root) {
+        try {
             ListTag size = root.getList("size", Tag.TAG_INT);
             if (size.size() != 3
                     || size.getInt(0) < 1
@@ -81,7 +90,7 @@ public final class TemplateInspector {
                                     + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start")
                     .sized(measured)
                     .holding(placed);
-        } catch (IOException | RuntimeException unreadable) {
+        } catch (RuntimeException unreadable) {
             return TemplateCheck.unusable(
                     "it is not a structure template (" + unreadable.getMessage() + ")");
         }

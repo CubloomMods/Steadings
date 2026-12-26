@@ -16,6 +16,7 @@ import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
+import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -67,16 +68,20 @@ public final class CreatorCommands {
 
     private final Supplier<LandmarkSnapshot> loader;
     private final BiFunction<Landmark, Registry<Biome>, List<String>> missing;
+    private final BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed;
 
     /**
      * @param loader reads the config folder as it is now
      * @param missing what a landmark names that the world does not have
+     * @param installed what is wrong with the installed templates a landmark names
      */
     public CreatorCommands(
             Supplier<LandmarkSnapshot> loader,
-            BiFunction<Landmark, Registry<Biome>, List<String>> missing) {
+            BiFunction<Landmark, Registry<Biome>, List<String>> missing,
+            BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed) {
         this.loader = loader;
         this.missing = missing;
+        this.installed = installed;
     }
 
     /**
@@ -184,10 +189,15 @@ public final class CreatorCommands {
         LandmarkSnapshot snapshot = loader.get();
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
         List<String> problems = new ArrayList<>(snapshot.problems());
+        int usable = 0;
         for (LoadedLandmark loaded : snapshot.landmarks()) {
             problems.addAll(missing.apply(loaded.landmark(), biomes));
+            TemplateReport report = installed.apply(server, loaded);
+            problems.addAll(report.fatal());
+            problems.addAll(report.warnings());
+            if (report.fatal().isEmpty()) usable++;
         }
-        return new Validation(snapshot.landmarks().size(), problems);
+        return new Validation(usable, problems);
     }
 
     /** The landmarks this world loaded, with how many of each are known in this dimension. */

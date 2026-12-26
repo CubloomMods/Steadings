@@ -18,6 +18,7 @@ import com.steadings.features.loot.LootContainerProcessor;
 import com.steadings.features.quicksand.Quicksand;
 import com.steadings.features.real.RealSpotsSync;
 import com.steadings.features.tools.CreatorCommands;
+import com.steadings.features.world.integration.InstalledTemplates;
 import com.steadings.features.world.integration.LandmarkEvents;
 import com.steadings.features.world.integration.LandmarkLifecycle;
 import com.steadings.features.world.integration.LandmarkStartupCheck;
@@ -149,7 +150,10 @@ public final class Steadings {
         new Reinforcements().register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
         CreatorCommands creators =
-                new CreatorCommands(() -> loader().load(), LandmarkStartupCheck::missing);
+                new CreatorCommands(
+                        () -> loader().load(),
+                        LandmarkStartupCheck::missing,
+                        InstalledTemplates::check);
         NeoForge.EVENT_BUS.addListener(creators::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));

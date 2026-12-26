@@ -66,6 +66,43 @@ class LandmarkParserTest {
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
         @Test
+        void parseTakesAnInstalledTemplatesIdBesideAFileName() {
+            var landmark =
+                    variants("[{\"template\": \"minecraft:igloo/top\"}, {\"template\": \"a.nbt\"}]")
+                            .landmark()
+                            .orElseThrow();
+
+            assertEquals(
+                    List.of(true, false),
+                    landmark.variants().stream().map(Variant::installed).toList());
+            assertEquals("minecraft:igloo/top", landmark.variants().get(0).name());
+        }
+
+        @Test
+        void parseRejectsAWrongInstalledTemplateId() {
+            for (String template :
+                    List.of(
+                            "Mod:house",
+                            "mod:",
+                            ":house",
+                            "mod:house.nbt",
+                            "mod:ho use",
+                            "mod:../house",
+                            "mod:a/./b",
+                            "mod:a/..")) {
+                assertTrue(
+                        parse(
+                                        "hut",
+                                        "\"biomes\": [\"minecraft:plains\"], \"template\": \""
+                                                + template
+                                                + "\"")
+                                .landmark()
+                                .isEmpty(),
+                        template);
+            }
+        }
+
+        @Test
         void parseRejectsAWrongAnchorPositionInAVariant() {
             for (String at :
                     List.of(

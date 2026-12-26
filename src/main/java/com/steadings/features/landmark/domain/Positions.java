@@ -4,7 +4,10 @@ import com.steadings.shared.Point;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Where things go in one building, counted from the template's corner and before it is turned.
@@ -21,6 +24,60 @@ public record Positions(
     public Positions {
         residents = copy(residents);
         loot = copy(loot);
+    }
+
+    /**
+     * Why these positions do not suit a building of a size with these blocks, if they do not. An
+     * unknown set of blocks, when empty, is not checked for holes.
+     */
+    public Optional<String> problem(Point size, Set<Point> blocks) {
+        Stream<String> outside =
+                Stream.concat(
+                        Stream.concat(
+                                outside("resident", residents, size), outside("loot", loot, size)),
+                        anchor.stream()
+                                .filter(point -> !within(point, size))
+                                .map(point -> "the anchor is at " + describe(point, size)));
+        return outside.findFirst()
+                .or(() ->
+                        // Where a template holds no block at all the ground stays, and the landmark
+                        // would count as destroyed at once.
+                        anchor.filter(point -> !blocks.isEmpty() && !blocks.contains(point))
+                                .map(point -> "the template has no block where the anchor goes"));
+    }
+
+    private static Stream<String> outside(
+            String kind, Map<String, List<Point>> places, Point size) {
+        return new TreeMap<>(places)
+                .entrySet().stream()
+                        .flatMap(entry ->
+                                entry.getValue().stream()
+                                        .filter(point -> !within(point, size))
+                                        .map(point ->
+                                                kind
+                                                        + " '"
+                                                        + entry.getKey()
+                                                        + "' is at "
+                                                        + describe(point, size)));
+    }
+
+    private static boolean within(Point point, Point size) {
+        return point.x() < size.x() && point.y() < size.y() && point.z() < size.z();
+    }
+
+    private static String describe(Point point, Point size) {
+        return "["
+                + point.x()
+                + ", "
+                + point.y()
+                + ", "
+                + point.z()
+                + "], outside its size "
+                + size.x()
+                + "x"
+                + size.y()
+                + "x"
+                + size.z();
     }
 
     private static Map<String, List<Point>> copy(Map<String, List<Point>> places) {
