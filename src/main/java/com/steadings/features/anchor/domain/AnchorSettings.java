@@ -25,6 +25,8 @@ import java.util.Optional;
  * @param drops loot table that says what it drops, in place of what {@code block} drops
  * @param flammable whether fire takes it, in place of what {@code block} does
  * @param quicksand whether one sinks through it, as through powder snow
+ * @param ambienceRange how near, in blocks, a player must be for its particles and sound
+ * @param ambienceRate how often they happen, compared with the usual
  */
 public record AnchorSettings(
         Optional<String> block,
@@ -39,7 +41,9 @@ public record AnchorSettings(
         Optional<Integer> sink,
         Optional<String> drops,
         Optional<Boolean> flammable,
-        Optional<Boolean> quicksand) {
+        Optional<Boolean> quicksand,
+        Optional<Float> ambienceRange,
+        Optional<Float> ambienceRate) {
 
     /** An anchor with nothing written for it. */
     public static final AnchorSettings NONE =
@@ -53,6 +57,8 @@ public record AnchorSettings(
                     Optional.empty(),
                     Optional.empty(),
                     Map.of(),
+                    Optional.empty(),
+                    Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
                     Optional.empty(),
@@ -97,7 +103,9 @@ public record AnchorSettings(
                 sink,
                 drops,
                 flammable,
-                quicksand);
+                quicksand,
+                ambienceRange,
+                ambienceRate);
     }
 
     /** Whether anything written has to be answered by position, rather than by the block itself. */
@@ -158,7 +166,9 @@ public record AnchorSettings(
                 sink,
                 drops,
                 flammable,
-                quicksand);
+                quicksand,
+                ambienceRange,
+                ambienceRate);
     }
 
     /** These settings without a borrowed sound. */
@@ -176,7 +186,9 @@ public record AnchorSettings(
                 sink,
                 drops,
                 flammable,
-                quicksand);
+                quicksand,
+                ambienceRange,
+                ambienceRate);
     }
 
     /** These settings without a particle. */
@@ -194,6 +206,8 @@ public record AnchorSettings(
                 sink,
                 drops,
                 flammable,
-                quicksand);
+                quicksand,
+                ambienceRange,
+                ambienceRate);
     }
 }

@@ -56,5 +56,14 @@ public final class AnchorConstants {
     /** How long a wither face's effect lasts. */
     public static final int WITHER_TICKS = 60;
 
+    /** Longest a face may set something alight or wither it, in seconds. */
+    public static final float MAX_EFFECT_SECONDS = 60.0F;
+
+    /** Furthest a landmark file may let an anchor be seen and heard. */
+    public static final float MAX_AMBIENCE_RANGE = 64.0F;
+
+    /** Most often a landmark file may ask for particles and sounds, compared with the usual. */
+    public static final float MAX_AMBIENCE_RATE = 10.0F;
+
     private AnchorConstants() {}
 }

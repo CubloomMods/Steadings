@@ -38,6 +38,41 @@ class AnchorSettingsParserTest {
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
         @Test
+        void parseReadsEffectSecondsAndAmbienceAndWritesThemBack() {
+            AnchorSettings settings =
+                    parse(
+                            "{\"contact\": {\"top\": {\"type\": \"fire\", \"seconds\": 9}},"
+                                    + " \"ambienceRange\": 40, \"ambienceRate\": 0.5}");
+
+            assertEquals(9.0F, settings.contact().get(Side.TOP).seconds());
+            assertEquals(Optional.of(40.0F), settings.ambienceRange());
+            assertEquals(Optional.of(0.5F), settings.ambienceRate());
+            assertEquals(
+                    settings,
+                    AnchorSettingsParser.saved(AnchorSettingsWriter.json(settings), problem -> {}));
+        }
+
+        @Test
+        void parseGivesEachFaceItsUsualSeconds() {
+            var faces =
+                    parse("{\"contact\": {\"top\": \"lava\", \"north\": \"wither\"}}").contact();
+
+            assertEquals(15.0F, faces.get(Side.TOP).seconds());
+            assertEquals(3.0F, faces.get(Side.NORTH).seconds());
+        }
+
+        @Test
+        void parseRejectsEffectAndAmbienceValuesOutOfBounds() {
+            for (String anchor :
+                    List.of(
+                            "{\"contact\": {\"top\": {\"type\": \"fire\", \"seconds\": 61}}}",
+                            "{\"ambienceRange\": 0}",
+                            "{\"ambienceRate\": 11}")) {
+                assertThrows(IllegalArgumentException.class, () -> parse(anchor), anchor);
+            }
+        }
+
+        @Test
         void parseReadsEveryFieldAndWritesItBackTheSame() {
             AnchorSettings settings = parse(EVERYTHING);
 

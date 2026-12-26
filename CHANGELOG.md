@@ -9,6 +9,7 @@
 - `rotation`, `step` and `lakeMargin` settings for a landmark's building.
 - Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
 - Reaction limits for where reinforcements appear, how many live and the standing range.
+- Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
 
 ### Changed
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.

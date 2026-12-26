@@ -1,8 +1,6 @@
 package com.steadings.features.anchor.integration;
 
-import static com.steadings.core.constants.AnchorConstants.FIRE_SECONDS;
-import static com.steadings.core.constants.AnchorConstants.LAVA_SECONDS;
-import static com.steadings.core.constants.AnchorConstants.WITHER_TICKS;
+import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.ContactType;
 import com.steadings.features.anchor.domain.Contact;
@@ -24,11 +22,14 @@ public final class ContactHurt {
             case FIRE, LAVA -> {
                 if (entity.fireImmune()) return;
                 boolean lava = contact.type() == ContactType.LAVA;
-                entity.igniteForSeconds(lava ? LAVA_SECONDS : FIRE_SECONDS);
+                entity.igniteForSeconds(contact.seconds());
                 entity.hurt(lava ? sources.lava() : sources.inFire(), contact.damage());
             }
             case WITHER -> {
-                entity.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS));
+                entity.addEffect(
+                        new MobEffectInstance(
+                                MobEffects.WITHER,
+                                Math.round(contact.seconds() * TICKS_PER_SECOND)));
                 entity.hurt(sources.wither(), contact.damage());
             }
             case MAGMA -> {

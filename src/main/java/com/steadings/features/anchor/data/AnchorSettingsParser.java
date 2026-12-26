@@ -1,7 +1,10 @@
 package com.steadings.features.anchor.data;
 
+import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RANGE;
+import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RATE;
 import static com.steadings.core.constants.AnchorConstants.MAX_BLAST_RESISTANCE;
 import static com.steadings.core.constants.AnchorConstants.MAX_CONTACT_DAMAGE;
+import static com.steadings.core.constants.AnchorConstants.MAX_EFFECT_SECONDS;
 import static com.steadings.core.constants.AnchorConstants.MAX_HARDNESS;
 import static com.steadings.core.constants.AnchorConstants.MAX_LIGHT;
 import static com.steadings.core.constants.AnchorConstants.MAX_SINK;
@@ -48,6 +51,8 @@ public final class AnchorSettingsParser {
                     "drops",
                     "flammable",
                     "quicksand",
+                    "ambienceRange",
+                    "ambienceRate",
                     // Where it goes is the landmark's to read, not a setting of the block.
                     "at");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
@@ -100,7 +105,9 @@ public final class AnchorSettingsParser {
                         ID,
                         "a loot table id such as \"minecraft:chests/simple_dungeon\""),
                 flag(anchor, "flammable"),
-                flag(anchor, "quicksand"));
+                flag(anchor, "quicksand"),
+                number(anchor, "ambienceRange", 1.0F, MAX_AMBIENCE_RANGE),
+                number(anchor, "ambienceRate", 0.0F, MAX_AMBIENCE_RATE));
     }
 
     /**
@@ -163,7 +170,10 @@ public final class AnchorSettingsParser {
         else face.add("type", value);
         ContactType type = choice(face, "type", ContactType.values()).orElse(ContactType.PRICK);
         float damage = number(face, "damage", 0.0F, MAX_CONTACT_DAMAGE).orElse(type.damage());
-        return Optional.of(new Contact(type, damage));
+        float seconds =
+                number(face, "seconds", 0.0F, MAX_EFFECT_SECONDS)
+                        .orElse(Contact.usualSeconds(type));
+        return Optional.of(new Contact(type, damage, seconds));
     }
 
     private static String name(Side side) {

@@ -2,6 +2,7 @@ package com.steadings.features.anchor.data;
 
 import com.google.gson.JsonObject;
 import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.Contact;
 import java.util.Locale;
 
 /** Writes anchor settings in the form {@link AnchorSettingsParser#saved} reads back. */
@@ -30,6 +31,8 @@ public final class AnchorSettingsWriter {
                         JsonObject face = new JsonObject();
                         face.addProperty("type", what.type().name().toLowerCase(Locale.ROOT));
                         face.addProperty("damage", what.damage());
+                        if (what.seconds() != Contact.usualSeconds(what.type()))
+                            face.addProperty("seconds", what.seconds());
                         faces.add(side.name().toLowerCase(Locale.ROOT), face);
                     });
             json.add("contact", faces);
@@ -38,6 +41,8 @@ public final class AnchorSettingsWriter {
         settings.drops().ifPresent(value -> json.addProperty("drops", value));
         settings.flammable().ifPresent(value -> json.addProperty("flammable", value));
         settings.quicksand().ifPresent(value -> json.addProperty("quicksand", value));
+        settings.ambienceRange().ifPresent(value -> json.addProperty("ambienceRange", value));
+        settings.ambienceRate().ifPresent(value -> json.addProperty("ambienceRate", value));
         return json.toString();
     }
 }

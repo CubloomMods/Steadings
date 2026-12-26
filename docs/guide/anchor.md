@@ -17,7 +17,7 @@ Say where it goes with `at`, counted like a [resident's position](residents.md#p
 
 It **replaces** the block there, so hide it in a floor or show it off, as your pack needs. Choose a block **inside** the building: at its outer edge the terrain or later world generation can overwrite a plain anchor, and the landmark then counts as destroyed. Without a position the landmark works but cannot be destroyed. The position must be part of the saved template: air counts, a structure void does not. With `variants`, each building has its own, as `"at": { "anchor": [7, 0, 7] }`. Anchor blocks placed in the building, as in 0.3.0, no longer count.
 
-The anchor item never drops and pistons cannot move it; you can make it another block altogether, see below.
+The anchor item does not drop by itself (give it a `drops` table that lists `steadings:anchor` if it should) and pistons cannot move it; you can make it another block altogether, see below.
 
 Minecraft's `/locate` and compasses from other mods still find a destroyed landmark, because Steadings leaves the game's structure records alone. To find one that still stands, use:
 
@@ -51,6 +51,8 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 | `soundsLike` | `block` | A block whose step and break sounds it has instead |
 | `ambientSound` | none | A sound heard now and then by players nearby, on top of the block's own |
 | `particle` | none | A particle seen now and then around it, such as `minecraft:end_rod`, on top of the block's own. Only particles without settings of their own |
+| `ambienceRange` | `16` | How near, in blocks, a player must be for that sound and particle, `1` to `64` |
+| `ambienceRate` | `1` | How often they happen compared with the usual, `0` to `10` |
 
 - Everything is optional. A landmark without `anchor` has the plain anchor, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
 - `{"block": "minecraft:magma_block", "quicksand": true}` is magma that swallows: one sinks through it, so nobody walks on it to be burned.
@@ -81,6 +83,7 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 | `none` | `0` | Nothing. On `top`, it also stops a magma block burning |
 
 - The sides are `top`, `bottom`, `north`, `south`, `east` and `west`, as the building is in its template; the four walls turn with the building.
+- A `fire`, `lava` or `wither` side can set `"seconds"`, how long the burn or wither lasts (`0` to `60`; usually `3`, `15` and `3`).
 - Write a type by itself, or `{"type": ..., "damage": ...}` with a damage up to `100`. A hit is followed by half a second of safety, as with any damage, so where two sides are touched the stronger counts.
 - It hurts players, residents and other mobs alike, and mobs keep away from an anchor that hurts. A resident with `protectFrom: ["environment"]` is safe.
 - Inside a flower, quicksand or anything else one can be in, every side counts.

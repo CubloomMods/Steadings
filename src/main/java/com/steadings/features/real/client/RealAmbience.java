@@ -48,8 +48,13 @@ public final class RealAmbience {
                 .in(level.dimension())
                 .forEach((key, settings) -> {
                     BlockPos pos = BlockPos.of(key);
-                    if (pos.closerToCenterThan(minecraft.player.position(), AMBIENCE_NEAR)
-                            && level.random.nextFloat() < AMBIENCE_CHANCE) {
+                    if (pos.closerToCenterThan(
+                                    minecraft.player.position(),
+                                    settings.ambienceRange()
+                                            .map(Float::doubleValue)
+                                            .orElse(AMBIENCE_NEAR))
+                            && level.random.nextFloat()
+                                    < AMBIENCE_CHANCE * settings.ambienceRate().orElse(1.0F)) {
                         Ambience.show(level, pos, level.random, settings);
                     }
                 });
