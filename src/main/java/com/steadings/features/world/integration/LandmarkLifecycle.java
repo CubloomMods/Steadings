@@ -125,7 +125,8 @@ public final class LandmarkLifecycle {
         if (type == null || !type.getNamespace().equals(MOD_ID)) return;
         LandmarkSavedData data = LandmarkSavedData.of(level);
         long startChunk = start.getChunkPos().toLong();
-        if (data.index().get(type.toString(), startChunk).isPresent()) return;
+        if (data.index().get(type.toString(), startChunk).isPresent()
+                || data.holdsUnreadable(type.toString(), startChunk)) return;
         for (StructurePiece piece : start.getPieces()) {
             if (piece instanceof PoolElementStructurePiece element
                     && element.getElement() instanceof ResidentElement residents) {

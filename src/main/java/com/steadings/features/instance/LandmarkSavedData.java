@@ -17,6 +17,7 @@ import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.shared.Point;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,12 +40,29 @@ public final class LandmarkSavedData extends SavedData {
             new Factory<>(LandmarkSavedData::new, LandmarkSavedData::load);
 
     private final LandmarkIndex index = new LandmarkIndex();
+
+    /**
+     * Saved entries that could not be read, kept as they were so that saving does not lose them.
+     */
+    private final List<CompoundTag> unreadable = new ArrayList<>();
+
     private boolean committing;
     private boolean committed;
 
     /** The landmark state of a dimension, created empty when it has none. Server thread only. */
     public static LandmarkSavedData of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY, SAVED_DATA_NAME);
+    }
+
+    /**
+     * Whether the save holds an entry for a landmark that could not be read. Such a landmark is not
+     * in the index, and must not be recorded again as a new one.
+     */
+    public boolean holdsUnreadable(String type, long startChunk) {
+        return unreadable.stream()
+                .anyMatch(entry ->
+                        entry.getString("type").equals(type)
+                                && entry.getLong("start") == startChunk);
     }
 
     /** The landmarks of this dimension. */
@@ -324,6 +342,7 @@ public final class LandmarkSavedData extends SavedData {
             }
             landmarks.add(entry);
         }
+        unreadable.forEach(entry -> landmarks.add(entry.copy()));
         tag.put("landmarks", landmarks);
         return tag;
     }
@@ -333,41 +352,56 @@ public final class LandmarkSavedData extends SavedData {
         LandmarkSavedData data = new LandmarkSavedData();
         for (Tag element : tag.getList("landmarks", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) element;
-            Optional<Point> anchor =
-                    entry.contains("anchor")
-                            ? Optional.of(point(entry.getIntArray("anchor")))
-                            : Optional.empty();
-            LandmarkRecord record =
-                    new LandmarkRecord(
-                            entry.getString("type"),
-                            entry.getLong("start"),
-                            point(entry.getIntArray("pos")),
-                            anchor,
-                            entry.getBoolean("destroyed"),
-                            entry.getList("slots", Tag.TAG_COMPOUND).stream()
-                                    .map(slot -> slot((CompoundTag) slot))
-                                    .toList(),
-                            reactions(entry.getString("type"), entry.getString("reactions")));
-            load(entry, record.memory());
-            if (entry.contains("template")) record.builtFrom(entry.getString("template"));
-            if (entry.contains("real", Tag.TAG_COMPOUND)) {
-                CompoundTag real = entry.getCompound("real");
-                RealAnchor standing =
-                        new RealAnchor(
-                                AnchorSettingsParser.saved(
-                                        real.getString("settings"), Steadings.LOG::warn),
-                                real.getString("block"),
-                                real.hasUUID("falling")
-                                        ? Optional.of(real.getUUID("falling"))
-                                        : Optional.empty(),
-                                real.contains("fallingAt")
-                                        ? Optional.of(point(real.getIntArray("fallingAt")))
-                                        : Optional.empty());
-                if (real.contains("unplaced")) standing.toPlace(real.getString("unplaced"));
-                record.anchoredBy(standing);
+            try {
+                data.index.register(record(entry));
+            } catch (RuntimeException broken) {
+                // One bad entry must not take the other landmarks' state with it.
+                Steadings.LOG.error(
+                        "A saved landmark of type '{}' cannot be read. It is kept in the save as it is"
+                                + " and ignored",
+                        entry.getString("type"),
+                        broken);
+                data.unreadable.add(entry);
             }
-            data.index.register(record);
         }
         return data;
+    }
+
+    /** Reads one saved landmark, and fails when any part of it cannot be read. */
+    private static LandmarkRecord record(CompoundTag entry) {
+        Optional<Point> anchor =
+                entry.contains("anchor")
+                        ? Optional.of(point(entry.getIntArray("anchor")))
+                        : Optional.empty();
+        LandmarkRecord record =
+                new LandmarkRecord(
+                        entry.getString("type"),
+                        entry.getLong("start"),
+                        point(entry.getIntArray("pos")),
+                        anchor,
+                        entry.getBoolean("destroyed"),
+                        entry.getList("slots", Tag.TAG_COMPOUND).stream()
+                                .map(slot -> slot((CompoundTag) slot))
+                                .toList(),
+                        reactions(entry.getString("type"), entry.getString("reactions")));
+        load(entry, record.memory());
+        if (entry.contains("template")) record.builtFrom(entry.getString("template"));
+        if (entry.contains("real", Tag.TAG_COMPOUND)) {
+            CompoundTag real = entry.getCompound("real");
+            RealAnchor standing =
+                    new RealAnchor(
+                            AnchorSettingsParser.saved(
+                                    real.getString("settings"), Steadings.LOG::warn),
+                            real.getString("block"),
+                            real.hasUUID("falling")
+                                    ? Optional.of(real.getUUID("falling"))
+                                    : Optional.empty(),
+                            real.contains("fallingAt")
+                                    ? Optional.of(point(real.getIntArray("fallingAt")))
+                                    : Optional.empty());
+            if (real.contains("unplaced")) standing.toPlace(real.getString("unplaced"));
+            record.anchoredBy(standing);
+        }
+        return record;
     }
 }
