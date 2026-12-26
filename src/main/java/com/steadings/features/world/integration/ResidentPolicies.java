@@ -2,7 +2,6 @@ package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ResidentConstants.GRUDGE_PRIORITY;
 import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_PRIORITY;
-import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_SPEED;
 
 import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.CombatMode;
@@ -94,7 +93,8 @@ final class ResidentPolicies {
                 && walker.goalSelector.getAvailableGoals().stream()
                         .noneMatch(goal -> goal.getGoal() instanceof MoveTowardsRestrictionGoal)) {
             walker.goalSelector.addGoal(
-                    HOME_GOAL_PRIORITY, new MoveTowardsRestrictionGoal(walker, HOME_GOAL_SPEED));
+                    HOME_GOAL_PRIORITY,
+                    new MoveTowardsRestrictionGoal(walker, policy.manner().homeSpeed()));
         }
     }
 

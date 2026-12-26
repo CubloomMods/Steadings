@@ -38,6 +38,10 @@ Everything here is optional. A resident without these fields behaves exactly lik
 | `homeRadius` | none | How far from its position it likes to stay, `4` to `128` blocks |
 | `protectFrom` | `[]` | Any of `hostile_mobs`, `players`, `environment` |
 | `dropLoot` | `true` | `false`: dies without dropping items or experience |
+| `facing` | `north` | Which way it looks when it appears, as you saved the building: `north` (the front), `east`, `south` or `west` |
+| `homeSpeed` | `1.0` | Walking speed on the way home, `0.1` to `3`; used with `homeRadius` |
+| `chaseRange` | `16` | Blocks an `attack` reaction chases at least, `1` to `128`; a mob that sees further keeps its own range |
+| `flee` | `{"near": 16, "away": 16, "speed": 1.0}` | For a `flee` reaction: how near the player must be, how far it looks for a place (`1` to `128`) and how fast it goes (`0.1` to `3`, times the usual) |
 
 **`combat`** only decides whom a mob may pick as its target. It never gives a mob new attacks.
 - `native`, the default, is usually what you want: an iron golem already guards against monsters.

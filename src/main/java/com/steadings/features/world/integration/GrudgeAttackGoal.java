@@ -38,7 +38,11 @@ public final class GrudgeAttackGoal extends Goal {
 
     private float homeRadius;
 
-    private GrudgeAttackGoal(Mob mob, Supplier<List<Grudge>> grudges, BooleanSupplier mayAct) {
+    private final double leastRange;
+
+    private GrudgeAttackGoal(
+            Mob mob, Supplier<List<Grudge>> grudges, BooleanSupplier mayAct, double leastRange) {
+        this.leastRange = leastRange;
         this.mob = mob;
         this.grudges = grudges;
         this.mayAct = mayAct;
@@ -50,7 +54,8 @@ public final class GrudgeAttackGoal extends Goal {
         return new GrudgeAttackGoal(
                 mob,
                 slot::grudges,
-                () -> slot.occupant().filter(mob.getUUID()::equals).isPresent());
+                () -> slot.occupant().filter(mob.getUUID()::equals).isPresent(),
+                slot.resident().policy().manner().chaseRange());
     }
 
     /** Sends a mob that is no resident after a player, for as long as it lives. Safe to repeat. */
@@ -59,7 +64,7 @@ public final class GrudgeAttackGoal extends Goal {
                 .anyMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) return;
         List<Grudge> grudge = List.of(new Grudge(player, GrudgeStance.ATTACK, FOREVER, false));
         mob.targetSelector.addGoal(
-                GRUDGE_PRIORITY, new GrudgeAttackGoal(mob, () -> grudge, () -> true));
+                GRUDGE_PRIORITY, new GrudgeAttackGoal(mob, () -> grudge, () -> true, LEAST_RANGE));
     }
 
     private Optional<Grudge> grudge(Player player) {
@@ -133,8 +138,8 @@ public final class GrudgeAttackGoal extends Goal {
         long now = mob.getServer().overworld().getGameTime();
         double range =
                 mob.getAttributes().hasAttribute(Attributes.FOLLOW_RANGE)
-                        ? Math.max(LEAST_RANGE, mob.getAttributeValue(Attributes.FOLLOW_RANGE))
-                        : LEAST_RANGE;
+                        ? Math.max(leastRange, mob.getAttributeValue(Attributes.FOLLOW_RANGE))
+                        : leastRange;
         Player nearest = null;
         double best = range * range;
         for (Grudge grudge : held) {

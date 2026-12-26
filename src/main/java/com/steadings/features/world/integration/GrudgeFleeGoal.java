@@ -1,9 +1,7 @@
 package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.ResidentConstants.BRAIN_SPEED;
-import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY;
 import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY_HEIGHT;
-import static com.steadings.core.constants.ResidentConstants.FLEE_NEAR;
 import static com.steadings.core.constants.ResidentConstants.FLEE_PICK_TICKS;
 import static com.steadings.core.constants.ResidentConstants.FLEE_STUCK_DISTANCE;
 import static com.steadings.core.constants.ResidentConstants.FLEE_STUCK_TICKS;
@@ -125,9 +123,9 @@ final class GrudgeFleeGoal extends Goal {
             mob.getBrain()
                     .setMemory(
                             MemoryModuleType.WALK_TARGET,
-                            walking.claim(new WalkTarget(to, BRAIN_SPEED, 0)));
+                            walking.claim(new WalkTarget(to, (float) (BRAIN_SPEED * speed()), 0)));
         } else if (mob.getNavigation().isDone()) {
-            mob.getNavigation().moveTo(to.x, to.y, to.z, GOAL_SPEED);
+            mob.getNavigation().moveTo(to.x, to.y, to.z, GOAL_SPEED * speed());
         }
     }
 
@@ -147,7 +145,12 @@ final class GrudgeFleeGoal extends Goal {
         Vec3 from = threat.get().position();
         Vec3 best = null;
         for (int i = 0; i < FLEE_TRIES; i++) {
-            Vec3 wanted = DefaultRandomPos.getPosAway(mob, FLEE_AWAY, FLEE_AWAY_HEIGHT, from);
+            Vec3 wanted =
+                    DefaultRandomPos.getPosAway(
+                            mob,
+                            slot.resident().policy().manner().fleeAway(),
+                            FLEE_AWAY_HEIGHT,
+                            from);
             if (wanted == null) continue;
             Path path = mob.getNavigation().createPath(BlockPos.containing(wanted), 0);
             if (path == null || path.getEndNode() == null) continue;
@@ -160,11 +163,17 @@ final class GrudgeFleeGoal extends Goal {
         return best;
     }
 
+    /** How fast this resident flees, compared with the usual. */
+    private double speed() {
+        return slot.resident().policy().manner().fleeSpeed();
+    }
+
     /** The nearby player the slot is to flee, if there is one. */
     private Player find() {
         if (slot.grudges().isEmpty() || !slot.occupant().filter(mob.getUUID()::equals).isPresent())
             return null;
         long now = mob.getServer().overworld().getGameTime();
+        double near = slot.resident().policy().manner().fleeNear();
         for (Grudge grudge : slot.grudges()) {
             if (grudge.stance() != GrudgeStance.FLEE || !grudge.active(now)) continue;
             Player player = mob.level().getPlayerByUUID(grudge.player());
@@ -172,7 +181,7 @@ final class GrudgeFleeGoal extends Goal {
                     && player.isAlive()
                     && !player.isCreative()
                     && !player.isSpectator()
-                    && mob.distanceToSqr(player) <= FLEE_NEAR * FLEE_NEAR) {
+                    && mob.distanceToSqr(player) <= near * near) {
                 return player;
             }
         }

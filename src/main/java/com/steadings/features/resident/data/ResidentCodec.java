@@ -5,7 +5,9 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.Facing;
 import com.steadings.core.constants.Enums.Protection;
+import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import java.util.List;
@@ -24,6 +26,30 @@ public final class ResidentCodec {
                     .listOf()
                     .xmap(Set::copyOf, set -> set.stream().sorted().toList());
 
+    private static final MapCodec<Manner> MANNER =
+            RecordCodecBuilder.mapCodec(i ->
+                    i.group(
+                                    named(Facing.class)
+                                            .optionalFieldOf("facing", Manner.USUAL.facing())
+                                            .forGetter(Manner::facing),
+                                    Codec.DOUBLE
+                                            .optionalFieldOf("homeSpeed", Manner.USUAL.homeSpeed())
+                                            .forGetter(Manner::homeSpeed),
+                                    Codec.DOUBLE
+                                            .optionalFieldOf(
+                                                    "chaseRange", Manner.USUAL.chaseRange())
+                                            .forGetter(Manner::chaseRange),
+                                    Codec.DOUBLE
+                                            .optionalFieldOf("fleeNear", Manner.USUAL.fleeNear())
+                                            .forGetter(Manner::fleeNear),
+                                    Codec.INT
+                                            .optionalFieldOf("fleeAway", Manner.USUAL.fleeAway())
+                                            .forGetter(Manner::fleeAway),
+                                    Codec.DOUBLE
+                                            .optionalFieldOf("fleeSpeed", Manner.USUAL.fleeSpeed())
+                                            .forGetter(Manner::fleeSpeed))
+                            .apply(i, Manner::new));
+
     private static final MapCodec<ResidentPolicy> POLICY =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(
@@ -38,7 +64,8 @@ public final class ResidentCodec {
                                             .forGetter(ResidentPolicy::protectFrom),
                                     Codec.BOOL
                                             .optionalFieldOf("dropLoot", true)
-                                            .forGetter(ResidentPolicy::dropLoot))
+                                            .forGetter(ResidentPolicy::dropLoot),
+                                    MANNER.forGetter(ResidentPolicy::manner))
                             .apply(i, ResidentPolicy::new));
 
     /** How a resident is saved, with the field names of the landmark file. */

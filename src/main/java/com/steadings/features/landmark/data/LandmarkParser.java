@@ -17,6 +17,9 @@ import static com.steadings.core.constants.LandmarkConstants.MAX_WEIGHT;
 import static com.steadings.core.constants.LandmarkConstants.MAX_Y_OFFSET;
 import static com.steadings.core.constants.LandmarkConstants.MIN_HOME_RADIUS;
 import static com.steadings.core.constants.LandmarkConstants.TEMPLATE_EXTENSION;
+import static com.steadings.core.constants.ResidentConstants.MAX_RANGE;
+import static com.steadings.core.constants.ResidentConstants.MAX_SPEED;
+import static com.steadings.core.constants.ResidentConstants.MIN_SPEED;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -41,6 +44,7 @@ import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.loot.LootMarkers;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Markers;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
@@ -99,7 +103,12 @@ public final class LandmarkParser {
                     "homeRadius",
                     "protectFrom",
                     "dropLoot",
-                    "at");
+                    "at",
+                    "facing",
+                    "homeSpeed",
+                    "chaseRange",
+                    "flee");
+    private static final Set<String> FLEE_FIELDS = Set.of("near", "away", "speed");
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
 
     /**
@@ -584,7 +593,7 @@ public final class LandmarkParser {
                             entity.getAsString(),
                             nbt(where, resident.get("nbt"), problems),
                             respawnSeconds(where, resident),
-                            policy(where, resident)));
+                            policy(where, resident, problems)));
         }
         return residents;
     }
@@ -629,7 +638,7 @@ public final class LandmarkParser {
     }
 
     /** Reads what a landmark changes about one resident's behaviour. */
-    private static ResidentPolicy policy(String where, JsonObject resident) {
+    private static ResidentPolicy policy(String where, JsonObject resident, List<String> problems) {
         try {
             Optional<Integer> homeRadius =
                     resident.has("homeRadius")
@@ -645,13 +654,45 @@ public final class LandmarkParser {
                     option(resident, "combat", CombatMode.NATIVE),
                     homeRadius,
                     protections(resident),
-                    bool(resident, "dropLoot", true));
+                    bool(resident, "dropLoot", true),
+                    manner(where, resident, problems));
         } catch (IllegalArgumentException invalid) {
             throw FailureException.within(where, invalid);
         }
     }
 
     /** Reads {@code protectFrom}. */
+    /** How the resident stands and moves; what is not written stays as usual. */
+    private static Manner manner(String where, JsonObject resident, List<String> problems) {
+        JsonElement value = resident.get("flee");
+        if (value != null && !value.isJsonObject())
+            throw FailureException.invalid(
+                    "\"flee\" must be an object such as {\"near\": 16, \"away\": 16}");
+        JsonObject flee = value == null ? new JsonObject() : value.getAsJsonObject();
+        unknownFields(where + "flee: ", flee, FLEE_FIELDS, problems);
+        Manner usual = Manner.USUAL;
+        return new Manner(
+                option(resident, "facing", usual.facing()),
+                decimal(resident, "homeSpeed", usual.homeSpeed(), MIN_SPEED, MAX_SPEED),
+                decimal(resident, "chaseRange", usual.chaseRange(), 1, MAX_RANGE),
+                decimal(flee, "near", usual.fleeNear(), 1, MAX_RANGE),
+                integer(flee, "away", usual.fleeAway(), 1, MAX_RANGE),
+                decimal(flee, "speed", usual.fleeSpeed(), MIN_SPEED, MAX_SPEED));
+    }
+
+    /** A number within bounds, or the fallback. */
+    private static double decimal(
+            JsonObject root, String field, double fallback, double min, double max) {
+        JsonElement value = root.get(field);
+        if (value == null) return fallback;
+        if (value instanceof JsonPrimitive number && number.isNumber()) {
+            double given = number.getAsDouble();
+            if (given >= min && given <= max) return given;
+        }
+        throw FailureException.invalid(
+                "\"" + field + "\" must be a number from " + min + " to " + max);
+    }
+
     private static Set<Protection> protections(JsonObject resident) {
         JsonElement value = resident.get("protectFrom");
         if (value == null) return Set.of();

@@ -11,6 +11,7 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.Variant;
+import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.shared.Point;
@@ -139,6 +140,24 @@ public final class LandmarkDatapack {
             resident.add("protectFrom", protections);
         }
         if (!policy.dropLoot()) resident.addProperty("dropLoot", false);
+        manner(policy.manner(), resident);
+    }
+
+    /** Only what differs from the usual, with the names the saved form uses. */
+    private static void manner(Manner manner, JsonObject resident) {
+        Manner usual = Manner.USUAL;
+        if (manner.facing() != usual.facing())
+            resident.addProperty("facing", name(manner.facing()));
+        if (manner.homeSpeed() != usual.homeSpeed())
+            resident.addProperty("homeSpeed", manner.homeSpeed());
+        if (manner.chaseRange() != usual.chaseRange())
+            resident.addProperty("chaseRange", manner.chaseRange());
+        if (manner.fleeNear() != usual.fleeNear())
+            resident.addProperty("fleeNear", manner.fleeNear());
+        if (manner.fleeAway() != usual.fleeAway())
+            resident.addProperty("fleeAway", manner.fleeAway());
+        if (manner.fleeSpeed() != usual.fleeSpeed())
+            resident.addProperty("fleeSpeed", manner.fleeSpeed());
     }
 
     private static String name(Enum<?> value) {

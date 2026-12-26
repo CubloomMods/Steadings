@@ -59,5 +59,14 @@ public final class ResidentConstants {
     /** Ahead of everything else a mob does. */
     public static final int GRUDGE_PRIORITY = -1;
 
+    /** Slowest speed a landmark file may give a resident. */
+    public static final double MIN_SPEED = 0.1;
+
+    /** Fastest speed a landmark file may give a resident. */
+    public static final double MAX_SPEED = 3.0;
+
+    /** Widest chase or flee distance a landmark file may give. */
+    public static final int MAX_RANGE = 128;
+
     private ResidentConstants() {}
 }

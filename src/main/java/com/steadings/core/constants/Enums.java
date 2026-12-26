@@ -212,6 +212,21 @@ public final class Enums {
         WEST
     }
 
+    /** A way something in a building can face, as the building was saved. */
+    public enum Facing {
+        /** The building's front. */
+        NORTH,
+
+        /** Its right side. */
+        EAST,
+
+        /** Its back. */
+        SOUTH,
+
+        /** Its left side. */
+        WEST
+    }
+
     /** A step of world generation a structure can be built at; the names are Minecraft's own. */
     public enum DecorationStep {
         /** The first step. */

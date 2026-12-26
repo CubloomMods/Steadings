@@ -10,6 +10,7 @@ import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
+import com.steadings.core.constants.Enums.Facing;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
@@ -20,6 +21,7 @@ import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Variant;
+import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.shared.Point;
 import java.io.IOException;
@@ -68,6 +70,36 @@ class LandmarkParserTest {
     @Nested
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
+        @Test
+        void parseGivesAResidentTheUsualMannerAndReadsAWrittenOne() {
+            var plain = policyOf(resident("")).manner();
+            var written =
+                    policyOf(
+                                    resident(
+                                            ", \"facing\": \"south\", \"homeSpeed\": 0.5, \"chaseRange\": 32,"
+                                                    + " \"flee\": {\"near\": 8, \"away\": 24, \"speed\": 2}"))
+                            .manner();
+
+            assertEquals(Manner.USUAL, plain);
+            assertEquals(new Manner(Facing.SOUTH, 0.5, 32, 8, 24, 2), written);
+        }
+
+        @Test
+        void parseRejectsAMannerValueOutOfBounds() {
+            for (String field :
+                    List.of(
+                            "\"facing\": \"up\"",
+                            "\"homeSpeed\": 0",
+                            "\"homeSpeed\": 4",
+                            "\"chaseRange\": 129",
+                            "\"flee\": 16",
+                            "\"flee\": {\"near\": 0}",
+                            "\"flee\": {\"away\": 2.5}",
+                            "\"flee\": {\"speed\": \"fast\"}")) {
+                assertTrue(resident(", " + field).landmark().isEmpty(), field);
+            }
+        }
+
         @Test
         void parseGivesTheUsualBuildingSettingsWhenNoneAreWritten() {
             assertEquals(

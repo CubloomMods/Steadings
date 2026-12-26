@@ -50,9 +50,15 @@ final class ResidentSpawner {
             ResidentSlot slot,
             CompoundTag tag) {
         Resident resident = slot.resident();
-        float yaw =
-                rotation.rotate(Direction.NORTH)
-                        .toYRot(); // the front of a template is its north side
+        // Given as the building was saved, where its front is north.
+        Direction saved =
+                switch (slot.resident().policy().manner().facing()) {
+                    case NORTH -> Direction.NORTH;
+                    case EAST -> Direction.EAST;
+                    case SOUTH -> Direction.SOUTH;
+                    case WEST -> Direction.WEST;
+                };
+        float yaw = rotation.rotate(saved).toYRot();
         Optional<Entity> made =
                 EntityMaker.make(
                         level,

@@ -79,6 +79,22 @@ class LandmarkDatapackTest {
     @DisplayName("Method files() behaves correctly")
     class FilesMethod {
         @Test
+        void filesWritesOnlyTheMannerThatDiffersFromTheUsual() {
+            var structure =
+                    structureOf(
+                            "\"residents\": {\"guard\": {\"entity\": \"a:b\", \"facing\": \"west\", \"flee\":"
+                                    + " {\"away\": 30}}}");
+
+            var guard = structure.getAsJsonObject("residents").getAsJsonObject("guard");
+            assertEquals("west", guard.get("facing").getAsString());
+            assertEquals(30, guard.get("fleeAway").getAsInt());
+            assertFalse(guard.has("homeSpeed"));
+            assertFalse(guard.has("chaseRange"));
+            assertFalse(guard.has("fleeNear"));
+            assertFalse(guard.has("fleeSpeed"));
+        }
+
+        @Test
         void filesWritesAFixedRotationAsTurnsAndNothingForARandomOne() {
             for (var written :
                     Map.of("\"north\"", 0, "\"east\"", 1, "\"south\"", 2, "\"west\"", 3)

@@ -7,6 +7,7 @@
 - `/steadings position` gives a block's position in a landmark, ready for the landmark file.
 - `/steadings convert` turns a 0.3.0 template's markers into positions.
 - `rotation`, `step` and `lakeMargin` settings for a landmark's building.
+- Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
 
 ### Changed
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
