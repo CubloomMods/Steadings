@@ -279,10 +279,12 @@ public final class RealAnchors {
                     .flatMap(record -> record.real().orElseThrow().settings().drops())
                     .ifPresent(table -> {
                         BlockState state = level.getBlockState(pos);
-                        event.getAffectedBlocks().remove(pos);
                         spoils(level, pos, state, ItemStack.EMPTY, null, table)
-                                .forEach(stack -> Block.popResource(level, pos, stack));
-                        level.removeBlock(pos, false);
+                                .ifPresent(stacks -> {
+                                    event.getAffectedBlocks().remove(pos);
+                                    stacks.forEach(stack -> Block.popResource(level, pos, stack));
+                                    level.removeBlock(pos, false);
+                                });
                     });
         }
     }
@@ -445,15 +447,18 @@ public final class RealAnchors {
                 at(level, event.getPos())
                         .flatMap(record -> record.real().orElseThrow().settings().drops());
         if (table.isEmpty()) return;
-        event.getDrops().clear();
-        event.setDroppedExperience(0);
-        spoils(
+        Optional<List<ItemStack>> rolled =
+                spoils(
                         level,
                         event.getPos(),
                         event.getState(),
                         event.getTool(),
                         event.getBreaker(),
-                        table.get())
+                        table.get());
+        if (rolled.isEmpty()) return;
+        event.getDrops().clear();
+        event.setDroppedExperience(0);
+        rolled.get()
                 .forEach(stack ->
                         event.getDrops()
                                 .add(
@@ -465,30 +470,45 @@ public final class RealAnchors {
                                                 stack)));
     }
 
-    /** What a landmark's loot table gives for its anchor, which never includes the anchor block. */
-    private static List<ItemStack> spoils(
+    /**
+     * What a landmark's loot table gives for its anchor, which never includes the anchor block.
+     * Empty when the table could not be rolled, so that the block keeps its own drops.
+     */
+    private static Optional<List<ItemStack>> spoils(
             ServerLevel level,
             BlockPos pos,
             BlockState state,
             ItemStack tool,
             Entity breaker,
             String table) {
-        LootParams params =
-                new LootParams.Builder(level)
-                        .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
-                        .withParameter(LootContextParams.BLOCK_STATE, state)
-                        .withParameter(LootContextParams.TOOL, tool)
-                        .withOptionalParameter(LootContextParams.THIS_ENTITY, breaker)
-                        .create(LootContextParamSets.BLOCK);
-        return level
-                .getServer()
-                .reloadableRegistries()
-                .getLootTable(
-                        ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table)))
-                .getRandomItems(params)
-                .stream()
-                .filter(stack -> !stack.is(Steadings.ANCHOR.get().asItem()))
-                .toList();
+        try {
+            LootParams params =
+                    new LootParams.Builder(level)
+                            .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                            .withParameter(LootContextParams.BLOCK_STATE, state)
+                            .withParameter(LootContextParams.TOOL, tool)
+                            .withOptionalParameter(LootContextParams.THIS_ENTITY, breaker)
+                            .create(LootContextParamSets.BLOCK);
+            return Optional.of(
+                    level
+                            .getServer()
+                            .reloadableRegistries()
+                            .getLootTable(
+                                    ResourceKey.create(
+                                            Registries.LOOT_TABLE, ResourceLocation.parse(table)))
+                            .getRandomItems(params)
+                            .stream()
+                            .filter(stack -> !stack.is(Steadings.ANCHOR.get().asItem()))
+                            .toList());
+        } catch (RuntimeException broken) {
+            // The table can be another mod's, which must not stop the server.
+            Steadings.LOG.error(
+                    "Could not roll the loot table '{}' for the anchor at {}",
+                    table,
+                    pos.toShortString(),
+                    broken);
+            return Optional.empty();
+        }
     }
 
     /**

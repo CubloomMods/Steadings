@@ -11,8 +11,10 @@ import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.instance.RealAnchor;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -39,6 +41,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class LandmarkLifecycle {
     private final Map<ResourceKey<Level>, LongLinkedOpenHashSet> loaded = new HashMap<>();
 
+    /** Landmarks that could not be recorded, so that each is reported once and not tried again. */
+    private final Set<String> failed = new HashSet<>();
+
     private final ResidentLifecycle residents;
 
     private final LandmarkEvents events;
@@ -54,7 +59,10 @@ public final class LandmarkLifecycle {
         bus.addListener(this::chunkLoaded);
         bus.addListener(this::chunkUnloaded);
         bus.addListener(this::tick);
-        bus.addListener((ServerStoppedEvent event) -> loaded.clear());
+        bus.addListener((ServerStoppedEvent event) -> {
+            loaded.clear();
+            failed.clear();
+        });
     }
 
     /** Only queues the chunk: the world may not be read safely while it loads. */
@@ -130,7 +138,20 @@ public final class LandmarkLifecycle {
         for (StructurePiece piece : start.getPieces()) {
             if (piece instanceof PoolElementStructurePiece element
                     && element.getElement() instanceof ResidentElement residents) {
-                register(level, data, type.toString(), startChunk, element, residents);
+                String key = level.dimension().location() + " " + type + " " + start.getChunkPos();
+                if (failed.contains(key)) return;
+                try {
+                    register(level, data, type.toString(), startChunk, element, residents);
+                } catch (RuntimeException broken) {
+                    // A template can hold another mod's content, which must not stop the server.
+                    failed.add(key);
+                    Steadings.LOG.error(
+                            "Could not record the landmark '{}' in chunk {}, so it has no residents"
+                                    + " or anchor until the server starts again",
+                            type,
+                            start.getChunkPos(),
+                            broken);
+                }
                 return;
             }
         }
