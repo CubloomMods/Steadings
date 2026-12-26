@@ -1,10 +1,10 @@
 {
-  "commit": "f992af22b1ab2ab1561be8a952714dc817e70f6b",
+  "commit": "bbc5685404cd06e034b81fd4d032eff1757d565c",
   "files": {
     "architectures/clean.md": "aa478cc6daa90900c96e360308e55a857baf6436036617c1eb6bda09cfab569e",
-    "architectures/feature-first.md": "cd13b61f11d53d48baab0521156b3a2bba697d5dc1ec46d752e4bb7611a1d94a",
+    "architectures/feature-first.md": "6278b3b2180e84e610e57c64764056a0a5a57dbd91ab615410209aaf6125812f",
     "architectures/state-and-contracts.md": "f377ed73ab577c4e08d77c5bc4eafafc2770bbfff8df04e50b5ece07e4847f5f",
-    "frameworks/neoforge.md": "1d30f19d09b2ef00c1b870455d869338f103f133a4191a011abaccaa3b290308",
+    "frameworks/neoforge.md": "45ee35d748700407b461c1fc5ed4fcba74b18338219fca54e7d89d0763fc3726",
     "generic/answers.md": "8acdce919f67370d4b6dd547c543e73bdfcf5283510a7877f9d0b4f5792eaf93",
     "generic/commit-checks.md": "01ec317422fdac5de58588ef7c421d701b6e162a1a409222e5b44ee88365fbc8",
     "generic/documentation.md": "23e6c5b1c354414bd33ca759aa847e9f5c4797b88cae04b9a108f5a34b2917b9",
@@ -15,7 +15,7 @@
     "generic/style.md": "fdc65195f1d97cbce7d50603f73c9cd172e404991c274242f608b0b3e32dc21f",
     "generic/testing.md": "ca1689521a9912e8346540fea81e3f68dffdc35f00f5ce605e087aab9667d737",
     "generic/writing-rules.md": "41cb6cc3a32b40345cb67532b2e5346c0c55db5ad1b1a2934308a581576af834",
-    "languages/java.md": "ed9a887374e380797585638845b1408f9e25a77992247a4168a2ed6e65964da1",
+    "languages/java.md": "a7cec8bfbc37f81e744bd61b81510abd4f5c9dfe4fe4796a3e3305fc1ecd60fd",
     "profiles/java-neoforge.md": "39b28ded9213860d2c7e3f42f0854b9903fdc76e4637d2daac81890e417ffada"
   },
   "modules": [
