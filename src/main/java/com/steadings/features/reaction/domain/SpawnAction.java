@@ -2,18 +2,16 @@ package com.steadings.features.reaction.domain;
 
 import java.util.Optional;
 
-/**
- * @param count how many arrive each time
- * @param maxAlive how many of this action's arrivals may be alive at once in one landmark
- * @param at the slot whose position they arrive at; otherwise the event's resident's, or the
- *     landmark
- * @param attack whether they go after the responsible player
- */
+/** Brings new mobs to a landmark. */
 public record SpawnAction(
         String entity,
         Optional<String> nbt,
+        /** How many arrive each time. */
         int count,
+        /** How many of this action's arrivals may be alive at once in one landmark. */
         int maxAlive,
+        /** The slot they arrive at; otherwise the event's resident's position, or the landmark. */
         Optional<String> at,
+        /** Whether they go after the responsible player. */
         boolean attack)
         implements Action {}

@@ -17,10 +17,9 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
 
 /**
- * Offers the configured landmarks as a required datapack. Minecraft makes a new pack repository for
- * every world it loads, and with it a new source; the source reads the configuration the first time
- * its pack is opened and keeps that snapshot, so world generation and residents agree, nothing is
- * read while generating, and /reload changes nothing.
+ * Offers the configured landmarks as a required datapack. Each world load gets a new source, which
+ * reads the configuration once and keeps it: world generation and residents agree, nothing is read
+ * while generating, and /reload changes nothing.
  */
 public final class LandmarkPackSource implements RepositorySource {
     private final String namespace;

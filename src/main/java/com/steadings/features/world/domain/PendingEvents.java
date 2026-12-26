@@ -29,10 +29,9 @@ public final class PendingEvents {
     }
 
     /**
-     * Hands events over one by one. What happens while one is handled counts as caused by it. A
-     * reaction may set off reactions once; what those set off is not handed over, or a rule that
-     * hurts a resident would answer itself for ever. A destruction is always handed over, as it can
-     * only happen once.
+     * Hands events over one by one; what happens meanwhile counts as caused by the one handled. A
+     * reaction may set off reactions only once, so that no rule answers itself for ever. A
+     * destruction is always handed over, as it happens only once.
      */
     public void deliver(
             List<LandmarkEvent> due,
@@ -62,14 +61,9 @@ public final class PendingEvents {
     }
 
     /**
-     * Empties the queue, so that whatever happens while the result is delivered waits for the next
-     * time.
-     *
-     * @param actedOn whether anything answers an event, such as a landmark's reactions
-     * @param commit saves a dimension's landmark state; asked once, and only for a dimension with a
-     *     durable event that is acted on
-     * @return what may be delivered: such an event of a dimension that could not be saved is lost
-     *     rather than repeated later
+     * Empties the queue and returns what may be delivered. {@code actedOn} says whether anything
+     * answers an event; {@code commit} saves a dimension's state, once and only for durable events
+     * acted on. Such events of a dimension that cannot be saved are lost rather than repeated.
      */
     public List<LandmarkEvent> take(Predicate<LandmarkEvent> actedOn, Predicate<String> commit) {
         List<LandmarkEvent> taken = List.copyOf(events);

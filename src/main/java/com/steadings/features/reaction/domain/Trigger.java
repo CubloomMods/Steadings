@@ -4,19 +4,16 @@ import com.steadings.core.constants.Enums.LandmarkEventKind;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * What rules are matched against.
- *
- * @param slot the slot of the resident it happened to
- * @param player who is responsible
- * @param name their name, only while they are online and it is safe to put into a command
- * @param afterDestruction the landmark was already destroyed when the event was noticed
- * @param now game time
- */
+/** What rules are matched against. */
 public record Trigger(
         LandmarkEventKind kind,
+        /** The slot of the resident it happened to. */
         Optional<String> slot,
+        /** Who is responsible. */
         Optional<UUID> player,
+        /** Their name, only while online and safe to put into a command. */
         Optional<String> name,
+        /** Whether the landmark was already destroyed when the event was noticed. */
         boolean afterDestruction,
+        /** The game time. */
         long now) {}

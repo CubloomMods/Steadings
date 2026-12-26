@@ -2,15 +2,14 @@ package com.steadings.features.reaction.domain;
 
 import java.util.Optional;
 
-/**
- * What must hold for a rule to fire.
- *
- * @param atLeast least standing the responsible player needs
- * @param atMost most standing the responsible player may have
- * @param destroyed whether the landmark had to be destroyed already when the event was noticed
- */
+/** What must hold for a rule to fire. */
 public record Condition(
-        Optional<Integer> atLeast, Optional<Integer> atMost, Optional<Boolean> destroyed) {
+        /** The least standing the responsible player needs. */
+        Optional<Integer> atLeast,
+        /** The most standing the responsible player may have. */
+        Optional<Integer> atMost,
+        /** Whether the landmark had to be destroyed when the event was noticed. */
+        Optional<Boolean> destroyed) {
     /** A condition that always holds. */
     public static final Condition NONE =
             new Condition(Optional.empty(), Optional.empty(), Optional.empty());

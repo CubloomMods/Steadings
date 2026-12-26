@@ -12,23 +12,13 @@ import java.util.Optional;
 /**
  * One landmark as a pack creator defined it in landmarks/&lt;id&gt;.json. Already validated: every
  * value is one Minecraft accepts.
- *
- * @param variants the buildings it can generate as, at least one, each template once
- * @param biomes biome ids, or tags starting with '#'
- * @param maxHeightDifference how uneven, in blocks, the ground under it may be; {@link
- *     #ANY_TERRAIN} skips the check
- * @param allowWater whether it may stand on water or lava; only false with {@link
- *     SurfaceHeightmap#WORLD_SURFACE_WG}, the one heightmap that would put it on top
- * @param minDistance least distance, in chunks, to the start of a different Steadings landmark
- * @param loot loot table ids by the name of the containers that get them
- * @param reactions what it does about what happens to it
- * @param anchor how its anchor looks and behaves
- * @param building how its building is put into the world
  */
 public record Landmark(
         String id,
         boolean enabled,
+        /** The buildings it can generate as, at least one, each template once. */
         List<Variant> variants,
+        /** Biome ids, or tags starting with '#'. */
         List<String> biomes,
         int spacing,
         int separation,
@@ -37,14 +27,24 @@ public record Landmark(
         TerrainAdaptation terrainAdaptation,
         SurfaceHeightmap heightmap,
         int yOffset,
+        /** How uneven, in blocks, the ground may be; {@link #ANY_TERRAIN} skips the check. */
         int maxHeightDifference,
+        /**
+         * Whether it may stand on liquid; only false with {@link
+         * SurfaceHeightmap#WORLD_SURFACE_WG}.
+         */
         boolean allowWater,
+        /** The least chunks to the start of a different Steadings landmark. */
         int minDistance,
         Map<String, Resident> residents,
+        /** Loot table ids by the name of the containers that get them. */
         Map<String, String> loot,
         Optional<ExclusionZone> exclusionZone,
+        /** What it does about what happens to it. */
         Reactions reactions,
+        /** How its anchor looks and behaves. */
         AnchorSettings anchor,
+        /** How its building is put into the world. */
         Building building) {
 
     public Landmark {

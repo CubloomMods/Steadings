@@ -5,23 +5,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * One reaction of a landmark to a kind of event.
- *
- * @param of slots the event must have happened to; empty for any
- * @param once fires only once, for each player or for the landmark
- * @param cooldownSeconds least time between two firings; 0 for none
- * @param cooldownPer who shares that time
- * @param repeatable the creator's word that its commands may run again and again
- * @param then what it does, in order
- */
+/** One reaction of a landmark to a kind of event. */
 public record Rule(
+        /** The slots the event must have happened to; empty for any. */
         Set<String> of,
         Condition condition,
+        /** Fires only once, for each player or for the landmark. */
         Optional<Scope> once,
+        /** The least time between two firings; 0 for none. */
         int cooldownSeconds,
+        /** Who shares that time. */
         Scope cooldownPer,
+        /** The creator's word that its commands may run again and again. */
         boolean repeatable,
+        /** What it does, in order. */
         List<Action> then) {
     public Rule {
         of = Set.copyOf(of);

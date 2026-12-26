@@ -10,10 +10,9 @@ import java.util.Optional;
 import java.util.function.ToIntFunction;
 
 /**
- * The random choices of one landmark at one chunk. Each is a pure function of the world seed, the
- * landmark id and the chunk, so it is the same whenever and in whatever order it is asked for.
- * Minecraft's own structure random is not used: every structure starting in a chunk gets the same
- * one. Changing anything here moves or changes landmarks in existing worlds.
+ * The random choices of one landmark at one chunk, each a pure function of the world seed, landmark
+ * id and chunk. Minecraft's structure random is not used, as every structure starting in a chunk
+ * gets the same one. Changing anything here moves landmarks in existing worlds.
  */
 public final class PlacementDraw {
 

@@ -13,37 +13,38 @@ import java.util.Optional;
 /**
  * What one landmark's anchor is and how it behaves; absent values follow {@code block}, or else the
  * plain anchor. Generated landmarks keep its JSON, which AnchorSettingsParser reads back.
- *
- * @param block block the anchor is, optionally with properties such as {@code
- *     minecraft:oak_log[axis=x]}
- * @param hardness {@code -1} cannot be mined
- * @param light light it gives off, 0 to 15
- * @param soundsLike block whose step and break sounds it has
- * @param ambientSound sound event heard now and then near it
- * @param particle particle seen now and then around it
- * @param contact what each face does to a living thing that touches it
- * @param sink how deep, in sixteenths of a block, one sinks into its top
- * @param drops loot table that says what it drops, in place of what {@code block} drops
- * @param flammable whether fire takes it, in place of what {@code block} does
- * @param quicksand whether one sinks through it, as through powder snow
- * @param ambienceRange how near, in blocks, a player must be for its particles and sound
- * @param ambienceRate how often they happen, compared with the usual
  */
 public record AnchorSettings(
+        /**
+         * The block the anchor is, optionally with properties, such as {@code
+         * minecraft:oak_log[axis=x]}.
+         */
         Optional<String> block,
+        /** {@code -1} cannot be mined. */
         Optional<Float> hardness,
         Optional<Float> blastResistance,
         Optional<AnchorTool> tool,
+        /** The light it gives off, 0 to 15. */
         Optional<Integer> light,
+        /** The block whose step and break sounds it has. */
         Optional<String> soundsLike,
+        /** A sound event heard now and then near it. */
         Optional<String> ambientSound,
+        /** A particle seen now and then around it. */
         Optional<String> particle,
+        /** What each face does to a living thing that touches it. */
         Map<Side, Contact> contact,
+        /** How deep, in sixteenths of a block, one sinks into its top. */
         Optional<Integer> sink,
+        /** The loot table that says what it drops, in place of what {@code block} drops. */
         Optional<String> drops,
+        /** Whether fire takes it, in place of what {@code block} does. */
         Optional<Boolean> flammable,
+        /** Whether one sinks through it, as through powder snow. */
         Optional<Boolean> quicksand,
+        /** How near, in blocks, a player must be for its particles and sound. */
         Optional<Float> ambienceRange,
+        /** How often they happen, compared with the usual. */
         Optional<Float> ambienceRate) {
 
     /** An anchor with nothing written for it. */
@@ -135,11 +136,9 @@ public record AnchorSettings(
     }
 
     /**
-     * One of fire's numbers for the anchor: how readily it burns away, or how fast fire spreads
-     * from it.
-     *
-     * @param own its block's number, 0 for one fire leaves alone
-     * @param burnable the number for {@code "flammable": true} on a block that would not burn
+     * One of fire's numbers for the anchor, such as how readily it burns away. {@code own} is its
+     * block's number, 0 for one fire leaves alone; {@code burnable} is used for {@code "flammable":
+     * true} on a block that would not burn.
      */
     public int fire(int own, int burnable) {
         if (flammable.isEmpty()) return own;

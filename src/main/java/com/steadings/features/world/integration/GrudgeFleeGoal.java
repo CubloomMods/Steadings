@@ -27,10 +27,9 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Walks a mob away from a nearby player its slot is to flee, with Minecraft's own path finding. It
- * heads for where a path really ends, and picks again when it stops getting anywhere, so that a
- * wall does not hold it. A mob that moves by memory gets a walk target instead, or its brain would
- * steer it back.
+ * Walks a mob away from a player its slot is to flee. It heads for where a path really ends and
+ * picks again when it stops getting anywhere, so a wall does not hold it. A mob that moves by
+ * memory gets a walk target, or its brain would steer it back.
  */
 final class GrudgeFleeGoal extends Goal {
 

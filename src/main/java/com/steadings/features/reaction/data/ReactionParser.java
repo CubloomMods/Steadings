@@ -62,10 +62,9 @@ public final class ReactionParser {
     private final List<String> warnings;
 
     /**
-     * @param slots the slot names the landmark has residents for
-     * @param snbtKeys the top-level keys of an SNBT compound; throws IllegalArgumentException when
-     *     the text is not one
-     * @param warnings where to report what is allowed but probably not meant
+     * Reads rules for a landmark with these resident slots and reports odd but allowed input to
+     * {@code warnings}. {@code snbtKeys} gives the top-level keys of an SNBT compound and throws
+     * IllegalArgumentException when the text is not one.
      */
     public ReactionParser(
             Predicate<String> slots,

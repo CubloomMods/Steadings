@@ -5,11 +5,9 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Which of two landmarks in conflict gets the place: two different ones that are too close, or any
- * two whose buildings would overlap. A candidate yields to any higher ranked one that could
- * generate there, whether or not that one in turn yields to a third. This needs no memory of what
- * has generated, does not depend on the order of the questions and never chains further than the
- * neighbours; the cost is that a place is now and then left empty.
+ * Which of two landmarks gets the place when they are too close or would overlap. A candidate
+ * yields to any higher ranked one that could generate there, so nothing generated is remembered and
+ * order does not matter; the cost is a place now and then left empty.
  */
 public final class Spacing {
     private Spacing() {}
@@ -28,11 +26,9 @@ public final class Spacing {
     }
 
     /**
-     * Whether a winner in conflict, and able to generate, really takes the place. Two buildings
-     * whose heights follow different rules, such as one underground and one on the surface, can
-     * share columns without ever touching.
-     *
-     * @param sameGround whether both get their height from the same surface
+     * Whether a winner in conflict, able to generate, really takes the place: two buildings whose
+     * heights follow different rules can share columns without touching. {@code sameGround} is
+     * whether both take their height from the same surface.
      */
     public static boolean clashes(
             Candidate self,

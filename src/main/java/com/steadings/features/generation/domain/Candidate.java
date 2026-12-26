@@ -1,18 +1,17 @@
 package com.steadings.features.generation.domain;
 
-/**
- * A chunk where a landmark could start.
- *
- * @param minDistance how many chunks this landmark wants between itself and the start of a
- *     different Steadings landmark
- * @param footprint the ground its building would cover there
- */
+/** A chunk where a landmark could start. */
 public record Candidate(
         String landmark,
         int chunkX,
         int chunkZ,
+        /**
+         * The chunks this landmark wants between its start and that of a different Steadings
+         * landmark.
+         */
         int minDistance,
         long priority,
+        /** The ground its building would cover there. */
         Footprint footprint) {
     /** Whether both are the same landmark in the same chunk. */
     public boolean samePlace(Candidate other) {

@@ -33,10 +33,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Hands generated structures over to the landmark state. A chunk load only queues the chunk,
- * because the world must not be touched from that event; the next server tick registers the
- * landmarks that start in it, confirms the anchors that are in it and passes its waiting resident
- * slots on.
+ * Hands generated structures to the landmark state. A chunk load only queues the chunk, as the
+ * world must not be touched from that event; the next tick registers its landmarks, confirms its
+ * anchors and passes its waiting resident slots on.
  */
 public final class LandmarkLifecycle {
     private final Map<ResourceKey<Level>, LongLinkedOpenHashSet> loaded = new HashMap<>();

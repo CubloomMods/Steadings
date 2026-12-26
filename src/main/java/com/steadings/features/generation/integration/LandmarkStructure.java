@@ -43,14 +43,9 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
 /**
- * A landmark as a structure: one template out of its variants, centred on the start chunk.
- * Minecraft's structure set decides which chunks are asked; this decides whether something
- * generates there and what.
- *
- * <p>Everything is worked out from the world seed, the registries, the biome source and the terrain
- * noise. No chunk is read, so the answer is the same whenever it is asked, on any thread, and a
- * neighbour's answer can be worked out from here. The one thing remembered is ground heights, which
- * only saves working them out again.
+ * A landmark as a structure: one of its variants' templates, centred on a chunk the structure set
+ * asks about. The answer comes from seed, registries, biomes and terrain noise, never from chunks,
+ * so it is the same whenever it is asked, on any thread.
  */
 public final class LandmarkStructure extends Structure {
 

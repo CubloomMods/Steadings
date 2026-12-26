@@ -118,11 +118,8 @@ public final class RealAnchor {
     }
 
     /**
-     * One more tick without the falling entity.
-     *
-     * @param readable whether it would have been found where it was last, without which the count
-     *     starts over
-     * @return whether it has been missing long enough to be given up
+     * Counts one more tick without the falling entity, starting over when {@code readable} is
+     * false: it would not have been found where it was last. Returns whether to give it up.
      */
     public boolean missed(boolean readable) {
         missing = readable ? missing + 1 : 0;

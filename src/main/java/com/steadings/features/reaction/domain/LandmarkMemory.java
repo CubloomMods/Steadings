@@ -92,13 +92,9 @@ public final class LandmarkMemory {
     }
 
     /**
-     * Adds one whose place is reserved. Only a clean refusal frees the place: after an error the
-     * one may well be in the world, so it stays counted. One that turns out not to be there is
-     * dropped later, like any that vanished.
-     *
-     * @param add puts it into the world, saying whether it was accepted; what it throws is passed
-     *     on
-     * @return whether it was accepted
+     * Adds one whose place is reserved, running {@code add}, which says whether it was accepted and
+     * whose exceptions pass through. Only a clean refusal frees the place: after an error the one
+     * may be in the world, so it stays counted until it is seen to have vanished.
      */
     public boolean arrive(UUID id, BooleanSupplier add) {
         boolean accepted = add.getAsBoolean();

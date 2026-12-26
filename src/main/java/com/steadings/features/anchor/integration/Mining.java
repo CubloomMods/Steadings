@@ -16,11 +16,9 @@ public final class Mining {
     private Mining() {}
 
     /**
-     * The block it is mined as, so that the tool's speed, enchantments and effects count as they do
-     * for that one.
-     *
-     * @param own the block it is
-     * @param bare a block no tool is for, for {@code "tool": "none"}
+     * The block it is mined as, so that tool speed, enchantments and effects count as for that one.
+     * {@code own} is the block it is; {@code bare}, a block no tool is for, is for {@code "tool":
+     * "none"}.
      */
     public static BlockState minedAs(AnchorSettings settings, BlockState own, BlockState bare) {
         return settings.tool()

@@ -9,15 +9,14 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Where things go in one building, counted from the template's corner and before it is turned.
- *
- * @param residents the places of each resident slot, by slot name
- * @param loot the containers that get each loot table, by the name in "loot"
- * @param anchor where the anchor goes, if the building has one
- */
+/** Where things go in one building, counted from the template's corner and before it is turned. */
 public record Positions(
-        Map<String, List<Point>> residents, Map<String, List<Point>> loot, Optional<Point> anchor) {
+        /** The places of each resident slot, by slot name. */
+        Map<String, List<Point>> residents,
+        /** The containers that get each loot table, by the name in "loot". */
+        Map<String, List<Point>> loot,
+        /** Where the anchor goes, if the building has one. */
+        Optional<Point> anchor) {
     /** A building with nothing placed in it. */
     public static final Positions NONE = new Positions(Map.of(), Map.of(), Optional.empty());
 

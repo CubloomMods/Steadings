@@ -10,12 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 /**
- * The block a creator puts in a template to mark the anchor. A landmark that names a "block" has
- * that block placed there instead, and this one is never seen. Without settings it stays, and
- * losing it destroys the landmark: Minecraft calls onRemove for every change of a loaded chunk's
- * block (player, explosion, mob, command), so no block events and no scanning are needed. World
- * generation does not call it. onRemove does not say who did it, so the two removals that can name
- * a player say so around it.
+ * The block a creator puts in a template to mark the anchor; a named "block" replaces it. Without
+ * settings it stays, and any removal destroys the landmark: Minecraft calls onRemove for every
+ * block change of a loaded chunk, though not in world generation and without saying who did it.
  */
 public final class AnchorBlock extends Block {
     private final AnchorRemovals events;

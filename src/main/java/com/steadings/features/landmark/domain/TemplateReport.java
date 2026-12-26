@@ -4,15 +4,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * What checking a landmark's installed templates found.
- *
- * @param fatal why the landmark cannot generate
- * @param warnings what will not work as written
- * @param containers block ids at each loot name's positions
- */
+/** What checking a landmark's installed templates found. */
 public record TemplateReport(
-        List<String> fatal, List<String> warnings, Map<String, Set<String>> containers) {
+        /** Why the landmark cannot generate. */
+        List<String> fatal,
+        /** What will not work as written. */
+        List<String> warnings,
+        /** Block ids at each loot name's positions. */
+        Map<String, Set<String>> containers) {
     public TemplateReport {
         fatal = List.copyOf(fatal);
         warnings = List.copyOf(warnings);

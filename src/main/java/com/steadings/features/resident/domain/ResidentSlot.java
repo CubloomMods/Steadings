@@ -131,12 +131,9 @@ public final class ResidentSlot {
     }
 
     /**
-     * A conversion can follow the death of the one converting. If the outcome then did not join the
-     * world, the death was final. A living resident's outcome is not asked about, because the game
-     * may announce it before adding it.
-     *
-     * @return whether the one who turned into another was this slot's resident, who now lives on as
-     *     the outcome
+     * Moves the slot to what its resident turned into, and returns whether {@code from} was that
+     * resident. A conversion can follow a death: the death was final if the outcome is not in the
+     * world. A living resident's outcome is not asked about, as it may be announced early.
      */
     public boolean converted(UUID from, UUID to, boolean outcomeInWorld) {
         if (departed || !occupant.equals(Optional.of(from)) || (!alive && !outcomeInWorld))

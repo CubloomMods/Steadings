@@ -7,22 +7,22 @@ import java.util.UUID;
 /**
  * Something that happened to a generated landmark, as values only. The dimension, type and start
  * chunk identify the landmark.
- *
- * @param resident the resident it happened to; absent for the landmark itself
- * @param player who is responsible, when that is known for certain; they may be offline by the time
- *     the event arrives
- * @param afterDestruction whether the landmark was already destroyed when this was noticed; asking
- *     the landmark at delivery would get a hit wrong that came with the blast that took the anchor
- * @param depth how many reactions led to this one: 0 for what the game did by itself
  */
 public record LandmarkEvent(
         LandmarkEventKind kind,
         String dimension,
         String type,
         long startChunk,
+        /** The resident it happened to; absent for the landmark itself. */
         Optional<ResidentRef> resident,
+        /** Who is responsible, when certain; maybe offline by the time it arrives. */
         Optional<UUID> player,
+        /**
+         * Whether the landmark was destroyed when noticed; asking at delivery would be wrong after
+         * a blast.
+         */
         boolean afterDestruction,
+        /** How many reactions led to this one: 0 for what the game did by itself. */
         int depth) {
     /** Something the game did by itself. */
     public LandmarkEvent(

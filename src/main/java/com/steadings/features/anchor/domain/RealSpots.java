@@ -53,11 +53,8 @@ public final class RealSpots {
     }
 
     /**
-     * As {@link #set}, for one part of a dimension only, such as a chunk, as a client is told of
-     * it.
-     *
-     * @param part whether a position belongs to that part
-     * @param positions what is in that part now
+     * As {@link #set}, for the part of a dimension that {@code part} accepts, such as a chunk a
+     * client is told of. {@code positions} is what is in that part now.
      */
     public Set<Long> replace(
             Object dimension, LongPredicate part, Map<Long, AnchorSettings> positions) {

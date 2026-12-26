@@ -11,14 +11,13 @@ import java.util.Set;
 /**
  * What a look into a template file found: its size and blocks, why it cannot be used, or what will
  * not work well.
- *
- * @param size how many blocks it measures along each axis
- * @param blocks the block id at each position the template holds, air included
- * @param keepable the positions whose own block can be the anchor
  */
 public record TemplateCheck(
+        /** How many blocks it measures along each axis. */
         Point size,
+        /** The block id at each position the template holds, air included. */
         Map<Point, String> blocks,
+        /** The positions whose own block can be the anchor. */
         Set<Point> keepable,
         Optional<String> problem,
         Optional<String> warning) {

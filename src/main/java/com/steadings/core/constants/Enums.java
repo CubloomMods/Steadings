@@ -122,12 +122,9 @@ public final class Enums {
         ENVIRONMENT;
 
         /**
-         * Damage by another living thing that is neither a player nor a hostile mob (a wolf, a
-         * golem, a bee) is none of these.
-         *
-         * @param byPlayer a player is responsible, directly or through a projectile or explosion
-         * @param byEnemy a mob Minecraft marks as an enemy is responsible
-         * @param byLiving any living entity is responsible
+         * Which protection covers damage with these causes, if any: a living thing that is neither
+         * player nor hostile mob is none. {@code byPlayer} counts who is responsible, as through a
+         * projectile.
          */
         public static Optional<Protection> against(
                 boolean byPlayer, boolean byEnemy, boolean byLiving) {

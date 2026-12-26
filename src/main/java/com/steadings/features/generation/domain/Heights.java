@@ -5,12 +5,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntSupplier;
 
 /**
- * Ground heights already worked out, up to a limit. A height comes from the terrain noise, which is
- * slow and always gives the same answer in one world and dimension, so forgetting one only costs
- * time and never changes a result. One instance belongs to one dimension of one world and may be
- * asked from any thread.
- *
- * @param <K> which height is meant
+ * Ground heights already worked out, up to a limit, for one dimension of one world, from any
+ * thread. They come from terrain noise, which is slow and always answers the same, so forgetting
+ * one only costs time. {@code K} says which height is meant.
  */
 public final class Heights<K> {
 

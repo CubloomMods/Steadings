@@ -6,18 +6,15 @@ import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Trigger;
 import java.util.function.BiConsumer;
 
-/**
- * What one run of the reaction rules needs.
- *
- * @param reactions the rules of the landmark the event belongs to
- * @param memory the landmark's standing, once-only marks and cooldowns, which the run changes
- * @param trigger what happened
- * @param stage where the actions are carried out and the changes saved
- * @param failed told of an action that threw while acting; the actions after it still run
- */
+/** What one run of the reaction rules needs. */
 public record RunReactionsParams(
+        /** The rules of the landmark the event belongs to. */
         Reactions reactions,
+        /** Standing, once-only marks and cooldowns, which the run changes. */
         LandmarkMemory memory,
+        /** What happened. */
         Trigger trigger,
+        /** Where the actions are carried out and the changes saved. */
         ReactionStage stage,
+        /** Told of an action that threw while acting; the actions after it still run. */
         BiConsumer<Action, RuntimeException> failed) {}

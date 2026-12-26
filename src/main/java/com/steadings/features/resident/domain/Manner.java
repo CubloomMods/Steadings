@@ -7,22 +7,19 @@ import static com.steadings.core.constants.ResidentConstants.LEAST_RANGE;
 
 import com.steadings.core.constants.Enums.Facing;
 
-/**
- * How a resident stands and moves.
- *
- * @param facing which way it looks when it appears, as the building was saved
- * @param homeSpeed walking speed on its way home
- * @param chaseRange blocks a grudge chase covers at least, however short the mob's own range
- * @param fleeNear how near a player must be for it to flee
- * @param fleeAway how far it looks for a place to flee to
- * @param fleeSpeed how fast it flees, compared with the usual
- */
+/** How a resident stands and moves. */
 public record Manner(
+        /** Which way it looks when it appears, as the building was saved. */
         Facing facing,
+        /** Its walking speed on the way home. */
         double homeSpeed,
+        /** The least blocks a grudge chase covers. */
         double chaseRange,
+        /** How near a player must be for it to flee. */
         double fleeNear,
+        /** How far it looks for a place to flee to. */
         int fleeAway,
+        /** How fast it flees, compared with the usual. */
         double fleeSpeed) {
     /** What a landmark file that says nothing gets. */
     public static final Manner USUAL =
