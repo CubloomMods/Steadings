@@ -118,8 +118,8 @@ class RunReactionsUseCaseTest {
     }
 
     @Nested
-    @DisplayName("Method execute() keeps standing within the landmark's limits")
-    class LandmarkLimits {
+    @DisplayName("Method execute() behaves correctly")
+    class ExecuteMethod {
         @Test
         void executeClampsFavorToTheWrittenRange() {
             Reactions reactions =
@@ -134,11 +134,7 @@ class RunReactionsUseCaseTest {
 
             assertEquals(-5, memory.standing(player));
         }
-    }
 
-    @Nested
-    @DisplayName("Method execute() behaves correctly")
-    class ExecuteMethod {
         @Test
         void executeFollowsTheOrderOfRulesAndActionsAsWritten() {
             run(

@@ -22,27 +22,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class AnchorSettingsParserTest {
-    @Nested
-    @DisplayName("Method parse() accepts effect and ambience values at their bounds")
-    class EffectBounds {
-        @Test
-        void parseAcceptsTheLowestAndHighestValues() {
-            var low =
-                    parse(
-                            "{\"contact\": {\"top\": {\"type\": \"fire\", \"seconds\": 0}},"
-                                    + " \"ambienceRange\": 1, \"ambienceRate\": 0}");
-            var high =
-                    parse(
-                            "{\"contact\": {\"top\": {\"type\": \"fire\", \"seconds\": 60}},"
-                                    + " \"ambienceRange\": 64, \"ambienceRate\": 10}");
-
-            assertEquals(0.0F, low.contact().get(Side.TOP).seconds());
-            assertEquals(Optional.of(0.0F), low.ambienceRate());
-            assertEquals(60.0F, high.contact().get(Side.TOP).seconds());
-            assertEquals(Optional.of(64.0F), high.ambienceRange());
-        }
-    }
-
     private static final String EVERYTHING =
             "{\"block\":\"minecraft:oak_log[axis=x]\",\"hardness\":10.0,\"blastResistance\":6.0,"
                     + "\"tool\":\"axe\",\"light\":7,\"soundsLike\":\"minecraft:white_wool\",\"ambientSound\":\"minecraft:block.beacon.ambient\","
@@ -59,6 +38,49 @@ class AnchorSettingsParserTest {
     @Nested
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
+        @Test
+        void parseReadsKeepAndSavesItAgain() {
+            var settings = AnchorSettingsParser.saved("{\"block\":\"keep\"}", problem -> {});
+
+            assertTrue(settings.keepsBlock());
+            assertEquals("{\"block\":\"keep\"}", AnchorSettingsWriter.json(settings));
+        }
+
+        @Test
+        void parseDoesNotTakeANamedBlockAsKept() {
+            var settings =
+                    AnchorSettingsParser.saved("{\"block\":\"minecraft:stone\"}", problem -> {});
+
+            assertFalse(settings.keepsBlock());
+        }
+
+        @Test
+        void parseRejectsAnyOtherSpellingOfKeep() {
+            for (String block : new String[] {"\"Keep\"", "true"}) {
+                var settings =
+                        AnchorSettingsParser.saved("{\"block\":" + block + "}", problem -> {});
+
+                assertTrue(settings.isEmpty(), block);
+            }
+        }
+
+        @Test
+        void parseAcceptsTheLowestAndHighestValues() {
+            var low =
+                    parse(
+                            "{\"contact\": {\"top\": {\"type\": \"fire\", \"seconds\": 0}},"
+                                    + " \"ambienceRange\": 1, \"ambienceRate\": 0}");
+            var high =
+                    parse(
+                            "{\"contact\": {\"top\": {\"type\": \"fire\", \"seconds\": 60}},"
+                                    + " \"ambienceRange\": 64, \"ambienceRate\": 10}");
+
+            assertEquals(0.0F, low.contact().get(Side.TOP).seconds());
+            assertEquals(Optional.of(0.0F), low.ambienceRate());
+            assertEquals(60.0F, high.contact().get(Side.TOP).seconds());
+            assertEquals(Optional.of(64.0F), high.ambienceRange());
+        }
+
         @Test
         void parseReadsEffectSecondsAndAmbienceAndWritesThemBack() {
             AnchorSettings settings =
@@ -229,36 +251,6 @@ class AnchorSettingsParserTest {
             assertEquals(Optional.empty(), settings.particle());
             assertEquals(Optional.of(7), settings.light());
             assertEquals(Optional.of("minecraft:block.beacon.ambient"), settings.ambientSound());
-        }
-    }
-
-    @Nested
-    @DisplayName("Method parse() behaves correctly for a kept block")
-    class ParseKeptBlock {
-        @Test
-        void parseReadsKeepAndSavesItAgain() {
-            var settings = AnchorSettingsParser.saved("{\"block\":\"keep\"}", problem -> {});
-
-            assertTrue(settings.keepsBlock());
-            assertEquals("{\"block\":\"keep\"}", AnchorSettingsWriter.json(settings));
-        }
-
-        @Test
-        void parseDoesNotTakeANamedBlockAsKept() {
-            var settings =
-                    AnchorSettingsParser.saved("{\"block\":\"minecraft:stone\"}", problem -> {});
-
-            assertFalse(settings.keepsBlock());
-        }
-
-        @Test
-        void parseRejectsAnyOtherSpellingOfKeep() {
-            for (String block : new String[] {"\"Keep\"", "true"}) {
-                var settings =
-                        AnchorSettingsParser.saved("{\"block\":" + block + "}", problem -> {});
-
-                assertTrue(settings.isEmpty(), block);
-            }
         }
     }
 

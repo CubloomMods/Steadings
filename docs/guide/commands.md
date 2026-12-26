@@ -44,6 +44,6 @@ Walk into a generated landmark, look at a block and run:
 /steadings position
 ```
 
-It answers with the block's position in the building, such as `[6, 1, 9]`, ready for `at`. Click the line to copy it. `/steadings position <x> <y> <z>` asks about any block, also from the console.
+It answers with the block's position in the building, such as `[6, 1, 9]`, ready for `at`. Click the line to copy it. `/steadings position <x> <y> <z>` asks about any loaded block, also from the console.
 
 For another mod's building: add a landmark with just the template, find it with `/steadings locate`, walk through it and collect the positions.

@@ -28,13 +28,19 @@ No mixin, no change to structure records and no new state.
 
 `generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against other landmarks and overlapping buildings (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
-`lake` keeps Minecraft's lakes off landmarks. Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter. Each landmark's margin is saved with its structure; below zero the lake is not refused.
+`lake` keeps Minecraft's lakes off landmarks. Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter.
+
+Each landmark's margin is saved with its structure; below zero the lake is not refused.
 
 `instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
-`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor, including how long a side burns and how far and often particles show. The landmark file says where it goes in the building. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts it, or the named block, at its position, turned with the building. With `keep`, the processor leaves the template's block, and registration names it from the template, so from then on it is an ordinary named block. ResidentElement runs the processor first, so that no other processor drops the spot before it.
+`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor, including how long a side burns and how far and often particles show. The landmark file says where it goes in the building.
 
-Without a `block` it is the anchor block.
+- The landmark file's `anchor` object is checked at load: AnchorSettingsParser for its form, AnchorInspector for what the game has.
+- It is carried as text through the datapack and the generated structure.
+- AnchorProcessor, in the piece's processor list, puts the anchor, or the named block, at its position, turned with the building. Without a `block` it is the anchor block.
+- With `keep`, the processor leaves the template's block. Registration names it from the template, so from then on it is an ordinary named block.
+- ResidentElement runs the processor first, so that no other processor drops the spot before it.
 
 A plain anchor, with no settings, reports its own removal from `onRemove`, which covers every block change of a loaded chunk, including ones no NeoForge event announces. An anchor with settings is recorded as a RealAnchor on its landmark, whatever block it is. An ordinary block reports nothing when removed, so RealAnchors looks at each such anchor every tick its chunk is loaded, one block for each landmark, and only for loaded chunks.
 
@@ -68,12 +74,14 @@ There is no public event API.
 - A villager killed by a zombie dies first and converts afterwards, so the pending `died` is taken back. After a death the slot follows a conversion only if the converted mob joined the world. Living conversions are not asked this, because Minecraft announces several before adding the mob.
 - A destroyed landmark's residents still report `attacked` and `died`, so that reactions can differ after destruction. An event records whether the landmark was destroyed when it was noticed: a hit or death in the blast that also takes the anchor is delivered after the landmark is already marked.
 - An event also records how many reactions led to it. What a reaction sets off is delivered once more and no further, so reactions cannot answer themselves for ever; a destruction is always delivered.
-- A `died` or `destroyed` mark (the slot no longer alive, the landmark destroyed) is written to `steadings_landmarks.dat` synchronously, and the event is delivered only if that succeeded. Minecraft's own save writes later and only logs a failure. No event is saved.
+- A `died` or `destroyed` mark (the slot no longer alive, the landmark destroyed) of a landmark with reactions is written to `steadings_landmarks.dat` synchronously, and the event is delivered only if that succeeded. Without reactions it waits for Minecraft's next save. Minecraft's own save writes later and only logs a failure. No event is saved.
 - Guarantee: a saved mark does not produce its event again. Not guaranteed: delivery (a crash, stop or failed write loses it), one transaction with inventories or the world, durability against power loss or faulty disks, or anything after the data file is corrupted, deleted or restored on its own. A consumer must treat delivery as at-most-once on that basis.
 - A save can lag behind the world in either direction, so after a crash a destroyed landmark's anchor block may be back, or a dead resident may return and later be joined by its replacement.
 - Undelivered events are discarded when the server stops. An anchor removed by a tool is unnoticed, and its landmark counts as standing, until its chunk next loads. A resident that takes no health, such as a wolf behind its armor, is not `attacked`.
 
-`reaction` owns what a landmark does about its events. Its limits (Limits: where reinforcements appear, how many live, the standing range) are written in the same `reactions` object, so they are saved and read back with the rules. ReactionParser reads the rules from the landmark file; their JSON is carried as text through the datapack, the generated structure and the landmark record, so a generated landmark keeps its rules. A landmark whose saved text a later version cannot read goes on without reactions.
+`reaction` owns what a landmark does about its events. Its limits (Limits: where reinforcements appear, how many live, the standing range) are written in the same `reactions` object, so they are saved and read back with the rules.
+
+ReactionParser reads the rules from the landmark file; their JSON is carried as text through the datapack, the generated structure and the landmark record, so a generated landmark keeps its rules. A landmark whose saved text a later version cannot read goes on without reactions.
 
 LandmarkMemory holds standing, used `once` marks, cooldowns and reinforcements. RunReactionsUseCase (game-free) matches rules, records every change, saves synchronously when something must not repeat, and only then acts; a failed save puts the state back. ReactionRunner is the game side.
 

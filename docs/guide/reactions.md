@@ -52,6 +52,8 @@ The values shown are what you get without them.
 | `reinforcements.limit` | `1` to `128` | Most alive for one landmark, over all its rules |
 | `standing.min`, `standing.max` | up to `10000` either way, with `0` inside | The range of standing; conditions must lie within it |
 
+Reinforcements take the nearest free places first. With the usual `height`, raising `reach` past about `8` changes nothing, as the 1024 nearest places are all closer.
+
 ### Events and rules
 `reactions` has up to three lists of rules, at most 16 in each.
 
