@@ -2,6 +2,17 @@
 
 How the parts of Steadings fit together.
 
+## Features
+
+| Feature | What it does | Base | Builds on |
+| --- | --- | --- | --- |
+| `landmark` | Configures, generates, remembers and runs landmarks | Yes | `anchor`, `loot`, `resident`, `reaction` |
+| `anchor` | The block that marks a landmark, how it behaves and how it is lost | Yes | none |
+| `resident` | Who lives in a landmark, how they behave and come back | Yes | none |
+| `loot` | Fills a landmark's containers | Yes | none |
+| `reaction` | What a landmark does when attacked or destroyed | Yes | none |
+| `tools` | Commands for modpack creators | No | `landmark`, `resident` |
+
 ## Parts
 
 Code is in `com.steadings.features.<name>`, and code no feature owns is in `shared`. The mod entry point, `mixin` and the public `api` package stay at the root. Each name below is a feature unless it says otherwise.
