@@ -23,7 +23,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -31,9 +30,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Takes what happens to landmarks and hands it to one consumer at the end of the server tick,
- * outside the game code that noticed it. A durable event is handed over only after the state that
- * stops it from happening again is on disk. That state and whatever the consumer changes are not
- * saved in one transaction, so an event can be lost, but a saved one is not produced again.
+ * outside the game code that noticed it. A durable event of a landmark with reactions is handed
+ * over only after the state that stops it from happening again is on disk; one that nothing answers
+ * waits for Minecraft's next save. That state and whatever the consumer changes are not saved in
+ * one transaction, so an event can be lost, but a saved one is not produced again.
  */
 public final class LandmarkEvents implements AnchorRemovals {
     private final PendingEvents pending = new PendingEvents();
@@ -141,7 +141,9 @@ public final class LandmarkEvents implements AnchorRemovals {
 
     private void tick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        List<LandmarkEvent> due = pending.take(dimension -> commit(server, dimension));
+        List<LandmarkEvent> due =
+                pending.take(
+                        next -> hasReactions(server, next), dimension -> commit(server, dimension));
         pending.deliver(
                 due,
                 next -> consumer.accept(server, next),
@@ -149,11 +151,26 @@ public final class LandmarkEvents implements AnchorRemovals {
                         Steadings.LOG.error("Could not handle landmark event {}", next, failed));
     }
 
+    /** Whether the landmark an event happened to has rules that could answer it. */
+    private static boolean hasReactions(MinecraftServer server, LandmarkEvent event) {
+        ServerLevel level = level(server, event.dimension());
+        return level != null
+                && LandmarkSavedData.of(level)
+                        .index()
+                        .get(event.type(), event.startChunk())
+                        .filter(record -> !record.reactions().isEmpty())
+                        .isPresent();
+    }
+
+    /** The loaded dimension of an id, or null when the server has none. */
+    private static ServerLevel level(MinecraftServer server, String dimension) {
+        return server.getLevel(
+                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimension)));
+    }
+
     /** Writes a dimension's landmark state to disk now, and says whether that worked. */
     private static boolean commit(MinecraftServer server, String dimension) {
-        ResourceKey<Level> key =
-                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimension));
-        ServerLevel level = server.getLevel(key);
+        ServerLevel level = level(server, dimension);
         boolean saved = level != null && LandmarkSavedData.of(level).commit(level);
         if (!saved)
             Steadings.LOG.error(

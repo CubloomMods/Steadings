@@ -48,7 +48,7 @@ class PendingEventsTest {
     }
 
     private List<LandmarkEvent> take() {
-        return pending.take(dimension -> committed.add(dimension));
+        return pending.take(event -> true, dimension -> committed.add(dimension));
     }
 
     @Nested
@@ -89,10 +89,22 @@ class PendingEventsTest {
             add(LandmarkEventKind.DESTROYED, "a");
             LandmarkEvent elsewhere = add(LandmarkEventKind.DESTROYED, "b");
 
-            List<LandmarkEvent> delivered = pending.take(dimension -> !dimension.equals("a"));
+            List<LandmarkEvent> delivered =
+                    pending.take(event -> true, dimension -> !dimension.equals("a"));
 
             assertEquals(List.of(hit, elsewhere), delivered);
             assertEquals(List.of(), take());
+        }
+
+        @Test
+        void takeSavesNothingForALastingChangeNothingActsOn() {
+            LandmarkEvent died = add(LandmarkEventKind.DIED, "a");
+
+            List<LandmarkEvent> delivered =
+                    pending.take(event -> false, dimension -> committed.add(dimension));
+
+            assertEquals(List.of(died), delivered);
+            assertEquals(List.of(), committed);
         }
 
         @Test

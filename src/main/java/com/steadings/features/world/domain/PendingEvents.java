@@ -66,18 +66,20 @@ public final class PendingEvents {
      * Empties the queue, so that whatever happens while the result is delivered waits for the next
      * time.
      *
+     * @param actedOn whether anything answers an event, such as a landmark's reactions
      * @param commit saves a dimension's landmark state; asked once, and only for a dimension with a
-     *     durable event
-     * @return what may be delivered: a durable event of a dimension that could not be saved is lost
+     *     durable event that is acted on
+     * @return what may be delivered: such an event of a dimension that could not be saved is lost
      *     rather than repeated later
      */
-    public List<LandmarkEvent> take(Predicate<String> commit) {
+    public List<LandmarkEvent> take(Predicate<LandmarkEvent> actedOn, Predicate<String> commit) {
         List<LandmarkEvent> taken = List.copyOf(events);
         events.clear();
         Map<String, Boolean> saved = new HashMap<>();
         return taken.stream()
                 .filter(event ->
                         !event.kind().durable()
+                                || !actedOn.test(event)
                                 || saved.computeIfAbsent(event.dimension(), commit::test))
                 .toList();
     }

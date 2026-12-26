@@ -29,7 +29,9 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.IOUtilities;
 
 /**
@@ -45,9 +47,6 @@ public final class LandmarkSavedData extends SavedData {
      * Saved entries that could not be read, kept as they were so that saving does not lose them.
      */
     private final List<CompoundTag> unreadable = new ArrayList<>();
-
-    private boolean committing;
-    private boolean committed;
 
     /** The landmark state of a dimension, created empty when it has none. Server thread only. */
     public static LandmarkSavedData of(ServerLevel level) {
@@ -97,44 +96,32 @@ public final class LandmarkSavedData extends SavedData {
     }
 
     /**
-     * Writes this state to disk now and waits for it. Minecraft's own save writes later and only
-     * logs a failure.
+     * Writes this dimension's landmark state to its own file now, and nothing else the dimension
+     * has to save.
      *
-     * @return whether the state is on disk
+     * @return whether it reached the disk; on failure it stays dirty and the cause is logged
      */
     public boolean commit(ServerLevel level) {
-        committing = true;
-        committed = false;
+        File file =
+                DimensionType.getStorageFolder(
+                                level.dimension(),
+                                level.getServer().getWorldPath(LevelResource.ROOT))
+                        .resolve("data")
+                        .resolve(SAVED_DATA_NAME + ".dat")
+                        .toFile();
         try {
-            level.getDataStorage().save();
-        } finally {
-            committing = false;
-        }
-        return committed;
-    }
-
-    /**
-     * Minecraft's save, except during a commit: then the file is written here, whether or not
-     * anything changed since a save.
-     */
-    @Override
-    public void save(File file, HolderLookup.Provider registries) {
-        if (!committing) {
-            super.save(file, registries);
-            return;
-        }
-        try {
-            // An earlier save still on its way must not land on top of this one.
+            // A save still being written in the background must not overwrite this one.
             IOUtilities.waitUntilIOWorkerComplete();
             CompoundTag root = new CompoundTag();
-            root.put("data", save(new CompoundTag(), registries));
+            root.put("data", save(new CompoundTag(), level.registryAccess()));
             NbtUtils.addCurrentDataVersion(root);
             IOUtilities.writeNbtCompressed(root, file.toPath());
             setDirty(false);
-            committed = true;
+            return true;
         } catch (IOException | RuntimeException failed) {
             setDirty();
             Steadings.LOG.error("Could not save {}", file, failed);
+            return false;
         }
     }
 
