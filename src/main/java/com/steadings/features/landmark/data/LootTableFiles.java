@@ -2,6 +2,7 @@ package com.steadings.features.landmark.data;
 
 import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
 import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
+import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLE_PATH;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -16,7 +17,6 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -25,7 +25,6 @@ import java.util.stream.Stream;
  * accepts the contents is known when the server starts.
  */
 final class LootTableFiles {
-    private static final Pattern PATH = Pattern.compile("([a-z0-9_.-]+/)*[a-z0-9_.-]+\\.json");
     private static final Gson GSON = new Gson();
 
     private LootTableFiles() {}
@@ -54,7 +53,7 @@ final class LootTableFiles {
                             .toString()
                             .replace(file.getFileSystem().getSeparator(), "/");
             String where = LOOT_TABLES_FOLDER + "/" + path + ": ";
-            if (!PATH.matcher(path).matches()) {
+            if (!LOOT_TABLE_PATH.matcher(path).matches()) {
                 problems.add(
                         where
                                 + "names use lower case letters, digits, '_', '-' and '.', loot table ignored");

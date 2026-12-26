@@ -2,6 +2,9 @@ package com.steadings.core.constants;
 
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
+import java.util.List;
+import java.util.Set;
+
 /** Named values of the instance code. */
 public final class InstanceConstants {
     /** Name of the saved data file that holds a dimension's landmarks. Changing it loses them. */
@@ -24,6 +27,28 @@ public final class InstanceConstants {
 
     /** The ending of concrete powder block ids. */
     public static final String POWDER = "_powder";
+
+    /** Blocks that turn into one another in ordinary play. */
+    public static final List<Set<String>> BLOCK_FAMILIES =
+            List.of(
+                    Set.of(
+                            "minecraft:dirt",
+                            "minecraft:grass_block",
+                            "minecraft:mycelium",
+                            "minecraft:podzol",
+                            "minecraft:coarse_dirt",
+                            "minecraft:rooted_dirt",
+                            "minecraft:dirt_path",
+                            "minecraft:farmland"),
+                    Set.of("minecraft:sponge", "minecraft:wet_sponge"),
+                    Set.of(
+                            "minecraft:netherrack",
+                            "minecraft:crimson_nylium",
+                            "minecraft:warped_nylium"));
+
+    /** The name prefixes copper takes as it ages or is waxed. */
+    public static final List<String> COPPER_AGES =
+            List.of("waxed_", "exposed_", "weathered_", "oxidized_");
 
     private InstanceConstants() {}
 }

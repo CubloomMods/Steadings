@@ -2,6 +2,9 @@ package com.steadings.core.constants;
 
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
+import java.util.Set;
+import java.util.regex.Pattern;
+
 /** Named values of the resident code. */
 public final class ResidentConstants {
     /** The end time of a grudge that never ends. */
@@ -63,6 +66,26 @@ public final class ResidentConstants {
 
     /** Widest chase or flee distance a landmark file may give. */
     public static final int MAX_RANGE = 128;
+
+    /**
+     * Entity data that decides identity, placement or lifetime: the landmark sets these, a
+     * resident's nbt never does.
+     */
+    public static final Set<String> PROTECTED_NBT_KEYS =
+            Set.of(
+                    "id",
+                    "UUID",
+                    "Pos",
+                    "Motion",
+                    "Rotation",
+                    "OnGround",
+                    "Passengers",
+                    "PersistenceRequired",
+                    "Leash",
+                    "leash");
+
+    /** What a resident slot may be called. */
+    public static final Pattern SLOT_NAME = Pattern.compile("[a-z0-9_]+");
 
     private ResidentConstants() {}
 }

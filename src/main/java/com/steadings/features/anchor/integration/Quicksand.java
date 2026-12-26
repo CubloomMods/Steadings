@@ -1,6 +1,8 @@
 package com.steadings.features.anchor.integration;
 
+import static com.steadings.core.constants.QuicksandConstants.CUSHION;
 import static com.steadings.core.constants.QuicksandConstants.CUSHIONED_FALL;
+import static com.steadings.core.constants.QuicksandConstants.STUCK_SPEED;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
 import net.minecraft.core.BlockPos;
@@ -9,7 +11,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.PowderSnowBlock;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -18,8 +19,6 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 /** Powder snow's rules, for an anchor that swallows: mixins put them on the block. */
 public final class Quicksand {
-    private static final Vec3 STUCK = new Vec3(0.9, 1.5, 0.9);
-    private static final VoxelShape CUSHION = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.9F, 1.0);
 
     private Quicksand() {}
 
@@ -67,7 +66,7 @@ public final class Quicksand {
      */
     public static void catchIn(Level level, BlockPos pos, Entity entity) {
         if (!(entity instanceof LivingEntity) || entity.blockPosition().equals(pos)) {
-            entity.makeStuckInBlock(level.getBlockState(pos), STUCK);
+            entity.makeStuckInBlock(level.getBlockState(pos), STUCK_SPEED);
         }
     }
 }

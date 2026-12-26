@@ -1,5 +1,7 @@
 package com.steadings.features.anchor.data;
 
+import static com.steadings.core.constants.AnchorConstants.ANCHOR_FIELDS;
+import static com.steadings.core.constants.AnchorConstants.BLOCK_STATE;
 import static com.steadings.core.constants.AnchorConstants.KEEP_BLOCK;
 import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RANGE;
 import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RATE;
@@ -10,6 +12,7 @@ import static com.steadings.core.constants.AnchorConstants.MAX_HARDNESS;
 import static com.steadings.core.constants.AnchorConstants.MAX_LIGHT;
 import static com.steadings.core.constants.AnchorConstants.MAX_SINK;
 import static com.steadings.core.constants.AnchorConstants.UNBREAKABLE;
+import static com.steadings.core.constants.ModConstants.RESOURCE_ID;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -28,7 +31,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -37,28 +39,6 @@ import java.util.regex.Pattern;
  * block, sound or particle exists is for AnchorInspector, which has the game.
  */
 public final class AnchorSettingsParser {
-    private static final Set<String> FIELDS =
-            Set.of(
-                    "block",
-                    "hardness",
-                    "blastResistance",
-                    "tool",
-                    "light",
-                    "soundsLike",
-                    "ambientSound",
-                    "particle",
-                    "contact",
-                    "sink",
-                    "drops",
-                    "flammable",
-                    "quicksand",
-                    "ambienceRange",
-                    "ambienceRate",
-                    // Where it goes is the landmark's to read, not a setting of the block.
-                    "at");
-    private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
-    private static final Pattern STATE =
-            Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
     private AnchorSettingsParser() {}
 
@@ -83,7 +63,7 @@ public final class AnchorSettingsParser {
         }
         JsonObject anchor = value.getAsJsonObject();
         anchor.keySet().stream()
-                .filter(field -> !FIELDS.contains(field))
+                .filter(field -> !ANCHOR_FIELDS.contains(field))
                 .forEach(field -> problems.accept(ignored(field)));
         return new AnchorSettings(
                 block(anchor),
@@ -91,19 +71,27 @@ public final class AnchorSettingsParser {
                 number(anchor, "blastResistance", 0.0F, MAX_BLAST_RESISTANCE),
                 choice(anchor, "tool", AnchorTool.values()),
                 whole(anchor, "light", MAX_LIGHT),
-                text(anchor, "soundsLike", ID, "a block id such as \"minecraft:white_wool\""),
+                text(
+                        anchor,
+                        "soundsLike",
+                        RESOURCE_ID,
+                        "a block id such as \"minecraft:white_wool\""),
                 text(
                         anchor,
                         "ambientSound",
-                        ID,
+                        RESOURCE_ID,
                         "a sound id such as \"minecraft:block.beacon.ambient\""),
-                text(anchor, "particle", ID, "a particle id such as \"minecraft:end_rod\""),
+                text(
+                        anchor,
+                        "particle",
+                        RESOURCE_ID,
+                        "a particle id such as \"minecraft:end_rod\""),
                 contact(anchor, problems),
                 whole(anchor, "sink", MAX_SINK),
                 text(
                         anchor,
                         "drops",
-                        ID,
+                        RESOURCE_ID,
                         "a loot table id such as \"minecraft:chests/simple_dungeon\""),
                 flag(anchor, "flammable"),
                 flag(anchor, "quicksand"),
@@ -202,7 +190,7 @@ public final class AnchorSettingsParser {
         return text(
                 anchor,
                 "block",
-                STATE,
+                BLOCK_STATE,
                 "a block such as \"minecraft:oak_log[axis=x]\", or \"keep\"");
     }
 

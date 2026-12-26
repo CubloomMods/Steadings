@@ -1,8 +1,9 @@
 package com.steadings.features.resident.integration;
 
+import static com.steadings.core.constants.ResidentConstants.PROTECTED_NBT_KEYS;
+
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.Steadings;
-import com.steadings.features.resident.domain.Resident;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -70,7 +71,7 @@ public final class EntityMaker {
     private static void apply(Entity entity, String label, String snbt) {
         try {
             CompoundTag extra = TagParser.parseTag(snbt);
-            Resident.PROTECTED_NBT_KEYS.forEach(extra::remove);
+            PROTECTED_NBT_KEYS.forEach(extra::remove);
             CompoundTag tag = entity.saveWithoutId(new CompoundTag());
             tag.merge(extra);
             entity.load(tag);

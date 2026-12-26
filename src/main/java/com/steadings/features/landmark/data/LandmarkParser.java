@@ -3,10 +3,17 @@ package com.steadings.features.landmark.data;
 import static com.steadings.core.constants.GenerationConstants.LAKE_MARGIN;
 import static com.steadings.core.constants.GenerationConstants.MAX_LAKE_MARGIN;
 import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
+import static com.steadings.core.constants.LandmarkConstants.AT_FIELDS;
 import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MAX_HEIGHT_DIFFERENCE;
 import static com.steadings.core.constants.LandmarkConstants.DEFAULT_MIN_DISTANCE;
 import static com.steadings.core.constants.LandmarkConstants.DEFAULT_SEPARATION;
 import static com.steadings.core.constants.LandmarkConstants.DEFAULT_SPACING;
+import static com.steadings.core.constants.LandmarkConstants.DOT_SEGMENT;
+import static com.steadings.core.constants.LandmarkConstants.EXCLUSION_ZONE_FIELDS;
+import static com.steadings.core.constants.LandmarkConstants.FLEE_FIELDS;
+import static com.steadings.core.constants.LandmarkConstants.LANDMARK_FIELDS;
+import static com.steadings.core.constants.LandmarkConstants.LANDMARK_ID;
+import static com.steadings.core.constants.LandmarkConstants.LOOT_FIELDS;
 import static com.steadings.core.constants.LandmarkConstants.MAX_EXCLUSION_CHUNKS;
 import static com.steadings.core.constants.LandmarkConstants.MAX_HEIGHT_DIFFERENCE;
 import static com.steadings.core.constants.LandmarkConstants.MAX_HOME_RADIUS;
@@ -16,10 +23,15 @@ import static com.steadings.core.constants.LandmarkConstants.MAX_SPACING;
 import static com.steadings.core.constants.LandmarkConstants.MAX_WEIGHT;
 import static com.steadings.core.constants.LandmarkConstants.MAX_Y_OFFSET;
 import static com.steadings.core.constants.LandmarkConstants.MIN_HOME_RADIUS;
+import static com.steadings.core.constants.LandmarkConstants.RESIDENT_FIELDS;
 import static com.steadings.core.constants.LandmarkConstants.TEMPLATE_EXTENSION;
+import static com.steadings.core.constants.LandmarkConstants.TEMPLATE_PATH;
+import static com.steadings.core.constants.LandmarkConstants.VARIANT_FIELDS;
+import static com.steadings.core.constants.ModConstants.RESOURCE_ID;
 import static com.steadings.core.constants.ResidentConstants.MAX_RANGE;
 import static com.steadings.core.constants.ResidentConstants.MAX_SPEED;
 import static com.steadings.core.constants.ResidentConstants.MIN_SPEED;
+import static com.steadings.core.constants.ResidentConstants.PROTECTED_NBT_KEYS;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -59,7 +71,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 
 /**
  * Reads one landmark definition. A wrong value rejects the landmark, because Minecraft refuses to
@@ -67,72 +78,6 @@ import java.util.regex.Pattern;
  * reported.
  */
 public final class LandmarkParser {
-    private static final Set<String> FIELDS =
-            Set.of(
-                    "enabled",
-                    "template",
-                    "variants",
-                    "biomes",
-                    "spacing",
-                    "separation",
-                    "salt",
-                    "frequency",
-                    "terrainAdaptation",
-                    "heightmap",
-                    "yOffset",
-                    "maxHeightDifference",
-                    "allowWater",
-                    "minDistance",
-                    "residents",
-                    "loot",
-                    "exclusionZone",
-                    "reactions",
-                    "anchor",
-                    "rotation",
-                    "step",
-                    "lakeMargin");
-
-    /** The fields of one entry of "variants". */
-    private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
-
-    /** The fields of a variant's "at". */
-    private static final Set<String> AT_FIELDS = Set.of("residents", "loot", "anchor");
-
-    /** The fields of one "loot" entry. */
-    private static final Set<String> LOOT_FIELDS = Set.of("table", "at");
-
-    private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
-    private static final Set<String> RESIDENT_FIELDS =
-            Set.of(
-                    "entity",
-                    "nbt",
-                    "respawnSeconds",
-                    "combat",
-                    "homeRadius",
-                    "protectFrom",
-                    "dropLoot",
-                    "at",
-                    "facing",
-                    "homeSpeed",
-                    "chaseRange",
-                    "flee");
-
-    /** The fields of a resident's "flee". */
-    private static final Set<String> FLEE_FIELDS = Set.of("near", "away", "speed");
-
-    private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
-
-    /**
-     * A relative path of folders and an .nbt file that is also a resource path; no segment is "."
-     * or "..".
-     */
-    private static final Pattern TEMPLATE =
-            Pattern.compile("((?!\\.\\.?/)[a-z0-9_.-]+/)*[a-z0-9_.-]+\\.nbt");
-
-    /** A "." or ".." folder, which must never reach the file system. */
-    private static final Pattern DOT_SEGMENT = Pattern.compile("[:/]\\.\\.?(/|$)");
-
-    private static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     private final Function<String, Set<String>> snbtKeys;
 
@@ -146,13 +91,13 @@ public final class LandmarkParser {
 
     /** Whether a name is a safe relative path of an .nbt file in the templates folder. */
     public static boolean isTemplateFile(String name) {
-        return TEMPLATE.matcher(name).matches();
+        return TEMPLATE_PATH.matcher(name).matches();
     }
 
     /** Reads one landmark file. A wrong value rejects the landmark, and every problem is listed. */
     public ParsedLandmark parse(String id, JsonObject root) {
         List<String> problems = new ArrayList<>();
-        if (!ID.matcher(id).matches()) {
+        if (!LANDMARK_ID.matcher(id).matches()) {
             Failure failure =
                     new InvalidFailure(
                             "the file name may only use lower case letters, digits and underscores");
@@ -160,7 +105,7 @@ public final class LandmarkParser {
                     Optional.empty(), List.of(failure.message()), Optional.of(failure));
         }
         try {
-            unknownFields("", root, FIELDS, problems);
+            unknownFields("", root, LANDMARK_FIELDS, problems);
             int spacing = integer(root, "spacing", DEFAULT_SPACING, 1, MAX_SPACING);
             int separation = integer(root, "separation", DEFAULT_SEPARATION, 0, MAX_SPACING);
             if (separation >= spacing) {
@@ -477,7 +422,7 @@ public final class LandmarkParser {
                     && !named.endsWith(TEMPLATE_EXTENSION)
                     && !DOT_SEGMENT.matcher(named).find()) return named;
         }
-        if (!isString(value) || !TEMPLATE.matcher(value.getAsString()).matches()) {
+        if (!isString(value) || !TEMPLATE_PATH.matcher(value.getAsString()).matches()) {
             throw FailureException.invalid(
                     where
                             + "\"template\" must be an installed template's id, such as \"minecraft:igloo/top\","
@@ -736,7 +681,7 @@ public final class LandmarkParser {
             throw FailureException.within(where + "bad \"nbt\": ", invalid);
         }
         keys.stream()
-                .filter(Resident.PROTECTED_NBT_KEYS::contains)
+                .filter(PROTECTED_NBT_KEYS::contains)
                 .sorted()
                 .forEach(key ->
                         problems.add(

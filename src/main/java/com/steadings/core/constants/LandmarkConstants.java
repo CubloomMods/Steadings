@@ -1,5 +1,9 @@
 package com.steadings.core.constants;
 
+import com.steadings.shared.Point;
+import java.util.Set;
+import java.util.regex.Pattern;
+
 /** Named values of the landmark code. */
 public final class LandmarkConstants {
     /** Config folder of the landmark files. */
@@ -74,6 +78,83 @@ public final class LandmarkConstants {
 
     /** The block a position holds when its template lists none there. */
     public static final String AIR = "minecraft:air";
+
+    /** The fields of a landmark file. */
+    public static final Set<String> LANDMARK_FIELDS =
+            Set.of(
+                    "enabled",
+                    "template",
+                    "variants",
+                    "biomes",
+                    "spacing",
+                    "separation",
+                    "salt",
+                    "frequency",
+                    "terrainAdaptation",
+                    "heightmap",
+                    "yOffset",
+                    "maxHeightDifference",
+                    "allowWater",
+                    "minDistance",
+                    "residents",
+                    "loot",
+                    "exclusionZone",
+                    "reactions",
+                    "anchor",
+                    "rotation",
+                    "step",
+                    "lakeMargin");
+
+    /** The fields of one entry of "variants". */
+    public static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
+
+    /** The fields of a variant's "at". */
+    public static final Set<String> AT_FIELDS = Set.of("residents", "loot", "anchor");
+
+    /** The fields of one "loot" entry. */
+    public static final Set<String> LOOT_FIELDS = Set.of("table", "at");
+
+    /** The fields of "exclusionZone". */
+    public static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
+
+    /** The fields of one "residents" entry. */
+    public static final Set<String> RESIDENT_FIELDS =
+            Set.of(
+                    "entity",
+                    "nbt",
+                    "respawnSeconds",
+                    "combat",
+                    "homeRadius",
+                    "protectFrom",
+                    "dropLoot",
+                    "at",
+                    "facing",
+                    "homeSpeed",
+                    "chaseRange",
+                    "flee");
+
+    /** The fields of a resident's "flee". */
+    public static final Set<String> FLEE_FIELDS = Set.of("near", "away", "speed");
+
+    /** What a landmark may be called. */
+    public static final Pattern LANDMARK_ID = Pattern.compile("[a-z0-9_]+");
+
+    /**
+     * A relative path of folders and an .nbt file that is also a resource path; no segment is "."
+     * or "..".
+     */
+    public static final Pattern TEMPLATE_PATH =
+            Pattern.compile("((?!\\.\\.?/)[a-z0-9_.-]+/)*[a-z0-9_.-]+\\.nbt");
+
+    /** A "." or ".." folder, which must never reach the file system. */
+    public static final Pattern DOT_SEGMENT = Pattern.compile("[:/]\\.\\.?(/|$)");
+
+    /** The path a loot table file may have. */
+    public static final Pattern LOOT_TABLE_PATH =
+            Pattern.compile("([a-z0-9_.-]+/)*[a-z0-9_.-]+\\.json");
+
+    /** The size assumed where no real template is read: the largest a landmark can be. */
+    public static final Point ANY_SIZE = new Point(MAX_WIDTH, MAX_HEIGHT, MAX_WIDTH);
 
     private LandmarkConstants() {}
 }

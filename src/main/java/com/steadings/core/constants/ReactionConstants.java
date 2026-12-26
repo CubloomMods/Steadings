@@ -2,6 +2,9 @@ package com.steadings.core.constants;
 
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
+import java.util.Set;
+import java.util.regex.Pattern;
+
 /** Named values of the reaction code. */
 public final class ReactionConstants {
     /** Most rules for one event. */
@@ -81,6 +84,23 @@ public final class ReactionConstants {
 
     /** Most places looked at for one reinforcement, the nearest first. */
     public static final int MAX_SPAWN_TRIES = 1024;
+
+    /** The fields of one reaction rule. */
+    public static final Set<String> RULE_FIELDS =
+            Set.of("of", "if", "once", "cooldownSeconds", "cooldownPer", "repeatable", "then");
+
+    /** The fields of a rule's "if". */
+    public static final Set<String> CONDITION_FIELDS = Set.of("standing", "destroyed");
+
+    /** The fields of a standing condition. */
+    public static final Set<String> STANDING_FIELDS = Set.of("atLeast", "atMost");
+
+    /** The placeholders a reaction command may hold. */
+    public static final Pattern COMMAND_PLACEHOLDER =
+            Pattern.compile("\\{(player|uuid|x|y|z|dimension)}");
+
+    /** A player name that is safe to put into a command. */
+    public static final Pattern SAFE_PLAYER_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
 
     private ReactionConstants() {}
 }

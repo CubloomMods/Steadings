@@ -1,6 +1,8 @@
 package com.steadings.features.reaction.data;
 
+import static com.steadings.core.constants.ModConstants.RESOURCE_ID;
 import static com.steadings.core.constants.ReactionConstants.ATTACKED_COOLDOWN;
+import static com.steadings.core.constants.ReactionConstants.CONDITION_FIELDS;
 import static com.steadings.core.constants.ReactionConstants.DEFAULT_SECONDS;
 import static com.steadings.core.constants.ReactionConstants.MAX_ACTIONS;
 import static com.steadings.core.constants.ReactionConstants.MAX_ALIVE;
@@ -13,8 +15,10 @@ import static com.steadings.core.constants.ReactionConstants.MAX_SECONDS;
 import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_HEIGHT;
 import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_REACH;
 import static com.steadings.core.constants.ReactionConstants.MAX_TEXT;
+import static com.steadings.core.constants.ReactionConstants.RULE_FIELDS;
 import static com.steadings.core.constants.ReactionConstants.SPAWN_COOLDOWN;
 import static com.steadings.core.constants.ReactionConstants.STANDING_BOUND;
+import static com.steadings.core.constants.ReactionConstants.STANDING_FIELDS;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -43,18 +47,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
 /**
  * Reads the "reactions" of a landmark definition. Unlike elsewhere in the file an unknown field is
  * a mistake here: a misspelt "once" would hand out a reward again and again.
  */
 public final class ReactionParser {
-    private static final Set<String> RULE_FIELDS =
-            Set.of("of", "if", "once", "cooldownSeconds", "cooldownPer", "repeatable", "then");
-    private static final Set<String> CONDITION_FIELDS = Set.of("standing", "destroyed");
-    private static final Set<String> STANDING_FIELDS = Set.of("atLeast", "atMost");
-    private static final Pattern ENTITY_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
     /** The bounds of the file being read, which its conditions must lie within. */
     private Limits limits = Limits.USUAL;
@@ -345,7 +343,7 @@ public final class ReactionParser {
     private Action spawn(String where, JsonObject action) {
         known(where, action, Set.of("do", "entity", "nbt", "count", "maxAlive", "at", "attack"));
         String entity = text(where, action, "entity", 256);
-        if (!ENTITY_ID.matcher(entity).matches()) {
+        if (!RESOURCE_ID.matcher(entity).matches()) {
             throw FailureException.invalid(
                     where + "\"entity\" must be an id such as \"minecraft:pillager\"");
         }

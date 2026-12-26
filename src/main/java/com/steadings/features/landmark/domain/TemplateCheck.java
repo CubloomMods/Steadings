@@ -1,7 +1,6 @@
 package com.steadings.features.landmark.domain;
 
-import static com.steadings.core.constants.LandmarkConstants.MAX_HEIGHT;
-import static com.steadings.core.constants.LandmarkConstants.MAX_WIDTH;
+import static com.steadings.core.constants.LandmarkConstants.ANY_SIZE;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.shared.Point;
@@ -27,9 +26,6 @@ public record TemplateCheck(
         blocks = Map.copyOf(blocks);
         keepable = Set.copyOf(keepable);
     }
-
-    /** The size assumed where no real template is read: the largest a landmark can be. */
-    private static final Point ANY_SIZE = new Point(MAX_WIDTH, MAX_HEIGHT, MAX_WIDTH);
 
     /** A usable template with no blocks listed. */
     public static TemplateCheck usable() {

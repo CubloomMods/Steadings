@@ -1,5 +1,10 @@
 package com.steadings.core.constants;
 
+import static com.steadings.core.constants.ModConstants.RESOURCE_ID;
+
+import java.util.Set;
+import java.util.regex.Pattern;
+
 /** Named values of the anchor code. */
 public final class AnchorConstants {
     /** How near, in blocks, a player must be for an anchor's particles and ambient sound. */
@@ -67,6 +72,33 @@ public final class AnchorConstants {
 
     /** The "block" value that makes the block the template already has there the anchor. */
     public static final String KEEP_BLOCK = "keep";
+
+    /** The fields of a landmark file's "anchor" object. */
+    public static final Set<String> ANCHOR_FIELDS =
+            Set.of(
+                    "block",
+                    "hardness",
+                    "blastResistance",
+                    "tool",
+                    "light",
+                    "soundsLike",
+                    "ambientSound",
+                    "particle",
+                    "contact",
+                    "sink",
+                    "drops",
+                    "flammable",
+                    "quicksand",
+                    "ambienceRange",
+                    "ambienceRate",
+                    // Where it goes is the landmark's to read, not a setting of the block.
+                    "at");
+
+    /** A block id, with or without its properties in brackets. */
+    public static final Pattern BLOCK_STATE =
+            Pattern.compile(
+                    RESOURCE_ID.pattern()
+                            + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
     private AnchorConstants() {}
 }
