@@ -67,7 +67,7 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 
 - It stays as built, with the way it faces and what it holds. Breaking it destroys the landmark.
 - Your other anchor settings apply to it as to a named block.
-- Air, liquids, structure and jigsaw blocks, and two-block things such as doors and beds cannot be kept. The landmark is skipped and the log says why.
+- Air, liquids, structure and jigsaw blocks, and two-block things such as doors, beds and double chests cannot be kept. The landmark is skipped and the log says why.
 - With an installed template that has several palettes, the block must be the same in all of them.
 - If later world generation overwrites it, the same block is put back without what it held.
 

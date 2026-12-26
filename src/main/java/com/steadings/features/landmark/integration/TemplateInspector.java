@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -68,7 +69,7 @@ public final class TemplateInspector {
                 ListTag at = block.getList("pos", Tag.TAG_INT);
                 Point point = new Point(at.getInt(0), at.getInt(1), at.getInt(2));
                 placed.put(point, name);
-                if (canBeKept(root, state, name)) keepable.add(point);
+                if (canBeKept(root, palette.getCompound(state), state, name)) keepable.add(point);
             }
             Point measured = new Point(size.getInt(0), size.getInt(1), size.getInt(2));
             if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH)
@@ -90,7 +91,7 @@ public final class TemplateInspector {
      * Whether the block of a palette entry can stay as the anchor: one that is placed as it is, in
      * one piece, and the same whichever palette the template is placed with.
      */
-    private static boolean canBeKept(CompoundTag root, int state, String name) {
+    private static boolean canBeKept(CompoundTag root, CompoundTag entry, int state, String name) {
         if (name.equals("minecraft:structure_block") || name.equals("minecraft:jigsaw"))
             return false;
         ListTag palettes = root.getList("palettes", Tag.TAG_LIST);
@@ -99,6 +100,15 @@ public final class TemplateInspector {
                     .getCompound(state)
                     .equals(palettes.getList(0).getCompound(state))) return false;
         }
-        return AnchorInspector.block(name).isPresent();
+        // With its properties: whether a chest is half of a double one is one of them.
+        CompoundTag properties = entry.getCompound("Properties");
+        String written =
+                properties.isEmpty()
+                        ? name
+                        : properties.getAllKeys().stream()
+                                .sorted()
+                                .map(key -> key + "=" + properties.getString(key))
+                                .collect(Collectors.joining(",", name + "[", "]"));
+        return AnchorInspector.block(written).isPresent();
     }
 }

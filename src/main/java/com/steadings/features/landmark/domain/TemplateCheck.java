@@ -54,7 +54,7 @@ public record TemplateCheck(
         return at.filter(point -> !keepable.contains(point))
                 .map(point ->
                         "the block where the anchor goes cannot be kept, as it is air, a structure"
-                                + " or jigsaw block, a liquid, part of a two-block thing, or differs"
+                                + " or jigsaw block, a liquid, part of a two-block thing such as a double chest, or differs"
                                 + " between the template's palettes");
     }
 

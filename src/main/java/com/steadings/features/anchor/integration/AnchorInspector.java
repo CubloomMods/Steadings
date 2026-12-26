@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 
 /**
  * Leaves out of a landmark's anchor settings what this game does not have. Something another mod
@@ -96,7 +97,11 @@ public final class AnchorInspector {
                             && !(state.getBlock() instanceof LiquidBlock)
                             && !(state.getBlock() instanceof AnchorBlock)
                             && !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
-                            && !state.hasProperty(BlockStateProperties.BED_PART);
+                            && !state.hasProperty(BlockStateProperties.BED_PART)
+                            // Half of a double chest: the other half would not be the anchor.
+                            && !(state.hasProperty(BlockStateProperties.CHEST_TYPE)
+                                    && state.getValue(BlockStateProperties.CHEST_TYPE)
+                                            != ChestType.SINGLE);
             return whole ? Optional.of(state) : Optional.empty();
         } catch (CommandSyntaxException unknown) {
             return Optional.empty();
