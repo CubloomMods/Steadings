@@ -67,5 +67,17 @@ public final class ReactionConstants {
     /** How far above or below the centre a reinforcement may appear. */
     public static final int SPAWN_HEIGHT = 2;
 
+    /** Furthest sideways a landmark file may let reinforcements appear. */
+    public static final int MAX_SPAWN_REACH = 16;
+
+    /** Furthest up or down a landmark file may let reinforcements appear. */
+    public static final int MAX_SPAWN_HEIGHT = 16;
+
+    /** Most reinforcements a landmark file may let one landmark have alive. */
+    public static final int MAX_LANDMARK_LIMIT = 128;
+
+    /** Widest a landmark file may set the standing range, in either direction. */
+    public static final int STANDING_BOUND = 10_000;
+
     private ReactionConstants() {}
 }

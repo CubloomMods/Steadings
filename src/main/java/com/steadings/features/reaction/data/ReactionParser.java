@@ -7,12 +7,14 @@ import static com.steadings.core.constants.ReactionConstants.MAX_ALIVE;
 import static com.steadings.core.constants.ReactionConstants.MAX_COMMAND;
 import static com.steadings.core.constants.ReactionConstants.MAX_COUNT;
 import static com.steadings.core.constants.ReactionConstants.MAX_FAVOR;
+import static com.steadings.core.constants.ReactionConstants.MAX_LANDMARK_LIMIT;
 import static com.steadings.core.constants.ReactionConstants.MAX_RULES;
 import static com.steadings.core.constants.ReactionConstants.MAX_SECONDS;
-import static com.steadings.core.constants.ReactionConstants.MAX_STANDING;
+import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_HEIGHT;
+import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_REACH;
 import static com.steadings.core.constants.ReactionConstants.MAX_TEXT;
-import static com.steadings.core.constants.ReactionConstants.MIN_STANDING;
 import static com.steadings.core.constants.ReactionConstants.SPAWN_COOLDOWN;
+import static com.steadings.core.constants.ReactionConstants.STANDING_BOUND;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -22,6 +24,7 @@ import com.steadings.core.constants.Enums.Scope;
 import com.steadings.core.errors.FailureException;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Condition;
+import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
 import com.steadings.features.reaction.domain.Targets;
@@ -46,6 +49,7 @@ public final class ReactionParser {
     private static final Set<String> STANDING_FIELDS = Set.of("atLeast", "atMost");
     private static final Pattern ENTITY_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
+    private Limits limits = Limits.USUAL;
     private final Predicate<String> slots;
     private final Function<String, Set<String>> snbtKeys;
     private final List<String> warnings;
@@ -70,12 +74,18 @@ public final class ReactionParser {
      */
     public Reactions parse(JsonElement value) {
         JsonObject root = object("reactions: ", value);
-        known("reactions: ", root, Set.of("attacked", "died", "destroyed"));
+        known(
+                "reactions: ",
+                root,
+                Set.of("attacked", "died", "destroyed", "reinforcements", "standing"));
+        // Read first: a rule's standing condition has to lie within the range.
+        limits = limits(root);
         return new Reactions(
                 rules(root, LandmarkEventKind.ATTACKED),
                 rules(root, LandmarkEventKind.DIED),
                 rules(root, LandmarkEventKind.DESTROYED),
-                root.toString());
+                root.toString(),
+                limits);
     }
 
     /**
@@ -92,6 +102,29 @@ public final class ReactionParser {
         } catch (com.google.gson.JsonParseException unreadable) {
             throw FailureException.unreadable(unreadable.getMessage(), unreadable);
         }
+    }
+
+    /** The bounds the landmark sets; what is not written stays as usual. */
+    private Limits limits(JsonObject root) {
+        Limits usual = Limits.USUAL;
+        String where = "reactions: ";
+        JsonObject arriving = section(root, "reinforcements", Set.of("reach", "height", "limit"));
+        JsonObject standing = section(root, "standing", Set.of("min", "max"));
+        return new Limits(
+                integer(where, arriving, "reach", usual.reach(), 1, MAX_SPAWN_REACH),
+                integer(where, arriving, "height", usual.height(), 0, MAX_SPAWN_HEIGHT),
+                integer(where, arriving, "limit", usual.alive(), 1, MAX_LANDMARK_LIMIT),
+                integer(where, standing, "min", usual.minStanding(), -STANDING_BOUND, 0),
+                integer(where, standing, "max", usual.maxStanding(), 0, STANDING_BOUND));
+    }
+
+    /** An optional object of settings, empty when it is not written. */
+    private JsonObject section(JsonObject root, String name, Set<String> fields) {
+        if (!root.has(name)) return new JsonObject();
+        String where = "reactions: \"" + name + "\": ";
+        JsonObject section = object(where, root.get(name));
+        known(where, section, fields);
+        return section;
     }
 
     /** Reads the rules of one kind of event. */
@@ -215,10 +248,16 @@ public final class ReactionParser {
     }
 
     /** One optional bound of a standing condition. */
-    private static Optional<Integer> standingBound(
-            String where, JsonObject standing, String field) {
+    private Optional<Integer> standingBound(String where, JsonObject standing, String field) {
         return standing.has(field)
-                ? Optional.of(integer(where, standing, field, 0, MIN_STANDING, MAX_STANDING))
+                ? Optional.of(
+                        integer(
+                                where,
+                                standing,
+                                field,
+                                0,
+                                limits.minStanding(),
+                                limits.maxStanding()))
                 : Optional.empty();
     }
 

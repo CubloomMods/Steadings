@@ -6,6 +6,7 @@ import com.steadings.core.constants.Enums.Scope;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.CommandText;
 import com.steadings.features.reaction.domain.LandmarkMemory;
+import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
 import com.steadings.features.reaction.domain.Step;
@@ -53,7 +54,7 @@ public final class RunReactionsUseCase {
                     Action action = rule.then().get(j);
                     Optional<Step> step =
                             action instanceof Action.Favor favor
-                                    ? favor(favor, memory, trigger)
+                                    ? favor(favor, params.reactions().limits(), memory, trigger)
                                     : stage.prepare(key + "/" + j, action);
                     if (step.isEmpty()) continue;
                     // At once, so that the next one sees what this one has taken up.
@@ -134,9 +135,12 @@ public final class RunReactionsUseCase {
     }
 
     private static Optional<Step> favor(
-            Action.Favor favor, LandmarkMemory memory, Trigger trigger) {
+            Action.Favor favor, Limits limits, LandmarkMemory memory, Trigger trigger) {
         return trigger.player()
                 .map(player ->
-                        new Step(() -> memory.favor(player, favor.amount()), Step.NOTHING, false));
+                        new Step(
+                                () -> memory.favor(player, favor.amount(), limits),
+                                Step.NOTHING,
+                                false));
     }
 }

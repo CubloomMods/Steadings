@@ -1,8 +1,5 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ReactionConstants.SPAWN_HEIGHT;
-import static com.steadings.core.constants.ReactionConstants.SPAWN_REACH;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -21,11 +18,10 @@ final class SpawnSpots {
     private final List<BlockPos> candidates = new ArrayList<>();
 
     /** The places around a centre where a reinforcement may appear. */
-    SpawnSpots(BlockPos centre) {
-        for (int x = -SPAWN_REACH; x <= SPAWN_REACH; x++) {
-            for (int y = -SPAWN_HEIGHT; y <= SPAWN_HEIGHT; y++) {
-                for (int z = -SPAWN_REACH; z <= SPAWN_REACH; z++)
-                    candidates.add(centre.offset(x, y, z));
+    SpawnSpots(BlockPos centre, int reach, int height) {
+        for (int x = -reach; x <= reach; x++) {
+            for (int y = -height; y <= height; y++) {
+                for (int z = -reach; z <= reach; z++) candidates.add(centre.offset(x, y, z));
             }
         }
         candidates.sort(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(centre)));

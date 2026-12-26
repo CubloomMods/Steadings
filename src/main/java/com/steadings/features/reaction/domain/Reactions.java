@@ -7,8 +7,15 @@ import java.util.List;
  * A landmark's rules, per kind of event, in the order the creator wrote them.
  *
  * @param source the JSON they were read from, which is what gets saved; empty without reactions
+ * @param limits the bounds the rules work within
  */
-public record Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroyed, String source) {
+public record Reactions(
+        List<Rule> attacked, List<Rule> died, List<Rule> destroyed, String source, Limits limits) {
+    /** Rules within the usual bounds. */
+    public Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroyed, String source) {
+        this(attacked, died, destroyed, source, Limits.USUAL);
+    }
+
     /** No rules at all. */
     public static final Reactions NONE = new Reactions(List.of(), List.of(), List.of(), "");
 

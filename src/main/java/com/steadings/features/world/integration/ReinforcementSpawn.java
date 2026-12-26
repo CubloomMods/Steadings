@@ -1,12 +1,11 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ReactionConstants.LANDMARK_LIMIT;
-
 import com.steadings.Steadings;
 import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Action;
+import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reinforcement;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -66,7 +65,7 @@ final class ReinforcementSpawn {
                         group,
                         spawn.count(),
                         spawn.maxAlive(),
-                        LANDMARK_LIMIT,
+                        record.reactions().limits().alive(),
                         event.dimension(),
                         target,
                         new Stage(group, spawn, target)));
@@ -139,7 +138,8 @@ final class ReinforcementSpawn {
             // Not loaded, so nobody is there to see them and nothing is loaded for them.
             if (!level.isPositionEntityTicking(centre)) return List.of();
             String label = "Landmark '" + record.type() + "', reinforcement";
-            SpawnSpots spots = new SpawnSpots(centre);
+            Limits limits = record.reactions().limits();
+            SpawnSpots spots = new SpawnSpots(centre, limits.reach(), limits.height());
             List<Arrival> ready = new ArrayList<>();
             for (int i = 0; i < wanted; i++) {
                 Optional<Entity> made =

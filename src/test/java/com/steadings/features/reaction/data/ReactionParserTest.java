@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.Scope;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Condition;
+import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
 import com.steadings.features.reaction.domain.Targets;
@@ -51,6 +52,41 @@ class ReactionParserTest {
     @Nested
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
+        @Test
+        void parseGivesTheUsualLimitsAndReadsWrittenOnesBackFromTheSavedText() {
+            Reactions written =
+                    parse(
+                            "{'reinforcements': {'reach': 8, 'height': 0, 'limit': 3},"
+                                    + " 'standing': {'min': -5, 'max': 500}}");
+
+            assertEquals(Limits.USUAL, parse("{}").limits());
+            assertEquals(new Limits(8, 0, 3, -5, 500), written.limits());
+            assertEquals(written.limits(), ReactionParser.stored(written.source()).limits());
+        }
+
+        @Test
+        void parseChecksAStandingConditionAgainstTheLandmarksRange() {
+            String rule = "'attacked': [{'if': {'standing': {'atLeast': 150}}, " + FAVOR + "}]";
+
+            assertEquals(1, parse("{'standing': {'max': 200}, " + rule + "}").attacked().size());
+            assertThrows(IllegalArgumentException.class, () -> parse("{" + rule + "}"));
+        }
+
+        @Test
+        void parseRejectsLimitsOutOfBounds() {
+            for (String limits :
+                    List.of(
+                            "'reinforcements': {'reach': 0}",
+                            "'reinforcements': {'height': 17}",
+                            "'reinforcements': {'limit': 129}",
+                            "'standing': {'min': 1}",
+                            "'standing': {'max': -1}",
+                            "'reinforcements': []")) {
+                assertThrows(
+                        IllegalArgumentException.class, () -> parse("{" + limits + "}"), limits);
+            }
+        }
+
         @Test
         void parseChoosesDefaultsByEventAndActions() {
             assertEquals(10, rule("attacked", FAVOR).cooldownSeconds());

@@ -8,6 +8,7 @@
 - `/steadings convert` turns a 0.3.0 template's markers into positions.
 - `rotation`, `step` and `lakeMargin` settings for a landmark's building.
 - Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
+- Reaction limits for where reinforcements appear, how many live and the standing range.
 
 ### Changed
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
