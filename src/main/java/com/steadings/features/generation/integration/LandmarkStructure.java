@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.integration;
 
 import static com.steadings.core.constants.GenerationConstants.LAKE_MARGIN;
 import static com.steadings.core.constants.GenerationConstants.MAX_KNOWN_HEIGHTS;
@@ -8,6 +8,12 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.GenerationRefusal;
+import com.steadings.features.generation.domain.Candidate;
+import com.steadings.features.generation.domain.Footprint;
+import com.steadings.features.generation.domain.Heights;
+import com.steadings.features.generation.domain.PlacementDraw;
+import com.steadings.features.generation.domain.Spacing;
+import com.steadings.features.generation.domain.Span;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
 import java.util.Collections;
@@ -47,34 +53,6 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * only saves working them out again.
  */
 public final class LandmarkStructure extends Structure {
-    /** One building it can generate as, and where things go in it. */
-    private record Variant(
-            ResourceLocation template,
-            int weight,
-            Map<String, List<BlockPos>> residents,
-            Map<String, List<BlockPos>> containers,
-            Optional<BlockPos> anchor) {
-        private static final Codec<Variant> CODEC =
-                RecordCodecBuilder.create(i ->
-                        i.group(
-                                        ResourceLocation.CODEC
-                                                .fieldOf("template")
-                                                .forGetter(Variant::template),
-                                        ExtraCodecs.POSITIVE_INT
-                                                .fieldOf("weight")
-                                                .forGetter(Variant::weight),
-                                        Codec.unboundedMap(Codec.STRING, BlockPos.CODEC.listOf())
-                                                .optionalFieldOf("residents", Map.of())
-                                                .forGetter(Variant::residents),
-                                        Codec.unboundedMap(Codec.STRING, BlockPos.CODEC.listOf())
-                                                .optionalFieldOf("loot", Map.of())
-                                                .forGetter(Variant::containers),
-                                        BlockPos.CODEC
-                                                .optionalFieldOf("anchor")
-                                                .forGetter(Variant::anchor))
-                                .apply(i, Variant::new));
-    }
-
     /** What one landmark would do in one chunk, were there no other landmarks. */
     private sealed interface Attempt {}
 
@@ -99,7 +77,7 @@ public final class LandmarkStructure extends Structure {
             RecordCodecBuilder.mapCodec(i ->
                     i.group(
                                     settingsCodec(i),
-                                    ExtraCodecs.nonEmptyList(Variant.CODEC.listOf())
+                                    ExtraCodecs.nonEmptyList(BuildingVariant.CODEC.listOf())
                                             .fieldOf("variants")
                                             .forGetter(structure -> structure.variants),
                                     Codec.unboundedMap(Codec.STRING, ResidentCodec.CODEC)
@@ -137,7 +115,7 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.lakeMargin))
                             .apply(i, LandmarkStructure::new));
 
-    private final List<Variant> variants;
+    private final List<BuildingVariant> variants;
     private final Map<String, Resident> residents;
     private final Optional<Heightmap.Types> heightmap;
     private final int yOffset;
@@ -159,7 +137,7 @@ public final class LandmarkStructure extends Structure {
 
     private LandmarkStructure(
             StructureSettings settings,
-            List<Variant> variants,
+            List<BuildingVariant> variants,
             Map<String, Resident> residents,
             Optional<Heightmap.Types> heightmap,
             int yOffset,
@@ -362,7 +340,7 @@ public final class LandmarkStructure extends Structure {
     }
 
     private Draw draw(GenerationContext context, String id, ChunkPos chunk) {
-        Variant variant = variant(context, id, chunk);
+        BuildingVariant variant = variant(context, id, chunk);
         int turns = PlacementDraw.quarterTurns(quarterTurns, context.seed(), id, chunk.x, chunk.z);
         ResidentElement element =
                 ResidentElement.of(
@@ -378,7 +356,7 @@ public final class LandmarkStructure extends Structure {
     }
 
     /** The loot table of each container position of a building. */
-    private Map<BlockPos, ResourceLocation> tables(Variant variant) {
+    private Map<BlockPos, ResourceLocation> tables(BuildingVariant variant) {
         Map<BlockPos, ResourceLocation> tables = new HashMap<>();
         variant.containers()
                 .forEach((name, positions) -> {
@@ -388,9 +366,9 @@ public final class LandmarkStructure extends Structure {
         return tables;
     }
 
-    private Variant variant(GenerationContext context, String id, ChunkPos chunk) {
+    private BuildingVariant variant(GenerationContext context, String id, ChunkPos chunk) {
         return PlacementDraw.variant(
-                context.seed(), id, chunk.x, chunk.z, variants, Variant::weight);
+                context.seed(), id, chunk.x, chunk.z, variants, BuildingVariant::weight);
     }
 
     private static Footprint footprint(ChunkPos chunk, Vec3i size, int turns) {

@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.domain;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,7 +12,7 @@ import java.util.function.IntSupplier;
  *
  * @param <K> which height is meant
  */
-final class Heights<K> {
+public final class Heights<K> {
     private record Column<K>(K kind, int x, int z) {}
 
     private final int limit;
@@ -21,12 +21,12 @@ final class Heights<K> {
     /**
      * @param limit how many heights to keep; on reaching it all are forgotten
      */
-    Heights(int limit) {
+    public Heights(int limit) {
         this.limit = limit;
     }
 
     /** The height of one column, worked out by {@code ask} unless it is still known. */
-    int at(K kind, int x, int z, IntSupplier ask) {
+    public int at(K kind, int x, int z, IntSupplier ask) {
         Column<K> column = new Column<>(kind, x, z);
         Integer height = known.get(column);
         if (height != null) return height;

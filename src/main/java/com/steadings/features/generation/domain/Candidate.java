@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.domain;
 
 /**
  * A chunk where a landmark could start.
@@ -7,7 +7,7 @@ package com.steadings.features.generation;
  *     different Steadings landmark
  * @param footprint the ground its building would cover there
  */
-record Candidate(
+public record Candidate(
         String landmark,
         int chunkX,
         int chunkZ,

@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.domain;
 
 import static com.steadings.core.constants.GenerationConstants.PRIORITY;
 import static com.steadings.core.constants.GenerationConstants.ROTATION;
@@ -15,7 +15,7 @@ import java.util.function.ToIntFunction;
  * Minecraft's own structure random is not used: every structure starting in a chunk gets the same
  * one. Changing anything here moves or changes landmarks in existing worlds.
  */
-final class PlacementDraw {
+public final class PlacementDraw {
 
     private PlacementDraw() {}
 

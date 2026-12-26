@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.domain;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

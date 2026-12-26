@@ -3,7 +3,7 @@ package com.steadings.features.world.integration;
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
 import com.steadings.Steadings;
-import com.steadings.features.generation.LandmarkStructure;
+import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.loot.LootContainers;

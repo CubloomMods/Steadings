@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.domain;
 
 import static com.steadings.core.constants.GenerationConstants.MAX_SAMPLES_PER_SIDE;
 import static com.steadings.core.constants.GenerationConstants.SAMPLE_STEP;
@@ -8,7 +8,7 @@ import java.util.function.IntBinaryOperator;
 import java.util.stream.IntStream;
 
 /** The ground a building covers, in blocks, both ends included. */
-record Footprint(int minX, int minZ, int maxX, int maxZ) {
+public record Footprint(int minX, int minZ, int maxX, int maxZ) {
 
     /** A template of sizeX by sizeZ blocks, turned by quarter turns and centred on a column. */
     public static Footprint centred(int x, int z, int sizeX, int sizeZ, int quarterTurns) {

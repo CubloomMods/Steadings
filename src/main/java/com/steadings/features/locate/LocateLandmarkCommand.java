@@ -8,7 +8,7 @@ import static com.steadings.core.constants.ModConstants.MOD_ID;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import com.steadings.features.generation.LandmarkStructure;
+import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.instance.LandmarkIndex;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;

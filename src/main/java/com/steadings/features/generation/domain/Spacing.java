@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.domain;
 
 import java.util.function.Predicate;
 import java.util.stream.IntStream;

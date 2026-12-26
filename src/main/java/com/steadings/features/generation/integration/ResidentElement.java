@@ -1,4 +1,4 @@
-package com.steadings.features.generation;
+package com.steadings.features.generation.integration;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;

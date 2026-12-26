@@ -5,7 +5,7 @@ import static com.steadings.core.constants.ModConstants.MOD_ID;
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.integration.AnchorInspector;
-import com.steadings.features.generation.ResidentElement;
+import com.steadings.features.generation.integration.ResidentElement;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.instance.RealAnchor;

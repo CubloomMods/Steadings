@@ -1,6 +1,6 @@
 package com.steadings.features.lake;
 
-import com.steadings.features.generation.LandmarkStructure;
+import com.steadings.features.generation.integration.LandmarkStructure;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
