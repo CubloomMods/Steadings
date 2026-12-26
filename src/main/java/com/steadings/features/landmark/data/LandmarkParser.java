@@ -116,6 +116,11 @@ public final class LandmarkParser {
         this.snbtKeys = snbtKeys;
     }
 
+    /** Whether a name is a safe relative path of an .nbt file in the templates folder. */
+    public static boolean isTemplateFile(String name) {
+        return TEMPLATE.matcher(name).matches();
+    }
+
     /** Reads one landmark file. A wrong value rejects the landmark, and every problem is listed. */
     public ParsedLandmark parse(String id, JsonObject root) {
         List<String> problems = new ArrayList<>();

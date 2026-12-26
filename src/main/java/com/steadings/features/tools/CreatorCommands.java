@@ -2,46 +2,62 @@ package com.steadings.features.tools;
 
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 import static com.steadings.core.constants.ToolsConstants.CHECK_ARGUMENT;
+import static com.steadings.core.constants.ToolsConstants.LOOK_DISTANCE;
 import static com.steadings.core.constants.ToolsConstants.MAX_REPORT_LINES;
+import static com.steadings.core.constants.ToolsConstants.POSITION_ARGUMENT;
+import static com.steadings.core.constants.ToolsConstants.TEMPLATE_ARGUMENT;
 import static com.steadings.core.constants.ToolsConstants.TOOLS_PERMISSION;
 import static com.steadings.core.constants.ToolsConstants.VALIDATE_PROPERTY;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.steadings.Steadings;
 import com.steadings.features.generation.LandmarkStructure;
+import com.steadings.features.generation.ResidentElement;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import org.apache.logging.log4j.LogManager;
@@ -69,19 +85,23 @@ public final class CreatorCommands {
     private final Supplier<LandmarkSnapshot> loader;
     private final BiFunction<Landmark, Registry<Biome>, List<String>> missing;
     private final BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed;
+    private final Function<String, Optional<Positions>> markers;
 
     /**
      * @param loader reads the config folder as it is now
      * @param missing what a landmark names that the world does not have
      * @param installed what is wrong with the installed templates a landmark names
+     * @param markers where a template file of the config folder has its old markers
      */
     public CreatorCommands(
             Supplier<LandmarkSnapshot> loader,
             BiFunction<Landmark, Registry<Biome>, List<String>> missing,
-            BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed) {
+            BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed,
+            Function<String, Optional<Positions>> markers) {
         this.loader = loader;
         this.missing = missing;
         this.installed = installed;
+        this.markers = markers;
     }
 
     /**
@@ -150,7 +170,113 @@ public final class CreatorCommands {
                                                                                                 context.getSource()
                                                                                                         .getLevel()),
                                                                                         builder))
-                                                                .executes(this::check))));
+                                                                .executes(this::check)))
+                                .then(
+                                        Commands.literal("position")
+                                                .requires(CreatorCommands::allowed)
+                                                .executes(context ->
+                                                        position(context, looked(context)))
+                                                .then(
+                                                        Commands.argument(
+                                                                        POSITION_ARGUMENT,
+                                                                        BlockPosArgument.blockPos())
+                                                                .executes(context ->
+                                                                        position(
+                                                                                context,
+                                                                                Optional.of(
+                                                                                        BlockPosArgument
+                                                                                                .getBlockPos(
+                                                                                                        context,
+                                                                                                        POSITION_ARGUMENT))))))
+                                .then(
+                                        Commands.literal("convert")
+                                                .requires(CreatorCommands::allowed)
+                                                .then(
+                                                        Commands.argument(
+                                                                        TEMPLATE_ARGUMENT,
+                                                                        StringArgumentType
+                                                                                .greedyString())
+                                                                .executes(this::convert))));
+    }
+
+    /** The block a player is looking at, within reach of a long look. */
+    private static Optional<BlockPos> looked(CommandContext<CommandSourceStack> context) {
+        ServerPlayer player = context.getSource().getPlayer();
+        if (player == null) return Optional.empty();
+        return player.pick(LOOK_DISTANCE, 1.0F, false) instanceof BlockHitResult hit
+                        && hit.getType() == HitResult.Type.BLOCK
+                ? Optional.of(hit.getBlockPos())
+                : Optional.empty();
+    }
+
+    /** Where a block of a generated landmark is in its building, for a landmark file. */
+    private int position(CommandContext<CommandSourceStack> context, Optional<BlockPos> asked) {
+        CommandSourceStack source = context.getSource();
+        ServerLevel level = source.getLevel();
+        if (asked.isEmpty()) {
+            say(source, "Look at a block of a landmark, or give its coordinates.");
+            return 0;
+        }
+        BlockPos pos = asked.get();
+        for (ResourceLocation id : landmarks(level)) {
+            Structure structure =
+                    level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id);
+            StructureStart start = level.structureManager().getStructureWithPieceAt(pos, structure);
+            for (StructurePiece piece : start.getPieces()) {
+                if (piece instanceof PoolElementStructurePiece element
+                        && element.getElement() instanceof ResidentElement building
+                        && piece.getBoundingBox().isInside(pos)) {
+                    BlockPos from = pos.subtract(element.getPosition());
+                    Point at =
+                            ToolReports.unturned(
+                                    new Point(from.getX(), from.getY(), from.getZ()),
+                                    element.getRotation().ordinal());
+                    copyable(
+                            source,
+                            id
+                                    + ", template "
+                                    + building.templateId()
+                                            .map(ResourceLocation::toString)
+                                            .orElse("?"),
+                            ToolReports.text(at));
+                    return 1;
+                }
+            }
+        }
+        say(source, pos.toShortString() + " is not in a generated landmark.");
+        return 0;
+    }
+
+    /** The "at" of a template that still has 0.3.0 markers. */
+    private int convert(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        String template = StringArgumentType.getString(context, TEMPLATE_ARGUMENT);
+        Optional<Positions> found = markers.apply(template);
+        if (found.isEmpty()) {
+            say(source, "Cannot read a template '" + template + "' in the templates folder.");
+            return 0;
+        }
+        String at = ToolReports.at(found.get());
+        Steadings.LOG.info("{}: {}", template, at);
+        copyable(source, template, at);
+        say(
+                source,
+                "With a single \"template\", give each resident and loot entry its list as \"at\","
+                        + " and the anchor its position.");
+        return 1;
+    }
+
+    /** A line that copies its value when clicked. */
+    private static void copyable(CommandSourceStack source, String label, String value) {
+        source.sendSuccess(
+                () ->
+                        Component.literal(label + ": " + value)
+                                .withStyle(style ->
+                                        style.withClickEvent(
+                                                new ClickEvent(
+                                                        ClickEvent.Action.COPY_TO_CLIPBOARD,
+                                                        value))),
+                false);
     }
 
     private static boolean allowed(CommandSourceStack source) {

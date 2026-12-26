@@ -4,12 +4,17 @@ import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /** What the commands for creators say, worked out without the game. */
 final class ToolReports {
@@ -87,5 +92,49 @@ final class ToolReports {
         List<String> shown = new ArrayList<>(lines.subList(0, most));
         shown.add("... and " + (lines.size() - most) + " more");
         return shown;
+    }
+
+    /**
+     * A block counted from a building's corner before it was turned, given how far from that corner
+     * it now is and by how many quarter turns clockwise the building was turned.
+     */
+    static Point unturned(Point fromCorner, int quarterTurns) {
+        int x = fromCorner.x();
+        int z = fromCorner.z();
+        return switch (Math.floorMod(quarterTurns, 4)) {
+            case 1 -> new Point(z, fromCorner.y(), -x);
+            case 2 -> new Point(-x, fromCorner.y(), -z);
+            case 3 -> new Point(-z, fromCorner.y(), x);
+            default -> fromCorner;
+        };
+    }
+
+    /** A position as a landmark file writes it. */
+    static String text(Point point) {
+        return "[" + point.x() + ", " + point.y() + ", " + point.z() + "]";
+    }
+
+    /** A variant's "at" for these positions, as JSON text. */
+    static String at(Positions positions) {
+        List<String> fields = new ArrayList<>();
+        if (!positions.residents().isEmpty())
+            fields.add("\"residents\": " + named(positions.residents()));
+        if (!positions.loot().isEmpty()) fields.add("\"loot\": " + named(positions.loot()));
+        positions.anchor().ifPresent(anchor -> fields.add("\"anchor\": " + text(anchor)));
+        return "\"at\": {" + String.join(", ", fields) + "}";
+    }
+
+    private static String named(Map<String, List<Point>> places) {
+        return new TreeMap<>(places)
+                .entrySet().stream()
+                        .map(entry ->
+                                "\""
+                                        + entry.getKey()
+                                        + "\": ["
+                                        + entry.getValue().stream()
+                                                .map(ToolReports::text)
+                                                .collect(Collectors.joining(", "))
+                                        + "]")
+                        .collect(Collectors.joining(", ", "{", "}"));
     }
 }

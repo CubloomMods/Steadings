@@ -36,3 +36,21 @@ Stand where you expected it and run `/steadings check <landmark>`. It answers tw
 - **Ground:** the first rule that keeps it out: biome, water, terrain, world height or `minDistance`.
 
 To see one in a new place, use `/steadings locate`. Minecraft's `/place structure` builds the template but does not make it a landmark: it has no residents and is not tracked.
+
+## Find a position
+Walk into a generated landmark, look at a block and run:
+
+```
+/steadings position
+```
+
+It answers with the block's position in the building, such as `[6, 1, 9]`, ready for `at`. Click the line to copy it. `/steadings position <x> <y> <z>` asks about any block, also from the console.
+
+For another mod's building: add a landmark with just the template, find it with `/steadings locate`, walk through it and collect the positions.
+
+## Convert a 0.3.0 template
+```
+/steadings convert outpost.nbt
+```
+
+It reads a template in `config/steadings/templates/` and writes its old markers, renamed chests and anchor as a variant's `"at"`, in chat and in the log. With a single `template`, give each resident and loot entry its list as `"at"`, and the anchor its position. The old blocks can stay in the template; the log mentions them until you remove them.

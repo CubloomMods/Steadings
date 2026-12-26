@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
@@ -43,6 +44,53 @@ class ToolReportsTest {
                         Optional.empty(),
                         Optional.of(10),
                         new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true)));
+    }
+
+    @Nested
+    @DisplayName("Method unturned() behaves correctly")
+    class UnturnedMethod {
+        @Test
+        void unturnedUndoesEveryQuarterTurnMinecraftMakes() {
+            // Minecraft turns (x, z) to (-z, x), (-x, -z) and (z, -x).
+            var turned =
+                    List.of(
+                            new Point(2, 5, 3),
+                            new Point(-3, 5, 2),
+                            new Point(-2, 5, -3),
+                            new Point(3, 5, -2));
+
+            for (int turns = 0; turns < turned.size(); turns++) {
+                assertEquals(
+                        new Point(2, 5, 3),
+                        ToolReports.unturned(turned.get(turns), turns),
+                        "turns " + turns);
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Method at() behaves correctly")
+    class AtMethod {
+        @Test
+        void atWritesAVariantsPositionsSortedByName() {
+            var positions =
+                    new Positions(
+                            Map.of(
+                                    "keeper", List.of(new Point(1, 2, 3)),
+                                    "guard", List.of(new Point(4, 5, 6), new Point(7, 8, 9))),
+                            Map.of("box", List.of(new Point(0, 0, 0))),
+                            Optional.of(new Point(2, 2, 2)));
+
+            assertEquals(
+                    "\"at\": {\"residents\": {\"guard\": [[4, 5, 6], [7, 8, 9]], \"keeper\": [[1, 2, 3]]},"
+                            + " \"loot\": {\"box\": [[0, 0, 0]]}, \"anchor\": [2, 2, 2]}",
+                    ToolReports.at(positions));
+        }
+
+        @Test
+        void atLeavesOutWhatTheBuildingHasNone() {
+            assertEquals("\"at\": {}", ToolReports.at(Positions.NONE));
+        }
     }
 
     @Nested

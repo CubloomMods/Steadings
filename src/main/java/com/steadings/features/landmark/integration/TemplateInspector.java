@@ -1,17 +1,23 @@
 package com.steadings.features.landmark.integration;
 
+import static com.steadings.core.constants.LandmarkConstants.ANCHOR;
 import static com.steadings.core.constants.LandmarkConstants.MAX_NBT_BYTES;
 import static com.steadings.core.constants.LandmarkConstants.MAX_WIDTH;
 
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.loot.ContainerName;
+import com.steadings.features.loot.LootMarkers;
 import com.steadings.features.resident.domain.Markers;
 import com.steadings.shared.Point;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -93,6 +99,46 @@ public final class TemplateInspector {
         } catch (RuntimeException unreadable) {
             return TemplateCheck.unusable(
                     "it is not a structure template (" + unreadable.getMessage() + ")");
+        }
+    }
+
+    /**
+     * Where a template made for 0.3.0 has its markers, named containers and anchor, or empty when
+     * it cannot be read.
+     */
+    public static Optional<Positions> markers(byte[] file) {
+        try {
+            CompoundTag root =
+                    NbtIo.readCompressed(
+                            new ByteArrayInputStream(file), NbtAccounter.create(MAX_NBT_BYTES));
+            ListTag palette = root.getList("palette", Tag.TAG_COMPOUND);
+            if (root.contains("palettes", Tag.TAG_LIST))
+                palette = root.getList("palettes", Tag.TAG_LIST).getList(0);
+            ListTag blocks = root.getList("blocks", Tag.TAG_COMPOUND);
+            Map<String, List<Point>> residents = new HashMap<>();
+            Map<String, List<Point>> loot = new HashMap<>();
+            Optional<Point> anchor = Optional.empty();
+            for (int i = 0; i < blocks.size(); i++) {
+                CompoundTag block = blocks.getCompound(i);
+                ListTag pos = block.getList("pos", Tag.TAG_INT);
+                Point at = new Point(pos.getInt(0), pos.getInt(1), pos.getInt(2));
+                CompoundTag data = block.getCompound("nbt");
+                if (data.getString("mode").equals("DATA"))
+                    Markers.slotOf(data.getString("metadata"))
+                            .ifPresent(slot ->
+                                    residents
+                                            .computeIfAbsent(slot, key -> new ArrayList<>())
+                                            .add(at));
+                ContainerName.marked(data)
+                        .filter(LootMarkers::validName)
+                        .ifPresent(name ->
+                                loot.computeIfAbsent(name, key -> new ArrayList<>()).add(at));
+                if (palette.getCompound(block.getInt("state")).getString("Name").equals(ANCHOR))
+                    anchor = Optional.of(at);
+            }
+            return Optional.of(new Positions(residents, loot, anchor));
+        } catch (IOException | RuntimeException unreadable) {
+            return Optional.empty();
         }
     }
 }
