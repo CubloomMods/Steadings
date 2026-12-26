@@ -1,7 +1,7 @@
 package com.steadings.features.resident.domain;
 
-import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
-import static com.steadings.core.constants.ResidentConstants.NOTHING_DUE;
+import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
+import static com.steadings.core.constants.Constants.Resident.NOTHING_DUE;
 
 import com.steadings.shared.Point;
 import java.util.LinkedHashMap;

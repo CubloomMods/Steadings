@@ -1,6 +1,7 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -33,7 +34,7 @@ final class ResidentSpawner {
             return place(level, pos, Rotation.values()[slot.rotation()], slot, tag);
         } catch (RuntimeException failed) {
             // Another mod's entity or odd nbt must not stop the server.
-            Steadings.LOG.error(
+            LOG.error(
                     "Resident slot '{}': could not place '{}' at {}",
                     slot.name(),
                     slot.resident().entity(),
@@ -76,7 +77,7 @@ final class ResidentSpawner {
         // Added one by one: addFreshEntityWithPassengers hides that the game or another mod refused
         // the entity.
         if (!level.addFreshEntity(entity)) {
-            Steadings.LOG.info(
+            LOG.info(
                     "Resident slot '{}': '{}' was not allowed to spawn at {}",
                     slot.name(),
                     resident.entity(),
@@ -86,7 +87,7 @@ final class ResidentSpawner {
         entity.getPassengers()
                 .forEach(passenger ->
                         passenger.getSelfAndPassengers().forEach(level::addFreshEntity));
-        Steadings.LOG.info(
+        LOG.info(
                 "Resident '{}' added in slot '{}' at {}",
                 resident.entity(),
                 slot.name(),

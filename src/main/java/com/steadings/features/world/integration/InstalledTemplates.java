@@ -1,6 +1,6 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.LandmarkConstants.AIR;
+import static com.steadings.core.constants.Constants.Landmark.AIR;
 
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.TemplateCheck;

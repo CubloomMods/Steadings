@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.domain;
 
-import static com.steadings.core.constants.LandmarkConstants.TEMPLATE_EXTENSION;
+import static com.steadings.core.constants.Constants.Landmark.TEMPLATE_EXTENSION;
 
 /** One of the buildings a landmark can generate as. */
 public record Variant(

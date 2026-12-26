@@ -1,8 +1,8 @@
 package com.steadings.features.generation.domain;
 
-import static com.steadings.core.constants.GenerationConstants.LAKE_BELOW;
-import static com.steadings.core.constants.GenerationConstants.LAKE_HEIGHT;
-import static com.steadings.core.constants.GenerationConstants.LAKE_WIDTH;
+import static com.steadings.core.constants.Constants.Generation.LAKE_BELOW;
+import static com.steadings.core.constants.Constants.Generation.LAKE_HEIGHT;
+import static com.steadings.core.constants.Constants.Generation.LAKE_WIDTH;
 
 /** The blocks Minecraft's lake feature may change, worked out from the place it is asked at. */
 public record LakeArea(int x, int y, int z) {

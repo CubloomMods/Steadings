@@ -1,6 +1,6 @@
 package com.steadings.features.instance;
 
-import static com.steadings.core.constants.InstanceConstants.TICKS_TO_GIVE_UP;
+import static com.steadings.core.constants.Constants.Instance.TICKS_TO_GIVE_UP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

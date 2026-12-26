@@ -1,7 +1,7 @@
 package com.steadings.features.tools;
 
-import static com.steadings.core.constants.GenerationConstants.ROTATIONS;
-import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
+import static com.steadings.core.constants.Constants.Generation.ROTATIONS;
+import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;

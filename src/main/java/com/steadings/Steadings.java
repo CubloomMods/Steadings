@@ -1,6 +1,7 @@
 package com.steadings;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.steadings.features.anchor.integration.AnchorBlock;
 import com.steadings.features.anchor.integration.AnchorInspector;
@@ -47,8 +48,6 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Mod entry point: registers the structure type, the pool element, the processors and the anchor,
@@ -56,9 +55,6 @@ import org.slf4j.LoggerFactory;
  */
 @Mod(MOD_ID)
 public final class Steadings {
-    /** The mod's one logger. */
-    public static final Logger LOG = LoggerFactory.getLogger("Steadings");
-
     /** Registers the mod's structure pool element types. */
     private static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =
             DeferredRegister.create(Registries.STRUCTURE_POOL_ELEMENT, MOD_ID);
@@ -112,7 +108,7 @@ public final class Steadings {
     /** What happens to landmarks, handed to their reactions. */
     private static final LandmarkEvents EVENTS =
             new LandmarkEvents((server, event) -> {
-                Steadings.LOG.debug("{}", event);
+                LOG.debug("{}", event);
                 REACTIONS.react(server, event);
             });
 

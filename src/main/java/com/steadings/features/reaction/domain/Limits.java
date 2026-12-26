@@ -1,10 +1,10 @@
 package com.steadings.features.reaction.domain;
 
-import static com.steadings.core.constants.ReactionConstants.LANDMARK_LIMIT;
-import static com.steadings.core.constants.ReactionConstants.MAX_STANDING;
-import static com.steadings.core.constants.ReactionConstants.MIN_STANDING;
-import static com.steadings.core.constants.ReactionConstants.SPAWN_HEIGHT;
-import static com.steadings.core.constants.ReactionConstants.SPAWN_REACH;
+import static com.steadings.core.constants.Constants.Reaction.LANDMARK_LIMIT;
+import static com.steadings.core.constants.Constants.Reaction.MAX_STANDING;
+import static com.steadings.core.constants.Constants.Reaction.MIN_STANDING;
+import static com.steadings.core.constants.Constants.Reaction.SPAWN_HEIGHT;
+import static com.steadings.core.constants.Constants.Reaction.SPAWN_REACH;
 
 /** The bounds one landmark's reactions work within. */
 public record Limits(

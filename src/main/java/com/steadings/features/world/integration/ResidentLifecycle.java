@@ -1,8 +1,8 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ResidentConstants.RESIDENT_TAG;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Resident.RESIDENT_TAG;
 
-import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
@@ -95,7 +95,7 @@ public final class ResidentLifecycle {
                                 new GameSlotStage(level, ref)));
         result.again().ifPresent(due -> queue.add(due, ref));
         if (result.gaveUp()) {
-            Steadings.LOG.warn(
+            LOG.warn(
                     "Landmark '{}', slot '{}' at {}: '{}' could not spawn, so this slot stays empty for good. A resident "
                             + "with \"respawnSeconds\" is tried again, in landmarks generated after you add it.",
                     ref.record().type(),
@@ -150,7 +150,7 @@ public final class ResidentLifecycle {
                     if (!ref.slot().died(entity.getUUID(), now, !ref.record().destroyed())) return;
                     carried.data().setDirty();
                     if (ref.slot().pending()) queue.add(ref.slot().due(), ref);
-                    Steadings.LOG.info(
+                    LOG.info(
                             "Resident of '{}', slot '{}', died",
                             ref.record().type(),
                             ref.slot().name());

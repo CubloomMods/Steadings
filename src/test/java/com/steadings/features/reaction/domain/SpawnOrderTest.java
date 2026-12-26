@@ -1,6 +1,6 @@
 package com.steadings.features.reaction.domain;
 
-import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_TRIES;
+import static com.steadings.core.constants.Constants.Reaction.MAX_SPAWN_TRIES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;

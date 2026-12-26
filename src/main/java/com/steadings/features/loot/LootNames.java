@@ -1,6 +1,6 @@
 package com.steadings.features.loot;
 
-import static com.steadings.core.constants.LootConstants.LOOT_NAME;
+import static com.steadings.core.constants.Constants.Loot.LOOT_NAME;
 
 /** The names a landmark file gives its loot entries. */
 public final class LootNames {

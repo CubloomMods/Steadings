@@ -1,6 +1,6 @@
 package com.steadings.features.resident.domain;
 
-import static com.steadings.core.constants.ResidentConstants.FOREVER;
+import static com.steadings.core.constants.Constants.Resident.FOREVER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

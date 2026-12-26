@@ -1,9 +1,9 @@
 package com.steadings.features.anchor.domain;
 
-import static com.steadings.core.constants.AnchorConstants.FIRE_SECONDS;
-import static com.steadings.core.constants.AnchorConstants.LAVA_SECONDS;
-import static com.steadings.core.constants.AnchorConstants.WITHER_TICKS;
-import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
+import static com.steadings.core.constants.Constants.Anchor.FIRE_SECONDS;
+import static com.steadings.core.constants.Constants.Anchor.LAVA_SECONDS;
+import static com.steadings.core.constants.Constants.Anchor.WITHER_TICKS;
+import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.ContactType;
 

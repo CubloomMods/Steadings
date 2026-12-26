@@ -1,6 +1,7 @@
 package com.steadings.features.loot;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.block.EntityBlock;
@@ -27,7 +28,7 @@ public final class LootContainers {
                     && !(entity instanceof CrafterBlockEntity);
         } catch (RuntimeException broken) {
             // Another mod's block must not stop world generation.
-            Steadings.LOG.error("Could not look inside {}, so it gets no loot", state, broken);
+            LOG.error("Could not look inside {}, so it gets no loot", state, broken);
             return false;
         }
     }

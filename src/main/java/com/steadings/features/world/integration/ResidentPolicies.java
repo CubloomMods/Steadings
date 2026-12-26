@@ -1,9 +1,9 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ResidentConstants.GRUDGE_PRIORITY;
-import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_PRIORITY;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Resident.GRUDGE_PRIORITY;
+import static com.steadings.core.constants.Constants.Resident.HOME_GOAL_PRIORITY;
 
-import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.core.constants.Enums.Protection;
@@ -63,7 +63,7 @@ final class ResidentPolicies {
             configure(entity, ref);
         } catch (RuntimeException broken) {
             // Another mod's mob must not stop the server.
-            Steadings.LOG.error(
+            LOG.error(
                     "Resident slot '{}': could not apply its settings to '{}'",
                     ref.slot().name(),
                     ref.slot().resident().entity(),
@@ -117,19 +117,19 @@ final class ResidentPolicies {
         ResidentPolicy policy = slot.resident().policy();
         if (!(entity instanceof Mob)
                 && (policy.combat() != CombatMode.NATIVE || policy.homeRadius().isPresent())) {
-            Steadings.LOG.warn(
+            LOG.warn(
                     "Resident slot '{}': '{}' is not a mob, so \"combat\" and \"homeRadius\" do nothing",
                     slot.name(),
                     slot.resident().entity());
         } else if (!(entity instanceof PathfinderMob) && policy.homeRadius().isPresent()) {
-            Steadings.LOG.warn(
+            LOG.warn(
                     "Resident slot '{}': '{}' has no walking AI that \"homeRadius\" can bring home",
                     slot.name(),
                     slot.resident().entity());
         }
         if (!(entity instanceof LivingEntity)
                 && (!policy.protectFrom().isEmpty() || !policy.dropLoot())) {
-            Steadings.LOG.warn(
+            LOG.warn(
                     "Resident slot '{}': '{}' is not a living entity, so \"protectFrom\" and \"dropLoot\" do nothing",
                     slot.name(),
                     slot.resident().entity());

@@ -1,6 +1,6 @@
 package com.steadings.features.anchor.domain;
 
-import static com.steadings.core.constants.AnchorConstants.PLANK_FLAMMABILITY;
+import static com.steadings.core.constants.Constants.Anchor.PLANK_FLAMMABILITY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

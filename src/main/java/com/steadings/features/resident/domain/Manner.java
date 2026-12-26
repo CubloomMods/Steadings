@@ -1,9 +1,9 @@
 package com.steadings.features.resident.domain;
 
-import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY;
-import static com.steadings.core.constants.ResidentConstants.FLEE_NEAR;
-import static com.steadings.core.constants.ResidentConstants.HOME_GOAL_SPEED;
-import static com.steadings.core.constants.ResidentConstants.LEAST_RANGE;
+import static com.steadings.core.constants.Constants.Resident.FLEE_AWAY;
+import static com.steadings.core.constants.Constants.Resident.FLEE_NEAR;
+import static com.steadings.core.constants.Constants.Resident.HOME_GOAL_SPEED;
+import static com.steadings.core.constants.Constants.Resident.LEAST_RANGE;
 
 import com.steadings.core.constants.Enums.Facing;
 

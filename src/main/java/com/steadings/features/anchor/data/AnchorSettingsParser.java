@@ -1,18 +1,18 @@
 package com.steadings.features.anchor.data;
 
-import static com.steadings.core.constants.AnchorConstants.ANCHOR_FIELDS;
-import static com.steadings.core.constants.AnchorConstants.BLOCK_STATE;
-import static com.steadings.core.constants.AnchorConstants.KEEP_BLOCK;
-import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RANGE;
-import static com.steadings.core.constants.AnchorConstants.MAX_AMBIENCE_RATE;
-import static com.steadings.core.constants.AnchorConstants.MAX_BLAST_RESISTANCE;
-import static com.steadings.core.constants.AnchorConstants.MAX_CONTACT_DAMAGE;
-import static com.steadings.core.constants.AnchorConstants.MAX_EFFECT_SECONDS;
-import static com.steadings.core.constants.AnchorConstants.MAX_HARDNESS;
-import static com.steadings.core.constants.AnchorConstants.MAX_LIGHT;
-import static com.steadings.core.constants.AnchorConstants.MAX_SINK;
-import static com.steadings.core.constants.AnchorConstants.UNBREAKABLE;
-import static com.steadings.core.constants.ModConstants.RESOURCE_ID;
+import static com.steadings.core.constants.Constants.Anchor.ANCHOR_FIELDS;
+import static com.steadings.core.constants.Constants.Anchor.BLOCK_STATE;
+import static com.steadings.core.constants.Constants.Anchor.KEEP_BLOCK;
+import static com.steadings.core.constants.Constants.Anchor.MAX_AMBIENCE_RANGE;
+import static com.steadings.core.constants.Constants.Anchor.MAX_AMBIENCE_RATE;
+import static com.steadings.core.constants.Constants.Anchor.MAX_BLAST_RESISTANCE;
+import static com.steadings.core.constants.Constants.Anchor.MAX_CONTACT_DAMAGE;
+import static com.steadings.core.constants.Constants.Anchor.MAX_EFFECT_SECONDS;
+import static com.steadings.core.constants.Constants.Anchor.MAX_HARDNESS;
+import static com.steadings.core.constants.Constants.Anchor.MAX_LIGHT;
+import static com.steadings.core.constants.Constants.Anchor.MAX_SINK;
+import static com.steadings.core.constants.Constants.Anchor.UNBREAKABLE;
+import static com.steadings.core.constants.Constants.Mod.RESOURCE_ID;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

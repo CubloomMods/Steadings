@@ -1,6 +1,7 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.SpawnOrder;
 import com.steadings.features.reaction.usecases.RunReactionsParams;
@@ -37,7 +38,7 @@ public final class ReactionRunner {
                                     scene.trigger(),
                                     scene,
                                     (action, failed) ->
-                                            Steadings.LOG.error(
+                                            LOG.error(
                                                     "Landmark '{}': {} failed",
                                                     record.type(),
                                                     action,

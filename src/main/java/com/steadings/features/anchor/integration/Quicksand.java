@@ -1,8 +1,8 @@
 package com.steadings.features.anchor.integration;
 
-import static com.steadings.core.constants.QuicksandConstants.CUSHION;
-import static com.steadings.core.constants.QuicksandConstants.CUSHIONED_FALL;
-import static com.steadings.core.constants.QuicksandConstants.STUCK_SPEED;
+import static com.steadings.core.constants.Constants.Quicksand.CUSHION;
+import static com.steadings.core.constants.Constants.Quicksand.CUSHIONED_FALL;
+import static com.steadings.core.constants.Constants.Quicksand.STUCK_SPEED;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
 import net.minecraft.core.BlockPos;

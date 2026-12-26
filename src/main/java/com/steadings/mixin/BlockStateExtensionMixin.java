@@ -1,7 +1,7 @@
 package com.steadings.mixin;
 
-import static com.steadings.core.constants.AnchorConstants.PLANK_FLAMMABILITY;
-import static com.steadings.core.constants.AnchorConstants.PLANK_SPREAD_SPEED;
+import static com.steadings.core.constants.Constants.Anchor.PLANK_FLAMMABILITY;
+import static com.steadings.core.constants.Constants.Anchor.PLANK_SPREAD_SPEED;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.steadings.Steadings;

@@ -1,9 +1,9 @@
 package com.steadings.features.generation.domain;
 
-import static com.steadings.core.constants.GenerationConstants.PRIORITY;
-import static com.steadings.core.constants.GenerationConstants.ROTATION;
-import static com.steadings.core.constants.GenerationConstants.ROTATIONS;
-import static com.steadings.core.constants.GenerationConstants.VARIANT;
+import static com.steadings.core.constants.Constants.Generation.PRIORITY;
+import static com.steadings.core.constants.Constants.Generation.ROTATION;
+import static com.steadings.core.constants.Constants.Generation.ROTATIONS;
+import static com.steadings.core.constants.Constants.Generation.VARIANT;
 
 import java.util.List;
 import java.util.Optional;

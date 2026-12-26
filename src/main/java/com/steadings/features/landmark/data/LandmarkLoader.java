@@ -1,10 +1,10 @@
 package com.steadings.features.landmark.data;
 
-import static com.steadings.core.constants.LandmarkConstants.AIR;
-import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
-import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
-import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
-import static com.steadings.core.constants.LandmarkConstants.TEMPLATES_FOLDER;
+import static com.steadings.core.constants.Constants.Landmark.AIR;
+import static com.steadings.core.constants.Constants.Landmark.JSON_EXTENSION;
+import static com.steadings.core.constants.Constants.Landmark.LANDMARKS_FOLDER;
+import static com.steadings.core.constants.Constants.Landmark.LOOT_TABLES_FOLDER;
+import static com.steadings.core.constants.Constants.Landmark.TEMPLATES_FOLDER;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;

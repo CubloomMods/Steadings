@@ -1,6 +1,6 @@
 package com.steadings.features.instance;
 
-import static com.steadings.core.constants.InstanceConstants.TICKS_TO_GIVE_UP;
+import static com.steadings.core.constants.Constants.Instance.TICKS_TO_GIVE_UP;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.shared.Point;

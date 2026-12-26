@@ -1,7 +1,7 @@
 package com.steadings.features.generation.integration;
 
-import static com.steadings.core.constants.GenerationConstants.LAKE_MARGIN;
-import static com.steadings.core.constants.GenerationConstants.MAX_KNOWN_HEIGHTS;
+import static com.steadings.core.constants.Constants.Generation.LAKE_MARGIN;
+import static com.steadings.core.constants.Constants.Generation.MAX_KNOWN_HEIGHTS;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;

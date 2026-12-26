@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.domain;
 
-import static com.steadings.core.constants.GenerationConstants.LAKE_MARGIN;
+import static com.steadings.core.constants.Constants.Generation.LAKE_MARGIN;
 
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.DecorationStep;

@@ -1,8 +1,8 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
-import com.steadings.Steadings;
 import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LoadedLandmark;
@@ -66,7 +66,7 @@ final class LootStartupCheck {
             // Empty stands for a table that failed to parse, or that its conditions or another mod
             // switched off.
             if (server.reloadableRegistries().getLootTable(key) != LootTable.EMPTY) return;
-            Steadings.LOG.error(
+            LOG.error(
                     "{}: Minecraft did not load the loot table '{}' (see the error above), so it will not generate",
                     where,
                     table);
@@ -74,7 +74,7 @@ final class LootStartupCheck {
         } else if (!server.reloadableRegistries()
                 .getKeys(Registries.LOOT_TABLE)
                 .contains(key.location())) {
-            Steadings.LOG.warn(
+            LOG.warn(
                     "{}: there is no loot table '{}' (is its mod installed?); {}",
                     where,
                     table,
@@ -90,7 +90,7 @@ final class LootStartupCheck {
                 .sorted()
                 .filter(block -> !LootContainers.takesLoot(block(block).defaultBlockState()))
                 .forEach(block ->
-                        Steadings.LOG.warn(
+                        LOG.warn(
                                 "{}: a position of loot '{}' is {}, which cannot take a loot table",
                                 where,
                                 name,

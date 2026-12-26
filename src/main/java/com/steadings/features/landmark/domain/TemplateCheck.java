@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.domain;
 
-import static com.steadings.core.constants.LandmarkConstants.ANY_SIZE;
+import static com.steadings.core.constants.Constants.Landmark.ANY_SIZE;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.shared.Point;

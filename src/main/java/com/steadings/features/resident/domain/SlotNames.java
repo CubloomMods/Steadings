@@ -1,6 +1,6 @@
 package com.steadings.features.resident.domain;
 
-import static com.steadings.core.constants.ResidentConstants.SLOT_NAME;
+import static com.steadings.core.constants.Constants.Resident.SLOT_NAME;
 
 /** The names a landmark file gives its resident slots. */
 public final class SlotNames {

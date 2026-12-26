@@ -1,6 +1,6 @@
 package com.steadings.features.world.domain;
 
-import static com.steadings.core.constants.EventConstants.MAX_DEPTH;
+import static com.steadings.core.constants.Constants.Event.MAX_DEPTH;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import java.util.ArrayList;

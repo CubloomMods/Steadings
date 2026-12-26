@@ -121,11 +121,13 @@ class SavedNamesTest {
             assertEquals(Set.of("steadings"), names("MOD_ID =", "MOD_ID = \"(\\w+)\""));
             assertEquals(
                     Set.of("_landmarks"),
-                    names("SAVED_DATA_NAME =", "SAVED_DATA_NAME = MOD_ID \\+ \"(\\w+)\""));
+                    names("SAVED_DATA_NAME =", "SAVED_DATA_NAME = Mod\\.MOD_ID \\+ \"(\\w+)\""));
             assertEquals(
                     Set.of("_reinforcement"),
-                    names("REINFORCEMENT_TAG =", "REINFORCEMENT_TAG = MOD_ID \\+ \"(\\w+)\""));
-            assertEquals(Set.of("MOD_ID"), names("RESIDENT_TAG =", "RESIDENT_TAG = (\\w+);"));
+                    names(
+                            "REINFORCEMENT_TAG =",
+                            "REINFORCEMENT_TAG = Mod\\.MOD_ID \\+ \"(\\w+)\""));
+            assertEquals(Set.of("MOD_ID"), names("RESIDENT_TAG =", "RESIDENT_TAG = Mod\\.(\\w+);"));
         }
 
         @Test

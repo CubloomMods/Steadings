@@ -1,6 +1,6 @@
 package com.steadings.features.loot;
 
-import static com.steadings.core.constants.LootConstants.LOCAL_LOOT_PREFIX;
+import static com.steadings.core.constants.Constants.Loot.LOCAL_LOOT_PREFIX;
 
 import java.util.Optional;
 

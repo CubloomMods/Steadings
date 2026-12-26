@@ -1,9 +1,9 @@
 package com.steadings.features.tools;
 
-import static com.steadings.core.constants.LocateConstants.LOCATE_ARGUMENT;
-import static com.steadings.core.constants.LocateConstants.LOCATE_PERMISSION;
-import static com.steadings.core.constants.LocateConstants.LOCATE_RINGS;
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Locate.LOCATE_ARGUMENT;
+import static com.steadings.core.constants.Constants.Locate.LOCATE_PERMISSION;
+import static com.steadings.core.constants.Constants.Locate.LOCATE_RINGS;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;

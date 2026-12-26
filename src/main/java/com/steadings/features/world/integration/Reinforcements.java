@@ -1,6 +1,6 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ReactionConstants.REINFORCEMENT_TAG;
+import static com.steadings.core.constants.Constants.Reaction.REINFORCEMENT_TAG;
 
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;

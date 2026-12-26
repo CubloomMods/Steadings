@@ -1,12 +1,12 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
-import static com.steadings.core.constants.ReactionConstants.COMMAND_PERMISSION;
-import static com.steadings.core.constants.ResidentConstants.FOREVER;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
+import static com.steadings.core.constants.Constants.Reaction.COMMAND_PERMISSION;
+import static com.steadings.core.constants.Constants.Resident.FOREVER;
 
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
@@ -126,7 +126,7 @@ final class ReactionScene implements ReactionStage {
     public boolean save() {
         boolean saved = data.commit(level);
         if (!saved) {
-            Steadings.LOG.error(
+            LOG.error(
                     "Landmark '{}': its state could not be saved, so its reactions to this {} do not run",
                     record.type(),
                     event.kind());
@@ -222,7 +222,7 @@ final class ReactionScene implements ReactionStage {
                                                             .hasAttribute(Attributes.ATTACK_DAMAGE)
                                                     && !(mob instanceof RangedAttackMob);
                     if (unable) {
-                        Steadings.LOG.warn(
+                        LOG.warn(
                                 "Landmark '{}', slot '{}': '{}' cannot {}",
                                 record.type(),
                                 slot.name(),
@@ -291,7 +291,7 @@ final class ReactionScene implements ReactionStage {
                         .withSuppressedOutput()
                         .withCallback((success, result) -> {
                             if (!success)
-                                Steadings.LOG.warn(
+                                LOG.warn(
                                         "Landmark '{}': the command '{}' failed",
                                         record.type(),
                                         command);
@@ -302,7 +302,7 @@ final class ReactionScene implements ReactionStage {
                 server.getCommands().getDispatcher().parse(command, source);
         CommandSyntaxException unreadable = Commands.getParseException(parsed);
         if (unreadable != null) {
-            Steadings.LOG.warn(
+            LOG.warn(
                     "Landmark '{}': the command '{}' cannot run: {}",
                     record.type(),
                     command,

@@ -1,6 +1,6 @@
 package com.steadings.features.tools;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.steadings.features.generation.integration.LandmarkStructure;
 import java.util.Comparator;

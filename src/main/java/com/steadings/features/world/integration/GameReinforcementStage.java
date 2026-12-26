@@ -1,6 +1,7 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Limits;
@@ -135,13 +136,12 @@ final class GameReinforcementStage implements ReinforcementStage {
 
     @Override
     public void refused() {
-        Steadings.LOG.info(
-                "Landmark '{}': a reinforcement was not allowed to spawn", record.type());
+        LOG.info("Landmark '{}': a reinforcement was not allowed to spawn", record.type());
     }
 
     @Override
     public void failed(RuntimeException error) {
-        Steadings.LOG.error(
+        LOG.error(
                 "Landmark '{}': adding a reinforcement failed, its place stays taken while it may be there",
                 record.type(),
                 error);

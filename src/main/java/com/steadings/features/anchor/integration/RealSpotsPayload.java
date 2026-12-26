@@ -1,8 +1,8 @@
 package com.steadings.features.anchor.integration;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
-import com.steadings.Steadings;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.data.AnchorSettingsWriter;
 import com.steadings.features.anchor.domain.AnchorSettings;
@@ -52,7 +52,7 @@ record RealSpotsPayload(ResourceKey<Level> dimension, long chunk, Map<Long, Anch
                                             in -> in.readLong(),
                                             in ->
                                                     AnchorSettingsParser.saved(
-                                                            in.readUtf(), Steadings.LOG::warn))));
+                                                            in.readUtf(), LOG::warn))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

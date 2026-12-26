@@ -1,6 +1,6 @@
 package com.steadings;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.steadings.features.anchor.client.RealAmbience;
 import net.neoforged.api.distmarker.Dist;

@@ -1,6 +1,6 @@
 package com.steadings.features.anchor.integration;
 
-import static com.steadings.core.constants.AnchorConstants.OBSIDIAN_RESISTANCE;
+import static com.steadings.core.constants.Constants.Anchor.OBSIDIAN_RESISTANCE;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.features.anchor.domain.AnchorSettings;

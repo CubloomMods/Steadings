@@ -1,8 +1,8 @@
 package com.steadings.features.instance;
 
-import static com.steadings.core.constants.InstanceConstants.BLOCK_FAMILIES;
-import static com.steadings.core.constants.InstanceConstants.COPPER_AGES;
-import static com.steadings.core.constants.InstanceConstants.POWDER;
+import static com.steadings.core.constants.Constants.Instance.BLOCK_FAMILIES;
+import static com.steadings.core.constants.Constants.Instance.COPPER_AGES;
+import static com.steadings.core.constants.Constants.Instance.POWDER;
 
 /**
  * Which blocks a real anchor may turn into and still be that anchor: what the game makes of a block

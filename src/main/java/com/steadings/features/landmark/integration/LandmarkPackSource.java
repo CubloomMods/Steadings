@@ -1,6 +1,7 @@
 package com.steadings.features.landmark.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -77,8 +78,8 @@ public final class LandmarkPackSource implements RepositorySource {
     private synchronized LandmarkSnapshot snapshot() {
         if (snapshot == null) {
             snapshot = loader.get();
-            Steadings.LOG.info("Loaded {} landmark(s)", snapshot.landmarks().size());
-            snapshot.problems().forEach(problem -> Steadings.LOG.warn("{}", problem));
+            LOG.info("Loaded {} landmark(s)", snapshot.landmarks().size());
+            snapshot.problems().forEach(problem -> LOG.warn("{}", problem));
         }
         return snapshot;
     }

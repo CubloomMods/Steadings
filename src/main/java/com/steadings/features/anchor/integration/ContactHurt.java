@@ -1,6 +1,6 @@
 package com.steadings.features.anchor.integration;
 
-import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
+import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.ContactType;
 import com.steadings.features.anchor.domain.Contact;

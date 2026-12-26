@@ -1,12 +1,12 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ResidentConstants.BRAIN_SPEED;
-import static com.steadings.core.constants.ResidentConstants.FLEE_AWAY_HEIGHT;
-import static com.steadings.core.constants.ResidentConstants.FLEE_PICK_TICKS;
-import static com.steadings.core.constants.ResidentConstants.FLEE_STUCK_DISTANCE;
-import static com.steadings.core.constants.ResidentConstants.FLEE_STUCK_TICKS;
-import static com.steadings.core.constants.ResidentConstants.FLEE_TRIES;
-import static com.steadings.core.constants.ResidentConstants.GOAL_SPEED;
+import static com.steadings.core.constants.Constants.Resident.BRAIN_SPEED;
+import static com.steadings.core.constants.Constants.Resident.FLEE_AWAY_HEIGHT;
+import static com.steadings.core.constants.Constants.Resident.FLEE_PICK_TICKS;
+import static com.steadings.core.constants.Constants.Resident.FLEE_STUCK_DISTANCE;
+import static com.steadings.core.constants.Constants.Resident.FLEE_STUCK_TICKS;
+import static com.steadings.core.constants.Constants.Resident.FLEE_TRIES;
+import static com.steadings.core.constants.Constants.Resident.GOAL_SPEED;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.resident.domain.Claim;

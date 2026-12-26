@@ -1,6 +1,6 @@
 package com.steadings.features.anchor.integration;
 
-import static com.steadings.core.constants.AnchorConstants.UNBREAKABLE;
+import static com.steadings.core.constants.Constants.Anchor.UNBREAKABLE;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
 import net.minecraft.core.BlockPos;

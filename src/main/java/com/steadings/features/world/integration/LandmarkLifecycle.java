@@ -1,6 +1,7 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
@@ -148,7 +149,7 @@ public final class LandmarkLifecycle {
                 } catch (RuntimeException broken) {
                     // A template can hold another mod's content, which must not stop the server.
                     failed.add(key);
-                    Steadings.LOG.error(
+                    LOG.error(
                             "Could not record the landmark '{}' in chunk {}, so it has no residents"
                                     + " or anchor until the server starts again",
                             type,
@@ -192,7 +193,7 @@ public final class LandmarkLifecycle {
                             .map(BlockStateParser::serialize)
                             .map(written::withBlock)
                             .orElseGet(() -> {
-                                Steadings.LOG.warn(
+                                LOG.warn(
                                         "Landmark '{}': no block to keep at the anchor's position, so it has a plain anchor's settings",
                                         type);
                                 return element.anchor().withoutBlock();
@@ -214,7 +215,7 @@ public final class LandmarkLifecycle {
         }
         data.index().register(record);
         data.setDirty();
-        Steadings.LOG.info(
+        LOG.info(
                 "Landmark '{}' registered at {} from template '{}', rotation {}",
                 type,
                 position.toShortString(),

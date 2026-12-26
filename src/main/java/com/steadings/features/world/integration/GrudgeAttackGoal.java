@@ -1,8 +1,8 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.ResidentConstants.FOREVER;
-import static com.steadings.core.constants.ResidentConstants.GRUDGE_PRIORITY;
-import static com.steadings.core.constants.ResidentConstants.LEAST_RANGE;
+import static com.steadings.core.constants.Constants.Resident.FOREVER;
+import static com.steadings.core.constants.Constants.Resident.GRUDGE_PRIORITY;
+import static com.steadings.core.constants.Constants.Resident.LEAST_RANGE;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.resident.domain.Grudge;

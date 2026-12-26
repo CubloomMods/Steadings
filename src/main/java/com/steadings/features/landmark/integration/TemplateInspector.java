@@ -1,7 +1,7 @@
 package com.steadings.features.landmark.integration;
 
-import static com.steadings.core.constants.LandmarkConstants.MAX_NBT_BYTES;
-import static com.steadings.core.constants.LandmarkConstants.MAX_WIDTH;
+import static com.steadings.core.constants.Constants.Landmark.MAX_NBT_BYTES;
+import static com.steadings.core.constants.Constants.Landmark.MAX_WIDTH;
 
 import com.steadings.features.anchor.integration.AnchorInspector;
 import com.steadings.features.landmark.domain.TemplateCheck;

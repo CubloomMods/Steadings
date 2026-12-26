@@ -1,7 +1,7 @@
 package com.steadings.features.anchor.domain;
 
-import static com.steadings.core.constants.AnchorConstants.TOUCH_EPSILON;
-import static com.steadings.core.constants.AnchorConstants.TOUCH_REACH;
+import static com.steadings.core.constants.Constants.Anchor.TOUCH_EPSILON;
+import static com.steadings.core.constants.Constants.Anchor.TOUCH_REACH;
 
 import com.steadings.core.constants.Enums.Side;
 import java.util.EnumSet;

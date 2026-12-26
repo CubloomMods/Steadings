@@ -1,9 +1,9 @@
 package com.steadings.features.resident.integration;
 
-import static com.steadings.core.constants.ResidentConstants.PROTECTED_NBT_KEYS;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Resident.PROTECTED_NBT_KEYS;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.steadings.Steadings;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,12 +41,12 @@ public final class EntityMaker {
             String label) {
         var type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(id));
         if (type.isEmpty()) {
-            Steadings.LOG.warn("{}: there is no entity '{}' (is its mod installed?)", label, id);
+            LOG.warn("{}: there is no entity '{}' (is its mod installed?)", label, id);
             return Optional.empty();
         }
         Entity entity = type.get().create(level);
         if (entity == null) {
-            Steadings.LOG.warn("{}: could not create '{}'", label, id);
+            LOG.warn("{}: could not create '{}'", label, id);
             return Optional.empty();
         }
         stand(entity, pos, yaw);
@@ -79,7 +79,7 @@ public final class EntityMaker {
             if (!extra.contains("Offers") && entity instanceof Villager villager)
                 forgetOffers(villager);
         } catch (CommandSyntaxException invalid) {
-            Steadings.LOG.warn("{}: bad nbt ({})", label, invalid.getMessage());
+            LOG.warn("{}: bad nbt ({})", label, invalid.getMessage());
         }
     }
 

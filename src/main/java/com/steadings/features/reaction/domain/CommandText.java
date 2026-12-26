@@ -1,9 +1,9 @@
 package com.steadings.features.reaction.domain;
 
-import static com.steadings.core.constants.ReactionConstants.COMMAND_PLACEHOLDER;
-import static com.steadings.core.constants.ReactionConstants.PLAYER;
-import static com.steadings.core.constants.ReactionConstants.SAFE_PLAYER_NAME;
-import static com.steadings.core.constants.ReactionConstants.UUID_OF_PLAYER;
+import static com.steadings.core.constants.Constants.Reaction.COMMAND_PLACEHOLDER;
+import static com.steadings.core.constants.Constants.Reaction.PLAYER;
+import static com.steadings.core.constants.Constants.Reaction.SAFE_PLAYER_NAME;
+import static com.steadings.core.constants.Constants.Reaction.UUID_OF_PLAYER;
 
 import java.util.Map;
 import java.util.regex.Matcher;

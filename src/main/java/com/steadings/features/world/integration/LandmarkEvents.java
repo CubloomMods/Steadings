@@ -1,6 +1,7 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.anchor.integration.AnchorRemovals;
 import com.steadings.features.instance.LandmarkRecord;
@@ -70,8 +71,7 @@ public final class LandmarkEvents implements AnchorRemovals {
     /** Queues an event for delivery. One published off the server thread is logged and dropped. */
     public void publish(MinecraftServer server, LandmarkEvent event) {
         if (!server.isSameThread()) {
-            Steadings.LOG.error(
-                    "Dropped a landmark event published off the server thread: {}", event);
+            LOG.error("Dropped a landmark event published off the server thread: {}", event);
             return;
         }
         pending.add(event);
@@ -145,8 +145,7 @@ public final class LandmarkEvents implements AnchorRemovals {
         pending.deliver(
                 due,
                 next -> consumer.accept(server, next),
-                (next, failed) ->
-                        Steadings.LOG.error("Could not handle landmark event {}", next, failed));
+                (next, failed) -> LOG.error("Could not handle landmark event {}", next, failed));
     }
 
     /** Whether the landmark an event happened to has rules that could answer it. */
@@ -165,8 +164,7 @@ public final class LandmarkEvents implements AnchorRemovals {
                         .filter(level -> LandmarkSavedData.of(level).commit(level))
                         .isPresent();
         if (!saved)
-            Steadings.LOG.error(
-                    "Landmark state of {} was not saved, so its events are dropped", dimension);
+            LOG.error("Landmark state of {} was not saved, so its events are dropped", dimension);
         return saved;
     }
 
@@ -175,7 +173,6 @@ public final class LandmarkEvents implements AnchorRemovals {
         removing.clear();
         int dropped = pending.discard();
         if (dropped > 0)
-            Steadings.LOG.info(
-                    "Dropped {} undelivered landmark events as the server stopped", dropped);
+            LOG.info("Dropped {} undelivered landmark events as the server stopped", dropped);
     }
 }

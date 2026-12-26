@@ -1,17 +1,17 @@
 package com.steadings.features.tools;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
-import static com.steadings.core.constants.ToolsConstants.CHECK_ARGUMENT;
-import static com.steadings.core.constants.ToolsConstants.LOOK_DISTANCE;
-import static com.steadings.core.constants.ToolsConstants.MAX_REPORT_LINES;
-import static com.steadings.core.constants.ToolsConstants.POSITION_ARGUMENT;
-import static com.steadings.core.constants.ToolsConstants.TOOLS_PERMISSION;
-import static com.steadings.core.constants.ToolsConstants.VALIDATE_PROPERTY;
+import static com.steadings.core.constants.Constants.Log.LOG;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
+import static com.steadings.core.constants.Constants.Tools.CHECK_ARGUMENT;
+import static com.steadings.core.constants.Constants.Tools.LOOK_DISTANCE;
+import static com.steadings.core.constants.Constants.Tools.MAX_REPORT_LINES;
+import static com.steadings.core.constants.Constants.Tools.POSITION_ARGUMENT;
+import static com.steadings.core.constants.Constants.Tools.TOOLS_PERMISSION;
+import static com.steadings.core.constants.Constants.Tools.VALIDATE_PROPERTY;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import com.steadings.Steadings;
 import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.generation.integration.ResidentElement;
 import com.steadings.features.instance.LandmarkRecord;
@@ -115,9 +115,9 @@ public final class CreatorCommands {
                         .map(entry -> entry.getKey().location().toString())
                         .sorted()
                         .toList();
-        validation.problems().forEach(problem -> Steadings.LOG.warn("{}", problem));
-        switchedOff.forEach(id -> Steadings.LOG.warn("{} is switched off", id));
-        Steadings.LOG.info(
+        validation.problems().forEach(problem -> LOG.warn("{}", problem));
+        switchedOff.forEach(id -> LOG.warn("{} is switched off", id));
+        LOG.info(
                 "Validation: {}, {} switched off",
                 ToolReports.summary(validation.loaded(), validation.problems()),
                 switchedOff.size());
@@ -263,7 +263,7 @@ public final class CreatorCommands {
     private int validate(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         LandmarkValidation validation = validation(source.getServer());
-        validation.problems().forEach(problem -> Steadings.LOG.warn("{}", problem));
+        validation.problems().forEach(problem -> LOG.warn("{}", problem));
         say(source, ToolReports.summary(validation.loaded(), validation.problems()));
         ToolReports.capped(validation.problems(), MAX_REPORT_LINES)
                 .forEach(line -> say(source, line));

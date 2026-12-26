@@ -1,8 +1,8 @@
 package com.steadings.features.landmark.data;
 
-import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
-import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
-import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLE_PATH;
+import static com.steadings.core.constants.Constants.Landmark.JSON_EXTENSION;
+import static com.steadings.core.constants.Constants.Landmark.LOOT_TABLES_FOLDER;
+import static com.steadings.core.constants.Constants.Landmark.LOOT_TABLE_PATH;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;

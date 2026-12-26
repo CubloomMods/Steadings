@@ -1,5 +1,7 @@
 package com.steadings.features.anchor.integration;
 
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -46,7 +48,7 @@ public final class AnchorProcessor extends StructureProcessor {
     public AnchorProcessor(String saved, Optional<BlockPos> at) {
         this.saved = saved;
         this.at = at;
-        this.settings = AnchorSettingsParser.saved(saved, Steadings.LOG::warn);
+        this.settings = AnchorSettingsParser.saved(saved, LOG::warn);
     }
 
     @Override

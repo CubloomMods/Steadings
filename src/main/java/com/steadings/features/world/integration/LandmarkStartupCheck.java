@@ -1,6 +1,7 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.landmark.integration.LandmarkPackResources;
@@ -32,14 +33,12 @@ public final class LandmarkStartupCheck {
                 .flatMap(pack -> ((LandmarkPackResources) pack).snapshot().stream())
                 .flatMap(snapshot -> snapshot.landmarks().stream())
                 .forEach(loaded -> {
-                    missing(loaded.landmark(), biomes)
-                            .forEach(problem -> Steadings.LOG.warn("{}", problem));
+                    missing(loaded.landmark(), biomes).forEach(problem -> LOG.warn("{}", problem));
                     LootStartupCheck.check(server, loaded);
                     TemplateReport report = InstalledTemplates.check(server, loaded);
-                    report.warnings().forEach(warning -> Steadings.LOG.warn("{}", warning));
+                    report.warnings().forEach(warning -> LOG.warn("{}", warning));
                     report.fatal()
-                            .forEach(problem ->
-                                    Steadings.LOG.error("{}, so it will not generate", problem));
+                            .forEach(problem -> LOG.error("{}, so it will not generate", problem));
                     LootStartupCheck.containers(loaded.landmark().id(), report.containers());
                     if (!report.fatal().isEmpty())
                         LootStartupCheck.suspend(server, loaded.landmark().id());

@@ -1,7 +1,7 @@
 package com.steadings.features.anchor.integration;
 
-import static com.steadings.core.constants.AnchorConstants.PARTICLES;
-import static com.steadings.core.constants.AnchorConstants.SOUND_CHANCE;
+import static com.steadings.core.constants.Constants.Anchor.PARTICLES;
+import static com.steadings.core.constants.Constants.Anchor.SOUND_CHANCE;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
 import net.minecraft.core.BlockPos;

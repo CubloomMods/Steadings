@@ -1,8 +1,8 @@
 package com.steadings.features.instance;
 
-import static com.steadings.core.constants.InstanceConstants.SAVED_DATA_NAME;
+import static com.steadings.core.constants.Constants.Instance.SAVED_DATA_NAME;
+import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.data.AnchorSettingsWriter;
@@ -88,8 +88,7 @@ public final class LandmarkSavedData extends SavedData {
     public List<LandmarkRecord> anchorLost(BlockPos pos) {
         List<LandmarkRecord> lost = index.destroyAt(point(pos));
         for (LandmarkRecord record : lost) {
-            Steadings.LOG.info(
-                    "Landmark '{}' at {} was destroyed", record.type(), pos.toShortString());
+            LOG.info("Landmark '{}' at {} was destroyed", record.type(), pos.toShortString());
             setDirty();
         }
         return lost;
@@ -131,7 +130,7 @@ public final class LandmarkSavedData extends SavedData {
             return true;
         } catch (IOException | RuntimeException failed) {
             setDirty();
-            Steadings.LOG.error("Could not save {}", file, failed);
+            LOG.error("Could not save {}", file, failed);
             return false;
         }
     }
@@ -224,7 +223,7 @@ public final class LandmarkSavedData extends SavedData {
         try {
             return ReactionParser.stored(source);
         } catch (IllegalArgumentException unreadable) {
-            Steadings.LOG.error(
+            LOG.error(
                     "Landmark '{}' has reactions that cannot be read, so it has none: {}",
                     type,
                     unreadable.getMessage());
@@ -358,7 +357,7 @@ public final class LandmarkSavedData extends SavedData {
                 data.index.register(record(entry));
             } catch (RuntimeException broken) {
                 // One bad entry must not take the other landmarks' state with it.
-                Steadings.LOG.error(
+                LOG.error(
                         "A saved landmark of type '{}' cannot be read. It is kept in the save as it is"
                                 + " and ignored",
                         entry.getString("type"),
@@ -392,8 +391,7 @@ public final class LandmarkSavedData extends SavedData {
             CompoundTag real = entry.getCompound("real");
             RealAnchor standing =
                     new RealAnchor(
-                            AnchorSettingsParser.saved(
-                                    real.getString("settings"), Steadings.LOG::warn),
+                            AnchorSettingsParser.saved(real.getString("settings"), LOG::warn),
                             real.getString("block"),
                             real.hasUUID("falling")
                                     ? Optional.of(real.getUUID("falling"))

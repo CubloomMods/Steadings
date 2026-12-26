@@ -1,6 +1,7 @@
 package com.steadings.features.landmark.integration;
 
-import com.steadings.Steadings;
+import static com.steadings.core.constants.Constants.Log.LOG;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,8 +48,7 @@ public final class StructureSets {
         try {
             return Files.readString(file).contains("neoforge:conditions");
         } catch (IOException unreadable) {
-            Steadings.LOG.warn(
-                    "Could not read {}, so it is treated as conditional", file, unreadable);
+            LOG.warn("Could not read {}, so it is treated as conditional", file, unreadable);
             return true;
         }
     }

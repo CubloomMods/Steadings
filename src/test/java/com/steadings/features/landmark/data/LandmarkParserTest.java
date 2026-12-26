@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.data;
 
-import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
+import static com.steadings.core.constants.Constants.Landmark.ANY_TERRAIN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;

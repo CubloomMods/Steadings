@@ -1,7 +1,7 @@
 package com.steadings.features.generation.domain;
 
-import static com.steadings.core.constants.GenerationConstants.MAX_SAMPLES_PER_SIDE;
-import static com.steadings.core.constants.GenerationConstants.SAMPLE_STEP;
+import static com.steadings.core.constants.Constants.Generation.MAX_SAMPLES_PER_SIDE;
+import static com.steadings.core.constants.Constants.Generation.SAMPLE_STEP;
 
 import java.util.function.BiPredicate;
 import java.util.function.IntBinaryOperator;

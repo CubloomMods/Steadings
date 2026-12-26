@@ -1,6 +1,6 @@
 package com.steadings.features.world.usecases;
 
-import static com.steadings.core.constants.ResidentConstants.ENTITIES_LOADING_RETRY_TICKS;
+import static com.steadings.core.constants.Constants.Resident.ENTITIES_LOADING_RETRY_TICKS;
 
 import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.Optional;

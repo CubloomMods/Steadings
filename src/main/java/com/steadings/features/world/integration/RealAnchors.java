@@ -1,7 +1,8 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.InstanceConstants.ANCHOR_TOUCH_MARGIN;
-import static com.steadings.core.constants.InstanceConstants.UNDERMINED_TICKS;
+import static com.steadings.core.constants.Constants.Instance.ANCHOR_TOUCH_MARGIN;
+import static com.steadings.core.constants.Constants.Instance.UNDERMINED_TICKS;
+import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
@@ -453,7 +454,7 @@ public final class RealAnchors {
                             .toList());
         } catch (RuntimeException broken) {
             // The table can be another mod's, which must not stop the server.
-            Steadings.LOG.error(
+            LOG.error(
                     "Could not roll the loot table '{}' for the anchor at {}",
                     table,
                     pos.toShortString(),
