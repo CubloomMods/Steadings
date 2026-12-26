@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.steadings.features.anchor.data.AnchorSettingsWriter;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.TemplateCheck;
+import com.steadings.shared.Point;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -24,7 +25,7 @@ class LandmarkLoaderTest {
 
     private final LandmarkParser parser = new LandmarkParser(snbt -> Set.of());
 
-    /** A template whose first byte is 'x' is broken; every other one marks the slot "trainer". */
+    /** A template whose first byte is 'x' is broken; every other one is fine and has no markers. */
     private LandmarkSnapshot load() {
         return new LandmarkLoader(
                         directory,
@@ -33,7 +34,7 @@ class LandmarkLoaderTest {
                                 bytes.length > 0 && bytes[0] == 'x'
                                         ? TemplateCheck.unusable("broken")
                                         : TemplateCheck.usable(
-                                                Set.of("trainer"),
+                                                Set.of(),
                                                 Map.of("supplies", Set.of("minecraft:chest"))),
                         "minecraft:villages"::equals,
                         (anchor, warnings) -> {
@@ -161,18 +162,61 @@ class LandmarkLoaderTest {
         }
 
         @Test
-        void loadReportsASlotTheTemplateDoesNotMark() throws IOException {
+        void loadReportsAResidentWithoutAPosition() throws IOException {
             write("templates/a.nbt", "ok");
             write(
                     "landmarks/a.json",
-                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
-                            + " \"residents\": {\"trainer\": {\"entity\": \"a:b\"}, \"cook\": {\"entity\": \"a:b\"}}}");
+                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"residents\":"
+                            + " {\"trainer\": {\"entity\": \"a:b\", \"at\": [[1, 1, 1]]},"
+                            + " \"cook\": {\"entity\": \"a:b\"}}}");
 
             LandmarkSnapshot snapshot = load();
 
             assertEquals(List.of("a"), ids(snapshot));
             assertEquals(1, snapshot.problems().size());
-            assertTrue(snapshot.problems().get(0).contains("'cook'"));
+            assertTrue(snapshot.problems().get(0).contains("'cook' has no position"));
+        }
+
+        @Test
+        void loadSkipsALandmarkWithAPositionOutsideItsTemplate() throws IOException {
+            write("templates/a.nbt", "ok");
+            write(
+                    "landmarks/a.json",
+                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"residents\":"
+                            + " {\"cook\": {\"entity\": \"a:b\", \"at\": [[1, 400, 1]]}}}");
+
+            LandmarkSnapshot snapshot = load();
+
+            assertEquals(List.of(), ids(snapshot));
+            assertTrue(snapshot.problems().get(0).contains("outside its size"));
+        }
+
+        @Test
+        void loadAcceptsTheLastBlockAndRejectsOneBeyondOnEveryAxis() throws IOException {
+            write("templates/a.nbt", "ok");
+            for (var positioned :
+                    Map.of("[2, 3, 4]", 1, "[3, 0, 0]", 0, "[0, 4, 0]", 0, "[0, 0, 5]", 0)
+                            .entrySet()) {
+                write(
+                        "landmarks/a.json",
+                        "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"residents\":"
+                                + " {\"cook\": {\"entity\": \"a:b\", \"at\": ["
+                                + positioned.getKey()
+                                + "]}}}");
+
+                LandmarkSnapshot snapshot =
+                        new LandmarkLoader(
+                                        directory,
+                                        parser,
+                                        bytes ->
+                                                TemplateCheck.usable(Set.of())
+                                                        .sized(new Point(3, 4, 5)),
+                                        set -> false,
+                                        (anchor, warnings) -> anchor)
+                                .load();
+
+                assertEquals(positioned.getValue(), ids(snapshot).size(), positioned.getKey());
+            }
         }
 
         @Test
@@ -211,26 +255,35 @@ class LandmarkLoaderTest {
         }
 
         @Test
-        void loadDoesNotReportASlotOnlySomeVariantsMark() throws IOException {
+        void loadReportsLeftoverMarkersAsDoingNothing() throws IOException {
             write("templates/a.nbt", "ok");
-            write("templates/b.nbt", "bare");
-            write(
-                    "landmarks/a.json",
-                    variants("a.nbt", "b.nbt")
-                            .replace(
-                                    "]}",
-                                    "], \"residents\": {\"trainer\": {\"entity\": \"a:b\"}}}"));
+            write("landmarks/a.json", landmark("a.nbt"));
 
             LandmarkSnapshot snapshot =
                     new LandmarkLoader(
                                     directory,
                                     parser,
-                                    bytes ->
-                                            TemplateCheck.usable(
-                                                    bytes[0] == 'o' ? Set.of("trainer") : Set.of()),
+                                    bytes -> TemplateCheck.usable(Set.of("trainer")),
                                     set -> false,
                                     (anchor, warnings) -> anchor)
                             .load();
+
+            assertEquals(List.of("a"), ids(snapshot));
+            assertEquals(1, snapshot.problems().size());
+            assertTrue(snapshot.problems().get(0).contains("does nothing"));
+        }
+
+        @Test
+        void loadDoesNotReportAResidentOnlySomeVariantsPlace() throws IOException {
+            write("templates/a.nbt", "ok");
+            write("templates/b.nbt", "ok");
+            write(
+                    "landmarks/a.json",
+                    "{\"biomes\": [\"minecraft:plains\"], \"residents\": {\"cook\": {\"entity\": \"a:b\"}},"
+                            + " \"variants\": [{\"template\": \"a.nbt\", \"at\": {\"residents\":"
+                            + " {\"cook\": [[1, 1, 1]]}}}, {\"template\": \"b.nbt\"}]}");
+
+            LandmarkSnapshot snapshot = load();
 
             assertEquals(List.of("a"), ids(snapshot));
             assertEquals(List.of(), snapshot.problems());

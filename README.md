@@ -14,7 +14,7 @@ Steadings generates **nothing** until you configure a landmark.
 
 ![A wooden ship with white sails on calm water](docs/images/ship.jpg)
 
-**Lived in.** Residents spawn where you mark them, stay close to home and can come back after they die.
+**Lived in.** Residents spawn where you place them, stay close to home and can come back after they die.
 
 ![A captain and two sailors on the deck of the ship](docs/images/crew.jpg)
 
@@ -27,7 +27,7 @@ Steadings generates **nothing** until you configure a landmark.
 The buildings in these pictures are **not part of Steadings**. Church from [GYREE Structures](https://modrinth.com/datapack/gye-structures) by gye20 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), ship from [Ships](https://modrinth.com/mod/ships) by EMD123 (Apache-2.0). Residents, loot and anchor were added for the pictures, which use the Complementary Reimagined shaders.
 
 ## Make a landmark
-1. Build it in game and save it with a structure block. Where a resident should stand, put another structure block in **DATA** mode with the metadata `steadings:<slot>`, for example `steadings:trainer`.
+1. Build it in game and save it with a structure block. Note where each resident should stand, counted in blocks from the structure's lowest north-west corner.
 
    Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see [Anchor](docs/guide/anchor.md). To give a chest loot, rename it, see [Loot](docs/guide/loot.md#loot).
 2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
@@ -43,7 +43,7 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
   "spacing": 24,
   "separation": 8,
   "residents": {
-    "trainer": { "entity": "minecraft:villager", "nbt": "{CustomName:'\"Trainer\"'}" }
+    "trainer": { "entity": "minecraft:villager", "nbt": "{CustomName:'\"Trainer\"'}", "at": [[4, 1, 2]] }
   }
 }
 ```

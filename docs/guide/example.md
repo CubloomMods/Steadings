@@ -22,7 +22,7 @@ A small cabin with a porch, in plains and forests.
 - **Loot:** edit `loot_tables/outpost.json`, see [Loot](loot.md).
 - **Building:** load it with a structure block, change it and save it again.
 
-To load it in game, copy `outpost.nbt` to `<world>/generated/minecraft/structures/`, then use a structure block in **LOAD** mode with the name `outpost`. Keep the two resident markers when you save.
+To load it in game, copy `outpost.nbt` to `<world>/generated/minecraft/structures/`, then use a structure block in **LOAD** mode with the name `outpost`. The residents' positions are in `landmarks/outpost.json`; if you move things, change them there.
 
 ## Remove it
 Delete `landmarks/outpost.json`, `templates/outpost.nbt` and `loot_tables/outpost.json`, then restart. Outposts already built stay where they are.

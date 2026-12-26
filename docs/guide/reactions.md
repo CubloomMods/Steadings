@@ -103,7 +103,7 @@ Without `"cooldownSeconds": 0`, hits within 10 seconds of the last would not cou
 An unloaded resident goes when next loaded. On a dead resident waiting to respawn, it cancels the respawn.
 
 **`spawn`**
-- They appear near the marker of the slot `at`, else of the event's resident, else the landmark's anchor or middle, on solid ground with free room. Without room, or with that place unloaded, nothing comes. Nothing is loaded for them, so this does not suit flying or water mobs in open air or water.
+- They appear near the position of the slot `at`, else of the event's resident, else the landmark's anchor or middle, on solid ground with free room. Without room, or with that place unloaded, nothing comes. Nothing is loaded for them, so this does not suit flying or water mobs in open air or water.
 - At most `maxAlive` of one action and 32 of one landmark are alive. Death or removal frees a place; unloading does not. This is saved.
 - They are not residents: hurting them raises no events. They despawn as that mob normally would. `"attack": true` sends them after the player for as long as they live.
 - They drop their normal loot, so a generous rule can be farmed. Keep `maxAlive` low and the cooldown long.

@@ -10,19 +10,18 @@ import com.steadings.features.anchor.integration.AnchorProcessor;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.loot.LootContainerProcessor;
 import com.steadings.features.resident.data.ResidentCodec;
-import com.steadings.features.resident.domain.Markers;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
@@ -35,10 +34,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /**
- * A single template like vanilla's that also carries the residents of its slots, which structure
- * blocks in DATA mode with metadata "steadings:<slot>" mark. The residents are part of the element,
- * so they are saved with the generated structure; they spawn later, on the server thread (see
- * ResidentLifecycle). Vanilla's placement leaves the markers out of the world.
+ * A single template like vanilla's that also carries the residents of its slots and where they
+ * stand. Both are part of the element, so they are saved with the generated structure; residents
+ * spawn later, on the server thread (see ResidentLifecycle).
  */
 public class ResidentElement extends SinglePoolElement {
     /** How the pool element is read from and written to world generation files. */
@@ -56,11 +54,15 @@ public class ResidentElement extends SinglePoolElement {
                                     Codec.STRING
                                             .optionalFieldOf("reactions", "")
                                             .forGetter(
-                                                    (ResidentElement element) -> element.reactions))
+                                                    (ResidentElement element) -> element.reactions),
+                                    Codec.unboundedMap(Codec.STRING, BlockPos.CODEC.listOf())
+                                            .optionalFieldOf("at", Map.of())
+                                            .forGetter((ResidentElement element) -> element.places))
                             .apply(i, ResidentElement::new));
 
     private final Map<String, Resident> residents;
     private final String reactions;
+    private final Map<String, List<BlockPos>> places;
 
     /** A template that carries the residents of its slots and the landmark's rules. */
     protected ResidentElement(
@@ -69,10 +71,12 @@ public class ResidentElement extends SinglePoolElement {
             StructureTemplatePool.Projection projection,
             Optional<LiquidSettings> liquids,
             Map<String, Resident> residents,
-            String reactions) {
+            String reactions,
+            Map<String, List<BlockPos>> places) {
         super(template, processors, projection, liquids);
         this.residents = Map.copyOf(residents);
         this.reactions = reactions;
+        this.places = Map.copyOf(places);
     }
 
     /**
@@ -82,6 +86,7 @@ public class ResidentElement extends SinglePoolElement {
     public static ResidentElement of(
             ResourceLocation template,
             Map<String, Resident> residents,
+            Map<String, List<BlockPos>> places,
             Map<String, ResourceLocation> loot,
             String reactions,
             String anchor) {
@@ -94,7 +99,8 @@ public class ResidentElement extends SinglePoolElement {
                 StructureTemplatePool.Projection.RIGID,
                 Optional.empty(),
                 residents,
-                reactions);
+                reactions,
+                places);
     }
 
     /** The landmark's reactions as saved text, empty without any. */
@@ -121,26 +127,25 @@ public class ResidentElement extends SinglePoolElement {
         return template.map(manager::getOrCreate, direct -> direct).getSize();
     }
 
-    /**
-     * A slot for every marker that has a resident, once the template is placed at a position and
-     * rotation.
-     */
-    public List<ResidentSlot> slots(
-            StructureTemplateManager manager, BlockPos origin, Rotation rotation) {
+    /** A slot for every position that has a resident, once placed at an origin and rotation. */
+    public List<ResidentSlot> slots(BlockPos origin, Rotation rotation) {
+        StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(rotation);
         List<ResidentSlot> slots = new ArrayList<>();
-        for (StructureTemplate.StructureBlockInfo marker :
-                blocks(manager, origin, rotation, Blocks.STRUCTURE_BLOCK)) {
-            if (marker.nbt() == null || !marker.nbt().getString("mode").equals("DATA")) continue;
-            Markers.slotOf(marker.nbt().getString("metadata"))
-                    .filter(residents::containsKey)
-                    .ifPresent(name ->
+        new TreeMap<>(places)
+                .forEach((name, positions) -> {
+                    Resident resident = residents.get(name);
+                    if (resident == null) return;
+                    positions.forEach(position ->
                             slots.add(
                                     new ResidentSlot(
                                             name,
-                                            LandmarkSavedData.point(marker.pos()),
+                                            LandmarkSavedData.point(
+                                                    StructureTemplate.calculateRelativePosition(
+                                                                    turned, position)
+                                                            .offset(origin)),
                                             rotation.ordinal(),
-                                            residents.get(name))));
-        }
+                                            resident)));
+                });
         return slots;
     }
 

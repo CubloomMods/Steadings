@@ -45,7 +45,8 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * only saves working them out again.
  */
 public final class LandmarkStructure extends Structure {
-    private record Variant(ResourceLocation template, int weight) {
+    private record Variant(
+            ResourceLocation template, int weight, Map<String, List<BlockPos>> residents) {
         private static final Codec<Variant> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
@@ -54,7 +55,10 @@ public final class LandmarkStructure extends Structure {
                                                 .forGetter(Variant::template),
                                         ExtraCodecs.POSITIVE_INT
                                                 .fieldOf("weight")
-                                                .forGetter(Variant::weight))
+                                                .forGetter(Variant::weight),
+                                        Codec.unboundedMap(Codec.STRING, BlockPos.CODEC.listOf())
+                                                .optionalFieldOf("residents", Map.of())
+                                                .forGetter(Variant::residents))
                                 .apply(i, Variant::new));
     }
 
@@ -319,7 +323,13 @@ public final class LandmarkStructure extends Structure {
         Variant variant = variant(context, id, chunk);
         int turns = PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z);
         ResidentElement element =
-                ResidentElement.of(variant.template(), residents, loot, reactions, anchor);
+                ResidentElement.of(
+                        variant.template(),
+                        residents,
+                        variant.residents(),
+                        loot,
+                        reactions,
+                        anchor);
         Vec3i size = element.size(context.structureTemplateManager());
         return new Draw(element, turns, size, footprint(chunk, size, turns));
     }

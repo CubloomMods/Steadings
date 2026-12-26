@@ -1,8 +1,6 @@
 package com.steadings.features.landmark.data;
 
 import static com.steadings.core.constants.LandmarkConstants.ANY_TERRAIN;
-import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
-import static com.steadings.core.constants.ResidentConstants.RESIDENT_MARKER_PREFIX;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -20,16 +18,14 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.shared.Point;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -70,6 +66,92 @@ class LandmarkParserTest {
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
         @Test
+        void parseWarnsAboutAPositionForNoResidentAndAnUnknownAtField() {
+            var parsed =
+                    variants(
+                            "[{\"template\": \"a.nbt\", \"at\": {\"residents\": {\"ghost\": [[0, 0, 0]]},"
+                                    + " \"doors\": 1}}]");
+
+            assertTrue(parsed.landmark().isPresent());
+            assertEquals(Map.of(), parsed.landmark().get().variants().get(0).at().residents());
+            assertEquals(2, parsed.problems().size());
+        }
+
+        @Test
+        void parseRejectsAnAtThatIsNotAnObjectOfPositions() {
+            for (String at :
+                    List.of("[]", "{\"residents\": []}", "{\"residents\": {\"guard\": null}}")) {
+                var parsed =
+                        parse(
+                                "hut",
+                                "\"biomes\": [\"minecraft:plains\"], \"residents\": {\"guard\": {\"entity\":"
+                                        + " \"a:b\"}}, \"variants\": [{\"template\": \"a.nbt\", \"at\": "
+                                        + at
+                                        + "}]");
+
+                assertTrue(parsed.landmark().isEmpty(), at);
+            }
+        }
+
+        @Test
+        void parseReadsAResidentsPositionsForASingleTemplate() {
+            var variant =
+                    resident(", \"at\": [[4, 1, 2], [0, 0, 0]]")
+                            .landmark()
+                            .orElseThrow()
+                            .variants()
+                            .get(0);
+
+            assertEquals(
+                    List.of(new Point(4, 1, 2), new Point(0, 0, 0)),
+                    variant.at().residents().get("guard"));
+        }
+
+        @Test
+        void parseRejectsAPositionThatIsNotThreeWholeNumbersFromZero() {
+            for (String at :
+                    List.of(
+                            "[]",
+                            "[4, 1, 2]",
+                            "[[4, 1]]",
+                            "[[4, 1.5, 2]]",
+                            "[[-1, 0, 0]]",
+                            "[[\"4\", 1, 2]]",
+                            "[[1, 1, 1], [1, 1, 1]]")) {
+                assertTrue(resident(", \"at\": " + at).landmark().isEmpty(), at);
+            }
+        }
+
+        @Test
+        void parseReadsPositionsFromEachVariant() {
+            var landmark =
+                    parse(
+                                    "hut",
+                                    "\"biomes\": [\"minecraft:plains\"], \"residents\": {\"guard\":"
+                                            + " {\"entity\": \"a:b\"}}, \"variants\": [{\"template\":"
+                                            + " \"a.nbt\", \"at\": {\"residents\": {\"guard\": [[1, 2, 3]],"
+                                            + " \"cook\": [[0, 0, 0]]}}}, {\"template\": \"b.nbt\"}]")
+                            .landmark()
+                            .orElseThrow();
+
+            assertEquals(
+                    Map.of("guard", List.of(new Point(1, 2, 3))),
+                    landmark.variants().get(0).at().residents());
+            assertEquals(Map.of(), landmark.variants().get(1).at().residents());
+        }
+
+        @Test
+        void parseRejectsAResidentPositionSharedByVariants() {
+            var parsed =
+                    parse(
+                            "hut",
+                            "\"biomes\": [\"minecraft:plains\"], \"variants\": [{\"template\": \"a.nbt\"}],"
+                                    + " \"residents\": {\"guard\": {\"entity\": \"a:b\", \"at\": [[1, 1, 1]]}}");
+
+            assertTrue(parsed.landmark().isEmpty());
+        }
+
+        @Test
         void parseReadsTheShippedExampleWithoutProblems() throws IOException {
             String file = Files.readString(Path.of("examples/outpost/landmarks/outpost.json"));
 
@@ -82,26 +164,17 @@ class LandmarkParserTest {
         }
 
         @Test
-        void parseResultNamesOnlyMarkersTheShippedExampleTemplateHas() throws IOException {
+        void parsePlacesEveryResidentOfTheShippedExample() throws IOException {
             String file = Files.readString(Path.of("examples/outpost/landmarks/outpost.json"));
-            String template;
-            try (InputStream in =
-                    new GZIPInputStream(
-                            Files.newInputStream(
-                                    Path.of("examples/outpost/templates/outpost.nbt")))) {
-                template = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
-            }
 
             Landmark landmark =
-                    new LandmarkParser(snbt -> Set.of())
-                            .parse("outpost", JsonParser.parseString(file).getAsJsonObject())
+                    parser.parse("outpost", JsonParser.parseString(file).getAsJsonObject())
                             .landmark()
                             .orElseThrow();
 
-            for (String slot : landmark.residents().keySet())
-                assertTrue(template.contains(RESIDENT_MARKER_PREFIX + slot), slot);
-            for (String container : landmark.loot().keySet())
-                assertTrue(template.contains(LOOT_MARKER_PREFIX + container), container);
+            assertEquals(
+                    landmark.residents().keySet(),
+                    landmark.variants().get(0).at().residents().keySet());
         }
 
         @Test

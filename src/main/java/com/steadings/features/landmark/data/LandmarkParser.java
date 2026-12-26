@@ -15,8 +15,10 @@ import static com.steadings.core.constants.LandmarkConstants.MAX_WEIGHT;
 import static com.steadings.core.constants.LandmarkConstants.MAX_Y_OFFSET;
 import static com.steadings.core.constants.LandmarkConstants.MIN_HOME_RADIUS;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
@@ -28,6 +30,7 @@ import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.loot.LootMarkers;
 import com.steadings.features.reaction.data.ReactionParser;
@@ -35,6 +38,7 @@ import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.Markers;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -73,7 +77,8 @@ public final class LandmarkParser {
                     "exclusionZone",
                     "reactions",
                     "anchor");
-    private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight");
+    private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
+    private static final Set<String> AT_FIELDS = Set.of("residents");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS =
             Set.of(
@@ -83,7 +88,8 @@ public final class LandmarkParser {
                     "combat",
                     "homeRadius",
                     "protectFrom",
-                    "dropLoot");
+                    "dropLoot",
+                    "at");
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
 
     /**
@@ -134,7 +140,7 @@ public final class LandmarkParser {
                     new Landmark(
                             id,
                             bool(root, "enabled", true),
-                            variants(root, problems),
+                            variants(root, residents.keySet(), problems),
                             biomes(root),
                             spacing,
                             separation,
@@ -229,13 +235,18 @@ public final class LandmarkParser {
     }
 
     /** "template" is the short form of one variant. */
-    private static List<Variant> variants(JsonObject root, List<String> problems) {
+    private static List<Variant> variants(
+            JsonObject root, Set<String> slots, List<String> problems) {
         JsonElement single = root.get("template");
         JsonElement list = root.get("variants");
         if ((single == null) == (list == null)) {
             throw FailureException.invalid("set either \"template\" or \"variants\"");
         }
-        if (single != null) return List.of(new Variant(template("", single), 1));
+        if (single != null) {
+            Positions at = new Positions(residentPositions(root));
+            return List.of(new Variant(template("", single), 1, at));
+        }
+        rejectSharedPositions(root);
         String message =
                 "\"variants\" must be a list such as [{\"template\": \"a.nbt\", \"weight\": 3}]";
         if (!list.isJsonArray() || list.getAsJsonArray().isEmpty())
@@ -253,7 +264,8 @@ public final class LandmarkParser {
             } catch (IllegalArgumentException invalid) {
                 throw FailureException.within(where, invalid);
             }
-            if (variants.put(template, new Variant(template, weight)) != null) {
+            Positions at = positions(where, object.get("at"), slots, problems);
+            if (variants.put(template, new Variant(template, weight, at)) != null) {
                 throw FailureException.invalid(
                         where
                                 + "'"
@@ -262,6 +274,87 @@ public final class LandmarkParser {
             }
         }
         return List.copyOf(variants.values());
+    }
+
+    /** With one building, each resident says where it stands. */
+    private static Map<String, List<Point>> residentPositions(JsonObject root) {
+        Map<String, List<Point>> places = new LinkedHashMap<>();
+        if (!(root.get("residents") instanceof JsonObject residents)) return places;
+        for (Map.Entry<String, JsonElement> entry : residents.entrySet()) {
+            if (entry.getValue() instanceof JsonObject resident && resident.has("at")) {
+                String where = "resident '" + entry.getKey() + "': ";
+                places.put(entry.getKey(), points(where, resident.get("at")));
+            }
+        }
+        return places;
+    }
+
+    /** With variants a position belongs to one building, so none may be shared. */
+    private static void rejectSharedPositions(JsonObject root) {
+        if (!residentPositions(root).isEmpty())
+            throw FailureException.invalid(
+                    "with \"variants\", each variant says where its residents stand, in its own "
+                            + "\"at\"");
+    }
+
+    /** A variant's "at": where its residents stand. */
+    private static Positions positions(
+            String where, JsonElement value, Set<String> slots, List<String> problems) {
+        if (value == null) return Positions.NONE;
+        String message = where + "\"at\" must be such as {\"residents\": {\"guard\": [[4, 1, 2]]}}";
+        if (!(value instanceof JsonObject at)) throw FailureException.invalid(message);
+        unknownFields(where + "at: ", at, AT_FIELDS, problems);
+        Map<String, List<Point>> residents = new LinkedHashMap<>();
+        if (at.has("residents")) {
+            if (!(at.get("residents") instanceof JsonObject bySlot))
+                throw FailureException.invalid(message);
+            for (Map.Entry<String, JsonElement> entry : bySlot.entrySet()) {
+                if (!slots.contains(entry.getKey())) {
+                    problems.add(
+                            where
+                                    + "no resident is called '"
+                                    + entry.getKey()
+                                    + "', its positions are ignored");
+                    continue;
+                }
+                residents.put(
+                        entry.getKey(),
+                        points(where + "resident '" + entry.getKey() + "': ", entry.getValue()));
+            }
+        }
+        return new Positions(residents);
+    }
+
+    /** A list of positions, each three whole numbers counted from the template's corner. */
+    private static List<Point> points(String where, JsonElement value) {
+        String message = where + "\"at\" must be a list of positions such as [[4, 1, 2]]";
+        if (!(value instanceof JsonArray list) || list.isEmpty())
+            throw FailureException.invalid(message);
+        List<Point> points = new ArrayList<>();
+        for (JsonElement entry : list) {
+            Point point = point(message, entry);
+            if (points.contains(point))
+                throw FailureException.invalid(
+                        where + "the same position is listed twice in \"at\"");
+            points.add(point);
+        }
+        return points;
+    }
+
+    /** One position of three whole numbers that are not below zero. */
+    private static Point point(String message, JsonElement value) {
+        if (!(value instanceof JsonArray numbers) || numbers.size() != 3)
+            throw FailureException.invalid(message);
+        int[] axes = new int[3];
+        for (int i = 0; i < 3; i++) {
+            if (!(numbers.get(i) instanceof JsonPrimitive number) || !number.isNumber())
+                throw FailureException.invalid(message);
+            double exact = number.getAsDouble();
+            if (exact != Math.floor(exact) || exact < 0 || exact > Integer.MAX_VALUE)
+                throw FailureException.invalid(message);
+            axes[i] = (int) exact;
+        }
+        return new Point(axes[0], axes[1], axes[2]);
     }
 
     /** Checks that a variant names a template file by a safe relative path. */

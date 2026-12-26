@@ -9,13 +9,21 @@ How residents spawn, respawn and behave.
 }
 ```
 
-- Each marker is one resident: two `steadings:guard` markers give two guards. A marker whose name has no entry stays empty.
-- A resident keeps its normal behaviour unless you set otherwise (below), and never despawns. It arrives when the area around its marker is first loaded.
-- Without `respawnSeconds`, a dead resident is not replaced. With it (1 or more), a new one comes that long after the death, the next time the marker's chunk is loaded. The time is game time, so it does not run while the server is off.
+- Each position in `at` is one resident: two positions give two guards. A resident without a position never spawns.
+- A resident keeps its normal behaviour unless you set otherwise (below), and never despawns. It arrives when the area around its position is first loaded.
+- Without `respawnSeconds`, a dead resident is not replaced. With it (1 or more), a new one comes that long after the death, the next time the chunk of its position is loaded. The time is game time, so it does not run while the server is off.
 - Only a death counts. Unloading, changing dimension or wandering off do not, and a resident that turns into something else (a villager struck by lightning) keeps its place.
 - A resident that disappears without dying is not replaced: captured by an item, removed by another mod, or a hostile mob removed by Peaceful difficulty. Entities that cannot die, such as boats, are never replaced.
 - Without `respawnSeconds`, a slot gets **one spawn attempt**. If the game or another mod refuses it, or the entity's mod is missing, the slot stays empty for good in that landmark, even after you fix the cause, and the log warns. With `respawnSeconds` the spawn is tried again after that long.
 - A landmark keeps the residents it generated with: editing the file changes only landmarks generated afterwards.
+
+## Positions
+A position is `[x, y, z]`, counted in blocks from the building's lowest north-west corner as you saved it (the structure block's corner). It turns with the building.
+
+- Give the block the resident stands **in**, usually the air above a floor.
+- A position outside the building skips the whole landmark, and the log says which.
+- With `variants`, each building has its own positions, in its own `at`, see [Variants](landmarks.md#variants).
+- Structure block markers from 0.3.0 do nothing any more; the log names them.
 
 ### Resident settings
 Everything here is optional. A resident without these fields behaves exactly like the same mob anywhere else.
@@ -23,10 +31,11 @@ Everything here is optional. A resident without these fields behaves exactly lik
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `entity` | required | Entity id, from Minecraft or any mod |
+| `at` | none | Where it stands, a list such as `[[4, 1, 2]]`, see [Positions](#positions) |
 | `nbt` | none | Extra entity data, see [Fields](landmarks.md#fields) |
 | `respawnSeconds` | none | Seconds until a dead resident is replaced, `1` or more |
 | `combat` | `native` | `native`, `passive` or `defensive` |
-| `homeRadius` | none | How far from its marker it likes to stay, `4` to `128` blocks |
+| `homeRadius` | none | How far from its position it likes to stay, `4` to `128` blocks |
 | `protectFrom` | `[]` | Any of `hostile_mobs`, `players`, `environment` |
 | `dropLoot` | `true` | `false`: dies without dropping items or experience |
 

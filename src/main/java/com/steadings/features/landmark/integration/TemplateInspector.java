@@ -7,6 +7,7 @@ import static com.steadings.core.constants.LandmarkConstants.MAX_WIDTH;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.loot.ContainerName;
 import com.steadings.features.resident.domain.Markers;
+import com.steadings.shared.Point;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
@@ -72,14 +73,16 @@ public final class TemplateInspector {
             if (anchors > 1)
                 return TemplateCheck.unusable(
                         "it has " + anchors + " " + ANCHOR + " blocks; a landmark has one anchor");
+            Point measured = new Point(size.getInt(0), size.getInt(1), size.getInt(2));
             if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH)
-                return TemplateCheck.usable(slots, containers);
+                return TemplateCheck.usable(slots, containers).sized(measured);
             return TemplateCheck.oversized(
-                    slots,
-                    containers,
-                    "it is more than "
-                            + MAX_WIDTH
-                            + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start");
+                            slots,
+                            containers,
+                            "it is more than "
+                                    + MAX_WIDTH
+                                    + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start")
+                    .sized(measured);
         } catch (IOException | RuntimeException unreadable) {
             return TemplateCheck.unusable(
                     "it is not a structure template (" + unreadable.getMessage() + ")");

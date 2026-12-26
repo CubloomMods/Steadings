@@ -78,6 +78,36 @@ class LandmarkDatapackTest {
     @DisplayName("Method files() behaves correctly")
     class FilesMethod {
         @Test
+        void filesWritesAVariantsPositionsAndNoneForAnEmptyBuilding() {
+            var parsed =
+                    new LandmarkParser(snbt -> Set.of())
+                            .parse(
+                                    "hut",
+                                    JsonParser.parseString(
+                                                    "{\"biomes\": [\"minecraft:plains\"], \"residents\": {\"guard\":"
+                                                            + " {\"entity\": \"a:b\"}}, \"variants\": [{\"template\": \"a.nbt\","
+                                                            + " \"at\": {\"residents\": {\"guard\": [[1, 2, 3], [4, 5, 6]]}}},"
+                                                            + " {\"template\": \"b.nbt\"}]}")
+                                            .getAsJsonObject())
+                            .landmark()
+                            .orElseThrow();
+            var files =
+                    LandmarkDatapack.files(
+                            "steadings",
+                            new LandmarkSnapshot(
+                                    List.of(new LoadedLandmark(parsed, Map.of(), Map.of())),
+                                    Map.of(),
+                                    List.of()));
+
+            assertEquals(
+                    "[{\"template\":\"steadings:hut/a\",\"weight\":1,\"residents\":{\"guard\":[[1,2,3],[4,5,6]]}},"
+                            + "{\"template\":\"steadings:hut/b\",\"weight\":1}]",
+                    json(files, "worldgen/structure/hut.json")
+                            .getAsJsonArray("variants")
+                            .toString());
+        }
+
+        @Test
         void filesTurnsALandmarkIntoADatapack() {
             Map<String, byte[]> files = files(SurfaceHeightmap.WORLD_SURFACE_WG, Map.of());
 

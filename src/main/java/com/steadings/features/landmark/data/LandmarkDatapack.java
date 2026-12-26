@@ -12,9 +12,11 @@ import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.shared.Point;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
@@ -80,9 +82,31 @@ public final class LandmarkDatapack {
             JsonObject entry = new JsonObject();
             entry.addProperty("template", namespace + ":" + landmark.id() + "/" + variant.name());
             entry.addProperty("weight", variant.weight());
+            if (!variant.at().residents().isEmpty())
+                entry.add("residents", positions(variant.at().residents()));
             variants.add(entry);
         }
         return variants;
+    }
+
+    /** Positions by name, sorted so that the file is the same each time. */
+    private static JsonObject positions(Map<String, List<Point>> places) {
+        JsonObject object = new JsonObject();
+        new TreeMap<>(places)
+                .forEach((name, points) -> {
+                    JsonArray list = new JsonArray();
+                    points.forEach(point -> list.add(position(point)));
+                    object.add(name, list);
+                });
+        return object;
+    }
+
+    private static JsonArray position(Point point) {
+        JsonArray position = new JsonArray();
+        position.add(point.x());
+        position.add(point.y());
+        position.add(point.z());
+        return position;
     }
 
     private static JsonObject resident(Resident resident) {

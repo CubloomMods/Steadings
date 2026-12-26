@@ -5,7 +5,6 @@ import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.TEMPLATES_FOLDER;
 import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
-import static com.steadings.core.constants.ResidentConstants.RESIDENT_MARKER_PREFIX;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -15,10 +14,12 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.loot.LootMarkers;
 import com.steadings.features.loot.LootTableIds;
+import com.steadings.shared.Point;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -176,11 +178,44 @@ public final class LandmarkLoader {
                 anchors.apply(landmark.anchor(), warning -> problems.add(where + warning)));
     }
 
+    /** The first position that is not inside a building of this size. */
+    private static Optional<String> outside(Positions at, Point size) {
+        return new TreeMap<>(at.residents())
+                .entrySet().stream()
+                        .flatMap(entry ->
+                                entry.getValue().stream()
+                                        .filter(point -> !within(point, size))
+                                        .map(point ->
+                                                "resident '"
+                                                        + entry.getKey()
+                                                        + "' is at "
+                                                        + describe(point, size)))
+                        .findFirst();
+    }
+
+    private static boolean within(Point point, Point size) {
+        return point.x() < size.x() && point.y() < size.y() && point.z() < size.z();
+    }
+
+    private static String describe(Point point, Point size) {
+        return "["
+                + point.x()
+                + ", "
+                + point.y()
+                + ", "
+                + point.z()
+                + "], outside its size "
+                + size.x()
+                + "x"
+                + size.y()
+                + "x"
+                + size.z();
+    }
+
     /** Every variant must be usable: leaving one out would change which buildings generate. */
     private Optional<LoadedLandmark> templates(
             Landmark landmark, String where, List<String> problems) {
         Map<String, byte[]> templates = new LinkedHashMap<>();
-        Set<String> slots = new HashSet<>();
         Map<String, Set<String>> containers = new HashMap<>();
         for (Variant variant : landmark.variants()) {
             String template = variant.template();
@@ -212,8 +247,28 @@ public final class LandmarkLoader {
             check.warning()
                     .ifPresent(warning ->
                             problems.add(where + "template '" + template + "': " + warning));
+            Optional<String> outside = outside(variant.at(), check.size());
+            if (outside.isPresent()) {
+                problems.add(
+                        where
+                                + "template '"
+                                + template
+                                + "': "
+                                + outside.get()
+                                + ", landmark skipped");
+                return Optional.empty();
+            }
+            check.slots().stream()
+                    .sorted()
+                    .forEach(slot ->
+                            problems.add(
+                                    where
+                                            + "template '"
+                                            + template
+                                            + "' has a marker for '"
+                                            + slot
+                                            + "', which does nothing: give the position with \"at\""));
             templates.put(template, bytes);
-            slots.addAll(check.slots());
             check.containers()
                     .forEach((name, blocks) ->
                             containers
@@ -221,16 +276,16 @@ public final class LandmarkLoader {
                                     .addAll(blocks));
         }
         landmark.residents().keySet().stream()
-                .filter(slot -> !slots.contains(slot))
+                .filter(slot ->
+                        landmark.variants().stream()
+                                .noneMatch(variant -> variant.at().residents().containsKey(slot)))
                 .sorted()
                 .forEach(slot ->
                         problems.add(
                                 where
-                                        + "no template has a marker for resident slot '"
+                                        + "resident '"
                                         + slot
-                                        + "', add a structure block in DATA mode with metadata "
-                                        + RESIDENT_MARKER_PREFIX
-                                        + slot));
+                                        + "' has no position, so nobody spawns: add \"at\""));
         landmark.loot().keySet().stream()
                 .filter(name -> !containers.containsKey(name))
                 .sorted()

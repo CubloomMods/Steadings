@@ -1,0 +1,27 @@
+package com.steadings.features.landmark.domain;
+
+import com.steadings.shared.Point;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Where things go in one building, counted from the template's corner and before it is turned.
+ *
+ * @param residents the places of each resident slot, by slot name
+ */
+public record Positions(Map<String, List<Point>> residents) {
+    /** A building with nothing placed in it. */
+    public static final Positions NONE = new Positions(Map.of());
+
+    public Positions {
+        residents = copy(residents);
+    }
+
+    private static Map<String, List<Point>> copy(Map<String, List<Point>> places) {
+        return places.entrySet().stream()
+                .collect(
+                        Collectors.toUnmodifiableMap(
+                                Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+    }
+}

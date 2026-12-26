@@ -160,10 +160,7 @@ public final class LandmarkLifecycle {
                         LandmarkSavedData.point(position),
                         anchor.map(LandmarkSavedData::point),
                         false,
-                        element.slots(
-                                level.getStructureManager(),
-                                piece.getPosition(),
-                                piece.getRotation()),
+                        element.slots(piece.getPosition(), piece.getRotation()),
                         LandmarkSavedData.reactions(type, element.reactions()));
         // Its walls turn with the building, as its block does.
         AnchorSettings settings = element.anchor().turned(piece.getRotation().ordinal());
@@ -193,7 +190,7 @@ public final class LandmarkLifecycle {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk != null) confirm(level, chunk, record);
         });
-        // Likewise its markers.
+        // Likewise its residents.
         record.slots().stream()
                 .mapToLong(slot -> slot.marker().chunk())
                 .distinct()

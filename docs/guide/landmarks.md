@@ -44,7 +44,11 @@ One landmark can look different from place to place:
 ```
 
 - `weight` is a whole number from 1 to 10000, `1` by default. Above, the tents are 6 places in 10.
-- Every variant is the same landmark: one id, one `/locate` name, the same residents and rules. A variant gives a resident only where it has that marker.
+- Every variant is the same landmark: one id, one `/locate` name, the same residents and rules. A variant gives a resident only where its `at` places it:
+
+```json
+{ "template": "camp/tents.nbt", "at": { "residents": { "guard": [[4, 1, 2]] } } }
+```
 - Which variant and which of the four rotations a place gets comes from the world seed, the landmark id and the chunk, so it is the same every time.
 - Each template may be listed once. If any one is missing or broken, the whole landmark is skipped, so the mix is never changed behind your back.
 

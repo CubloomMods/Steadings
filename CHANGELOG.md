@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Residents are placed with `at` positions in the landmark file, not with structure block markers.
+- Worlds and landmark files made with 0.3.0 are not supported: convert your files and use new worlds.
+
 ## 0.3.0 - 2026-12-25
 
 ### Added
