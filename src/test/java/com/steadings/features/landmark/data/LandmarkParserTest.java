@@ -66,6 +66,29 @@ class LandmarkParserTest {
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
         @Test
+        void parseReadsAVariantsLootAndRejectsASharedOrDoubledPosition() {
+            String head =
+                    "\"biomes\": [\"minecraft:plains\"], \"loot\": {\"a\": {\"table\": \"x:y\"}, \"b\":"
+                            + " {\"table\": \"x:y\"}}, \"variants\": [{\"template\": \"a.nbt\", \"at\": {\"loot\": ";
+
+            var good = parse("hut", head + "{\"a\": [[1, 1, 1]], \"ghost\": [[0, 0, 0]]}}}]");
+            var doubled = parse("hut", head + "{\"a\": [[1, 1, 1]], \"b\": [[1, 1, 1]]}}}]");
+            var shared =
+                    parse(
+                            "hut",
+                            "\"biomes\": [\"minecraft:plains\"], \"variants\": [{\"template\": \"a.nbt\"}],"
+                                    + " \"loot\": {\"a\": {\"table\": \"x:y\", \"at\": [[1, 1, 1]]}}");
+
+            assertEquals(
+                    Map.of("a", List.of(new Point(1, 1, 1))),
+                    good.landmark().orElseThrow().variants().get(0).at().loot());
+            assertEquals(1, good.problems().size());
+            assertTrue(doubled.landmark().isEmpty());
+            assertTrue(doubled.problems().get(0).contains("same container"));
+            assertTrue(shared.landmark().isEmpty());
+        }
+
+        @Test
         void parseWarnsAboutAPositionForNoResidentAndAnUnknownAtField() {
             var parsed =
                     variants(
@@ -610,21 +633,26 @@ class LandmarkParserTest {
         }
 
         @Test
-        void parseReadsTheLootMapping() {
+        void parseReadsTheLootTablesAndTheirPositions() {
             ParsedLandmark parsed =
                     parse(
                             "hut",
                             MINIMAL
-                                    + ", \"loot\": {\"supplies\": \"steadings:camp/supplies\", \"treasure_2\": \"some_mod:chests/a.b-c\"}");
+                                    + ", \"loot\": {\"supplies\": {\"table\": \"steadings:camp/supplies\", \"at\":"
+                                    + " [[1, 0, 0]]}, \"treasure_2\": {\"table\": \"some_mod:chests/a.b-c\"}}");
 
             assertEquals(List.of(), parsed.problems());
+            Landmark landmark = parsed.landmark().orElseThrow();
             assertEquals(
                     Map.of(
                             "supplies",
                             "steadings:camp/supplies",
                             "treasure_2",
                             "some_mod:chests/a.b-c"),
-                    parsed.landmark().orElseThrow().loot());
+                    landmark.loot());
+            assertEquals(
+                    Map.of("supplies", List.of(new Point(1, 0, 0))),
+                    landmark.variants().get(0).at().loot());
         }
 
         @Test
@@ -633,12 +661,13 @@ class LandmarkParserTest {
                     List.of(
                             "[]",
                             "\"minecraft:chests/simple_dungeon\"",
-                            "{\"Supplies\": \"a:b\"}",
-                            "{\"a:b\": \"a:b\"}",
-                            "{\"supplies\": 3}",
-                            "{\"supplies\": \"no_namespace\"}",
-                            "{\"supplies\": \"a:B\"}",
-                            "{\"supplies\": {}}")) {
+                            "{\"Supplies\": {\"table\": \"a:b\"}}",
+                            "{\"supplies\": \"a:b\"}",
+                            "{\"supplies\": {\"table\": \"no_namespace\"}}",
+                            "{\"supplies\": {\"table\": \"a:B\"}}",
+                            "{\"supplies\": {}}",
+                            "{\"a\": {\"table\": \"a:b\", \"at\": [[0, 0, 0]]}, \"b\": {\"table\": \"a:b\","
+                                    + " \"at\": [[0, 0, 0]]}}")) {
                 ParsedLandmark parsed = parse("hut", MINIMAL + ", \"loot\": " + loot);
 
                 assertTrue(parsed.landmark().isEmpty(), loot);

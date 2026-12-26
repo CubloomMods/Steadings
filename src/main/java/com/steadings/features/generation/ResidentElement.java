@@ -87,12 +87,12 @@ public class ResidentElement extends SinglePoolElement {
             ResourceLocation template,
             Map<String, Resident> residents,
             Map<String, List<BlockPos>> places,
-            Map<String, ResourceLocation> loot,
+            Map<BlockPos, ResourceLocation> containers,
             String reactions,
             String anchor) {
         List<StructureProcessor> processors = new ArrayList<>();
         processors.add(new AnchorProcessor(anchor));
-        if (!loot.isEmpty()) processors.add(new LootContainerProcessor(loot));
+        if (!containers.isEmpty()) processors.add(new LootContainerProcessor(containers));
         return new ResidentElement(
                 Either.left(template),
                 Holder.direct(new StructureProcessorList(processors)),

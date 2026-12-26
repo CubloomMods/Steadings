@@ -4,7 +4,6 @@ import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
 import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.TEMPLATES_FOLDER;
-import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -17,7 +16,6 @@ import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.loot.LootMarkers;
 import com.steadings.features.loot.LootTableIds;
 import com.steadings.shared.Point;
 import java.io.IOException;
@@ -180,17 +178,24 @@ public final class LandmarkLoader {
 
     /** The first position that is not inside a building of this size. */
     private static Optional<String> outside(Positions at, Point size) {
-        return new TreeMap<>(at.residents())
+        return Stream.concat(
+                        outside("resident", at.residents(), size), outside("loot", at.loot(), size))
+                .findFirst();
+    }
+
+    private static Stream<String> outside(
+            String kind, Map<String, List<Point>> places, Point size) {
+        return new TreeMap<>(places)
                 .entrySet().stream()
                         .flatMap(entry ->
                                 entry.getValue().stream()
                                         .filter(point -> !within(point, size))
                                         .map(point ->
-                                                "resident '"
+                                                kind
+                                                        + " '"
                                                         + entry.getKey()
                                                         + "' is at "
-                                                        + describe(point, size)))
-                        .findFirst();
+                                                        + describe(point, size)));
     }
 
     private static boolean within(Point point, Point size) {
@@ -258,6 +263,26 @@ public final class LandmarkLoader {
                                 + ", landmark skipped");
                 return Optional.empty();
             }
+            variant.at()
+                    .loot()
+                    .forEach((name, points) ->
+                            points.forEach(point ->
+                                    containers
+                                            .computeIfAbsent(name, key -> new HashSet<>())
+                                            .add(
+                                                    check.blocks()
+                                                            .getOrDefault(
+                                                                    point, "minecraft:air"))));
+            check.containers().keySet().stream()
+                    .sorted()
+                    .forEach(name ->
+                            problems.add(
+                                    where
+                                            + "template '"
+                                            + template
+                                            + "' has a container named for loot '"
+                                            + name
+                                            + "', which does nothing: give its position with \"at\""));
             check.slots().stream()
                     .sorted()
                     .forEach(slot ->
@@ -269,11 +294,6 @@ public final class LandmarkLoader {
                                             + slot
                                             + "', which does nothing: give the position with \"at\""));
             templates.put(template, bytes);
-            check.containers()
-                    .forEach((name, blocks) ->
-                            containers
-                                    .computeIfAbsent(name, key -> new HashSet<>())
-                                    .addAll(blocks));
         }
         landmark.residents().keySet().stream()
                 .filter(slot ->
@@ -292,20 +312,9 @@ public final class LandmarkLoader {
                 .forEach(name ->
                         problems.add(
                                 where
-                                        + "no template has a container named '"
-                                        + LOOT_MARKER_PREFIX
+                                        + "loot '"
                                         + name
-                                        + "'"));
-        containers.keySet().stream()
-                .filter(name -> !LootMarkers.validName(name))
-                .sorted()
-                .forEach(name ->
-                        problems.add(
-                                where
-                                        + "a container is named '"
-                                        + LOOT_MARKER_PREFIX
-                                        + name
-                                        + "', but names use lower case letters, digits and '_'"));
+                                        + "' has no position, so no container gets it: add \"at\""));
         return Optional.of(new LoadedLandmark(landmark, templates, containers));
     }
 }

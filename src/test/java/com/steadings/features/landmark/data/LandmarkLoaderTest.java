@@ -33,9 +33,7 @@ class LandmarkLoaderTest {
                         bytes ->
                                 bytes.length > 0 && bytes[0] == 'x'
                                         ? TemplateCheck.unusable("broken")
-                                        : TemplateCheck.usable(
-                                                Set.of(),
-                                                Map.of("supplies", Set.of("minecraft:chest"))),
+                                        : TemplateCheck.usable(Set.of(), Map.of()),
                         "minecraft:villages"::equals,
                         (anchor, warnings) -> {
                             if (anchor.block().filter("mod:gone"::equals).isEmpty()) return anchor;
@@ -68,33 +66,25 @@ class LandmarkLoaderTest {
     }
 
     private static String looting(String table) {
-        return "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\": {\"supplies\": \""
+        return "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\": {\"supplies\":"
+                + " {\"table\": \""
                 + table
-                + "\"}}";
+                + "\", \"at\": [[0, 0, 0]]}}}";
     }
 
-    /**
-     * Every template marks a chest "supplies" and a barrel "Bad"; the second also marks a pot
-     * "rare".
-     */
-    private LandmarkSnapshot loadMarked() {
+    /** Every template has a chest, a barrel and a pot in a row. */
+    private LandmarkSnapshot loadBlocks() {
         return new LandmarkLoader(
                         directory,
                         parser,
                         bytes ->
-                                TemplateCheck.usable(
-                                        Set.of(),
-                                        bytes[0] == 'o'
-                                                ? Map.of(
-                                                        "supplies",
-                                                        Set.of("minecraft:chest"),
-                                                        "Bad",
-                                                        Set.of("minecraft:barrel"))
-                                                : Map.of(
-                                                        "supplies",
-                                                        Set.of("minecraft:barrel"),
-                                                        "rare",
-                                                        Set.of("minecraft:decorated_pot"))),
+                                TemplateCheck.usable(Set.of())
+                                        .holding(
+                                                Map.of(
+                                                        new Point(0, 0, 0), "minecraft:chest",
+                                                        new Point(1, 0, 0), "minecraft:barrel",
+                                                        new Point(2, 0, 0),
+                                                                "minecraft:decorated_pot")),
                         set -> false,
                         (anchor, warnings) -> anchor)
                 .load();
@@ -415,7 +405,7 @@ class LandmarkLoaderTest {
             write(
                     "landmarks/a.json",
                     "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\": {"
-                            + "\"a\": \"steadings:empty\", \"b\": \"steadings:empty\", \"c\": \"steadings:../out\"}}");
+                            + "\"a\": {\"table\": \"steadings:empty\"}, \"b\": {\"table\": \"steadings:empty\"}, \"c\": {\"table\": \"steadings:../out\"}}}");
 
             LandmarkSnapshot snapshot = load();
 
@@ -455,44 +445,39 @@ class LandmarkLoaderTest {
         }
 
         @Test
-        void loadKeepsEveryVariantsContainersAndReportsAMistypedName() throws IOException {
+        void loadCollectsTheBlockAtEveryVariantsLootPosition() throws IOException {
             write("templates/a.nbt", "ok");
             write("templates/b.nbt", "second");
             write(
                     "landmarks/a.json",
-                    variants("a.nbt", "b.nbt")
-                            .replace(
-                                    "]}",
-                                    "], \"loot\": {\"supplies\": \"a:b\", \"rare\": \"a:b\"}}"));
+                    "{\"biomes\": [\"minecraft:plains\"], \"loot\": {\"supplies\": {\"table\": \"a:b\"}},"
+                            + " \"variants\": [{\"template\": \"a.nbt\", \"at\": {\"loot\": {\"supplies\":"
+                            + " [[0, 0, 0]]}}}, {\"template\": \"b.nbt\", \"at\": {\"loot\": {\"supplies\":"
+                            + " [[1, 0, 0], [9, 9, 9]]}}}]}");
 
-            LandmarkSnapshot snapshot = loadMarked();
+            LandmarkSnapshot snapshot = loadBlocks();
 
             assertEquals(
                     Map.of(
                             "supplies",
-                            Set.of("minecraft:chest", "minecraft:barrel"),
-                            "Bad",
-                            Set.of("minecraft:barrel"),
-                            "rare",
-                            Set.of("minecraft:decorated_pot")),
+                            Set.of("minecraft:chest", "minecraft:barrel", "minecraft:air")),
                     snapshot.landmarks().get(0).containers());
-            assertEquals(1, snapshot.problems().size());
-            assertTrue(snapshot.problems().get(0).contains("'steadings:Bad'"));
+            assertEquals(List.of(), snapshot.problems());
         }
 
         @Test
-        void loadReportsALootNameNoTemplateHas() throws IOException {
-            write("templates/a.nbt", "second");
+        void loadReportsALootNameWithoutAPosition() throws IOException {
+            write("templates/a.nbt", "ok");
             write(
                     "landmarks/a.json",
-                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
-                            + " \"loot\": {\"supplies\": \"a:b\", \"treasure\": \"a:b\"}}");
+                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"loot\":"
+                            + " {\"treasure\": {\"table\": \"a:b\"}}}");
 
-            LandmarkSnapshot snapshot = loadMarked();
+            LandmarkSnapshot snapshot = loadBlocks();
 
             assertEquals(List.of("a"), ids(snapshot));
             assertEquals(1, snapshot.problems().size());
-            assertTrue(snapshot.problems().get(0).contains("'steadings:treasure'"));
+            assertTrue(snapshot.problems().get(0).contains("'treasure' has no position"));
         }
 
         @Test

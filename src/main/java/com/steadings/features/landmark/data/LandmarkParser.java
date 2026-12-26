@@ -78,7 +78,8 @@ public final class LandmarkParser {
                     "reactions",
                     "anchor");
     private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
-    private static final Set<String> AT_FIELDS = Set.of("residents");
+    private static final Set<String> AT_FIELDS = Set.of("residents", "loot");
+    private static final Set<String> LOOT_FIELDS = Set.of("table", "at");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS =
             Set.of(
@@ -136,11 +137,12 @@ public final class LandmarkParser {
             SurfaceHeightmap heightmap =
                     option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG);
             Map<String, Resident> residents = residents(root, problems);
+            Map<String, String> loot = loot(root, problems);
             Landmark landmark =
                     new Landmark(
                             id,
                             bool(root, "enabled", true),
-                            variants(root, residents.keySet(), problems),
+                            variants(root, residents.keySet(), loot.keySet(), problems),
                             biomes(root),
                             spacing,
                             separation,
@@ -158,7 +160,7 @@ public final class LandmarkParser {
                             allowWater(root, heightmap, problems),
                             integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE),
                             residents,
-                            loot(root),
+                            loot,
                             exclusionZone(root, problems),
                             reactions(root, residents.keySet(), problems),
                             anchor(root, problems));
@@ -236,14 +238,14 @@ public final class LandmarkParser {
 
     /** "template" is the short form of one variant. */
     private static List<Variant> variants(
-            JsonObject root, Set<String> slots, List<String> problems) {
+            JsonObject root, Set<String> slots, Set<String> tables, List<String> problems) {
         JsonElement single = root.get("template");
         JsonElement list = root.get("variants");
         if ((single == null) == (list == null)) {
             throw FailureException.invalid("set either \"template\" or \"variants\"");
         }
         if (single != null) {
-            Positions at = new Positions(residentPositions(root));
+            Positions at = apart("", new Positions(residentPositions(root), lootPositions(root)));
             return List.of(new Variant(template("", single), 1, at));
         }
         rejectSharedPositions(root);
@@ -264,7 +266,7 @@ public final class LandmarkParser {
             } catch (IllegalArgumentException invalid) {
                 throw FailureException.within(where, invalid);
             }
-            Positions at = positions(where, object.get("at"), slots, problems);
+            Positions at = positions(where, object.get("at"), slots, tables, problems);
             if (variants.put(template, new Variant(template, weight, at)) != null) {
                 throw FailureException.invalid(
                         where
@@ -289,40 +291,85 @@ public final class LandmarkParser {
         return places;
     }
 
+    /** With one building, each loot entry says which containers it fills. */
+    private static Map<String, List<Point>> lootPositions(JsonObject root) {
+        Map<String, List<Point>> places = new LinkedHashMap<>();
+        if (!(root.get("loot") instanceof JsonObject loot)) return places;
+        for (Map.Entry<String, JsonElement> entry : loot.entrySet()) {
+            if (entry.getValue() instanceof JsonObject table && table.has("at")) {
+                String where = "loot '" + entry.getKey() + "': ";
+                places.put(entry.getKey(), points(where, table.get("at")));
+            }
+        }
+        return places;
+    }
+
     /** With variants a position belongs to one building, so none may be shared. */
     private static void rejectSharedPositions(JsonObject root) {
-        if (!residentPositions(root).isEmpty())
+        if (!residentPositions(root).isEmpty() || !lootPositions(root).isEmpty())
             throw FailureException.invalid(
-                    "with \"variants\", each variant says where its residents stand, in its own "
+                    "with \"variants\", each variant says where its residents and loot are, in its own "
                             + "\"at\"");
     }
 
-    /** A variant's "at": where its residents stand. */
+    /** A variant's "at": where its residents and containers are. */
     private static Positions positions(
-            String where, JsonElement value, Set<String> slots, List<String> problems) {
+            String where,
+            JsonElement value,
+            Set<String> slots,
+            Set<String> tables,
+            List<String> problems) {
         if (value == null) return Positions.NONE;
-        String message = where + "\"at\" must be such as {\"residents\": {\"guard\": [[4, 1, 2]]}}";
-        if (!(value instanceof JsonObject at)) throw FailureException.invalid(message);
+        if (!(value instanceof JsonObject at)) throw FailureException.invalid(atForm(where));
         unknownFields(where + "at: ", at, AT_FIELDS, problems);
-        Map<String, List<Point>> residents = new LinkedHashMap<>();
-        if (at.has("residents")) {
-            if (!(at.get("residents") instanceof JsonObject bySlot))
-                throw FailureException.invalid(message);
-            for (Map.Entry<String, JsonElement> entry : bySlot.entrySet()) {
-                if (!slots.contains(entry.getKey())) {
-                    problems.add(
-                            where
-                                    + "no resident is called '"
-                                    + entry.getKey()
-                                    + "', its positions are ignored");
-                    continue;
-                }
-                residents.put(
-                        entry.getKey(),
-                        points(where + "resident '" + entry.getKey() + "': ", entry.getValue()));
+        return apart(
+                where,
+                new Positions(
+                        named(where, at, "residents", "resident", slots, problems),
+                        named(where, at, "loot", "loot entry", tables, problems)));
+    }
+
+    private static String atForm(String where) {
+        return where + "\"at\" must be such as {\"residents\": {\"guard\": [[4, 1, 2]]}}";
+    }
+
+    /** The positions under one field of "at", for the names the landmark has. */
+    private static Map<String, List<Point>> named(
+            String where,
+            JsonObject at,
+            String field,
+            String kind,
+            Set<String> known,
+            List<String> problems) {
+        Map<String, List<Point>> places = new LinkedHashMap<>();
+        if (!at.has(field)) return places;
+        if (!(at.get(field) instanceof JsonObject byName))
+            throw FailureException.invalid(atForm(where));
+        for (Map.Entry<String, JsonElement> entry : byName.entrySet()) {
+            if (!known.contains(entry.getKey())) {
+                problems.add(
+                        where
+                                + "no "
+                                + kind
+                                + " is called '"
+                                + entry.getKey()
+                                + "', its positions are ignored");
+                continue;
             }
+            places.put(
+                    entry.getKey(),
+                    points(where + kind + " '" + entry.getKey() + "': ", entry.getValue()));
         }
-        return new Positions(residents);
+        return places;
+    }
+
+    /** A container can only get one table. */
+    private static Positions apart(String where, Positions at) {
+        List<Point> containers = at.loot().values().stream().flatMap(List::stream).toList();
+        if (containers.stream().distinct().count() != containers.size())
+            throw FailureException.invalid(
+                    where + "two loot entries name the same container position");
+        return at;
     }
 
     /** A list of positions, each three whole numbers counted from the template's corner. */
@@ -493,27 +540,30 @@ public final class LandmarkParser {
     }
 
     /** Reads which loot table each container name gets. */
-    private static Map<String, String> loot(JsonObject root) {
+    private static Map<String, String> loot(JsonObject root, List<String> problems) {
         JsonElement value = root.get("loot");
         if (value == null) return Map.of();
-        String message =
-                "\"loot\" must be an object of container names and loot table ids, such as "
-                        + "{\"supplies\": \"minecraft:chests/simple_dungeon\"}";
-        if (!value.isJsonObject()) throw FailureException.invalid(message);
+        String form = "{\"table\": \"minecraft:chests/simple_dungeon\", \"at\": [[2, 1, 3]]}";
+        if (!value.isJsonObject())
+            throw FailureException.invalid(
+                    "\"loot\" must be an object of names, each such as " + form);
         Map<String, String> loot = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
             String where = "loot '" + entry.getKey() + "': ";
             if (!LootMarkers.validName(entry.getKey())) {
                 throw FailureException.invalid(
-                        where + "container names use lower case letters, digits and underscores");
+                        where + "loot names use lower case letters, digits and underscores");
             }
-            if (!isString(entry.getValue())
-                    || !RESOURCE_ID.matcher(entry.getValue().getAsString()).matches()) {
+            if (!(entry.getValue() instanceof JsonObject container))
+                throw FailureException.invalid(where + "needs an object such as " + form);
+            unknownFields(where, container, LOOT_FIELDS, problems);
+            JsonElement table = container.get("table");
+            if (!isString(table) || !RESOURCE_ID.matcher(table.getAsString()).matches()) {
                 throw FailureException.invalid(
                         where
-                                + "needs a loot table id such as \"minecraft:chests/simple_dungeon\"");
+                                + "\"table\" must be a loot table id such as \"minecraft:chests/simple_dungeon\"");
             }
-            loot.put(entry.getKey(), entry.getValue().getAsString());
+            loot.put(entry.getKey(), table.getAsString());
         }
         return loot;
     }

@@ -21,7 +21,7 @@
     }
   },
   "loot": {
-    "supplies": "steadings:outpost"
+    "supplies": { "table": "steadings:outpost", "at": [[8, 1, 11]] }
   },
   "reactions": {
     "attacked": [

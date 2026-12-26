@@ -26,6 +26,8 @@ import net.minecraft.nbt.Tag;
  */
 public final class TemplateInspector {
 
+    private static final String AIR = "minecraft:air";
+
     private TemplateInspector() {}
 
     /** Reads a template file and reports its slots and containers, or why it cannot be used. */
@@ -51,6 +53,7 @@ public final class TemplateInspector {
             Set<String> slots = new HashSet<>();
             Map<String, Set<String>> containers = new HashMap<>();
             int anchors = 0;
+            Map<Point, String> placed = new HashMap<>();
             for (int i = 0; i < blocks.size(); i++) {
                 CompoundTag block = blocks.getCompound(i);
                 int state = block.getInt("state");
@@ -61,6 +64,10 @@ public final class TemplateInspector {
                 }
                 String name = palette.getCompound(state).getString("Name");
                 if (name.equals(ANCHOR)) anchors++;
+                if (!name.equals(AIR)) {
+                    ListTag at = block.getList("pos", Tag.TAG_INT);
+                    placed.put(new Point(at.getInt(0), at.getInt(1), at.getInt(2)), name);
+                }
                 CompoundTag data = block.getCompound("nbt");
                 if (data.getString("mode").equals("DATA"))
                     Markers.slotOf(data.getString("metadata")).ifPresent(slots::add);
@@ -75,14 +82,15 @@ public final class TemplateInspector {
                         "it has " + anchors + " " + ANCHOR + " blocks; a landmark has one anchor");
             Point measured = new Point(size.getInt(0), size.getInt(1), size.getInt(2));
             if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH)
-                return TemplateCheck.usable(slots, containers).sized(measured);
+                return TemplateCheck.usable(slots, containers).sized(measured).holding(placed);
             return TemplateCheck.oversized(
                             slots,
                             containers,
                             "it is more than "
                                     + MAX_WIDTH
                                     + " blocks wide; Minecraft leaves out what is further than 8 chunks from the start")
-                    .sized(measured);
+                    .sized(measured)
+                    .holding(placed);
         } catch (IOException | RuntimeException unreadable) {
             return TemplateCheck.unusable(
                     "it is not a structure template (" + unreadable.getMessage() + ")");

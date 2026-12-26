@@ -21,7 +21,7 @@ Every setting of a landmark file and where landmarks generate.
 | `maxHeightDifference` | `10` | How uneven, in blocks, the ground under it may be (0 to 384). `-1` allows anything, see below |
 | `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
-| `loot` | none | Container name to loot table id, see [Loot](loot.md#loot) |
+| `loot` | none | Loot table and container positions by name, see [Loot](loot.md#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](reactions.md#reactions) |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
 | `anchor` | none | Which block the anchor is and how it behaves, see [What the anchor is](anchor.md#what-the-anchor-is) |

@@ -84,6 +84,7 @@ public final class LandmarkDatapack {
             entry.addProperty("weight", variant.weight());
             if (!variant.at().residents().isEmpty())
                 entry.add("residents", positions(variant.at().residents()));
+            if (!variant.at().loot().isEmpty()) entry.add("loot", positions(variant.at().loot()));
             variants.add(entry);
         }
         return variants;

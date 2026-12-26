@@ -11,16 +11,19 @@ import java.util.stream.Collectors;
  * why it cannot be used, or what will not work well.
  *
  * @param size how many blocks it measures along each axis
+ * @param blocks the block id at each position that is not air
  * @param containers block ids by what follows "steadings:" in the containers' names
  */
 public record TemplateCheck(
         Set<String> slots,
         Point size,
+        Map<Point, String> blocks,
         Map<String, Set<String>> containers,
         Optional<String> problem,
         Optional<String> warning) {
     public TemplateCheck {
         slots = Set.copyOf(slots);
+        blocks = Map.copyOf(blocks);
         containers =
                 containers.entrySet().stream()
                         .collect(
@@ -38,24 +41,30 @@ public record TemplateCheck(
 
     /** A usable template with its resident slots and marked containers. */
     public static TemplateCheck usable(Set<String> slots, Map<String, Set<String>> containers) {
-        return new TemplateCheck(slots, ANY_SIZE, containers, Optional.empty(), Optional.empty());
+        return new TemplateCheck(
+                slots, ANY_SIZE, Map.of(), containers, Optional.empty(), Optional.empty());
     }
 
     /** This check for a template of the given size. */
     public TemplateCheck sized(Point measured) {
-        return new TemplateCheck(slots, measured, containers, problem, warning);
+        return new TemplateCheck(slots, measured, blocks, containers, problem, warning);
+    }
+
+    /** This check for a template with these blocks. */
+    public TemplateCheck holding(Map<Point, String> placed) {
+        return new TemplateCheck(slots, size, placed, containers, problem, warning);
     }
 
     /** A template that cannot be used, and why. */
     public static TemplateCheck unusable(String problem) {
         return new TemplateCheck(
-                Set.of(), ANY_SIZE, Map.of(), Optional.of(problem), Optional.empty());
+                Set.of(), ANY_SIZE, Map.of(), Map.of(), Optional.of(problem), Optional.empty());
     }
 
     /** A template that works but is so wide that parts may be lost. */
     public static TemplateCheck oversized(
             Set<String> slots, Map<String, Set<String>> containers, String warning) {
         return new TemplateCheck(
-                slots, ANY_SIZE, containers, Optional.empty(), Optional.of(warning));
+                slots, ANY_SIZE, Map.of(), containers, Optional.empty(), Optional.of(warning));
     }
 }

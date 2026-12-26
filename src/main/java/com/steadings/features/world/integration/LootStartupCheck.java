@@ -1,6 +1,5 @@
 package com.steadings.features.world.integration;
 
-import static com.steadings.core.constants.LootConstants.LOOT_MARKER_PREFIX;
 import static com.steadings.core.constants.ModConstants.MOD_ID;
 
 import com.steadings.Steadings;
@@ -8,9 +7,7 @@ import com.steadings.features.generation.LandmarkStructure;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.loot.LootContainers;
-import com.steadings.features.loot.LootMarkers;
 import com.steadings.features.loot.LootTableIds;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,7 +35,7 @@ final class LootStartupCheck {
         Landmark landmark = loaded.landmark();
         String where = "Landmark '" + landmark.id() + "'";
         new TreeMap<>(loaded.containers())
-                .forEach((name, blocks) -> container(where, landmark.loot(), name, blocks));
+                .forEach((name, blocks) -> container(where, name, blocks));
         new TreeMap<>(landmark.loot())
                 .forEach((name, table) ->
                         table(
@@ -46,7 +43,7 @@ final class LootStartupCheck {
                                 landmark.id(),
                                 where,
                                 table,
-                                "'" + LOOT_MARKER_PREFIX + name + "' stays empty"));
+                                "the containers of '" + name + "' stay empty"));
         landmark.anchor()
                 .drops()
                 .ifPresent(table ->
@@ -80,20 +77,8 @@ final class LootStartupCheck {
         }
     }
 
-    /** Checks that a marked container has a loot entry and can take one. */
-    private static void container(
-            String where, Map<String, String> loot, String name, Set<String> blocks) {
-        if (!loot.containsKey(name)) {
-            if (LootMarkers.validName(name)) {
-                Steadings.LOG.warn(
-                        "{}: a container is named '{}{}' but \"loot\" has no '{}'; it is left as built",
-                        where,
-                        LOOT_MARKER_PREFIX,
-                        name,
-                        name);
-            }
-            return;
-        }
+    /** Checks that every block at a loot position can take a loot table. */
+    private static void container(String where, String name, Set<String> blocks) {
         // A template can name a block that does not exist here, or no resource at all; neither may
         // stop the server.
         blocks.stream()
@@ -101,9 +86,8 @@ final class LootStartupCheck {
                 .filter(block -> !LootContainers.takesLoot(block(block).defaultBlockState()))
                 .forEach(block ->
                         Steadings.LOG.warn(
-                                "{}: '{}{}' is on {}, which cannot take a loot table; it is left as built",
+                                "{}: a position of loot '{}' is {}, which cannot take a loot table",
                                 where,
-                                LOOT_MARKER_PREFIX,
                                 name,
                                 block));
     }
