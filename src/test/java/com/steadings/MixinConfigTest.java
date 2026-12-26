@@ -81,11 +81,7 @@ class MixinConfigTest {
         @Test
         void configsListEveryMixinOfTheSources() {
             List<Path> mixins =
-                    files(SOURCES).stream()
-                            .filter(file ->
-                                    read(file)
-                                            .contains("import org.spongepowered.asm.mixin.Mixin;"))
-                            .toList();
+                    files(SOURCES).stream().filter(file -> read(file).contains("@Mixin(")).toList();
             assertFalse(mixins.isEmpty());
             assertEquals(mixins, configs().stream().flatMap(c -> listed(c)).sorted().toList());
         }

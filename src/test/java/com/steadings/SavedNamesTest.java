@@ -57,6 +57,13 @@ class SavedNamesTest {
         return found;
     }
 
+    /** The names of enum values. */
+    private static Set<String> values(Enum<?>[] values) {
+        return Stream.of(values)
+                .map(Enum::name)
+                .collect(java.util.stream.Collectors.toCollection(TreeSet::new));
+    }
+
     /** The names in one text, split at spaces and sorted. */
     private static Set<String> set(String names) {
         return new TreeSet<>(Arrays.asList(names.split(" ")));
@@ -137,6 +144,29 @@ class SavedNamesTest {
                     Stream.of(com.steadings.core.constants.Enums.GrudgeStance.values())
                             .map(Enum::name)
                             .collect(java.util.stream.Collectors.toCollection(TreeSet::new)));
+        }
+
+        @Test
+        void writtenEnumValuesKeepTheirNames() {
+            assertEquals(
+                    set("DEFENSIVE NATIVE PASSIVE"),
+                    values(com.steadings.core.constants.Enums.CombatMode.values()));
+            assertEquals(
+                    set("ENVIRONMENT HOSTILE_MOBS PLAYERS"),
+                    values(com.steadings.core.constants.Enums.Protection.values()));
+            assertEquals(
+                    set("EAST NORTH SOUTH WEST"),
+                    values(com.steadings.core.constants.Enums.Facing.values()));
+        }
+
+        @Test
+        void configFoldersKeepTheNamesCreatorsUse() {
+            assertEquals(
+                    set(".json .nbt landmarks loot_tables templates"),
+                    names(
+                            "LANDMARKS_FOLDER =",
+                            "(?:LANDMARKS_FOLDER|TEMPLATES_FOLDER|LOOT_TABLES_FOLDER|JSON_EXTENSION"
+                                    + "|TEMPLATE_EXTENSION) = \"([\\w.]+)\""));
         }
     }
 }
