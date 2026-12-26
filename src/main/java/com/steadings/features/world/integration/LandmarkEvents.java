@@ -153,25 +153,27 @@ public final class LandmarkEvents implements AnchorRemovals {
 
     /** Whether the landmark an event happened to has rules that could answer it. */
     private static boolean hasReactions(MinecraftServer server, LandmarkEvent event) {
-        ServerLevel level = level(server, event.dimension());
-        return level != null
-                && LandmarkSavedData.of(level)
-                        .index()
-                        .get(event.type(), event.startChunk())
-                        .filter(record -> !record.reactions().isEmpty())
-                        .isPresent();
+        return level(server, event.dimension())
+                .flatMap(level ->
+                        LandmarkSavedData.of(level).index().get(event.type(), event.startChunk()))
+                .filter(record -> !record.reactions().isEmpty())
+                .isPresent();
     }
 
-    /** The loaded dimension of an id, or null when the server has none. */
-    private static ServerLevel level(MinecraftServer server, String dimension) {
-        return server.getLevel(
-                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimension)));
+    /** Finds the loaded dimension with an id, if the server has it. */
+    private static Optional<ServerLevel> level(MinecraftServer server, String dimension) {
+        return Optional.ofNullable(
+                server.getLevel(
+                        ResourceKey.create(
+                                Registries.DIMENSION, ResourceLocation.parse(dimension))));
     }
 
     /** Writes a dimension's landmark state to disk now, and says whether that worked. */
     private static boolean commit(MinecraftServer server, String dimension) {
-        ServerLevel level = level(server, dimension);
-        boolean saved = level != null && LandmarkSavedData.of(level).commit(level);
+        boolean saved =
+                level(server, dimension)
+                        .filter(level -> LandmarkSavedData.of(level).commit(level))
+                        .isPresent();
         if (!saved)
             Steadings.LOG.error(
                     "Landmark state of {} was not saved, so its events are dropped", dimension);

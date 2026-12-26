@@ -2,6 +2,9 @@ package com.steadings.features.reaction.domain;
 
 import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_TRIES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.shared.Point;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +18,7 @@ class SpawnOrderTest {
     class NearestMethod {
         @Test
         void nearestStartsAtTheCentreAndNeverComesCloserAgain() {
-            var offsets = SpawnOrder.nearest(3, 2);
+            var offsets = new SpawnOrder().nearest(3, 2);
 
             assertEquals(new Point(0, 0, 0), offsets.get(0));
             int last = 0;
@@ -29,17 +32,31 @@ class SpawnOrderTest {
 
         @Test
         void nearestHoldsEveryPlaceOfTheUsualArea() {
-            assertEquals(7 * 5 * 7, SpawnOrder.nearest(3, 2).stream().distinct().count());
+            assertEquals(7 * 5 * 7, new SpawnOrder().nearest(3, 2).stream().distinct().count());
         }
 
         @Test
         void nearestStopsAtTheMostTriedInALargeArea() {
-            assertEquals(MAX_SPAWN_TRIES, SpawnOrder.nearest(16, 16).size());
+            var offsets = new SpawnOrder().nearest(16, 16);
+
+            assertEquals(MAX_SPAWN_TRIES, offsets.size());
+            assertTrue(offsets.contains(new Point(5, 0, 0)));
+            assertFalse(offsets.contains(new Point(16, 0, 0)));
         }
 
         @Test
         void nearestStaysWithinAFlatArea() {
-            assertEquals(9, SpawnOrder.nearest(1, 0).size());
+            assertEquals(9, new SpawnOrder().nearest(1, 0).size());
+        }
+
+        @Test
+        void nearestGivesTheKeptOrderForTheSameAreaAndAnotherForADifferentOne() {
+            var order = new SpawnOrder();
+
+            var first = order.nearest(2, 1);
+
+            assertSame(first, order.nearest(2, 1));
+            assertEquals(3 * 3 * 3, order.nearest(1, 1).size());
         }
     }
 }

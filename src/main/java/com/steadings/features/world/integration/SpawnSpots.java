@@ -1,6 +1,5 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.features.reaction.domain.SpawnOrder;
 import com.steadings.shared.Point;
 import java.util.List;
 import java.util.Optional;
@@ -19,9 +18,9 @@ final class SpawnSpots {
     private final List<Point> order;
 
     /** The places around a centre where a reinforcement may appear. */
-    SpawnSpots(BlockPos centre, int reach, int height) {
+    SpawnSpots(BlockPos centre, List<Point> order) {
         this.centre = centre;
-        this.order = SpawnOrder.nearest(reach, height);
+        this.order = order;
     }
 
     /**

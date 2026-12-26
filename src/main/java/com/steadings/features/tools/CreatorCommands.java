@@ -203,6 +203,11 @@ public final class CreatorCommands {
             return 0;
         }
         BlockPos pos = asked.get();
+        // Asking about an unloaded chunk would load or generate it, and this command only reads.
+        if (!level.isLoaded(pos)) {
+            say(source, pos.toShortString() + " is not loaded, so go there first.");
+            return 0;
+        }
         for (ResourceLocation id : landmarks(level)) {
             Structure structure =
                     level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id);

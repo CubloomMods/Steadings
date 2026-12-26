@@ -1,5 +1,6 @@
 package com.steadings.features.tools;
 
+import static com.steadings.core.constants.GenerationConstants.ROTATIONS;
 import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.GenerationRefusal;
@@ -97,7 +98,7 @@ final class ToolReports {
     static Point unturned(Point fromCorner, int quarterTurns) {
         int x = fromCorner.x();
         int z = fromCorner.z();
-        return switch (Math.floorMod(quarterTurns, 4)) {
+        return switch (Math.floorMod(quarterTurns, ROTATIONS)) {
             case 1 -> new Point(z, fromCorner.y(), -x);
             case 2 -> new Point(-x, fromCorner.y(), -z);
             case 3 -> new Point(-z, fromCorner.y(), x);

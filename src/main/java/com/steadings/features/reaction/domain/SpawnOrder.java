@@ -5,26 +5,24 @@ import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_TRIES;
 import com.steadings.shared.Point;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /** The places around a centre where a reinforcement may appear, in the order they are tried. */
 public final class SpawnOrder {
-    /** Worked out once for each reach and height, which a landmark file limits to a few hundred. */
-    private static final Map<Long, List<Point>> KNOWN = new ConcurrentHashMap<>();
-
-    /** Only static methods. */
-    private SpawnOrder() {}
+    /** Orders already worked out; a landmark file's bounds allow only a few hundred. */
+    private final Map<Long, List<Point>> known = new HashMap<>();
 
     /**
-     * Offsets from the centre within a reach sideways and a height up or down, nearest first, and
-     * no more of them than are tried.
+     * Gives the offsets within a reach sideways and a height up or down, nearest first. No more
+     * than are tried; each answer is kept and reused. Server thread only.
      */
-    public static List<Point> nearest(int reach, int height) {
-        return KNOWN.computeIfAbsent(((long) reach << 32) | height, key -> ordered(reach, height));
+    public List<Point> nearest(int reach, int height) {
+        return known.computeIfAbsent(((long) reach << 32) | height, key -> ordered(reach, height));
     }
 
+    /** Sorts every offset of an area and keeps the nearest ones. */
     private static List<Point> ordered(int reach, int height) {
         List<Point> offsets = new ArrayList<>();
         for (int x = -reach; x <= reach; x++) {
@@ -36,6 +34,7 @@ public final class SpawnOrder {
         return List.copyOf(offsets.subList(0, Math.min(MAX_SPAWN_TRIES, offsets.size())));
     }
 
+    /** Gives the squared distance from the centre. */
     private static long distance(Point offset) {
         return (long) offset.x() * offset.x()
                 + (long) offset.y() * offset.y()

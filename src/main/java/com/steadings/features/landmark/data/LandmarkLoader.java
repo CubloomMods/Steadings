@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.LandmarkConstants.AIR;
 import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
 import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
@@ -230,10 +231,7 @@ public final class LandmarkLoader {
                             points.forEach(point ->
                                     containers
                                             .computeIfAbsent(name, key -> new HashSet<>())
-                                            .add(
-                                                    check.blocks()
-                                                            .getOrDefault(
-                                                                    point, "minecraft:air"))));
+                                            .add(check.blocks().getOrDefault(point, AIR))));
             templates.put(template, bytes);
         }
         landmark.residents().keySet().stream()

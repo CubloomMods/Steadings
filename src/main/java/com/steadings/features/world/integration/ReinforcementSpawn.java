@@ -7,6 +7,7 @@ import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reinforcement;
+import com.steadings.features.reaction.domain.SpawnOrder;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.features.resident.integration.EntityMaker;
@@ -37,6 +38,9 @@ final class ReinforcementSpawn {
     private final LandmarkRecord record;
     private final LandmarkEvent event;
 
+    /** The places to try, shared between events so each area is sorted once. */
+    private final SpawnOrder order;
+
     private final SpawnReinforcementsUseCase spawnReinforcements = new SpawnReinforcementsUseCase();
 
     /** Where those of every action of this event will stand: all are placed before any is added. */
@@ -48,12 +52,14 @@ final class ReinforcementSpawn {
             ServerLevel level,
             LandmarkSavedData data,
             LandmarkRecord record,
-            LandmarkEvent event) {
+            LandmarkEvent event,
+            SpawnOrder order) {
         this.server = server;
         this.level = level;
         this.data = data;
         this.record = record;
         this.event = event;
+        this.order = order;
     }
 
     /** The step that brings the reinforcements of one spawn action, when any can come. */
@@ -139,7 +145,8 @@ final class ReinforcementSpawn {
             if (!level.isPositionEntityTicking(centre)) return List.of();
             String label = "Landmark '" + record.type() + "', reinforcement";
             Limits limits = record.reactions().limits();
-            SpawnSpots spots = new SpawnSpots(centre, limits.reach(), limits.height());
+            SpawnSpots spots =
+                    new SpawnSpots(centre, order.nearest(limits.reach(), limits.height()));
             List<Arrival> ready = new ArrayList<>();
             for (int i = 0; i < wanted; i++) {
                 Optional<Entity> made =

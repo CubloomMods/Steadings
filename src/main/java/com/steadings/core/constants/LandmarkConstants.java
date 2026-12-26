@@ -72,5 +72,8 @@ public final class LandmarkConstants {
     /** The tallest a world can be, so the tallest a template can be. */
     public static final int MAX_HEIGHT = 384;
 
+    /** The block a position holds when its template lists none there. */
+    public static final String AIR = "minecraft:air";
+
     private LandmarkConstants() {}
 }

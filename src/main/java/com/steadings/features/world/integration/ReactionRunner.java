@@ -13,6 +13,7 @@ import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.CommandText;
+import com.steadings.features.reaction.domain.SpawnOrder;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.reaction.domain.Targets;
 import com.steadings.features.reaction.domain.Trigger;
@@ -45,6 +46,9 @@ import net.minecraft.world.phys.Vec3;
 public final class ReactionRunner {
     private final RunReactionsUseCase runReactions = new RunReactionsUseCase();
 
+    /** The places reinforcements are tried at, kept between events. */
+    private final SpawnOrder spawnOrder = new SpawnOrder();
+
     /** Runs the rules of the landmark an event belongs to. Server thread only. */
     public void react(MinecraftServer server, LandmarkEvent event) {
         ServerLevel level =
@@ -57,7 +61,7 @@ public final class ReactionRunner {
                 .get(event.type(), event.startChunk())
                 .filter(record -> !record.reactions().isEmpty())
                 .ifPresent(record -> {
-                    Scene scene = new Scene(server, level, data, record, event);
+                    Scene scene = new Scene(server, level, data, record, event, spawnOrder);
                     runReactions.execute(
                             new RunReactionsParams(
                                     record.reactions(),
@@ -89,14 +93,16 @@ public final class ReactionRunner {
                 ServerLevel level,
                 LandmarkSavedData data,
                 LandmarkRecord record,
-                LandmarkEvent event) {
+                LandmarkEvent event,
+                SpawnOrder spawnOrder) {
             this.server = server;
             this.level = level;
             this.data = data;
             this.record = record;
             this.event = event;
             this.player = event.player().map(uuid -> server.getPlayerList().getPlayer(uuid));
-            this.reinforcements = new ReinforcementSpawn(server, level, data, record, event);
+            this.reinforcements =
+                    new ReinforcementSpawn(server, level, data, record, event, spawnOrder);
         }
 
         private Trigger trigger() {

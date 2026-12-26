@@ -1,5 +1,7 @@
 package com.steadings.features.world.integration;
 
+import static com.steadings.core.constants.LandmarkConstants.AIR;
+
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.landmark.domain.TemplateReport;
@@ -57,7 +59,7 @@ public final class InstalledTemplates {
                         for (Point point : points)
                             containers
                                     .computeIfAbsent(name, key -> new HashSet<>())
-                                    .add(check.blocks().getOrDefault(point, "minecraft:air"));
+                                    .add(check.blocks().getOrDefault(point, AIR));
                     });
         }
         return new TemplateReport(fatal, warnings, containers);
