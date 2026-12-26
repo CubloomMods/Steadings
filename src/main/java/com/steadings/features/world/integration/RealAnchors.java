@@ -216,13 +216,8 @@ public final class RealAnchors {
         landed(level, data, record, where);
     }
 
-    /** Reports an anchor lost to an entity, or to nobody. */
-    void lost(ServerLevel level, BlockPos pos, Entity culprit) {
-        lostTo(level, pos, LandmarkEvents.player(culprit));
-    }
-
     /** Reports an anchor lost, naming the responsible player if known. */
-    private void lostTo(ServerLevel level, BlockPos pos, Optional<UUID> player) {
+    void lostTo(ServerLevel level, BlockPos pos, Optional<UUID> player) {
         events.removingAnchor(
                 level,
                 pos,

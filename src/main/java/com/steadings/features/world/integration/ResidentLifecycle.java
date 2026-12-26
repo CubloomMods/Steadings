@@ -16,10 +16,7 @@ import com.steadings.features.world.usecases.FillSlotUseCase;
 import com.steadings.shared.DueQueue;
 import com.steadings.shared.Point;
 import java.util.Optional;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -208,11 +205,10 @@ public final class ResidentLifecycle {
         if (server == null || !entity.getPersistentData().contains(RESIDENT_TAG))
             return Optional.empty();
         CompoundTag tag = entity.getPersistentData().getCompound(RESIDENT_TAG);
-        ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
         int[] saved = tag.getIntArray("marker");
-        if (dimension == null || saved.length != 3) return Optional.empty();
-        ServerLevel home = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
-        if (home == null) return Optional.empty();
+        Optional<ServerLevel> found = LandmarkSavedData.level(server, tag.getString("dimension"));
+        if (found.isEmpty() || saved.length != 3) return Optional.empty();
+        ServerLevel home = found.get();
         LandmarkSavedData data = LandmarkSavedData.of(home);
         return data.index()
                 .get(tag.getString("type"), tag.getLong("start"))

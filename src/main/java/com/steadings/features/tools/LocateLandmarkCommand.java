@@ -78,21 +78,14 @@ public final class LocateLandmarkCommand {
                                                                 .suggests((context, builder) ->
                                                                         SharedSuggestionProvider
                                                                                 .suggestResource(
-                                                                                        landmarks(
-                                                                                                context.getSource()
-                                                                                                        .getLevel()),
+                                                                                        LandmarkIds
+                                                                                                .in(
+                                                                                                        context.getSource()
+                                                                                                                .getLevel()),
                                                                                         builder))
                                                                 .executes(
                                                                         LocateLandmarkCommand
                                                                                 ::locate))));
-    }
-
-    /** The Steadings landmarks the world has. */
-    private static List<ResourceLocation> landmarks(ServerLevel level) {
-        return level.registryAccess().registryOrThrow(Registries.STRUCTURE).entrySet().stream()
-                .filter(entry -> entry.getValue() instanceof LandmarkStructure)
-                .map(entry -> entry.getKey().location())
-                .toList();
     }
 
     /** Finds the nearest standing landmark and answers as {@code /locate} does. */
@@ -100,12 +93,8 @@ public final class LocateLandmarkCommand {
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation given = ResourceLocationArgument.getId(context, LOCATE_ARGUMENT);
-        // A name without a namespace reads as Minecraft's, which has no landmarks: it means ours.
         ResourceLocation id =
-                given.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
-                        ? ResourceLocation.fromNamespaceAndPath(MOD_ID, given.getPath())
-                        : given;
+                LandmarkIds.meant(ResourceLocationArgument.getId(context, LOCATE_ARGUMENT));
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         Holder<Structure> landmark =

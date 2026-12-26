@@ -16,9 +16,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -154,25 +151,17 @@ public final class LandmarkEvents implements AnchorRemovals {
 
     /** Whether the landmark an event happened to has rules that could answer it. */
     private static boolean hasReactions(MinecraftServer server, LandmarkEvent event) {
-        return level(server, event.dimension())
+        return LandmarkSavedData.level(server, event.dimension())
                 .flatMap(level ->
                         LandmarkSavedData.of(level).index().get(event.type(), event.startChunk()))
                 .filter(record -> !record.reactions().isEmpty())
                 .isPresent();
     }
 
-    /** Finds the loaded dimension with an id, if the server has it. */
-    private static Optional<ServerLevel> level(MinecraftServer server, String dimension) {
-        return Optional.ofNullable(
-                server.getLevel(
-                        ResourceKey.create(
-                                Registries.DIMENSION, ResourceLocation.parse(dimension))));
-    }
-
     /** Writes a dimension's landmark state to disk now, and says whether that worked. */
     private static boolean commit(MinecraftServer server, String dimension) {
         boolean saved =
-                level(server, dimension)
+                LandmarkSavedData.level(server, dimension)
                         .filter(level -> LandmarkSavedData.of(level).commit(level))
                         .isPresent();
         if (!saved)

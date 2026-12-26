@@ -24,11 +24,15 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -48,6 +52,12 @@ public final class LandmarkSavedData extends SavedData {
      * Saved entries that could not be read, kept as they were so that saving does not lose them.
      */
     private final List<CompoundTag> unreadable = new ArrayList<>();
+
+    /** The loaded dimension a saved id names, if the server has it. */
+    public static Optional<ServerLevel> level(MinecraftServer server, String dimension) {
+        return Optional.ofNullable(ResourceLocation.tryParse(dimension))
+                .map(id -> server.getLevel(ResourceKey.create(Registries.DIMENSION, id)));
+    }
 
     /** The landmark state of a dimension, created empty when it has none. Server thread only. */
     public static LandmarkSavedData of(ServerLevel level) {

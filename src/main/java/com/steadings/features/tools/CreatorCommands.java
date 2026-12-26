@@ -23,7 +23,6 @@ import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.shared.Point;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -156,9 +155,10 @@ public final class CreatorCommands {
                                                                 .suggests((context, builder) ->
                                                                         SharedSuggestionProvider
                                                                                 .suggestResource(
-                                                                                        landmarks(
-                                                                                                context.getSource()
-                                                                                                        .getLevel()),
+                                                                                        LandmarkIds
+                                                                                                .in(
+                                                                                                        context.getSource()
+                                                                                                                .getLevel()),
                                                                                         builder))
                                                                 .executes(this::check)))
                                 .then(
@@ -204,7 +204,7 @@ public final class CreatorCommands {
             say(source, pos.toShortString() + " is not loaded, so go there first.");
             return 0;
         }
-        for (ResourceLocation id : landmarks(level)) {
+        for (ResourceLocation id : LandmarkIds.in(level)) {
             Structure structure =
                     level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id);
             StructureStart start = level.structureManager().getStructureWithPieceAt(pos, structure);
@@ -256,15 +256,6 @@ public final class CreatorCommands {
         source.sendSuccess(() -> Component.literal(line), false);
     }
 
-    /** The Steadings landmarks the world has. */
-    private static List<ResourceLocation> landmarks(ServerLevel level) {
-        return level.registryAccess().registryOrThrow(Registries.STRUCTURE).entrySet().stream()
-                .filter(entry -> entry.getValue() instanceof LandmarkStructure)
-                .map(entry -> entry.getKey().location())
-                .sorted(Comparator.comparing(ResourceLocation::toString))
-                .toList();
-    }
-
     /**
      * Reads the config folder again and reports what is wrong with it. The world keeps what it
      * loaded.
@@ -303,7 +294,7 @@ public final class CreatorCommands {
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         var known = LandmarkSavedData.of(level).index().all();
-        List<ResourceLocation> ids = landmarks(level);
+        List<ResourceLocation> ids = LandmarkIds.in(level);
         say(source, ids.size() + " landmark(s) loaded");
         for (ResourceLocation id : ids) {
             List<LandmarkRecord> found =
@@ -366,12 +357,8 @@ public final class CreatorCommands {
     private int check(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation given = ResourceLocationArgument.getId(context, CHECK_ARGUMENT);
-        // A name without a namespace reads as Minecraft's, which has no landmarks: it means ours.
         ResourceLocation id =
-                given.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
-                        ? ResourceLocation.fromNamespaceAndPath(MOD_ID, given.getPath())
-                        : given;
+                LandmarkIds.meant(ResourceLocationArgument.getId(context, CHECK_ARGUMENT));
         Holder<Structure> holder =
                 level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)

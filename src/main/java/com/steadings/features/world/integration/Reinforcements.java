@@ -7,10 +7,8 @@ import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Reinforcement;
 import java.util.Optional;
 import java.util.function.BiConsumer;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -144,11 +142,9 @@ public final class Reinforcements {
         MinecraftServer server = entity.getServer();
         if (server == null || !entity.getPersistentData().contains(REINFORCEMENT_TAG)) return;
         CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
-        ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
-        if (dimension == null) return;
-        ServerLevel home = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
-        if (home == null) return;
-        LandmarkSavedData data = LandmarkSavedData.of(home);
+        Optional<ServerLevel> home = LandmarkSavedData.level(server, tag.getString("dimension"));
+        if (home.isEmpty()) return;
+        LandmarkSavedData data = LandmarkSavedData.of(home.get());
         data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .ifPresent(record -> action.accept(data, record));

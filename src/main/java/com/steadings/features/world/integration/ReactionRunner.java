@@ -6,9 +6,7 @@ import com.steadings.features.reaction.domain.SpawnOrder;
 import com.steadings.features.reaction.usecases.RunReactionsParams;
 import com.steadings.features.reaction.usecases.RunReactionsUseCase;
 import com.steadings.features.world.domain.LandmarkEvent;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -22,11 +20,9 @@ public final class ReactionRunner {
 
     /** Runs the rules of the landmark an event belongs to. Server thread only. */
     public void react(MinecraftServer server, LandmarkEvent event) {
-        ServerLevel level =
-                server.getLevel(
-                        ResourceKey.create(
-                                Registries.DIMENSION, ResourceLocation.parse(event.dimension())));
-        if (level == null) return;
+        Optional<ServerLevel> found = LandmarkSavedData.level(server, event.dimension());
+        if (found.isEmpty()) return;
+        ServerLevel level = found.get();
         LandmarkSavedData data = LandmarkSavedData.of(level);
         data.index()
                 .get(event.type(), event.startChunk())

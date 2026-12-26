@@ -70,9 +70,11 @@ final class GameAnchorSpot implements AnchorSpot {
 
     @Override
     public void lost() {
-        anchors.lost(
+        anchors.lostTo(
                 level,
                 pos,
-                anchors.culprit(level, pos).or(() -> anchors.underminer(level, pos)).orElse(null));
+                anchors.culprit(level, pos)
+                        .or(() -> anchors.underminer(level, pos))
+                        .flatMap(LandmarkEvents::player));
     }
 }

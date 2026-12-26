@@ -123,20 +123,14 @@ public class ResidentElement extends SinglePoolElement {
 
     /** What the landmark asks of its anchor. */
     public AnchorSettings anchor() {
-        return processors.value().list().stream()
-                .filter(processor -> processor instanceof AnchorProcessor)
-                .map(processor -> ((AnchorProcessor) processor).settings())
-                .findFirst()
-                .orElse(AnchorSettings.NONE);
+        return anchorProcessor().map(AnchorProcessor::settings).orElse(AnchorSettings.NONE);
     }
 
     /** Where the anchor is once placed at an origin and rotation, if this building has one. */
     public Optional<BlockPos> anchorPosition(BlockPos origin, Rotation rotation) {
         StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(rotation);
-        return processors.value().list().stream()
-                .filter(processor -> processor instanceof AnchorProcessor)
-                .flatMap(processor -> ((AnchorProcessor) processor).position().stream())
-                .findFirst()
+        return anchorProcessor()
+                .flatMap(AnchorProcessor::position)
                 .map(at -> StructureTemplate.calculateRelativePosition(turned, at).offset(origin));
     }
 
@@ -146,11 +140,7 @@ public class ResidentElement extends SinglePoolElement {
      */
     public Optional<BlockState> keptBlock(
             StructureTemplateManager manager, HolderGetter<Block> blocks) {
-        Optional<BlockPos> at =
-                processors.value().list().stream()
-                        .filter(processor -> processor instanceof AnchorProcessor)
-                        .flatMap(processor -> ((AnchorProcessor) processor).position().stream())
-                        .findFirst();
+        Optional<BlockPos> at = anchorProcessor().flatMap(AnchorProcessor::position);
         if (at.isEmpty()) return Optional.empty();
         CompoundTag saved =
                 template.map(manager::getOrCreate, direct -> direct).save(new CompoundTag());
@@ -200,6 +190,14 @@ public class ResidentElement extends SinglePoolElement {
                                             resident)));
                 });
         return slots;
+    }
+
+    /** The processor that places the anchor. */
+    private Optional<AnchorProcessor> anchorProcessor() {
+        return processors.value().list().stream()
+                .filter(AnchorProcessor.class::isInstance)
+                .map(AnchorProcessor.class::cast)
+                .findFirst();
     }
 
     /**

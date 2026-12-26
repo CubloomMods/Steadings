@@ -18,9 +18,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -77,11 +74,8 @@ final class GameReinforcementStage implements ReinforcementStage {
     /** Gone when the chunk it was last seen in is loaded with its entities and it is nowhere. */
     @Override
     public boolean vanished(Reinforcement one) {
-        ServerLevel where =
-                server.getLevel(
-                        ResourceKey.create(
-                                Registries.DIMENSION, ResourceLocation.parse(one.dimension())));
-        if (where == null || !where.areEntitiesLoaded(one.chunk())) return false;
+        Optional<ServerLevel> where = LandmarkSavedData.level(server, one.dimension());
+        if (where.filter(seen -> seen.areEntitiesLoaded(one.chunk())).isEmpty()) return false;
         boolean found = false;
         for (ServerLevel any : server.getAllLevels()) found |= any.getEntity(one.id()) != null;
         return !found;
