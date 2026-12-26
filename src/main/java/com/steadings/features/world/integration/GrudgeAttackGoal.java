@@ -31,11 +31,14 @@ public final class GrudgeAttackGoal extends Goal {
     private final Mob mob;
     private final Supplier<List<Grudge>> grudges;
     private final BooleanSupplier mayAct;
+
+    /** The player being chased now. */
     private Optional<Player> target = Optional.empty();
 
     /** The home area while it is lifted for a chase. */
     private Optional<BlockPos> home = Optional.empty();
 
+    /** The radius of the lifted home area. */
     private float homeRadius;
 
     /** Blocks a chase covers at least. */

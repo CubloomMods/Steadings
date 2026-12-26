@@ -1,8 +1,6 @@
 package com.steadings.features.loot;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import java.util.List;
 import java.util.Map;
@@ -18,27 +16,13 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
- * Gives the container at each of a building's loot positions its table as the template is placed:
- * "LootTable" is set, nothing else. Minecraft does the rest, as for its own structures: it adds the
- * seed, places the block with the chunk that holds it and fills the container when it is first
- * used. It is saved with the generated structure as part of its piece's processors.
+ * Sets "LootTable" on the container at each loot position as a template is placed. Minecraft fills
+ * it on first use; this is saved with the structure among its piece's processors.
  */
 public final class LootContainerProcessor extends StructureProcessor {
-    /** One container and its table, as saved. */
-    private record Container(BlockPos at, ResourceLocation table) {
-        private static final Codec<Container> CODEC =
-                RecordCodecBuilder.create(i ->
-                        i.group(
-                                        BlockPos.CODEC.fieldOf("at").forGetter(Container::at),
-                                        ResourceLocation.CODEC
-                                                .fieldOf("table")
-                                                .forGetter(Container::table))
-                                .apply(i, Container::new));
-    }
-
     /** How the processor is saved with a generated structure. */
     public static final MapCodec<LootContainerProcessor> CODEC =
-            Container.CODEC
+            ContainerTable.CODEC
                     .listOf()
                     .optionalFieldOf("containers", List.of())
                     .xmap(LootContainerProcessor::read, LootContainerProcessor::saved);
@@ -54,15 +38,16 @@ public final class LootContainerProcessor extends StructureProcessor {
     }
 
     /** The processor for what was saved. */
-    private static LootContainerProcessor read(List<Container> saved) {
+    private static LootContainerProcessor read(List<ContainerTable> saved) {
         return new LootContainerProcessor(
-                saved.stream().collect(Collectors.toMap(Container::at, Container::table)));
+                saved.stream()
+                        .collect(Collectors.toMap(ContainerTable::at, ContainerTable::table)));
     }
 
     /** The containers in the form they are saved. */
-    private List<Container> saved() {
+    private List<ContainerTable> saved() {
         return containers.entrySet().stream()
-                .map(entry -> new Container(entry.getKey(), entry.getValue()))
+                .map(entry -> new ContainerTable(entry.getKey(), entry.getValue()))
                 .toList();
     }
 

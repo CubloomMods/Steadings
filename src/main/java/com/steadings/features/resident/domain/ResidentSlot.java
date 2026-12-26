@@ -18,7 +18,10 @@ import java.util.UUID;
 public final class ResidentSlot {
 
     private final String name;
+
+    /** The block the resident spawns in and calls home. */
     private final Point position;
+
     private final int rotation;
     private final Resident resident;
 

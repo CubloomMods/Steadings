@@ -14,7 +14,10 @@ import net.minecraft.world.phys.AABB;
  */
 final class SpawnSpots {
 
+    /** The block the search starts from. */
     private final BlockPos centre;
+
+    /** Offsets from the centre, in the order tried. */
     private final List<Point> order;
 
     /** The places around a centre where a reinforcement may appear. */

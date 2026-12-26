@@ -11,9 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * What one landmark's anchor is and how it behaves. Every value is optional: what is absent follows
- * {@code block}, and without that the plain anchor. Its written JSON is what generated landmarks
- * keep, and AnchorSettingsParser reads it back.
+ * What one landmark's anchor is and how it behaves; absent values follow {@code block}, or else the
+ * plain anchor. Generated landmarks keep its JSON, which AnchorSettingsParser reads back.
  *
  * @param block block the anchor is, optionally with properties such as {@code
  *     minecraft:oak_log[axis=x]}

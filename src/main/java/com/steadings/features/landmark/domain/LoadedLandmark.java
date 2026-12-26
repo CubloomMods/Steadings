@@ -8,8 +8,7 @@ import java.util.stream.Collectors;
  * An enabled landmark together with the bytes of its variants' templates, as they were when the
  * snapshot was taken.
  *
- * @param containers block ids of the marked containers in any variant, by what follows "steadings:"
- *     in their names
+ * @param containers block ids at each loot name's positions in the template files in their names
  */
 public record LoadedLandmark(
         Landmark landmark, Map<String, byte[]> templates, Map<String, Set<String>> containers) {

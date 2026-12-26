@@ -29,11 +29,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Takes what happens to landmarks and hands it to one consumer at the end of the server tick,
- * outside the game code that noticed it. A durable event of a landmark with reactions is handed
- * over only after the state that stops it from happening again is on disk; one that nothing answers
- * waits for Minecraft's next save. That state and whatever the consumer changes are not saved in
- * one transaction, so an event can be lost, but a saved one is not produced again.
+ * Hands what happens to landmarks to one consumer at the end of the server tick. A durable event
+ * with reactions is handed over only once its mark is on disk, so it can be lost but never
+ * repeated; without reactions the mark waits for Minecraft's next save.
  */
 public final class LandmarkEvents implements AnchorRemovals {
     private final PendingEvents pending = new PendingEvents();

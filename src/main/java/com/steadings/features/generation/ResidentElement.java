@@ -89,8 +89,8 @@ public class ResidentElement extends SinglePoolElement {
     }
 
     /**
-     * The piece of one variant: the template as it is, apart from its marked containers and its
-     * anchor, resting rigidly on the ground.
+     * Makes the piece of one variant: the template as it is, apart from the containers at its loot
+     * positions and its anchor, resting rigidly on the ground.
      */
     public static ResidentElement of(
             ResourceLocation template,

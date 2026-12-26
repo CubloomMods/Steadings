@@ -20,6 +20,7 @@ public final class LandmarkIndex {
     private final Map<String, Map<Long, LandmarkRecord>> byType = new LinkedHashMap<>();
     private final Map<Long, List<LandmarkRecord>> byAnchorChunk = new HashMap<>();
 
+    /** Landmarks by each chunk that holds a resident position. */
     private final Map<Long, List<LandmarkRecord>> byResidentChunk = new HashMap<>();
 
     /** The chunks whose real anchors can be looked at. */

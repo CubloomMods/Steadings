@@ -20,7 +20,10 @@ public final class LandmarkRecord {
     private boolean destroyed;
     private Optional<RealAnchor> real = Optional.empty();
     private final Reactions reactions;
+
+    /** The template it was built from, if known. */
     private Optional<String> template = Optional.empty();
+
     private final LandmarkMemory memory = new LandmarkMemory();
 
     /** A landmark as generated or as read back from the save. */

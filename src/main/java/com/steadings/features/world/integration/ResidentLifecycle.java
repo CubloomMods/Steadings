@@ -115,6 +115,7 @@ public final class ResidentLifecycle {
         private final SlotRef ref;
         private Optional<Entity> spawned = Optional.empty();
 
+        /** Works on one slot in one dimension. */
         private Placing(ServerLevel level, SlotRef ref) {
             this.level = level;
             this.ref = ref;
