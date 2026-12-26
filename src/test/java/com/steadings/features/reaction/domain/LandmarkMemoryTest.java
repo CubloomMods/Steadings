@@ -26,6 +26,13 @@ class LandmarkMemoryTest {
     @DisplayName("Method standings() behaves correctly")
     class StandingsMethod {
         @Test
+        void favorKeepsWithinTheGivenLimits() {
+            memory.favor(player, 100, new Limits(3, 2, 32, -5, 7));
+
+            assertEquals(7, memory.standing(player));
+        }
+
+        @Test
         void standingsStartsEmptyAndKeepsOnlyNonZeroStanding() {
             assertEquals(0, memory.standing(player));
 

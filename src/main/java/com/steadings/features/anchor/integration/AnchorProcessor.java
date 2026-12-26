@@ -35,6 +35,8 @@ public final class AnchorProcessor extends StructureProcessor {
 
     private final String saved;
     private final AnchorSettings settings;
+
+    /** Where the anchor goes, counted in the template. */
     private final Optional<BlockPos> at;
 
     /**

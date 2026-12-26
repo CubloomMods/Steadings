@@ -90,9 +90,16 @@ public final class LandmarkParser {
                     "rotation",
                     "step",
                     "lakeMargin");
+
+    /** The fields of one entry of "variants". */
     private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
+
+    /** The fields of a variant's "at". */
     private static final Set<String> AT_FIELDS = Set.of("residents", "loot", "anchor");
+
+    /** The fields of one "loot" entry. */
     private static final Set<String> LOOT_FIELDS = Set.of("table", "at");
+
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS =
             Set.of(
@@ -108,7 +115,10 @@ public final class LandmarkParser {
                     "homeSpeed",
                     "chaseRange",
                     "flee");
+
+    /** The fields of a resident's "flee". */
     private static final Set<String> FLEE_FIELDS = Set.of("near", "away", "speed");
+
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
 
     /**
@@ -378,6 +388,7 @@ public final class LandmarkParser {
                                 : Optional.empty()));
     }
 
+    /** The message that shows how "at" is written. */
     private static String atForm(String where) {
         return where + "\"at\" must be such as {\"residents\": {\"guard\": [[4, 1, 2]]}}";
     }

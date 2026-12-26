@@ -3,9 +3,24 @@ package com.steadings.features.lake;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class LakeAreaTest {
+    @Nested
+    @DisplayName("Method reaches() keeps the margin it is given")
+    class GivenMargin {
+        @Test
+        void reachesStopsAtTheLakesEdgeWithoutAMargin() {
+            var lake = new LakeArea(0, 64, 0);
+
+            assertTrue(lake.reaches(15, 64, 0, 15, 64, 0, 0));
+            assertFalse(lake.reaches(16, 64, 0, 16, 64, 0, 0));
+            assertTrue(lake.reaches(16, 64, 0, 16, 64, 0, 1));
+        }
+    }
+
     // Covers x and z 0 to 15 and y 60 to 67; with the margin, x and z -2 to 17 and y 58 to 69.
     private final LakeArea lake = new LakeArea(0, 64, 0);
 

@@ -61,6 +61,8 @@ public class ResidentElement extends SinglePoolElement {
 
     private final Map<String, Resident> residents;
     private final String reactions;
+
+    /** The positions of each resident slot, counted in the template. */
     private final Map<String, List<BlockPos>> places;
 
     /** A template that carries the residents of its slots and the landmark's rules. */

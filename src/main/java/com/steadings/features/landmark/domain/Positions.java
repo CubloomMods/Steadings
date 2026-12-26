@@ -46,6 +46,7 @@ public record Positions(
                                 .map(point -> "the template has no block where the anchor goes"));
     }
 
+    /** Each position of one kind that lies outside the building, worded. */
     private static Stream<String> outside(
             String kind, Map<String, List<Point>> places, Point size) {
         return new TreeMap<>(places)
@@ -61,10 +62,12 @@ public record Positions(
                                                         + describe(point, size)));
     }
 
+    /** Whether a position is a block of a building of this size. */
     private static boolean within(Point point, Point size) {
         return point.x() < size.x() && point.y() < size.y() && point.z() < size.z();
     }
 
+    /** A position and the size it does not fit in, for a message. */
     private static String describe(Point point, Point size) {
         return "["
                 + point.x()
@@ -80,6 +83,7 @@ public record Positions(
                 + size.z();
     }
 
+    /** A copy that cannot be changed, lists included. */
     private static Map<String, List<Point>> copy(Map<String, List<Point>> places) {
         return places.entrySet().stream()
                 .collect(

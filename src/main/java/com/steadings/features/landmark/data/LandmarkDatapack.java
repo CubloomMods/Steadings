@@ -109,6 +109,7 @@ public final class LandmarkDatapack {
         return object;
     }
 
+    /** A position as three numbers. */
     private static JsonArray position(Point point) {
         JsonArray position = new JsonArray();
         position.add(point.x());

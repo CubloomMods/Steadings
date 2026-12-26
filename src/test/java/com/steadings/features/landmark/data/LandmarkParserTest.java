@@ -71,6 +71,15 @@ class LandmarkParserTest {
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
         @Test
+        void parseReportsAnUnknownFleeSetting() {
+            var parsed = resident(", \"flee\": {\"far\": 3}");
+
+            assertTrue(parsed.landmark().isPresent());
+            assertEquals(1, parsed.problems().size());
+            assertTrue(parsed.problems().get(0).contains("far"));
+        }
+
+        @Test
         void parseGivesAResidentTheUsualMannerAndReadsAWrittenOne() {
             var plain = policyOf(resident("")).manner();
             var written =

@@ -43,6 +43,7 @@ public final class LootContainerProcessor extends StructureProcessor {
                     .optionalFieldOf("containers", List.of())
                     .xmap(LootContainerProcessor::read, LootContainerProcessor::saved);
 
+    /** The table of each container, by its position in the template. */
     private final Map<BlockPos, ResourceLocation> containers;
 
     /**
@@ -52,11 +53,13 @@ public final class LootContainerProcessor extends StructureProcessor {
         this.containers = Map.copyOf(containers);
     }
 
+    /** The processor for what was saved. */
     private static LootContainerProcessor read(List<Container> saved) {
         return new LootContainerProcessor(
                 saved.stream().collect(Collectors.toMap(Container::at, Container::table)));
     }
 
+    /** The containers in the form they are saved. */
     private List<Container> saved() {
         return containers.entrySet().stream()
                 .map(entry -> new Container(entry.getKey(), entry.getValue()))

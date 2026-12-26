@@ -50,6 +50,14 @@ class ToolReportsTest {
     @DisplayName("Method unturned() behaves correctly")
     class UnturnedMethod {
         @Test
+        void unturnedCountsTurnsPastAFullCircleAndBackwards() {
+            var turned = new Point(-3, 5, 2);
+
+            assertEquals(new Point(2, 5, 3), ToolReports.unturned(turned, 5));
+            assertEquals(new Point(2, 5, 3), ToolReports.unturned(turned, -3));
+        }
+
+        @Test
         void unturnedUndoesEveryQuarterTurnMinecraftMakes() {
             // Minecraft turns (x, z) to (-z, x), (-x, -z) and (z, -x).
             var turned =

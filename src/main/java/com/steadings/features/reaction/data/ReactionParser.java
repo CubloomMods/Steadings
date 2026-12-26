@@ -49,7 +49,9 @@ public final class ReactionParser {
     private static final Set<String> STANDING_FIELDS = Set.of("atLeast", "atMost");
     private static final Pattern ENTITY_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
+    /** The bounds of the file being read, which its conditions must lie within. */
     private Limits limits = Limits.USUAL;
+
     private final Predicate<String> slots;
     private final Function<String, Set<String>> snbtKeys;
     private final List<String> warnings;

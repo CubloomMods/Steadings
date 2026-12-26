@@ -118,6 +118,25 @@ class RunReactionsUseCaseTest {
     }
 
     @Nested
+    @DisplayName("Method execute() keeps standing within the landmark's limits")
+    class LandmarkLimits {
+        @Test
+        void executeClampsFavorToTheWrittenRange() {
+            Reactions reactions =
+                    new ReactionParser(slot -> true, snbt -> Set.of(), new ArrayList<>())
+                            .parse(
+                                    JsonParser.parseString(
+                                            ("{'standing': {'min': -5}, 'died': [{'then': [{'do': 'favor',"
+                                                            + " 'amount': -50}]}]}")
+                                                    .replace('\'', '"')));
+
+            run(reactions);
+
+            assertEquals(-5, memory.standing(player));
+        }
+    }
+
+    @Nested
     @DisplayName("Method execute() behaves correctly")
     class ExecuteMethod {
         @Test

@@ -23,6 +23,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * has them, so this does for them what the loader does for files.
  */
 public final class InstalledTemplates {
+    /** Only static methods. */
     private InstalledTemplates() {}
 
     /** Reads every installed template a landmark names and checks its positions against it. */

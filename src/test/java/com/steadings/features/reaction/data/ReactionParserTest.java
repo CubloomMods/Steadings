@@ -53,6 +53,31 @@ class ReactionParserTest {
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
         @Test
+        void parseAcceptsEveryLimitAtItsBounds() {
+            assertEquals(
+                    new Limits(1, 0, 1, -10_000, 0),
+                    parse(
+                                    "{'reinforcements': {'reach': 1, 'height': 0, 'limit': 1},"
+                                            + " 'standing': {'min': -10000, 'max': 0}}")
+                            .limits());
+            assertEquals(
+                    new Limits(16, 16, 128, 0, 10_000),
+                    parse(
+                                    "{'reinforcements': {'reach': 16, 'height': 16, 'limit': 128},"
+                                            + " 'standing': {'min': 0, 'max': 10000}}")
+                            .limits());
+        }
+
+        @Test
+        void parseRejectsAnUnknownLimitSetting() {
+            for (String limits :
+                    List.of("'reinforcements': {'speed': 2}", "'standing': {'start': 0}")) {
+                assertThrows(
+                        IllegalArgumentException.class, () -> parse("{" + limits + "}"), limits);
+            }
+        }
+
+        @Test
         void parseGivesTheUsualLimitsAndReadsWrittenOnesBackFromTheSavedText() {
             Reactions written =
                     parse(

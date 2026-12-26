@@ -20,19 +20,19 @@ A variant may name an installed template instead of a file. The loader cannot re
 
 The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`.
 
-`tools` owns the creator commands `validate`, `list`, `info` and `check`. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
+`tools` owns the creator commands `validate`, `list`, `info`, `check`, `position` and `convert`. `position` turns a block of a generated building back into the position a landmark file writes; `convert` reads the old markers of a template file. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
 
 `locate` owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearch over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
 
 No mixin, no change to structure records and no new state.
 
-`generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against other landmarks and overlapping buildings (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
+`generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against other landmarks and overlapping buildings (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
-`lake` keeps Minecraft's lakes off landmarks. Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter.
+`lake` keeps Minecraft's lakes off landmarks. Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter. Each landmark's margin is saved with its structure; below zero the lake is not refused.
 
 `instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
-`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor. The landmark file says where it goes in the building. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts it, or the named block, at its position, turned with the building.
+`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor, including how long a side burns and how far and often particles show. The landmark file says where it goes in the building. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts it, or the named block, at its position, turned with the building.
 
 Without a `block` it is the anchor block.
 
@@ -47,6 +47,8 @@ They change collision shape, suffocation, view blocking, mining speed and `entit
 Resident slots are part of a landmark's record; `resident` owns their rules (ResidentSlot) and ResidentLifecycle. A slot is one position of the landmark file, counted from the template's corner and turned with the building. Residents spawn on the server thread, never during generation, so the first spawn and every respawn share one path.
 
 A slot waiting for a resident enters a time-ordered queue when its position's chunk loads or its resident dies; an idle tick looks only at the head. The entity carries its landmark and marker in persistent data, and a death counts only when its UUID is the slot's occupant.
+
+A resident's facing, speeds and ranges (Manner) are part of its policy.
 
 Resident policies (ResidentPolicy) are part of the slot's Resident and are saved with the slot and the structure by one codec (ResidentCodec). ResidentPolicies applies them with events only: target changes, incoming damage, death drops and experience. It acts only on the entity that is the slot's current occupant, so copied entity data grants nothing.
 
@@ -71,7 +73,7 @@ There is no public event API.
 - A save can lag behind the world in either direction, so after a crash a destroyed landmark's anchor block may be back, or a dead resident may return and later be joined by its replacement.
 - Undelivered events are discarded when the server stops. An anchor removed by a tool is unnoticed, and its landmark counts as standing, until its chunk next loads. A resident that takes no health, such as a wolf behind its armor, is not `attacked`.
 
-`reaction` owns what a landmark does about its events. ReactionParser reads the rules from the landmark file; their JSON is carried as text through the datapack, the generated structure and the landmark record, so a generated landmark keeps its rules. A landmark whose saved text a later version cannot read goes on without reactions.
+`reaction` owns what a landmark does about its events. Its limits (Limits: where reinforcements appear, how many live, the standing range) are written in the same `reactions` object, so they are saved and read back with the rules. ReactionParser reads the rules from the landmark file; their JSON is carried as text through the datapack, the generated structure and the landmark record, so a generated landmark keeps its rules. A landmark whose saved text a later version cannot read goes on without reactions.
 
 LandmarkMemory holds standing, used `once` marks, cooldowns and reinforcements. RunReactionsUseCase (game-free) matches rules, records every change, saves synchronously when something must not repeat, and only then acts; a failed save puts the state back. ReactionRunner is the game side.
 

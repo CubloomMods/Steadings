@@ -39,6 +39,7 @@ public final class LakeGuard {
         return false;
     }
 
+    /** Whether a lake would reach a landmark that keeps lakes off. */
     private static boolean reaches(LakeArea lake, StructureStart start) {
         int margin = ((LandmarkStructure) start.getStructure()).lakeMargin();
         return margin >= 0

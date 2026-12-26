@@ -84,7 +84,11 @@ public final class CreatorCommands {
 
     private final Supplier<LandmarkSnapshot> loader;
     private final BiFunction<Landmark, Registry<Biome>, List<String>> missing;
+
+    /** What is wrong with the installed templates a landmark names. */
     private final BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed;
+
+    /** Where a template file has its 0.3.0 markers. */
     private final Function<String, Optional<Positions>> markers;
 
     /**

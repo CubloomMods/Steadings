@@ -124,6 +124,7 @@ final class ToolReports {
         return "\"at\": {" + String.join(", ", fields) + "}";
     }
 
+    /** Positions by name as a JSON object, sorted by name. */
     private static String named(Map<String, List<Point>> places) {
         return new TreeMap<>(places)
                 .entrySet().stream()

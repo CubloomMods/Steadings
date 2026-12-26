@@ -38,8 +38,10 @@ public final class GrudgeAttackGoal extends Goal {
 
     private float homeRadius;
 
+    /** Blocks a chase covers at least. */
     private final double leastRange;
 
+    /** A goal that targets the players the grudges name. */
     private GrudgeAttackGoal(
             Mob mob, Supplier<List<Grudge>> grudges, BooleanSupplier mayAct, double leastRange) {
         this.leastRange = leastRange;

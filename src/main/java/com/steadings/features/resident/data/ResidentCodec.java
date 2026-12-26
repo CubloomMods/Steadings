@@ -26,6 +26,7 @@ public final class ResidentCodec {
                     .listOf()
                     .xmap(Set::copyOf, set -> set.stream().sorted().toList());
 
+    /** How a resident stands and moves, with each usual value left out. */
     private static final MapCodec<Manner> MANNER =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(

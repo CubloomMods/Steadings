@@ -47,6 +47,7 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * only saves working them out again.
  */
 public final class LandmarkStructure extends Structure {
+    /** One building it can generate as, and where things go in it. */
     private record Variant(
             ResourceLocation template,
             int weight,
@@ -146,7 +147,11 @@ public final class LandmarkStructure extends Structure {
     private final Map<String, ResourceLocation> loot;
     private final String reactions;
     private final String anchor;
+
+    /** The one way it is turned, or empty when drawn for each place. */
     private final Optional<Integer> quarterTurns;
+
+    /** Blocks kept between it and lakes; below zero lakes are not kept off. */
     private final int lakeMargin;
 
     /** Set once, before any chunk generates, and not saved: see suspend. */
