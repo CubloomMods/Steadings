@@ -47,6 +47,9 @@ public final class InstalledTemplates {
                     .or(() -> variant.at().problem(check.size(), check.blocks().keySet()))
                     .ifPresent(problem ->
                             fatal.add(where + "template '" + template + "': " + problem));
+            check.warning()
+                    .ifPresent(warning ->
+                            warnings.add(where + "template '" + template + "': " + warning));
             warnings.addAll(
                     check.leftovers().stream()
                             .map(left -> where + "template '" + template + "' " + left)
