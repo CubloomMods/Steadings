@@ -1,4 +1,4 @@
-package com.steadings.features.event;
+package com.steadings.features.world.domain;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.shared.Point;

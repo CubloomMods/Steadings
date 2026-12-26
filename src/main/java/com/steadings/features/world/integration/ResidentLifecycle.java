@@ -4,11 +4,11 @@ import static com.steadings.core.constants.ResidentConstants.RESIDENT_TAG;
 
 import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.AttackRule;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.usecases.FillSlotParams;
 import com.steadings.features.world.usecases.FillSlotResult;
 import com.steadings.features.world.usecases.FillSlotUseCase;

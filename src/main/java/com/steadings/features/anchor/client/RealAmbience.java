@@ -1,10 +1,10 @@
-package com.steadings.features.real.client;
+package com.steadings.features.anchor.client;
 
 import static com.steadings.core.constants.AnchorConstants.AMBIENCE_CHANCE;
 import static com.steadings.core.constants.AnchorConstants.AMBIENCE_NEAR;
 
+import com.steadings.features.anchor.domain.RealSpots;
 import com.steadings.features.anchor.integration.Ambience;
-import com.steadings.features.real.RealSpots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;

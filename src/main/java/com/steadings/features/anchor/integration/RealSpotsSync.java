@@ -1,6 +1,7 @@
-package com.steadings.features.real;
+package com.steadings.features.anchor.integration;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.anchor.domain.RealSpots;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

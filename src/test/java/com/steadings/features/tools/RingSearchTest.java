@@ -1,4 +1,4 @@
-package com.steadings.features.locate;
+package com.steadings.features.tools;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

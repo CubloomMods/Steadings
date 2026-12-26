@@ -7,7 +7,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.integration.Mining;
-import com.steadings.features.real.RealAnchorLookup;
+import com.steadings.features.anchor.integration.RealAnchorLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;

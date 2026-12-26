@@ -1,4 +1,4 @@
-package com.steadings.features.real;
+package com.steadings.features.anchor.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.features.anchor.data.AnchorSettingsParser;
-import com.steadings.features.anchor.domain.AnchorSettings;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;

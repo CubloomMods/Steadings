@@ -1,8 +1,8 @@
 {
-  "commit": "c2645a66a1e43820fa3a3faa4bd2eef1b39a029d",
+  "commit": "f992af22b1ab2ab1561be8a952714dc817e70f6b",
   "files": {
     "architectures/clean.md": "aa478cc6daa90900c96e360308e55a857baf6436036617c1eb6bda09cfab569e",
-    "architectures/feature-first.md": "627c89d8d66db07f9fd9095e4307f129e2d4ba1973ef393c82546ab6d84d247d",
+    "architectures/feature-first.md": "cd13b61f11d53d48baab0521156b3a2bba697d5dc1ec46d752e4bb7611a1d94a",
     "architectures/state-and-contracts.md": "f377ed73ab577c4e08d77c5bc4eafafc2770bbfff8df04e50b5ece07e4847f5f",
     "frameworks/neoforge.md": "1d30f19d09b2ef00c1b870455d869338f103f133a4191a011abaccaa3b290308",
     "generic/answers.md": "8acdce919f67370d4b6dd547c543e73bdfcf5283510a7877f9d0b4f5792eaf93",

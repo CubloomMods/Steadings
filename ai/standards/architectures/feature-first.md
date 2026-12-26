@@ -37,3 +37,8 @@ Example: `shared/features/search_filter/` can own a reusable search/filter exper
 - A feature does not reach into another feature's implementation internals.
 - Collaborate through typed public contracts, events or explicit orchestration.
 - Use native event mechanisms when adequate, not an event bus that only hides direct calls.
+
+**FEAT-006 — A feature stands on its own (MUST).**
+- A feature is a capability that one sentence describes without naming another feature.
+- Code that only serves or extends one feature goes inside that feature.
+- Adding a feature directory needs the owner's approval, asked with that sentence.

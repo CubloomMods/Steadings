@@ -1,4 +1,4 @@
-package com.steadings.features.locate;
+package com.steadings.features.tools;
 
 import static com.steadings.core.constants.LocateConstants.LOCATE_ARGUMENT;
 import static com.steadings.core.constants.LocateConstants.LOCATE_PERMISSION;

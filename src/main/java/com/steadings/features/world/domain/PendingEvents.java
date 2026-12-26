@@ -3,7 +3,6 @@ package com.steadings.features.world.domain;
 import static com.steadings.core.constants.EventConstants.MAX_DEPTH;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.event.LandmarkEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

@@ -12,7 +12,7 @@ The bigger features are split into `domain`, `usecases`, `data` and `integration
 
 Ores and other later world generation can overwrite an anchor's spot. The first time the spot of a new landmark is loaded, its block is put back before anything can be taken for destroyed.
 
-`landmark` turns config files into world generation definitions. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. `resident` holds the pool element that carries residents.
+`landmark` turns config files into world generation definitions. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. ResidentElement, in `generation`, is the pool element that carries residents.
 
 A variant may name an installed template instead of a file. The loader cannot read it, so InstalledTemplates checks it when a server starts, with the loader's rules, and suspends a landmark it cannot use.
 
@@ -22,13 +22,13 @@ The mapping is saved with the generated structure's processors. The creator's ta
 
 `tools` owns the creator commands `validate`, `list`, `info`, `check` and `position`. `position` turns a block of a generated building back into the position a landmark file writes. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
 
-`locate` owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearch over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
+`tools` also owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearch over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
 
 No mixin, no change to structure records and no new state.
 
 `generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against other landmarks and overlapping buildings (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
-`lake` keeps Minecraft's lakes off landmarks. Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter.
+`generation` also keeps Minecraft's lakes off landmarks (LakeGuard). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter.
 
 Each landmark's margin is saved with its structure; below zero the lake is not refused.
 
@@ -46,9 +46,9 @@ A plain anchor, with no settings, reports its own removal from `onRemove`, which
 
 RealBlockChanges says what it may turn into. Events name who broke, blew up or undermined it, stop pistons, follow it while it is a falling entity (found wherever it is, and given up only after 20 ticks missing from a loaded place), and add its drops and contact damage. Which faces a thing touches is game-free (Touch); walls are turned with the building once, as the landmark is registered.
 
-A block is told its landmark's other settings by mixins (owner-approved, `steadings.mixins.json`), since nothing else answers for one block's shape, light, fire, mining, blast resistance or sounds. `real` owns where such anchors are: RealSpots, filled by RealAnchors on the server from the anchors in loaded chunks and sent chunk by chunk to the players who have the chunk, whose clients move their own player and light their own world; a changed spot is relit, and the light engine asks from its own thread. The mixins ask through RealAnchorLookup and return at once while there is no such anchor anywhere, using ModifyReturnValue or WrapOperation so that other mods' changes still apply.
+A block is told its landmark's other settings by mixins (owner-approved, `steadings.mixins.json`), since nothing else answers for one block's shape, light, fire, mining, blast resistance or sounds. `anchor` also owns where such anchors are: RealSpots, filled by RealAnchors on the server from the anchors in loaded chunks and sent chunk by chunk to the players who have the chunk, whose clients move their own player and light their own world; a changed spot is relit, and the light engine asks from its own thread. The mixins ask through RealAnchorLookup and return at once while there is no such anchor anywhere, using ModifyReturnValue or WrapOperation so that other mods' changes still apply.
 
-They change collision shape, suffocation, view blocking, mining speed and `entityInside` by position; NeoForge's by-position answers on IBlockStateExtension (fire, harvest, blast resistance and sounds); the light engine's one question about emission; climbing on LivingEntity; and the path type of mob navigation. `quicksand` owns powder snow's rules. Particles and ambient sounds need no mixin: `real.client`, the only client code, shows them (RealAmbience).
+They change collision shape, suffocation, view blocking, mining speed and `entityInside` by position; NeoForge's by-position answers on IBlockStateExtension (fire, harvest, blast resistance and sounds); the light engine's one question about emission; climbing on LivingEntity; and the path type of mob navigation. Quicksand holds powder snow's rules. Particles and ambient sounds need no mixin: `anchor.client`, the only client code, shows them (RealAmbience).
 
 Resident slots are part of a landmark's record; `resident` owns their rules (ResidentSlot) and ResidentLifecycle. A slot is one position of the landmark file, counted from the template's corner and turned with the building. Residents spawn on the server thread, never during generation, so the first spawn and every respawn share one path.
 
@@ -60,7 +60,7 @@ Resident policies (ResidentPolicy) are part of the slot's Resident and are saved
 
 The home area (`Mob.restrictTo` and vanilla's walk-back goal) is not saved by Minecraft, so it is set up again on every join of a level, after a spawn and after a conversion. Protection applies only while the entity has the configured type.
 
-`event` owns what happens to landmarks. A LandmarkEvent is values only: `attacked`, `died` or `destroyed`, the landmark (dimension, type, start chunk), for a resident its slot name, position and entity UUID, and the player responsible when that is certain. LandmarkEvents queues events and hands them to one consumer, the reactions, at the end of the server tick, outside block removal and damage code.
+`world` also owns what happens to landmarks. A LandmarkEvent is values only: `attacked`, `died` or `destroyed`, the landmark (dimension, type, start chunk), for a resident its slot name, position and entity UUID, and the player responsible when that is certain. LandmarkEvents queues events and hands them to one consumer, the reactions, at the end of the server tick, outside block removal and damage code.
 
 There is no public event API.
 

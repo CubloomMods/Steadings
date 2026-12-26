@@ -1,6 +1,6 @@
 package com.steadings.mixin;
 
-import com.steadings.features.lake.LakeGuard;
+import com.steadings.features.generation.integration.LakeGuard;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.LakeFeature;
 import org.spongepowered.asm.mixin.Mixin;

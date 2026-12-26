@@ -1,7 +1,6 @@
 package com.steadings.features.world.integration;
 
 import com.steadings.Steadings;
-import com.steadings.features.event.LandmarkEvent;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.reaction.domain.Action;
@@ -11,6 +10,7 @@ import com.steadings.features.reaction.domain.SpawnOrder;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.features.resident.integration.EntityMaker;
+import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.usecases.Arrival;
 import com.steadings.features.world.usecases.ReinforcementStage;
 import com.steadings.features.world.usecases.SpawnReinforcementsParams;

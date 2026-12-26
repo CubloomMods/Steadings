@@ -1,9 +1,8 @@
-package com.steadings.features.quicksand;
+package com.steadings.features.anchor.integration;
 
 import static com.steadings.core.constants.QuicksandConstants.CUSHIONED_FALL;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.features.real.RealAnchorLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
