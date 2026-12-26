@@ -363,9 +363,7 @@ public final class LandmarkStructure extends Structure {
 
     private Draw draw(GenerationContext context, String id, ChunkPos chunk) {
         Variant variant = variant(context, id, chunk);
-        int turns =
-                quarterTurns.orElseGet(
-                        () -> PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z));
+        int turns = PlacementDraw.quarterTurns(quarterTurns, context.seed(), id, chunk.x, chunk.z);
         ResidentElement element =
                 ResidentElement.of(
                         variant.template(),
@@ -427,7 +425,8 @@ public final class LandmarkStructure extends Structure {
                 footprint(
                         chunk,
                         size,
-                        PlacementDraw.quarterTurns(context.seed(), id, chunk.x, chunk.z)));
+                        PlacementDraw.quarterTurns(
+                                quarterTurns, context.seed(), id, chunk.x, chunk.z)));
     }
 
     /** Whether another landmark has the better claim to this place. */

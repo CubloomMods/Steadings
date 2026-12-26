@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
@@ -117,6 +118,20 @@ class PlacementDrawTest {
                             .sorted()
                             .boxed()
                             .toList());
+        }
+
+        @Test
+        void quarterTurnsKeepsAFixedRotationInEveryChunk() {
+            for (int x = 0; x < 20; x++)
+                assertEquals(1, PlacementDraw.quarterTurns(Optional.of(1), 9, "hut", x, 0));
+        }
+
+        @Test
+        void quarterTurnsDrawsWithoutAFixedRotation() {
+            for (int x = 0; x < 20; x++)
+                assertEquals(
+                        PlacementDraw.quarterTurns(9, "hut", x, 0),
+                        PlacementDraw.quarterTurns(Optional.empty(), 9, "hut", x, 0));
         }
     }
 }

@@ -6,6 +6,7 @@ import static com.steadings.core.constants.GenerationConstants.ROTATIONS;
 import static com.steadings.core.constants.GenerationConstants.VARIANT;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.ToIntFunction;
 
 /**
@@ -41,6 +42,15 @@ final class PlacementDraw {
     public static int quarterTurns(long seed, String landmark, int chunkX, int chunkZ) {
         return (int)
                 Math.floorMod(draw(seed, landmark, chunkX, chunkZ, ROTATION), (long) ROTATIONS);
+    }
+
+    /**
+     * Quarter turns clockwise a building gets: the landmark's fixed one, or else drawn. Claims on a
+     * place and the building itself must agree, so both ask here.
+     */
+    public static int quarterTurns(
+            Optional<Integer> fixed, long seed, String landmark, int chunkX, int chunkZ) {
+        return fixed.orElseGet(() -> quarterTurns(seed, landmark, chunkX, chunkZ));
     }
 
     /** The number that decides which of two landmarks too close to each other wins. */
