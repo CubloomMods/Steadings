@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.domain;
 
-import com.steadings.core.errors.Failure;
+import com.steadings.core.errors.failures.Failure;
 import java.util.List;
 import java.util.Optional;
 

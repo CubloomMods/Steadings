@@ -1,4 +1,8 @@
-package com.steadings.core.errors;
+package com.steadings.core.errors.exceptions;
+
+import com.steadings.core.errors.failures.Failure;
+import com.steadings.core.errors.failures.InvalidFailure;
+import com.steadings.core.errors.failures.UnreadableFailure;
 
 /**
  * Carries a failure out of the depth of a parser to the method that returns it as a result. It does

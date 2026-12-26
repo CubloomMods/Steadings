@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +20,7 @@ class ResidentSlotTest {
     private static ResidentSlot slot(Integer respawnSeconds) {
         return new ResidentSlot(
                 "guard",
-                new Point(0, 0, 0),
+                new PointEntity(0, 0, 0),
                 0,
                 new Resident(
                         "a:b",
@@ -190,7 +190,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.shared.Point(0, 64, 0),
+                            new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",
@@ -219,7 +219,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.shared.Point(0, 64, 0),
+                            new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",
@@ -239,7 +239,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.shared.Point(0, 64, 0),
+                            new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",
@@ -266,7 +266,7 @@ class ResidentSlotTest {
             ResidentSlot slot =
                     new ResidentSlot(
                             "guard",
-                            new com.steadings.shared.Point(0, 64, 0),
+                            new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
                             new Resident(
                                     "m:n",

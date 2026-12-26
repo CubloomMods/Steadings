@@ -14,9 +14,9 @@ import com.steadings.core.constants.Enums.Facing;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
-import com.steadings.core.errors.FailureException;
-import com.steadings.core.errors.InvalidFailure;
-import com.steadings.core.errors.UnreadableFailure;
+import com.steadings.core.errors.exceptions.FailureException;
+import com.steadings.core.errors.failures.InvalidFailure;
+import com.steadings.core.errors.failures.UnreadableFailure;
 import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
@@ -25,7 +25,7 @@ import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.ResidentPolicy;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -213,10 +213,10 @@ class LandmarkParserTest {
 
             assertEquals(List.of(), single.problems());
             assertEquals(
-                    Optional.of(new Point(1, 0, 2)),
+                    Optional.of(new PointEntity(1, 0, 2)),
                     single.landmark().orElseThrow().variants().get(0).at().anchor());
             assertEquals(
-                    Optional.of(new Point(3, 1, 3)),
+                    Optional.of(new PointEntity(3, 1, 3)),
                     variant.landmark().orElseThrow().variants().get(0).at().anchor());
         }
 
@@ -249,7 +249,7 @@ class LandmarkParserTest {
                                     + " \"loot\": {\"a\": {\"table\": \"x:y\", \"at\": [[1, 1, 1]]}}");
 
             assertEquals(
-                    Map.of("a", List.of(new Point(1, 1, 1))),
+                    Map.of("a", List.of(new PointEntity(1, 1, 1))),
                     good.landmark().orElseThrow().variants().get(0).at().loot());
             assertEquals(1, good.problems().size());
             assertTrue(doubled.landmark().isEmpty());
@@ -295,7 +295,7 @@ class LandmarkParserTest {
                             .get(0);
 
             assertEquals(
-                    List.of(new Point(4, 1, 2), new Point(0, 0, 0)),
+                    List.of(new PointEntity(4, 1, 2), new PointEntity(0, 0, 0)),
                     variant.at().residents().get("guard"));
         }
 
@@ -327,7 +327,7 @@ class LandmarkParserTest {
                             .orElseThrow();
 
             assertEquals(
-                    Map.of("guard", List.of(new Point(1, 2, 3))),
+                    Map.of("guard", List.of(new PointEntity(1, 2, 3))),
                     landmark.variants().get(0).at().residents());
             assertEquals(Map.of(), landmark.variants().get(1).at().residents());
         }
@@ -823,7 +823,7 @@ class LandmarkParserTest {
                             "some_mod:chests/a.b-c"),
                     landmark.loot());
             assertEquals(
-                    Map.of("supplies", List.of(new Point(1, 0, 0))),
+                    Map.of("supplies", List.of(new PointEntity(1, 0, 0))),
                     landmark.variants().get(0).at().loot());
         }
 

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +21,7 @@ class FillSlotUseCaseTest {
         Resident resident =
                 new Resident(
                         "minecraft:cow", Optional.empty(), respawnSeconds, ResidentPolicy.NATIVE);
-        return new ResidentSlot("guard", new Point(1, 2, 3), 0, resident);
+        return new ResidentSlot("guard", new PointEntity(1, 2, 3), 0, resident);
     }
 
     private FillSlotResult execute(ResidentSlot slot, boolean destroyed, long now) {

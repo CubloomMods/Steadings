@@ -9,7 +9,7 @@ import com.steadings.features.instance.LandmarkIndex;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.RealAnchor;
 import com.steadings.features.reaction.domain.Reactions;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,14 +18,14 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class SettleFallenAnchorUseCaseTest {
-    private static final Point START = new Point(1, 70, 1);
-    private static final Point LANDING = new Point(1, 60, 1);
+    private static final PointEntity START = new PointEntity(1, 70, 1);
+    private static final PointEntity LANDING = new PointEntity(1, 60, 1);
 
     private final LandmarkIndex index = new LandmarkIndex();
     private final LandmarkRecord record =
             new LandmarkRecord(
                     "s:sand",
-                    Point.chunkKey(0, 0),
+                    PointEntity.chunkKey(0, 0),
                     START,
                     Optional.of(START),
                     false,

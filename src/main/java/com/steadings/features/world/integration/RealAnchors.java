@@ -19,7 +19,8 @@ import com.steadings.features.world.usecases.CheckRealAnchorParams;
 import com.steadings.features.world.usecases.CheckRealAnchorUseCase;
 import com.steadings.features.world.usecases.SettleFallenAnchorParams;
 import com.steadings.features.world.usecases.SettleFallenAnchorUseCase;
-import com.steadings.shared.ShortMemory;
+import com.steadings.shared.domain.caches.ShortMemoryCache;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -85,7 +86,8 @@ public final class RealAnchors {
     private final Map<ResourceKey<Level>, Map<BlockPos, Entity>> culprits = new HashMap<>();
 
     /** Who took away what held an anchor up, a moment ago. */
-    private final ShortMemory<GlobalPos, Entity> undermined = new ShortMemory<>(UNDERMINED_TICKS);
+    private final ShortMemoryCache<GlobalPos, Entity> undermined =
+            new ShortMemoryCache<>(UNDERMINED_TICKS);
 
     /** Watches real anchors and reports their loss to the events. */
     public RealAnchors(LandmarkEvents events) {
@@ -118,7 +120,7 @@ public final class RealAnchors {
             List<LandmarkRecord> anchored = data.index().realLoaded();
             for (LandmarkRecord record : anchored) {
                 RealAnchor real = record.real().orElseThrow();
-                BlockPos pos = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
+                BlockPos pos = PointMapper.blockPos(record.anchor().orElseThrow());
                 if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null)
                     continue;
                 if (real.falling().isPresent()) continue;
@@ -183,8 +185,7 @@ public final class RealAnchors {
                     .flatMap(RealAnchor::askedByPosition)
                     .ifPresent(settings ->
                             spots.put(
-                                    LandmarkSavedData.blockPos(record.anchor().orElseThrow())
-                                            .asLong(),
+                                    PointMapper.blockPos(record.anchor().orElseThrow()).asLong(),
                                     settings));
         }
         return spots;
@@ -202,7 +203,7 @@ public final class RealAnchors {
             return;
         }
         BlockPos where =
-                LandmarkSavedData.blockPos(
+                PointMapper.blockPos(
                         real.fallingAt().orElseGet(() -> record.anchor().orElseThrow()));
         boolean readable =
                 level.getChunkSource().getChunkNow(where.getX() >> 4, where.getZ() >> 4) != null
@@ -320,7 +321,7 @@ public final class RealAnchors {
                             .fall(
                                     record,
                                     falling.getUUID(),
-                                    LandmarkSavedData.point(falling.blockPosition()));
+                                    PointMapper.point(falling.blockPosition()));
                     record.real()
                             .orElseThrow()
                             .setOffBy(underminer(level, from).flatMap(LandmarkEvents::player));
@@ -339,9 +340,7 @@ public final class RealAnchors {
         data.index()
                 .falling(falling.getUUID())
                 .ifPresent(record -> {
-                    record.real()
-                            .orElseThrow()
-                            .seenAt(LandmarkSavedData.point(falling.blockPosition()));
+                    record.real().orElseThrow().seenAt(PointMapper.point(falling.blockPosition()));
                     data.setDirty();
                 });
     }
@@ -368,17 +367,14 @@ public final class RealAnchors {
                     Optional<UUID> feller = record.real().orElseThrow().feller();
                     data.index().land(record);
                     data.setDirty();
-                    lostTo(
-                            level,
-                            LandmarkSavedData.blockPos(record.anchor().orElseThrow()),
-                            feller);
+                    lostTo(level, PointMapper.blockPos(record.anchor().orElseThrow()), feller);
                 });
     }
 
     /** Settles a fallen anchor, and reports its loss when it broke. */
     private void landed(
             ServerLevel level, LandmarkSavedData data, LandmarkRecord record, BlockPos where) {
-        BlockPos start = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
+        BlockPos start = PointMapper.blockPos(record.anchor().orElseThrow());
         // Read before the fall ends, which forgets who set it off.
         Optional<UUID> feller = record.real().orElseThrow().feller();
         boolean stands =
@@ -387,7 +383,7 @@ public final class RealAnchors {
                                 data.index(),
                                 record,
                                 id(level.getBlockState(where)),
-                                LandmarkSavedData.point(where)));
+                                PointMapper.point(where)));
         data.setDirty();
         if (!stands) lostTo(level, start, feller);
     }
@@ -480,7 +476,7 @@ public final class RealAnchors {
 
     /** The standing landmark whose real anchor is at a position. */
     private static Optional<LandmarkRecord> at(ServerLevel level, BlockPos pos) {
-        return LandmarkSavedData.of(level).index().realAt(LandmarkSavedData.point(pos));
+        return LandmarkSavedData.of(level).index().realAt(PointMapper.point(pos));
     }
 
     /** Remembers who is about to remove the block at a position. */

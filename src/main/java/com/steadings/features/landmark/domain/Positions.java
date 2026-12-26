@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.domain;
 
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,11 +12,11 @@ import java.util.stream.Stream;
 /** Where things go in one building, counted from the template's corner and before it is turned. */
 public record Positions(
         /** The places of each resident slot, by slot name. */
-        Map<String, List<Point>> residents,
+        Map<String, List<PointEntity>> residents,
         /** The containers that get each loot table, by the name in "loot". */
-        Map<String, List<Point>> loot,
+        Map<String, List<PointEntity>> loot,
         /** Where the anchor goes, if the building has one. */
-        Optional<Point> anchor) {
+        Optional<PointEntity> anchor) {
     /** A building with nothing placed in it. */
     public static final Positions NONE = new Positions(Map.of(), Map.of(), Optional.empty());
 
@@ -29,7 +29,7 @@ public record Positions(
      * Why these positions do not suit a building of a size with these blocks, if they do not. An
      * unknown set of blocks, when empty, is not checked for holes.
      */
-    public Optional<String> problem(Point size, Set<Point> blocks) {
+    public Optional<String> problem(PointEntity size, Set<PointEntity> blocks) {
         Stream<String> outside =
                 Stream.concat(
                         Stream.concat(
@@ -47,7 +47,7 @@ public record Positions(
 
     /** Each position of one kind that lies outside the building, worded. */
     private static Stream<String> outside(
-            String kind, Map<String, List<Point>> places, Point size) {
+            String kind, Map<String, List<PointEntity>> places, PointEntity size) {
         return new TreeMap<>(places)
                 .entrySet().stream()
                         .flatMap(entry ->
@@ -62,12 +62,12 @@ public record Positions(
     }
 
     /** Whether a position is a block of a building of this size. */
-    private static boolean within(Point point, Point size) {
+    private static boolean within(PointEntity point, PointEntity size) {
         return point.x() < size.x() && point.y() < size.y() && point.z() < size.z();
     }
 
     /** A position and the size it does not fit in, for a message. */
-    private static String describe(Point point, Point size) {
+    private static String describe(PointEntity point, PointEntity size) {
         return "["
                 + point.x()
                 + ", "
@@ -83,7 +83,7 @@ public record Positions(
     }
 
     /** A copy that cannot be changed, lists included. */
-    private static Map<String, List<Point>> copy(Map<String, List<Point>> places) {
+    private static Map<String, List<PointEntity>> copy(Map<String, List<PointEntity>> places) {
         return places.entrySet().stream()
                 .collect(
                         Collectors.toUnmodifiableMap(

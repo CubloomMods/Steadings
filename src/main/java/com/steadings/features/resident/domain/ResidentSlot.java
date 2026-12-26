@@ -3,7 +3,7 @@ package com.steadings.features.resident.domain;
 import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 import static com.steadings.core.constants.Constants.Resident.NOTHING_DUE;
 
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +21,7 @@ public final class ResidentSlot {
     private final String name;
 
     /** The block the resident spawns in and calls home. */
-    private final Point position;
+    private final PointEntity position;
 
     /** The quarter turns of its building. */
     private final int rotation;
@@ -47,14 +47,14 @@ public final class ResidentSlot {
     private final Map<UUID, Grudge> grudges = new LinkedHashMap<>();
 
     /** A new slot, due at once. */
-    public ResidentSlot(String name, Point position, int rotation, Resident resident) {
+    public ResidentSlot(String name, PointEntity position, int rotation, Resident resident) {
         this(name, position, rotation, resident, Optional.empty(), false, 0);
     }
 
     /** A saved slot. */
     public ResidentSlot(
             String name,
-            Point position,
+            PointEntity position,
             int rotation,
             Resident resident,
             Optional<UUID> occupant,
@@ -75,7 +75,7 @@ public final class ResidentSlot {
     }
 
     /** Where the slot's position is. */
-    public Point position() {
+    public PointEntity position() {
         return position;
     }
 

@@ -1,6 +1,6 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -18,10 +18,10 @@ final class SpawnSpots {
     private final BlockPos centre;
 
     /** Offsets from the centre, in the order tried. */
-    private final List<Point> order;
+    private final List<PointEntity> order;
 
     /** The places around a centre where a reinforcement may appear. */
-    SpawnSpots(BlockPos centre, List<Point> order) {
+    SpawnSpots(BlockPos centre, List<PointEntity> order) {
         this.centre = centre;
         this.order = order;
     }
@@ -33,7 +33,7 @@ final class SpawnSpots {
      *     about; this one's is added
      */
     Optional<BlockPos> take(ServerLevel level, Entity entity, List<AABB> planned) {
-        for (Point offset : order) {
+        for (PointEntity offset : order) {
             BlockPos pos = centre.offset(offset.x(), offset.y(), offset.z());
             if (!level.isPositionEntityTicking(pos)) continue;
             AABB box =

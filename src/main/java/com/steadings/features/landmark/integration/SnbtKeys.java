@@ -1,7 +1,7 @@
 package com.steadings.features.landmark.integration;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.steadings.core.errors.FailureException;
+import com.steadings.core.errors.exceptions.FailureException;
 import java.util.Set;
 import net.minecraft.nbt.TagParser;
 

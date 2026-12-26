@@ -7,11 +7,11 @@ import static com.steadings.core.constants.Constants.Resident.HOME_GOAL_PRIORITY
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.core.constants.Enums.Protection;
-import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -87,7 +87,7 @@ final class ResidentPolicies {
             mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         }
         if (policy.homeRadius().isEmpty() || !mob.level().dimension().equals(home)) return;
-        mob.restrictTo(LandmarkSavedData.blockPos(slot.position()), policy.homeRadius().get());
+        mob.restrictTo(PointMapper.blockPos(slot.position()), policy.homeRadius().get());
         // Vanilla's own way back home, for the mobs that walk with goals and do not have it
         // already.
         if (mob instanceof PathfinderMob walker

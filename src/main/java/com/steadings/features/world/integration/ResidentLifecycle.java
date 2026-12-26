@@ -13,8 +13,9 @@ import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.features.world.usecases.FillSlotParams;
 import com.steadings.features.world.usecases.FillSlotResult;
 import com.steadings.features.world.usecases.FillSlotUseCase;
-import com.steadings.shared.DueQueue;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
+import com.steadings.shared.domain.queues.DueQueue;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -100,7 +101,7 @@ public final class ResidentLifecycle {
                             + "with \"respawnSeconds\" is tried again, in landmarks generated after you add it.",
                     ref.record().type(),
                     slot.name(),
-                    LandmarkSavedData.blockPos(slot.position()).toShortString(),
+                    PointMapper.blockPos(slot.position()).toShortString(),
                     slot.resident().entity());
         }
     }
@@ -213,7 +214,9 @@ public final class ResidentLifecycle {
         return data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .flatMap(record ->
-                        record.slot(tag.getString("slot"), new Point(saved[0], saved[1], saved[2]))
+                        record.slot(
+                                        tag.getString("slot"),
+                                        new PointEntity(saved[0], saved[1], saved[2]))
                                 .map(slot ->
                                         new CarriedSlot(
                                                 new SlotRef(home.dimension(), record, slot),

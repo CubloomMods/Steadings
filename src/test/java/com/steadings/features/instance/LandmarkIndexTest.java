@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,9 +22,9 @@ class LandmarkIndexTest {
         LandmarkRecord record =
                 new LandmarkRecord(
                         type,
-                        Point.chunkKey(x >> 4, z >> 4),
-                        new Point(x, 64, z),
-                        Optional.of(new Point(x, 64, z)),
+                        PointEntity.chunkKey(x >> 4, z >> 4),
+                        new PointEntity(x, 64, z),
+                        Optional.of(new PointEntity(x, 64, z)),
                         false,
                         List.of(),
                         com.steadings.features.reaction.domain.Reactions.NONE);
@@ -32,13 +32,13 @@ class LandmarkIndexTest {
         return record;
     }
 
-    private LandmarkRecord addReal(int x, int z, UUID entity, Point at) {
+    private LandmarkRecord addReal(int x, int z, UUID entity, PointEntity at) {
         LandmarkRecord record =
                 new LandmarkRecord(
                         "s:real",
-                        Point.chunkKey(x >> 4, z >> 4),
-                        new Point(x, 64, z),
-                        Optional.of(new Point(x, 64, z)),
+                        PointEntity.chunkKey(x >> 4, z >> 4),
+                        new PointEntity(x, 64, z),
+                        Optional.of(new PointEntity(x, 64, z)),
                         false,
                         List.of(),
                         com.steadings.features.reaction.domain.Reactions.NONE);
@@ -58,7 +58,7 @@ class LandmarkIndexTest {
         @Test
         void registerKeepsWhatIsKnownOfAKnownLandmark() {
             LandmarkRecord first = add("s:a", 0, 0);
-            index.destroyAt(new Point(0, 64, 0));
+            index.destroyAt(new PointEntity(0, 64, 0));
 
             boolean added =
                     index.register(
@@ -81,13 +81,13 @@ class LandmarkIndexTest {
                     new LandmarkRecord(
                             "s:a",
                             0,
-                            new Point(3, 64, 3),
+                            new PointEntity(3, 64, 3),
                             Optional.empty(),
                             false,
                             List.of(),
                             com.steadings.features.reaction.domain.Reactions.NONE));
 
-            assertEquals(List.of(), index.destroyAt(new Point(3, 64, 3)));
+            assertEquals(List.of(), index.destroyAt(new PointEntity(3, 64, 3)));
             assertTrue(index.nearest("s:a", 0, 0, 10).isPresent());
             assertEquals(1, index.all().size());
         }
@@ -148,42 +148,44 @@ class LandmarkIndexTest {
             LandmarkRecord kept = add("s:b", 3, 1);
 
             assertEquals(List.of(lost), index.destroyAt(lost.position()));
-            assertEquals(List.of(kept), index.anchoredIn(Point.chunkKey(0, 0)));
+            assertEquals(List.of(kept), index.anchoredIn(PointEntity.chunkKey(0, 0)));
         }
 
         @Test
         void destroyAtDestroysOnlyAtTheAnchorAndOnlyOnce() {
             LandmarkRecord record = add("s:a", -5, -5);
 
-            assertEquals(List.of(), index.destroyAt(new Point(-5, 65, -5)));
-            assertEquals(List.of(record), index.anchoredIn(Point.chunkKey(-1, -1)));
-            assertEquals(List.of(record), index.destroyAt(new Point(-5, 64, -5)));
-            assertEquals(List.of(), index.destroyAt(new Point(-5, 64, -5)));
-            assertEquals(List.of(), index.anchoredIn(Point.chunkKey(-1, -1)));
+            assertEquals(List.of(), index.destroyAt(new PointEntity(-5, 65, -5)));
+            assertEquals(List.of(record), index.anchoredIn(PointEntity.chunkKey(-1, -1)));
+            assertEquals(List.of(record), index.destroyAt(new PointEntity(-5, 64, -5)));
+            assertEquals(List.of(), index.destroyAt(new PointEntity(-5, 64, -5)));
+            assertEquals(List.of(), index.anchoredIn(PointEntity.chunkKey(-1, -1)));
         }
 
         @Test
         void destroyAtCancelsWaitingResidentsAndKeepsTheLivingOnes() {
             Resident returning =
                     new Resident("a:b", Optional.empty(), Optional.of(10), ResidentPolicy.NATIVE);
-            ResidentSlot waiting = new ResidentSlot("guard", new Point(20, 64, 0), 0, returning);
-            ResidentSlot living = new ResidentSlot("cook", new Point(21, 64, 0), 0, returning);
+            ResidentSlot waiting =
+                    new ResidentSlot("guard", new PointEntity(20, 64, 0), 0, returning);
+            ResidentSlot living =
+                    new ResidentSlot("cook", new PointEntity(21, 64, 0), 0, returning);
             living.spawned(java.util.UUID.randomUUID());
             LandmarkRecord record =
                     new LandmarkRecord(
                             "s:a",
                             0,
-                            new Point(0, 64, 0),
-                            Optional.of(new Point(0, 64, 0)),
+                            new PointEntity(0, 64, 0),
+                            Optional.of(new PointEntity(0, 64, 0)),
                             false,
                             List.of(waiting, living),
                             com.steadings.features.reaction.domain.Reactions.NONE);
             index.register(record);
 
-            assertEquals(List.of(record), index.withResidentsIn(Point.chunkKey(1, 0)));
-            assertEquals(List.of(), index.withResidentsIn(Point.chunkKey(0, 0)));
-            assertEquals(Optional.of(living), record.slot("cook", new Point(21, 64, 0)));
-            index.destroyAt(new Point(0, 64, 0));
+            assertEquals(List.of(record), index.withResidentsIn(PointEntity.chunkKey(1, 0)));
+            assertEquals(List.of(), index.withResidentsIn(PointEntity.chunkKey(0, 0)));
+            assertEquals(Optional.of(living), record.slot("cook", new PointEntity(21, 64, 0)));
+            index.destroyAt(new PointEntity(0, 64, 0));
 
             assertFalse(waiting.pending());
             assertTrue(living.alive());
@@ -197,7 +199,7 @@ class LandmarkIndexTest {
         void slotTellsResidentsAtOnePositionApartByName() {
             Resident resident =
                     new Resident("a:b", Optional.empty(), Optional.empty(), ResidentPolicy.NATIVE);
-            Point shared = new Point(1, 64, 1);
+            PointEntity shared = new PointEntity(1, 64, 1);
             ResidentSlot guard = new ResidentSlot("guard", shared, 0, resident);
             ResidentSlot cook = new ResidentSlot("cook", shared, 0, resident);
             LandmarkRecord record =
@@ -213,7 +215,7 @@ class LandmarkIndexTest {
             assertEquals(Optional.of(guard), record.slot("guard", shared));
             assertEquals(Optional.of(cook), record.slot("cook", shared));
             assertEquals(Optional.empty(), record.slot("smith", shared));
-            assertEquals(Optional.empty(), record.slot("cook", new Point(2, 64, 1)));
+            assertEquals(Optional.empty(), record.slot("cook", new PointEntity(2, 64, 1)));
         }
     }
 
@@ -226,8 +228,8 @@ class LandmarkIndexTest {
                     new LandmarkRecord(
                             "s:r",
                             0,
-                            new Point(15, 64, 5),
-                            Optional.of(new Point(15, 64, 5)),
+                            new PointEntity(15, 64, 5),
+                            Optional.of(new PointEntity(15, 64, 5)),
                             false,
                             List.of(),
                             com.steadings.features.reaction.domain.Reactions.NONE);
@@ -239,19 +241,19 @@ class LandmarkIndexTest {
                             Optional.empty()));
             index.register(record);
             add("s:a", 1, 1);
-            index.chunkLoaded(Point.chunkKey(0, 0));
-            index.chunkLoaded(Point.chunkKey(1, 0));
+            index.chunkLoaded(PointEntity.chunkKey(0, 0));
+            index.chunkLoaded(PointEntity.chunkKey(1, 0));
 
             assertEquals(List.of(record), index.realLoaded());
-            index.relocate(record, new Point(16, 40, 5));
-            assertEquals(List.of(), index.destroyAt(new Point(15, 64, 5)));
+            index.relocate(record, new PointEntity(16, 40, 5));
+            assertEquals(List.of(), index.destroyAt(new PointEntity(15, 64, 5)));
             assertEquals(
                     List.of(),
-                    index.anchoredIn(Point.chunkKey(0, 0)).stream()
+                    index.anchoredIn(PointEntity.chunkKey(0, 0)).stream()
                             .filter(record::equals)
                             .toList());
-            assertEquals(List.of(record), index.destroyAt(new Point(16, 40, 5)));
-            assertEquals(List.of(), index.destroyAt(new Point(16, 40, 5)));
+            assertEquals(List.of(record), index.destroyAt(new PointEntity(16, 40, 5)));
+            assertEquals(List.of(), index.destroyAt(new PointEntity(16, 40, 5)));
             assertEquals(List.of(), index.realLoaded());
         }
 
@@ -260,22 +262,22 @@ class LandmarkIndexTest {
             LandmarkRecord near = addReal(0, 0, null, null);
 
             assertEquals(List.of(), index.realLoaded());
-            index.chunkLoaded(Point.chunkKey(0, 0));
-            index.chunkLoaded(Point.chunkKey(9, 9));
+            index.chunkLoaded(PointEntity.chunkKey(0, 0));
+            index.chunkLoaded(PointEntity.chunkKey(9, 9));
             assertEquals(List.of(near), index.realLoaded());
 
-            index.relocate(near, new Point(16, 64, 0));
+            index.relocate(near, new PointEntity(16, 64, 0));
             assertEquals(List.of(), index.realLoaded());
-            index.chunkLoaded(Point.chunkKey(1, 0));
+            index.chunkLoaded(PointEntity.chunkKey(1, 0));
             assertEquals(List.of(near), index.realLoaded());
 
-            index.chunkUnloaded(Point.chunkKey(1, 0));
+            index.chunkUnloaded(PointEntity.chunkKey(1, 0));
             assertEquals(List.of(), index.realLoaded());
         }
 
         @Test
         void realLoadedListsAnAnchorRegisteredIntoALoadedChunk() {
-            index.chunkLoaded(Point.chunkKey(0, 0));
+            index.chunkLoaded(PointEntity.chunkKey(0, 0));
 
             LandmarkRecord record = addReal(0, 0, null, null);
 
@@ -290,7 +292,7 @@ class LandmarkIndexTest {
         void getDoesNotTakeUnknownForDestroyed() {
             add("s:a", 0, 0);
 
-            assertTrue(index.get("s:a", Point.chunkKey(5, 5)).isEmpty());
+            assertTrue(index.get("s:a", PointEntity.chunkKey(5, 5)).isEmpty());
             assertTrue(index.get("s:b", 0).isEmpty());
         }
     }
@@ -303,7 +305,7 @@ class LandmarkIndexTest {
             LandmarkRecord record = addReal(15, 0, null, null);
             UUID entity = new UUID(1, 2);
 
-            index.fall(record, entity, new Point(15, 63, 0));
+            index.fall(record, entity, new PointEntity(15, 63, 0));
 
             assertEquals(List.of(record), index.fallingAnchors());
             assertEquals(Optional.of(record), index.falling(entity));
@@ -318,11 +320,11 @@ class LandmarkIndexTest {
         @Test
         void fallingAnchorsKeepsAnAnchorSavedInTheAirButNotADestroyedOne() {
             UUID entity = new UUID(1, 2);
-            LandmarkRecord record = addReal(15, 0, entity, new Point(17, 70, 0));
+            LandmarkRecord record = addReal(15, 0, entity, new PointEntity(17, 70, 0));
 
             assertEquals(List.of(record), index.fallingAnchors());
 
-            index.destroyAt(new Point(15, 64, 0));
+            index.destroyAt(new PointEntity(15, 64, 0));
 
             assertEquals(List.of(), index.fallingAnchors());
             assertEquals(Optional.empty(), index.falling(entity));
@@ -335,10 +337,10 @@ class LandmarkIndexTest {
         @Test
         void realAtFindsNothingWhereAFallingAnchorWas() {
             LandmarkRecord record = addReal(15, 0, null, null);
-            Point start = new Point(15, 64, 0);
+            PointEntity start = new PointEntity(15, 64, 0);
             assertEquals(Optional.of(record), index.realAt(start));
 
-            index.fall(record, new UUID(1, 2), new Point(15, 63, 0));
+            index.fall(record, new UUID(1, 2), new PointEntity(15, 63, 0));
             assertEquals(Optional.empty(), index.realAt(start));
 
             index.land(record);

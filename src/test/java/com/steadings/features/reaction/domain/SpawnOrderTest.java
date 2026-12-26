@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,9 +20,9 @@ class SpawnOrderTest {
         void nearestStartsAtTheCentreAndNeverComesCloserAgain() {
             var offsets = new SpawnOrder().nearest(3, 2);
 
-            assertEquals(new Point(0, 0, 0), offsets.get(0));
+            assertEquals(new PointEntity(0, 0, 0), offsets.get(0));
             int last = 0;
-            for (Point offset : offsets) {
+            for (PointEntity offset : offsets) {
                 int distance =
                         offset.x() * offset.x() + offset.y() * offset.y() + offset.z() * offset.z();
                 assertEquals(Math.max(last, distance), distance);
@@ -40,8 +40,8 @@ class SpawnOrderTest {
             var offsets = new SpawnOrder().nearest(16, 16);
 
             assertEquals(MAX_SPAWN_TRIES, offsets.size());
-            assertTrue(offsets.contains(new Point(5, 0, 0)));
-            assertFalse(offsets.contains(new Point(16, 0, 0)));
+            assertTrue(offsets.contains(new PointEntity(5, 0, 0)));
+            assertFalse(offsets.contains(new PointEntity(16, 0, 0)));
         }
 
         @Test

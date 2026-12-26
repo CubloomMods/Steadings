@@ -10,6 +10,7 @@ import com.steadings.features.generation.integration.ResidentElement;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.instance.RealAnchor;
+import com.steadings.shared.game.mappers.PointMapper;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -122,7 +123,7 @@ public final class LandmarkLifecycle {
      */
     private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecord record) {
         if (record.real().isPresent()) return; // RealAnchors looks after these.
-        BlockPos anchor = LandmarkSavedData.blockPos(record.anchor().orElseThrow());
+        BlockPos anchor = PointMapper.blockPos(record.anchor().orElseThrow());
         if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get()))
             events.anchorLost(level, anchor);
     }
@@ -176,8 +177,8 @@ public final class LandmarkLifecycle {
                 new LandmarkRecord(
                         type,
                         startChunk,
-                        LandmarkSavedData.point(position),
-                        anchor.map(LandmarkSavedData::point),
+                        PointMapper.point(position),
+                        anchor.map(PointMapper::point),
                         false,
                         element.slots(piece.getPosition(), piece.getRotation()),
                         LandmarkSavedData.reactions(type, element.reactions()));

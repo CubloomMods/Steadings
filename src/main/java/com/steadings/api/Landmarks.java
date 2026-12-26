@@ -3,6 +3,7 @@ package com.steadings.api;
 import com.steadings.api.PublicEnums.LandmarkStatus;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -52,6 +53,6 @@ public final class Landmarks {
             ServerLevel level, ResourceLocation type, LandmarkRecord record) {
         return new LandmarkInfo(
                 new LandmarkRef(level.dimension(), type, new ChunkPos(record.startChunk())),
-                LandmarkSavedData.blockPos(record.position()));
+                PointMapper.blockPos(record.position()));
     }
 }

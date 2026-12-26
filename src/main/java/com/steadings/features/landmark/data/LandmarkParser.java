@@ -43,9 +43,9 @@ import com.steadings.core.constants.Enums.DecorationStep;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
-import com.steadings.core.errors.Failure;
-import com.steadings.core.errors.FailureException;
-import com.steadings.core.errors.InvalidFailure;
+import com.steadings.core.errors.exceptions.FailureException;
+import com.steadings.core.errors.failures.Failure;
+import com.steadings.core.errors.failures.InvalidFailure;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.landmark.domain.Building;
@@ -61,7 +61,7 @@ import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.SlotNames;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -273,8 +273,8 @@ public final class LandmarkParser {
     }
 
     /** With one building, each resident says where it stands. */
-    private static Map<String, List<Point>> residentPositions(JsonObject root) {
-        Map<String, List<Point>> places = new LinkedHashMap<>();
+    private static Map<String, List<PointEntity>> residentPositions(JsonObject root) {
+        Map<String, List<PointEntity>> places = new LinkedHashMap<>();
         if (!(root.get("residents") instanceof JsonObject residents)) return places;
         for (Map.Entry<String, JsonElement> entry : residents.entrySet()) {
             if (entry.getValue() instanceof JsonObject resident && resident.has("at")) {
@@ -286,8 +286,8 @@ public final class LandmarkParser {
     }
 
     /** With one building, each loot entry says which containers it fills. */
-    private static Map<String, List<Point>> lootPositions(JsonObject root) {
-        Map<String, List<Point>> places = new LinkedHashMap<>();
+    private static Map<String, List<PointEntity>> lootPositions(JsonObject root) {
+        Map<String, List<PointEntity>> places = new LinkedHashMap<>();
         if (!(root.get("loot") instanceof JsonObject loot)) return places;
         for (Map.Entry<String, JsonElement> entry : loot.entrySet()) {
             if (entry.getValue() instanceof JsonObject table && table.has("at")) {
@@ -299,7 +299,7 @@ public final class LandmarkParser {
     }
 
     /** With one building, the anchor says where it goes. */
-    private static Optional<Point> anchorPosition(JsonObject root) {
+    private static Optional<PointEntity> anchorPosition(JsonObject root) {
         if (!(root.get("anchor") instanceof JsonObject anchor) || !anchor.has("at"))
             return Optional.empty();
         String message = "anchor: \"at\" must be a position such as [7, 0, 7]";
@@ -342,14 +342,14 @@ public final class LandmarkParser {
     }
 
     /** The positions under one field of "at", for the names the landmark has. */
-    private static Map<String, List<Point>> named(
+    private static Map<String, List<PointEntity>> named(
             String where,
             JsonObject at,
             String field,
             String kind,
             Set<String> known,
             List<String> problems) {
-        Map<String, List<Point>> places = new LinkedHashMap<>();
+        Map<String, List<PointEntity>> places = new LinkedHashMap<>();
         if (!at.has(field)) return places;
         if (!(at.get(field) instanceof JsonObject byName))
             throw FailureException.invalid(atForm(where));
@@ -373,7 +373,7 @@ public final class LandmarkParser {
 
     /** A container can only get one table. */
     private static Positions apart(String where, Positions at) {
-        List<Point> containers = at.loot().values().stream().flatMap(List::stream).toList();
+        List<PointEntity> containers = at.loot().values().stream().flatMap(List::stream).toList();
         if (containers.stream().distinct().count() != containers.size())
             throw FailureException.invalid(
                     where + "two loot entries name the same container position");
@@ -385,13 +385,13 @@ public final class LandmarkParser {
     }
 
     /** A list of positions, each three whole numbers counted from the template's corner. */
-    private static List<Point> points(String where, JsonElement value) {
+    private static List<PointEntity> points(String where, JsonElement value) {
         String message = where + "\"at\" must be a list of positions such as [[4, 1, 2]]";
         if (!(value instanceof JsonArray list) || list.isEmpty())
             throw FailureException.invalid(message);
-        List<Point> points = new ArrayList<>();
+        List<PointEntity> points = new ArrayList<>();
         for (JsonElement entry : list) {
-            Point point = point(message, entry);
+            PointEntity point = point(message, entry);
             if (points.contains(point))
                 throw FailureException.invalid(
                         where + "the same position is listed twice in \"at\"");
@@ -401,7 +401,7 @@ public final class LandmarkParser {
     }
 
     /** One position of three whole numbers that are not below zero. */
-    private static Point point(String message, JsonElement value) {
+    private static PointEntity point(String message, JsonElement value) {
         if (!(value instanceof JsonArray numbers) || numbers.size() != 3)
             throw FailureException.invalid(message);
         int[] axes = new int[3];
@@ -413,7 +413,7 @@ public final class LandmarkParser {
                 throw FailureException.invalid(message);
             axes[i] = (int) exact;
         }
-        return new Point(axes[0], axes[1], axes[2]);
+        return new PointEntity(axes[0], axes[1], axes[2]);
     }
 
     /** Checks that a variant names a template file by a safe relative path. */

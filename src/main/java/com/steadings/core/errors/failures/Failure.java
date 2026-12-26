@@ -1,4 +1,4 @@
-package com.steadings.core.errors;
+package com.steadings.core.errors.failures;
 
 /** Why something a creator wrote cannot be used. */
 public sealed interface Failure permits InvalidFailure, UnreadableFailure {

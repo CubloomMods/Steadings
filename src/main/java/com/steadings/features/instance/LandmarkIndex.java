@@ -1,6 +1,6 @@
 package com.steadings.features.instance;
 
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -96,7 +96,7 @@ public final class LandmarkIndex {
     }
 
     /** Destroys the landmarks anchored at a block and returns the ones newly destroyed. */
-    public List<LandmarkRecord> destroyAt(Point block) {
+    public List<LandmarkRecord> destroyAt(PointEntity block) {
         List<LandmarkRecord> lost =
                 anchoredIn(block.chunk()).stream()
                         .filter(record -> record.anchor().orElseThrow().equals(block))
@@ -135,7 +135,7 @@ public final class LandmarkIndex {
     }
 
     /** Follows an anchor that has become a falling entity. */
-    public void fall(LandmarkRecord record, UUID entity, Point at) {
+    public void fall(LandmarkRecord record, UUID entity, PointEntity at) {
         record.real().orElseThrow().fall(entity, at);
         falling.put(entity, record);
     }
@@ -155,7 +155,7 @@ public final class LandmarkIndex {
      * The standing landmark whose anchor is an ordinary block that is at a position now. One that
      * is falling is not at the position it left, so whatever is there is nothing of its.
      */
-    public Optional<LandmarkRecord> realAt(Point block) {
+    public Optional<LandmarkRecord> realAt(PointEntity block) {
         return anchoredIn(block.chunk()).stream()
                 .filter(record ->
                         record.real().filter(real -> real.falling().isEmpty()).isPresent()
@@ -169,8 +169,8 @@ public final class LandmarkIndex {
     }
 
     /** Follows a real anchor that landed, which something may have pushed aside on the way down. */
-    public void relocate(LandmarkRecord record, Point to) {
-        Point from = record.anchor().orElseThrow();
+    public void relocate(LandmarkRecord record, PointEntity to) {
+        PointEntity from = record.anchor().orElseThrow();
         List<LandmarkRecord> there = byAnchorChunk.get(from.chunk());
         if (there != null) there.remove(record);
         record.moveAnchor(to);

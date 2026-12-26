@@ -14,7 +14,7 @@ import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -99,7 +99,7 @@ public final class LandmarkDatapack {
     }
 
     /** Positions by name, sorted so that the file is the same each time. */
-    private static JsonObject positions(Map<String, List<Point>> places) {
+    private static JsonObject positions(Map<String, List<PointEntity>> places) {
         JsonObject object = new JsonObject();
         new TreeMap<>(places)
                 .forEach((name, points) -> {
@@ -111,7 +111,7 @@ public final class LandmarkDatapack {
     }
 
     /** A position as three numbers. */
-    private static JsonArray position(Point point) {
+    private static JsonArray position(PointEntity point) {
         JsonArray position = new JsonArray();
         position.add(point.x());
         position.add(point.y());

@@ -7,7 +7,7 @@ import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.landmark.integration.TemplateInspector;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -56,7 +56,7 @@ public final class InstalledTemplates {
             variant.at()
                     .loot()
                     .forEach((name, points) -> {
-                        for (Point point : points)
+                        for (PointEntity point : points)
                             containers
                                     .computeIfAbsent(name, key -> new HashSet<>())
                                     .add(check.blocks().getOrDefault(point, AIR));

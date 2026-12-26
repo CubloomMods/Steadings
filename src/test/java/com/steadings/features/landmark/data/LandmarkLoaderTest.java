@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.steadings.features.anchor.data.AnchorSettingsWriter;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.TemplateCheck;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -83,9 +83,10 @@ class LandmarkLoaderTest {
                                 TemplateCheck.usable()
                                         .holding(
                                                 Map.of(
-                                                        new Point(0, 0, 0), "minecraft:chest",
-                                                        new Point(1, 0, 0), "minecraft:barrel",
-                                                        new Point(2, 0, 0),
+                                                        new PointEntity(0, 0, 0), "minecraft:chest",
+                                                        new PointEntity(1, 0, 0),
+                                                                "minecraft:barrel",
+                                                        new PointEntity(2, 0, 0),
                                                                 "minecraft:decorated_pot")),
                         set -> false,
                         (anchor, warnings) -> anchor)
@@ -128,7 +129,7 @@ class LandmarkLoaderTest {
                                             TemplateCheck.usable()
                                                     .holding(
                                                             Map.of(
-                                                                    new Point(0, 0, 0),
+                                                                    new PointEntity(0, 0, 0),
                                                                     "steadings:anchor")),
                                     set -> false,
                                     (anchor, warnings) -> anchor)
@@ -249,7 +250,9 @@ class LandmarkLoaderTest {
                         new LandmarkLoader(
                                         directory,
                                         parser,
-                                        bytes -> TemplateCheck.usable().sized(new Point(3, 4, 5)),
+                                        bytes ->
+                                                TemplateCheck.usable()
+                                                        .sized(new PointEntity(3, 4, 5)),
                                         set -> false,
                                         (anchor, warnings) -> anchor)
                                 .load();

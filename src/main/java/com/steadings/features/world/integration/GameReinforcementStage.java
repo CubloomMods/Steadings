@@ -14,6 +14,7 @@ import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.features.world.usecases.Arrival;
 import com.steadings.features.world.usecases.ReinforcementStage;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -95,8 +96,8 @@ final class GameReinforcementStage implements ReinforcementStage {
                                 spawn.at().isPresent()
                                         ? Optional.empty()
                                         : event.resident().map(ResidentRef::position))
-                        .map(LandmarkSavedData::blockPos)
-                        .orElseGet(() -> LandmarkSavedData.blockPos(record.position()));
+                        .map(PointMapper::blockPos)
+                        .orElseGet(() -> PointMapper.blockPos(record.position()));
         // Not loaded, so nobody is there to see them and nothing is loaded for them.
         if (!level.isPositionEntityTicking(centre)) return List.of();
         String label = "Landmark '" + record.type() + "', reinforcement";

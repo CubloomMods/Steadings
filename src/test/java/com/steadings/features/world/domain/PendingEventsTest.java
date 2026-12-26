@@ -3,7 +3,7 @@ package com.steadings.features.world.domain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +37,7 @@ class PendingEventsTest {
                         "a",
                         "steadings:camp",
                         0,
-                        Optional.of(new ResidentRef("guard", new Point(0, 64, 0), resident)),
+                        Optional.of(new ResidentRef("guard", new PointEntity(0, 64, 0), resident)),
                         Optional.empty(),
                         false);
         pending.add(event);

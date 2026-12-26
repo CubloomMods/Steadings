@@ -3,7 +3,7 @@ package com.steadings.features.landmark.domain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PositionsTest {
-    private static final Point SIZE = new Point(3, 4, 5);
+    private static final PointEntity SIZE = new PointEntity(3, 4, 5);
 
-    private static Positions anchored(Point anchor) {
+    private static Positions anchored(PointEntity anchor) {
         return new Positions(Map.of(), Map.of(), Optional.of(anchor));
     }
 
@@ -26,8 +26,8 @@ class PositionsTest {
         void problemIsEmptyForPositionsInsideTheSize() {
             var positions =
                     new Positions(
-                            Map.of("guard", List.of(new Point(2, 3, 4))),
-                            Map.of("box", List.of(new Point(0, 0, 0))),
+                            Map.of("guard", List.of(new PointEntity(2, 3, 4))),
+                            Map.of("box", List.of(new PointEntity(0, 0, 0))),
                             Optional.empty());
 
             assertEquals(Optional.empty(), positions.problem(SIZE, Set.of()));
@@ -37,18 +37,21 @@ class PositionsTest {
         void problemNamesAPositionOutsideTheSize() {
             var positions =
                     new Positions(
-                            Map.of(), Map.of("box", List.of(new Point(3, 0, 0))), Optional.empty());
+                            Map.of(),
+                            Map.of("box", List.of(new PointEntity(3, 0, 0))),
+                            Optional.empty());
 
             assertTrue(positions.problem(SIZE, Set.of()).orElseThrow().contains("loot 'box'"));
         }
 
         @Test
         void problemRejectsAnAnchorWhereTheTemplateHasNoBlock() {
-            Set<Point> blocks = Set.of(new Point(0, 0, 0));
+            Set<PointEntity> blocks = Set.of(new PointEntity(0, 0, 0));
 
-            assertEquals(Optional.empty(), anchored(new Point(0, 0, 0)).problem(SIZE, blocks));
+            assertEquals(
+                    Optional.empty(), anchored(new PointEntity(0, 0, 0)).problem(SIZE, blocks));
             assertTrue(
-                    anchored(new Point(1, 0, 0))
+                    anchored(new PointEntity(1, 0, 0))
                             .problem(SIZE, blocks)
                             .orElseThrow()
                             .contains("no block"));

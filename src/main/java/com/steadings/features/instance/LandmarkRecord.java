@@ -3,7 +3,7 @@ package com.steadings.features.instance;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,10 +19,10 @@ public final class LandmarkRecord {
     private final long startChunk;
 
     /** Where the landmark is. */
-    private Point position;
+    private PointEntity position;
 
     /** The block whose loss destroys it, when it has one. */
-    private Optional<Point> anchor;
+    private Optional<PointEntity> anchor;
 
     /** Its resident slots. */
     private final List<ResidentSlot> slots;
@@ -46,8 +46,8 @@ public final class LandmarkRecord {
     public LandmarkRecord(
             String type,
             long startChunk,
-            Point position,
-            Optional<Point> anchor,
+            PointEntity position,
+            Optional<PointEntity> anchor,
             boolean destroyed,
             List<ResidentSlot> slots,
             Reactions reactions) {
@@ -81,12 +81,12 @@ public final class LandmarkRecord {
     }
 
     /** The anchor, or the middle of a landmark that has none. */
-    public Point position() {
+    public PointEntity position() {
         return position;
     }
 
     /** Where the anchor is, when the template has one. */
-    public Optional<Point> anchor() {
+    public Optional<PointEntity> anchor() {
         return anchor;
     }
 
@@ -104,7 +104,7 @@ public final class LandmarkRecord {
      * The slot of a resident at a position. Both are needed: different residents may share a
      * position, and one resident may have several.
      */
-    public Optional<ResidentSlot> slot(String name, Point position) {
+    public Optional<ResidentSlot> slot(String name, PointEntity position) {
         return slots.stream()
                 .filter(slot -> slot.name().equals(name) && slot.position().equals(position))
                 .findFirst();
@@ -131,7 +131,7 @@ public final class LandmarkRecord {
     }
 
     /** The landmark is wherever its anchor is. */
-    void moveAnchor(Point to) {
+    void moveAnchor(PointEntity to) {
         anchor = Optional.of(to);
         position = to;
     }

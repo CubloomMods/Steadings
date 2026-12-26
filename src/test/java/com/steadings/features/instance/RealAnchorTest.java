@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +20,7 @@ class RealAnchorTest {
                     AnchorSettings.NONE,
                     "minecraft:sand",
                     Optional.of(new UUID(1, 2)),
-                    Optional.of(new Point(0, 64, 0)));
+                    Optional.of(new PointEntity(0, 64, 0)));
 
     private void missFor(int ticks) {
         for (int tick = 0; tick < ticks; tick++) assertFalse(anchor.missed(true));
@@ -36,7 +36,7 @@ class RealAnchorTest {
                     new RealAnchor(lit, "minecraft:sand", Optional.empty(), Optional.empty());
             assertEquals(Optional.of(lit), standing.askedByPosition());
 
-            standing.fall(new UUID(1, 2), new Point(0, 64, 0));
+            standing.fall(new UUID(1, 2), new PointEntity(0, 64, 0));
             assertEquals(Optional.empty(), standing.askedByPosition());
 
             standing.land();
@@ -56,7 +56,7 @@ class RealAnchorTest {
             assertEquals(Optional.empty(), anchor.feller());
 
             anchor.setOffBy(Optional.of(new UUID(3, 4)));
-            anchor.fall(new UUID(5, 6), new Point(0, 64, 0));
+            anchor.fall(new UUID(5, 6), new PointEntity(0, 64, 0));
             assertEquals(Optional.empty(), anchor.feller());
         }
     }
@@ -77,7 +77,7 @@ class RealAnchorTest {
             assertFalse(anchor.missed(false));
             missFor(TICKS_TO_GIVE_UP - 1);
 
-            anchor.seenAt(new Point(16, 60, 0));
+            anchor.seenAt(new PointEntity(16, 60, 0));
 
             missFor(TICKS_TO_GIVE_UP - 1);
         }

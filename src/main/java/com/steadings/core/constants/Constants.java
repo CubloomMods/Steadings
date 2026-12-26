@@ -1,6 +1,6 @@
 package com.steadings.core.constants;
 
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -366,7 +366,8 @@ public final class Constants {
                 Pattern.compile("([a-z0-9_.-]+/)*[a-z0-9_.-]+\\.json");
 
         /** The size assumed where no real template is read: the largest a landmark can be. */
-        public static final Point ANY_SIZE = new Point(MAX_WIDTH, MAX_HEIGHT, MAX_WIDTH);
+        public static final PointEntity ANY_SIZE =
+                new PointEntity(MAX_WIDTH, MAX_HEIGHT, MAX_WIDTH);
 
         /** No instances: only static members. */
         private Landmark() {}

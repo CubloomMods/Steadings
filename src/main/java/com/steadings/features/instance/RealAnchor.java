@@ -3,7 +3,7 @@ package com.steadings.features.instance;
 import static com.steadings.core.constants.Constants.Instance.TICKS_TO_GIVE_UP;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,7 +32,7 @@ public final class RealAnchor {
     private Optional<String> unplaced = Optional.empty();
 
     /** Where that entity was last seen. */
-    private Optional<Point> fallingAt;
+    private Optional<PointEntity> fallingAt;
 
     /** How many ticks it has been missing from a loaded place. */
     private int missing;
@@ -42,7 +42,7 @@ public final class RealAnchor {
             AnchorSettings settings,
             String block,
             Optional<UUID> falling,
-            Optional<Point> fallingAt) {
+            Optional<PointEntity> fallingAt) {
         this.settings = settings;
         this.block = block;
         this.falling = falling;
@@ -92,7 +92,7 @@ public final class RealAnchor {
     /**
      * Where the falling entity was last known to be; absent in a world saved before this was kept.
      */
-    public Optional<Point> fallingAt() {
+    public Optional<PointEntity> fallingAt() {
         return fallingAt;
     }
 
@@ -112,7 +112,7 @@ public final class RealAnchor {
     }
 
     /** Starts following the anchor as a falling entity, and forgets who set it off before. */
-    void fall(UUID entity, Point at) {
+    void fall(UUID entity, PointEntity at) {
         falling = Optional.of(entity);
         feller = Optional.empty();
         fallingAt = Optional.of(at);
@@ -120,7 +120,7 @@ public final class RealAnchor {
     }
 
     /** Records where the falling anchor is, so it is not counted as missing. */
-    public void seenAt(Point at) {
+    public void seenAt(PointEntity at) {
         fallingAt = Optional.of(at);
         missing = 0;
     }

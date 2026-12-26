@@ -3,7 +3,7 @@ package com.steadings.features.landmark.domain;
 import static com.steadings.core.constants.Constants.Landmark.ANY_SIZE;
 
 import com.steadings.features.anchor.domain.AnchorSettings;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -14,11 +14,11 @@ import java.util.Set;
  */
 public record TemplateCheck(
         /** How many blocks it measures along each axis. */
-        Point size,
+        PointEntity size,
         /** The block id at each position the template holds, air included. */
-        Map<Point, String> blocks,
+        Map<PointEntity, String> blocks,
         /** The positions whose own block can be the anchor. */
-        Set<Point> keepable,
+        Set<PointEntity> keepable,
         Optional<String> problem,
         Optional<String> warning) {
     public TemplateCheck {
@@ -32,22 +32,22 @@ public record TemplateCheck(
     }
 
     /** This check for a template of the given size. */
-    public TemplateCheck sized(Point measured) {
+    public TemplateCheck sized(PointEntity measured) {
         return new TemplateCheck(measured, blocks, keepable, problem, warning);
     }
 
     /** This check for a template with these blocks. */
-    public TemplateCheck holding(Map<Point, String> placed) {
+    public TemplateCheck holding(Map<PointEntity, String> placed) {
         return new TemplateCheck(size, placed, keepable, problem, warning);
     }
 
     /** This check for a template where the blocks at these positions can be the anchor. */
-    public TemplateCheck keeping(Set<Point> positions) {
+    public TemplateCheck keeping(Set<PointEntity> positions) {
         return new TemplateCheck(size, blocks, positions, problem, warning);
     }
 
     /** Why the block at the anchor's position cannot be kept as the anchor, if it cannot. */
-    public Optional<String> keepProblem(AnchorSettings anchor, Optional<Point> at) {
+    public Optional<String> keepProblem(AnchorSettings anchor, Optional<PointEntity> at) {
         if (!anchor.keepsBlock()) return Optional.empty();
         return at.filter(point -> !keepable.contains(point))
                 .map(point ->

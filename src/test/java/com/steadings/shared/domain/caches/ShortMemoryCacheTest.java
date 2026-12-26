@@ -1,4 +1,4 @@
-package com.steadings.shared;
+package com.steadings.shared.domain.caches;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -7,8 +7,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class ShortMemoryTest {
-    private final ShortMemory<String, String> memory = new ShortMemory<>(20);
+class ShortMemoryCacheTest {
+    private final ShortMemoryCache<String, String> memory = new ShortMemoryCache<>(20);
 
     @Nested
     @DisplayName("Method recall() behaves correctly")

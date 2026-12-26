@@ -6,7 +6,7 @@ import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -96,13 +96,13 @@ final class ToolReports {
      * A block counted from a building's corner before it was turned, given how far from that corner
      * it now is and by how many quarter turns clockwise the building was turned.
      */
-    static Point unturned(Point fromCorner, int quarterTurns) {
+    static PointEntity unturned(PointEntity fromCorner, int quarterTurns) {
         int x = fromCorner.x();
         int z = fromCorner.z();
         return switch (Math.floorMod(quarterTurns, ROTATIONS)) {
-            case 1 -> new Point(z, fromCorner.y(), -x);
-            case 2 -> new Point(-x, fromCorner.y(), -z);
-            case 3 -> new Point(-z, fromCorner.y(), x);
+            case 1 -> new PointEntity(z, fromCorner.y(), -x);
+            case 2 -> new PointEntity(-x, fromCorner.y(), -z);
+            case 3 -> new PointEntity(-z, fromCorner.y(), x);
             default -> fromCorner;
         };
     }
@@ -113,7 +113,7 @@ final class ToolReports {
     }
 
     /** A position as a landmark file writes it. */
-    static String text(Point point) {
+    static String text(PointEntity point) {
         return "[" + point.x() + ", " + point.y() + ", " + point.z() + "]";
     }
 }

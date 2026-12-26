@@ -21,7 +21,8 @@ import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.TemplateReport;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -213,9 +214,9 @@ public final class CreatorCommands {
                         && element.getElement() instanceof ResidentElement building
                         && piece.getBoundingBox().isInside(pos)) {
                     BlockPos from = pos.subtract(element.getPosition());
-                    Point at =
+                    PointEntity at =
                             ToolReports.unturned(
-                                    new Point(from.getX(), from.getY(), from.getZ()),
+                                    new PointEntity(from.getX(), from.getY(), from.getZ()),
                                     element.getRotation().ordinal());
                     copyable(
                             source,
@@ -331,7 +332,7 @@ public final class CreatorCommands {
                 source,
                 record.type()
                         + " at "
-                        + LandmarkSavedData.blockPos(record.position()).toShortString()
+                        + PointMapper.blockPos(record.position()).toShortString()
                         + ", "
                         + (int) ToolReports.distance(record, from.getX(), from.getZ())
                         + " blocks away, "
@@ -345,7 +346,7 @@ public final class CreatorCommands {
             slots.add(
                     slot.name()
                             + " at "
-                            + LandmarkSavedData.blockPos(slot.position()).toShortString()
+                            + PointMapper.blockPos(slot.position()).toShortString()
                             + ": "
                             + ToolReports.state(slot, level.getGameTime()));
         }

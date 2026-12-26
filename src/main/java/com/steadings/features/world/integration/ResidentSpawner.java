@@ -2,10 +2,10 @@ package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.features.resident.integration.EntityMaker;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +29,7 @@ final class ResidentSpawner {
      * allow it.
      */
     static Optional<Entity> spawn(ServerLevel level, ResidentSlot slot, CompoundTag tag) {
-        BlockPos pos = LandmarkSavedData.blockPos(slot.position());
+        BlockPos pos = PointMapper.blockPos(slot.position());
         try {
             return place(level, pos, Rotation.values()[slot.rotation()], slot, tag);
         } catch (RuntimeException failed) {

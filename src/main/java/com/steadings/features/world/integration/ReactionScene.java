@@ -27,6 +27,7 @@ import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.domain.ResidentRef;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -258,7 +259,7 @@ final class ReactionScene implements ReactionStage {
      * not even those a mod keeps per player. It names the player through placeholders.
      */
     private Step command(CommandAction command) {
-        BlockPos at = LandmarkSavedData.blockPos(record.position());
+        BlockPos at = PointMapper.blockPos(record.position());
         String text =
                 CommandText.fill(
                         command.command(),

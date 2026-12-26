@@ -1,4 +1,4 @@
-package com.steadings.shared;
+package com.steadings.shared.domain.queues;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

@@ -12,7 +12,7 @@ import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,8 +26,8 @@ class ToolReportsTest {
     private static LandmarkRecord at(int x, int z) {
         return new LandmarkRecord(
                 "s:a",
-                Point.chunkKey(x >> 4, z >> 4),
-                new Point(x, 64, z),
+                PointEntity.chunkKey(x >> 4, z >> 4),
+                new PointEntity(x, 64, z),
                 Optional.empty(),
                 false,
                 List.of(),
@@ -37,7 +37,7 @@ class ToolReportsTest {
     private static ResidentSlot slot() {
         return new ResidentSlot(
                 "cook",
-                new Point(0, 64, 0),
+                new PointEntity(0, 64, 0),
                 0,
                 new Resident(
                         "minecraft:villager",
@@ -56,10 +56,10 @@ class ToolReportsTest {
     class UnturnedMethod {
         @Test
         void unturnedCountsTurnsPastAFullCircleAndBackwards() {
-            var turned = new Point(-3, 5, 2);
+            var turned = new PointEntity(-3, 5, 2);
 
-            assertEquals(new Point(2, 5, 3), ToolReports.unturned(turned, 5));
-            assertEquals(new Point(2, 5, 3), ToolReports.unturned(turned, -3));
+            assertEquals(new PointEntity(2, 5, 3), ToolReports.unturned(turned, 5));
+            assertEquals(new PointEntity(2, 5, 3), ToolReports.unturned(turned, -3));
         }
 
         @Test
@@ -67,14 +67,14 @@ class ToolReportsTest {
             // Minecraft turns (x, z) to (-z, x), (-x, -z) and (z, -x).
             var turned =
                     List.of(
-                            new Point(2, 5, 3),
-                            new Point(-3, 5, 2),
-                            new Point(-2, 5, -3),
-                            new Point(3, 5, -2));
+                            new PointEntity(2, 5, 3),
+                            new PointEntity(-3, 5, 2),
+                            new PointEntity(-2, 5, -3),
+                            new PointEntity(3, 5, -2));
 
             for (int turns = 0; turns < turned.size(); turns++) {
                 assertEquals(
-                        new Point(2, 5, 3),
+                        new PointEntity(2, 5, 3),
                         ToolReports.unturned(turned.get(turns), turns),
                         "turns " + turns);
             }
@@ -141,7 +141,7 @@ class ToolReportsTest {
                     new LandmarkRecord(
                             "s:a",
                             0,
-                            new Point(1, 64, 1),
+                            new PointEntity(1, 64, 1),
                             Optional.empty(),
                             true,
                             List.of(),

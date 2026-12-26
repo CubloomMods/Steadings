@@ -2,7 +2,7 @@ package com.steadings.features.world.usecases;
 
 import com.steadings.features.instance.LandmarkIndex;
 import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 
 /** What a fallen anchor that has come down needs. */
 public record SettleFallenAnchorParams(
@@ -13,4 +13,4 @@ public record SettleFallenAnchorParams(
         /** The id of the block where it came down. */
         String found,
         /** The spot it came down at. */
-        Point where) {}
+        PointEntity where) {}

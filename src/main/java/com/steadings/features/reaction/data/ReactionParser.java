@@ -25,7 +25,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.core.constants.Enums.Scope;
-import com.steadings.core.errors.FailureException;
+import com.steadings.core.errors.exceptions.FailureException;
 import com.steadings.features.reaction.domain.Action;
 import com.steadings.features.reaction.domain.AttackAction;
 import com.steadings.features.reaction.domain.CommandAction;

@@ -1,5 +1,6 @@
-package com.steadings.shared;
+package com.steadings.shared.domain.queues;
 
+import com.steadings.shared.domain.entities.DueEntryEntity;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Optional;
@@ -10,21 +11,21 @@ import java.util.Set;
 public final class DueQueue<T> {
 
     /** The items by due time. */
-    private final PriorityQueue<DueEntry<T>> order =
-            new PriorityQueue<>(Comparator.comparingLong(DueEntry::due));
+    private final PriorityQueue<DueEntryEntity<T>> order =
+            new PriorityQueue<>(Comparator.comparingLong(DueEntryEntity::due));
 
     /** The items held, to refuse a second copy. */
-    private final Set<DueEntry<T>> held = new HashSet<>();
+    private final Set<DueEntryEntity<T>> held = new HashSet<>();
 
     /** Queues an item for a game time. The same item at the same time is held once. */
     public void add(long due, T item) {
-        DueEntry<T> entry = new DueEntry<>(due, item);
+        DueEntryEntity<T> entry = new DueEntryEntity<>(due, item);
         if (held.add(entry)) order.add(entry);
     }
 
     /** Takes the earliest item whose time has come, or nothing when none is due. */
     public Optional<T> poll(long now) {
-        DueEntry<T> first = order.peek();
+        DueEntryEntity<T> first = order.peek();
         if (first == null || first.due() > now) return Optional.empty();
         order.poll();
         held.remove(first);

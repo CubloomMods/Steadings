@@ -15,7 +15,8 @@ import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -86,7 +87,7 @@ public final class LandmarkSavedData extends SavedData {
      * @return the landmarks destroyed just now
      */
     public List<LandmarkRecord> anchorLost(BlockPos pos) {
-        List<LandmarkRecord> lost = index.destroyAt(point(pos));
+        List<LandmarkRecord> lost = index.destroyAt(PointMapper.point(pos));
         for (LandmarkRecord record : lost) {
             LOG.info("Landmark '{}' at {} was destroyed", record.type(), pos.toShortString());
             setDirty();
@@ -99,7 +100,7 @@ public final class LandmarkSavedData extends SavedData {
      * anchor block.
      */
     public boolean watches(BlockPos pos) {
-        Point block = point(pos);
+        PointEntity block = PointMapper.point(pos);
         return index.anchoredIn(block.chunk()).stream()
                 .anyMatch(record ->
                         record.real().isPresent() && record.anchor().orElseThrow().equals(block));
@@ -135,24 +136,14 @@ public final class LandmarkSavedData extends SavedData {
         }
     }
 
-    /** The game-free form of a block position. */
-    public static Point point(BlockPos pos) {
-        return new Point(pos.getX(), pos.getY(), pos.getZ());
-    }
-
-    /** The game's form of a point. */
-    public static BlockPos blockPos(Point point) {
-        return new BlockPos(point.x(), point.y(), point.z());
-    }
-
     /** A point as the three numbers it is saved as. */
-    private static int[] array(Point point) {
+    private static int[] array(PointEntity point) {
         return new int[] {point.x(), point.y(), point.z()};
     }
 
     /** A point read back from its saved numbers. */
-    private static Point point(int[] array) {
-        return new Point(array[0], array[1], array[2]);
+    private static PointEntity point(int[] array) {
+        return new PointEntity(array[0], array[1], array[2]);
     }
 
     /** One resident slot as it is saved. */
@@ -370,7 +361,7 @@ public final class LandmarkSavedData extends SavedData {
 
     /** Reads one saved landmark, and fails when any part of it cannot be read. */
     private static LandmarkRecord record(CompoundTag entry) {
-        Optional<Point> anchor =
+        Optional<PointEntity> anchor =
                 entry.contains("anchor")
                         ? Optional.of(point(entry.getIntArray("anchor")))
                         : Optional.empty();

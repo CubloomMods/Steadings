@@ -7,11 +7,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.integration.AnchorProcessor;
-import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.loot.LootContainerProcessor;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -182,7 +182,7 @@ public class ResidentElement extends SinglePoolElement {
                             slots.add(
                                     new ResidentSlot(
                                             name,
-                                            LandmarkSavedData.point(
+                                            PointMapper.point(
                                                     StructureTemplate.calculateRelativePosition(
                                                                     turned, position)
                                                             .offset(origin)),

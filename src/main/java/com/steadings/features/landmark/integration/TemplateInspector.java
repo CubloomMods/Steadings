@@ -5,7 +5,7 @@ import static com.steadings.core.constants.Constants.Landmark.MAX_WIDTH;
 
 import com.steadings.features.anchor.integration.AnchorInspector;
 import com.steadings.features.landmark.domain.TemplateCheck;
-import com.steadings.shared.Point;
+import com.steadings.shared.domain.entities.PointEntity;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.HashMap;
@@ -56,8 +56,8 @@ public final class TemplateInspector {
             ListTag blocks = root.getList("blocks", Tag.TAG_COMPOUND);
             if (palette.isEmpty() || blocks.isEmpty())
                 return TemplateCheck.unusable("it has no blocks");
-            Map<Point, String> placed = new HashMap<>();
-            Set<Point> keepable = new HashSet<>();
+            Map<PointEntity, String> placed = new HashMap<>();
+            Set<PointEntity> keepable = new HashSet<>();
             for (int i = 0; i < blocks.size(); i++) {
                 CompoundTag block = blocks.getCompound(i);
                 int state = block.getInt("state");
@@ -68,11 +68,11 @@ public final class TemplateInspector {
                 }
                 String name = palette.getCompound(state).getString("Name");
                 ListTag at = block.getList("pos", Tag.TAG_INT);
-                Point point = new Point(at.getInt(0), at.getInt(1), at.getInt(2));
+                PointEntity point = new PointEntity(at.getInt(0), at.getInt(1), at.getInt(2));
                 placed.put(point, name);
                 if (canBeKept(root, palette.getCompound(state), state, name)) keepable.add(point);
             }
-            Point measured = new Point(size.getInt(0), size.getInt(1), size.getInt(2));
+            PointEntity measured = new PointEntity(size.getInt(0), size.getInt(1), size.getInt(2));
             if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH)
                 return TemplateCheck.usable().sized(measured).holding(placed).keeping(keepable);
             return TemplateCheck.oversized(
