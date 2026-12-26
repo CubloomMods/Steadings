@@ -5,14 +5,18 @@ How code is written in every language.
 <!-- standards-requires: generic/engineering.md -->
 
 **STYLE-001 — Doc comments (MUST).**
-- Document every declaration that is not private: types, constructors, fields and methods.
+- Document every type, constructor, field and function, private and nested ones included, in tests too.
 - Document every enum value with one line.
-- Document a private method when it holds a decision or a rule.
-- Say what it is for and what can go wrong, without repeating the name. Do not skip a member because it looks obvious.
-- Include invariants, units, errors, side effects and parameter meanings when relevant.
+- The first line says what it does, in plain words that do not repeat the name.
+- Add one or two lines only when a caller could be surprised: what it reads, writes, downloads, remembers or raises.
+- Keep a comment to three lines. A simple function needs only the first.
+- A reader can use the thing from its comment without reading the code.
 - Do not document generated code.
-- A brief factual comment is enough for a simple member.
-- Do not write misleading boilerplate or repeat another description.
+
+```text
+Poor: Project lookups, cached on disk.
+Good: Finds which file of a mod to use. Saves each answer and reuses it, so delete it to see newer releases.
+```
 
 **STYLE-002 — Order inside a class (MUST).**
 - Fields used by a constructor come before the constructor.
@@ -20,12 +24,13 @@ How code is written in every language.
 - Do not reorder existing members without a reason.
 - A framework requirement overrides this order only through a rule that says so.
 
-**STYLE-003 — One main type per file (MUST).**
-- A production source file has one primary type.
+**STYLE-003 — One class per file (MUST).**
+- A source file holds one class, in tests too.
 - An interface and its implementation live in separate files.
-- Private helper types may stay with their owner.
+- A private helper function may stay with its class.
 - Enums may share one file, as the language file says.
 - Generated declarations keep their generated place.
+- Any other exception is approved by the maintainer and recorded.
 
 **STYLE-004 — Constants and enums have one place (MUST).**
 - Declare ordinary named constants and enums in a central `core/constants/` location, not in feature files.
@@ -59,3 +64,9 @@ How code is written in every language.
 **STYLE-009 — One logger (MUST).**
 - An application logs through one logger. Do not print to the console in production code.
 - Use log levels, and keep messages free of tokens, user identifiers and sensitive payloads.
+
+**STYLE-010 — A file is named after its class (MUST).**
+- A file that holds a class is named after it, in the language's casing.
+- The folder's own word may be left out: `chapters/mage` holds `MageChapter`.
+- A file of functions is named after what they do, not `client`, `utils`, `helpers` or `common`.
+

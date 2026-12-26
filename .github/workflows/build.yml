@@ -23,9 +23,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Get the pinned standards tools
+      # The sync copies rules, not tools. Its lockfile records the standards commit to run them from.
+      - name: Get the standards tools of the synced commit
         run: |
-          ref="$(python3 -c 'import json; print(json.load(open(".engineering-standards.json"))["ref"])')"
+          ref="$(python3 -c 'import json; print(json.load(open("ai/standards.lock.json"))["commit"])')"
           git clone --quiet https://github.com/Soneka96/engineering-standards.git "$RUNNER_TEMP/standards"
           git -C "$RUNNER_TEMP/standards" checkout --quiet --detach "$ref"
 
@@ -34,7 +35,7 @@ jobs:
           python3 "$RUNNER_TEMP/standards/tooling/sync.py" --repo . --check --source "$RUNNER_TEMP/standards"
           python3 "$RUNNER_TEMP/standards/tooling/check_docs.py" --repo .
           python3 "$RUNNER_TEMP/standards/tooling/check_tasks.py" --repo .
-          python3 "$RUNNER_TEMP/standards/tooling/hooks/install.py" --repo . --check
+          python3 "$RUNNER_TEMP/standards/tooling/hooks/install.py" --repo . --source "$RUNNER_TEMP/standards" --check
 
       - name: Build and test
         run: |
