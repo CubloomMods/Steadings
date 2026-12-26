@@ -14,7 +14,7 @@ Steadings generates **nothing** until you configure a landmark.
 
 ![A wooden ship with white sails on calm water](https://raw.githubusercontent.com/CubloomMods/Steadings/main/docs/images/ship.jpg)
 
-**Lived in.** Residents spawn where you mark them, stay close to home and can come back after they die.
+**Lived in.** Residents spawn where you place them, stay close to home and can come back after they die.
 
 ![A captain and two sailors on the deck of the ship](https://raw.githubusercontent.com/CubloomMods/Steadings/main/docs/images/crew.jpg)
 
@@ -28,16 +28,17 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 
 ## What you can configure
 
+- **Buildings:** your own templates, or ones another installed mod ships, without copying them.
 - **Residents:** any mob, including modded ones, with respawning, a home area and protection. Some mods' custom AI may not follow every setting.
 - **Loot:** chests filled from your own loot tables.
 - **Reactions:** speak, attack, flee, call reinforcements or run a command when players act.
 - **Standing:** each landmark remembers how each player has treated it.
-- **Anchor:** remove it and the landmark is destroyed, so its residents stop respawning.
+- **Anchor:** any block, even one already in the building. Remove it and the landmark is destroyed, so its residents stop respawning.
 
 ## How it works
 
 1. Save your build with a structure block.
-2. Put the file in `config/steadings/templates/` and add a small JSON file in `config/steadings/landmarks/`.
+2. Put the file in `config/steadings/templates/` and add a small JSON file in `config/steadings/landmarks/`, with the positions of residents, loot and the anchor.
 3. Restart, and it generates in new chunks.
 
 Full instructions are in the [guide](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/README.md). Clients and servers both need Steadings installed.

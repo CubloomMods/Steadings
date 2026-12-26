@@ -9,7 +9,7 @@ How residents spawn, respawn and behave.
 }
 ```
 
-- Each position in `at` is one resident: two positions give two guards. A resident without a position never spawns.
+- Each position in `at` is one resident: two positions give two guards. Different residents may share a position. A resident without a position never spawns.
 - A resident keeps its normal behaviour unless you set otherwise (below), and never despawns. It arrives when the area around its position is first loaded.
 - Without `respawnSeconds`, a dead resident is not replaced. With it (1 or more), a new one comes that long after the death, the next time the chunk of its position is loaded. The time is game time, so it does not run while the server is off.
 - Only a death counts. Unloading, changing dimension or wandering off do not, and a resident that turns into something else (a villager struck by lightning) keeps its place.

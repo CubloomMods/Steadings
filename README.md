@@ -31,6 +31,8 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 
    Give the **anchor** a position where players must dig or blow up to destroy the landmark, see [Anchor](docs/guide/anchor.md). To give a chest loot, list its position, see [Loot](docs/guide/loot.md#loot).
 2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
+
+   To use a building another mod ships instead, name its id, see [Templates from installed mods](docs/guide/landmarks.md#templates-from-installed-mods).
 3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`.
 
    Template paths use lower case letters, digits, `_`, `-`, `.` and `/`.

@@ -16,6 +16,11 @@
 - `loot` entries give a `table` and container positions; renamed chests no longer count.
 - The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
 - Worlds and landmark files made with 0.3.0 are not supported: rewrite your files and use new worlds.
+- A resident's death forces a save only when its landmark has reactions, and only Steadings' data.
+
+### Fixed
+- One unreadable saved landmark no longer loses the state of the others.
+- A landmark or loot table that fails to load no longer crashes the server.
 
 ## 0.3.0 - 2026-12-25
 

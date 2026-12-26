@@ -71,6 +71,7 @@ One landmark can look different from place to place:
 - One template is placed. A structure assembled from jigsaw pieces gives only the piece you name.
 - It is checked when a server starts. A missing mod, or a position outside the building, keeps the landmark from generating, and the log says why. The `steadings.validate` run and `/steadings validate` report it too.
 - Loot tables already in its containers stay, unless you give that position another one.
+- Entities saved in the template appear with the building, as Minecraft places them. They are not residents: no settings, respawning or reactions.
 
 ### Where it generates
 A landmark is centred on its chunk. A spot Minecraft offers is left empty when:

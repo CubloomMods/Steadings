@@ -7,10 +7,11 @@ Steadings is a data-driven framework for inhabited landmarks, for modpack creato
 ## What it does
 
 - Generates the landmarks a creator configures, from their templates and settings, with weighted variants, terrain suitability and spacing.
-- Fills marked containers from loot tables.
+- Uses templates the creator saved, or ones an installed mod or datapack ships.
+- Places residents, loot and the anchor by position, and fills the containers from loot tables.
 - Gives each landmark a persistent identity, dimension, location and anchor.
 - Destroys a landmark when its anchor is removed: it leaves Steadings' location results and residents stop respawning. Living residents stay.
-- Lets the anchor be any block, with its own behaviour.
+- Lets the anchor be any block in one piece, or keeps the building's own, with its own behaviour.
 - Lets residents respawn, and optionally sets their home area, combat mode, protection and loot.
 - Reacts to attacked, died and destroyed events as configured, with standing for each player and landmark.
 - Offers an optional API that other mods can use to find landmarks.
@@ -21,7 +22,7 @@ Steadings is a data-driven framework for inhabited landmarks, for modpack creato
 - There is no aggressive mode. Protection prevents damage, not targeting.
 - Native `/locate` and other mods' compasses are not promised to skip destroyed landmarks.
 - Chunks are not force-loaded.
-- Version 0.3.0 may break 0.2.0 configuration and world generation. No migration is provided.
+- A new version may break the configuration and worlds of an older one. No migration is provided.
 
 ## Not planned
 
