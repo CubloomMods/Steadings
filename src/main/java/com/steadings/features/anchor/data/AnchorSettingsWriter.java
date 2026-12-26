@@ -7,6 +7,7 @@ import java.util.Locale;
 
 /** Writes anchor settings in the form {@link AnchorSettingsParser#saved} reads back. */
 public final class AnchorSettingsWriter {
+    /** No instances: only static members. */
     private AnchorSettingsWriter() {}
 
     /**

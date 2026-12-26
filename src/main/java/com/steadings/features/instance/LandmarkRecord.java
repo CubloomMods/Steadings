@@ -12,18 +12,34 @@ import java.util.Optional;
  * Minecraft starts a structure at most once in a chunk. Destruction is permanent.
  */
 public final class LandmarkRecord {
+    /** The structure id of the landmark. */
     private final String type;
+
+    /** The chunk its structure starts in. */
     private final long startChunk;
+
+    /** Where the landmark is. */
     private Point position;
+
+    /** The block whose loss destroys it, when it has one. */
     private Optional<Point> anchor;
+
+    /** Its resident slots. */
     private final List<ResidentSlot> slots;
+
+    /** Whether it was destroyed. */
     private boolean destroyed;
+
+    /** The anchor with settings, when it has one. */
     private Optional<RealAnchor> real = Optional.empty();
+
+    /** What it does about what happens to it. */
     private final Reactions reactions;
 
     /** The template it was built from, if known. */
     private Optional<String> template = Optional.empty();
 
+    /** Its standing, used marks, cooldowns and reinforcements. */
     private final LandmarkMemory memory = new LandmarkMemory();
 
     /** A landmark as generated or as read back from the save. */

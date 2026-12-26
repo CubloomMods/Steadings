@@ -5,19 +5,28 @@ package com.steadings.features.resident.domain;
  * ticks.
  */
 public final class Progress {
+    /** Ticks between two judgements. */
     private final int window;
+
+    /** The least blocks to move in that time. */
     private final double least;
 
+    /** Ticks since the last judgement. */
     private int ticks;
+
+    /** Whether a place to measure from has been taken. */
     private boolean started;
+
+    /** Where the last judgement was, along x. */
     private double x;
+
+    /** Where the last judgement was, along y. */
     private double y;
+
+    /** Where the last judgement was, along z. */
     private double z;
 
-    /**
-     * @param window ticks between two judgements
-     * @param least blocks it has to move in that time
-     */
+    /** Judges every window ticks whether something moved at least the given blocks. */
     public Progress(int window, double least) {
         this.window = window;
         this.least = least;

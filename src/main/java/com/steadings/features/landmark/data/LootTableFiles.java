@@ -25,12 +25,15 @@ import java.util.stream.Stream;
  * accepts the contents is known when the server starts.
  */
 final class LootTableFiles {
+    /** Checks that a file holds JSON. */
     private static final Gson GSON = new Gson();
 
+    /** No instances: only static members. */
     private LootTableFiles() {}
 
     /**
-     * @return the usable files by their path below the folder, without ".json"
+     * Reads the loot tables and returns the usable ones by their path below the folder, without
+     * ".json".
      */
     static Map<String, byte[]> read(Path directory, List<String> problems) {
         Map<String, byte[]> tables = new LinkedHashMap<>();

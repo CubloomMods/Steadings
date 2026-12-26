@@ -21,11 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
-/**
- * Runs the rules for one event: first records everything they will change, saves it if something
- * must not happen twice, and only then acts. Rules run in the order the creator wrote them, and all
- * of them see the standing from before the event. Nothing is retried.
- */
+/** Matches a landmark's rules against an event and runs what fires. */
 public final class RunReactionsUseCase {
 
     /** Matches the rules of one event, records what they change, saves it and then acts. */
@@ -135,6 +131,7 @@ public final class RunReactionsUseCase {
         return new RuleMark(key, scope == Scope.PLAYER ? trigger.player() : Optional.empty());
     }
 
+    /** The step that changes the responsible player's standing, when there is one. */
     private static Optional<Step> favor(
             FavorAction favor, Limits limits, LandmarkMemory memory, Trigger trigger) {
         return trigger.player()

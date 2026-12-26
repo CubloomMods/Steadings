@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
  * world.
  */
 public final class RealAnchorLookup {
+    /** No instances: only static members. */
     private RealAnchorLookup() {}
 
     /** Whether either side knows of any real anchor. */
@@ -19,8 +20,8 @@ public final class RealAnchorLookup {
     }
 
     /**
-     * @return what its landmark asks of it, null for none there, which is found out quickly while
-     *     there is none anywhere
+     * What the anchor here is asked to be, or null for none; quick while there is no anchor
+     * anywhere.
      */
     public static AnchorSettings at(BlockGetter getter, BlockPos pos) {
         if (!anywhere()) return null;

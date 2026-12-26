@@ -15,5 +15,6 @@ public final class QuicksandConstants {
     /** What catches a falling thing: a block a little short of full height. */
     public static final VoxelShape CUSHION = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.9F, 1.0);
 
+    /** No instances: only static members. */
     private QuicksandConstants() {}
 }

@@ -19,15 +19,25 @@ import net.minecraft.world.phys.AABB;
 /** Brings reinforcements to one landmark for one event, within its limits. */
 final class ReinforcementSpawn {
 
+    /** The running server. */
     final MinecraftServer server;
+
+    /** The landmark's dimension. */
     final ServerLevel level;
+
+    /** The dimension's landmark state. */
     final LandmarkSavedData data;
+
+    /** The landmark. */
     final LandmarkRecord record;
+
+    /** The event being answered. */
     final LandmarkEvent event;
 
     /** The places to try, shared between events so each area is sorted once. */
     final SpawnOrder order;
 
+    /** Applies the limits to a spawn action. */
     private final SpawnReinforcementsUseCase spawnReinforcements = new SpawnReinforcementsUseCase();
 
     /** Where those of every action of this event will stand: all are placed before any is added. */

@@ -15,6 +15,7 @@ import net.minecraft.world.level.material.FluidState;
  * block change of a loaded chunk, though not in world generation and without saying who did it.
  */
 public final class AnchorBlock extends Block {
+    /** Told when an anchor block is removed. */
     private final AnchorRemovals events;
 
     /** An anchor block that reports its removal to the given events. */

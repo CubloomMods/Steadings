@@ -59,9 +59,11 @@ public final class Steadings {
     /** The mod's one logger. */
     public static final Logger LOG = LoggerFactory.getLogger("Steadings");
 
+    /** Registers the mod's structure pool element types. */
     private static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =
             DeferredRegister.create(Registries.STRUCTURE_POOL_ELEMENT, MOD_ID);
 
+    /** Registers the landmark structure type. */
     private static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES =
             DeferredRegister.create(Registries.STRUCTURE_TYPE, MOD_ID);
 
@@ -79,6 +81,7 @@ public final class Steadings {
             RESIDENT_ELEMENT =
                     POOL_ELEMENTS.register("resident_element", () -> () -> ResidentElement.CODEC);
 
+    /** Registers the structure processors. */
     private static final DeferredRegister<StructureProcessorType<?>> PROCESSORS =
             DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, MOD_ID);
 
@@ -97,9 +100,13 @@ public final class Steadings {
                     StructureProcessorType<?>, StructureProcessorType<AnchorProcessor>>
             ANCHOR_PROCESSOR = PROCESSORS.register("anchor", () -> () -> AnchorProcessor.CODEC);
 
+    /** Registers the anchor block. */
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
+
+    /** Registers the anchor item. */
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
+    /** Answers landmark events. */
     private static final ReactionRunner REACTIONS = new ReactionRunner();
 
     /** What happens to landmarks, handed to their reactions. */
@@ -122,6 +129,7 @@ public final class Steadings {
                             .pushReaction(PushReaction.BLOCK)
                             .noLootTable());
 
+    /** The anchor block as an item. */
     private static final DeferredItem<BlockItem> ANCHOR_ITEM =
             ITEMS.registerSimpleBlockItem(ANCHOR);
 

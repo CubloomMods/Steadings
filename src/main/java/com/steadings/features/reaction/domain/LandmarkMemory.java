@@ -9,15 +9,19 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
-/**
- * What one generated landmark remembers for its reactions: standing, what has fired for good, what
- * is cooling down and whom it brought in.
- */
+/** What a landmark remembers about players and reinforcements. */
 public final class LandmarkMemory {
 
+    /** Each player's standing. */
     private final Map<UUID, Integer> standings = new LinkedHashMap<>();
+
+    /** The once-only marks already used. */
     private final Set<RuleMark> used = new LinkedHashSet<>();
+
+    /** The game time each cooldown ends. */
     private final Map<RuleMark, Long> cooling = new LinkedHashMap<>();
+
+    /** The reinforcements alive or about to arrive, by entity. */
     private final Map<UUID, Reinforcement> brought = new LinkedHashMap<>();
 
     /** A player's standing with this landmark, 0 at first. */
@@ -112,16 +116,12 @@ public final class LandmarkMemory {
         return (int) brought.values().stream().filter(one -> one.group().equals(group)).count();
     }
 
-    /**
-     * @return how many of this action's may still be brought
-     */
+    /** How many of this spawn action's may still be brought within both limits. */
     public int room(String group, int maxAlive, int landmarkLimit) {
         return Math.max(0, Math.min(maxAlive - countOf(group), landmarkLimit - brought.size()));
     }
 
-    /**
-     * @return puts everything back as it is now, for when what follows could not be saved
-     */
+    /** Returns a way to put everything back as it is now, for when what follows cannot be saved. */
     public Runnable restorePoint() {
         Map<UUID, Integer> standingsNow = new LinkedHashMap<>(standings);
         Set<RuleMark> usedNow = used();

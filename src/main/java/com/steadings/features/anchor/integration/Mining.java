@@ -13,6 +13,7 @@ import net.neoforged.neoforge.event.EventHooks;
 /** How a landmark's {@code hardness} and {@code tool} change the mining of its anchor. */
 public final class Mining {
 
+    /** No instances: only static members. */
     private Mining() {}
 
     /**

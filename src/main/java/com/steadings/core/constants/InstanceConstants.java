@@ -50,5 +50,6 @@ public final class InstanceConstants {
     public static final List<String> COPPER_AGES =
             List.of("waxed_", "exposed_", "weathered_", "oxidized_");
 
+    /** No instances: only static members. */
     private InstanceConstants() {}
 }

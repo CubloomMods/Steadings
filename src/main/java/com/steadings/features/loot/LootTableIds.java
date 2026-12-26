@@ -10,6 +10,7 @@ import java.util.Optional;
  */
 public final class LootTableIds {
 
+    /** No instances: only static members. */
     private LootTableIds() {}
 
     /**

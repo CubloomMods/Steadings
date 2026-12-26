@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * when read, so breaking it unopened loses the loot.
  */
 public final class LootContainers {
+    /** No instances: only static members. */
     private LootContainers() {}
 
     /** Whether this block can be given a loot table. Hoppers and crafters are refused. */

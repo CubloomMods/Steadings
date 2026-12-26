@@ -26,6 +26,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * of another mod that is missing is only reported.
  */
 final class LootStartupCheck {
+    /** No instances: only static members. */
     private LootStartupCheck() {}
 
     /**
@@ -56,9 +57,7 @@ final class LootStartupCheck {
                 .forEach((name, blocks) -> container("Landmark '" + id + "'", name, blocks));
     }
 
-    /**
-     * @param withoutIt what happens without a table of another mod
-     */
+    /** Warns about one loot table that does not exist, saying what happens without it. */
     private static void table(
             MinecraftServer server, String id, String where, String table, String withoutIt) {
         ResourceKey<LootTable> key =

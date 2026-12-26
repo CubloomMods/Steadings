@@ -38,5 +38,6 @@ public final class GenerationConstants {
     /** The widest margin a landmark file may ask lakes to keep. */
     public static final int MAX_LAKE_MARGIN = 16;
 
+    /** No instances: only static members. */
     private GenerationConstants() {}
 }

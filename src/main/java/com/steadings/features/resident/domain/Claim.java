@@ -2,16 +2,12 @@ package com.steadings.features.resident.domain;
 
 import java.util.Optional;
 
-/**
- * Remembers what was last put into a place that others write to as well, such as a brain memory, so
- * that only that is taken out again. The very object counts, not an equal one.
- */
+/** Remembers the value one caller last wrote. */
 public final class Claim<T> {
+    /** The value last written, if any. */
     private Optional<T> written = Optional.empty();
 
-    /**
-     * @return the value, to be written
-     */
+    /** Records a value as written and returns it to be written. */
     public T claim(T value) {
         written = Optional.of(value);
         return value;

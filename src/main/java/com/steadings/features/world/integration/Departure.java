@@ -12,6 +12,7 @@ import net.minecraft.world.entity.npc.Villager;
  * goes with it.
  */
 public final class Departure {
+    /** No instances: only static members. */
     private Departure() {}
 
     /**

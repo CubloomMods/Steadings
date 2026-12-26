@@ -13,8 +13,13 @@ import java.util.UUID;
  */
 public final class RealAnchor {
 
+    /** What the anchor is asked to be. */
     private final AnchorSettings settings;
+
+    /** The block that is there now. */
     private String block;
+
+    /** The falling entity it became, while it falls. */
     private Optional<UUID> falling;
 
     /**
@@ -26,7 +31,10 @@ public final class RealAnchor {
     /** The block state still to be checked once, after world generation is done with the spot. */
     private Optional<String> unplaced = Optional.empty();
 
+    /** Where that entity was last seen. */
     private Optional<Point> fallingAt;
+
+    /** How many ticks it has been missing from a loaded place. */
     private int missing;
 
     /** An anchor that is an ordinary block, with where it is falling when it is. */

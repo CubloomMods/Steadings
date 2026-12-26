@@ -1,6 +1,6 @@
 package com.steadings.features.reaction.domain;
 
-/**
- * @param amount added to the responsible player's standing
- */
-public record FavorAction(int amount) implements Action {}
+/** Changes the responsible player's standing. */
+public record FavorAction(
+        /** Added to the responsible player's standing. */
+        int amount) implements Action {}

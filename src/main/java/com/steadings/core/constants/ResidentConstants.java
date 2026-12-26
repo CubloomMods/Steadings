@@ -87,5 +87,6 @@ public final class ResidentConstants {
     /** What a resident slot may be called. */
     public static final Pattern SLOT_NAME = Pattern.compile("[a-z0-9_]+");
 
+    /** No instances: only static members. */
     private ResidentConstants() {}
 }

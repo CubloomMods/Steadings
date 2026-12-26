@@ -28,8 +28,13 @@ import net.minecraft.world.entity.player.Player;
  */
 public final class GrudgeAttackGoal extends Goal {
 
+    /** The resident that may attack. */
     private final Mob mob;
+
+    /** The grudges of its slot. */
     private final Supplier<List<Grudge>> grudges;
+
+    /** Whether its policy lets it act now. */
     private final BooleanSupplier mayAct;
 
     /** The player being chased now. */
@@ -72,6 +77,7 @@ public final class GrudgeAttackGoal extends Goal {
                 GRUDGE_PRIORITY, new GrudgeAttackGoal(mob, () -> grudge, () -> true, LEAST_RANGE));
     }
 
+    /** The attack grudge against a player, if any. */
     private Optional<Grudge> grudge(Player player) {
         return grudges.get().stream()
                 .filter(grudge -> grudge.player().equals(player.getUUID()))

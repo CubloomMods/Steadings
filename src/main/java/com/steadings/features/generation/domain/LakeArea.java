@@ -6,18 +6,22 @@ import static com.steadings.core.constants.GenerationConstants.LAKE_WIDTH;
 
 /** The blocks Minecraft's lake feature may change, worked out from the place it is asked at. */
 public record LakeArea(int x, int y, int z) {
+    /** The westmost block the lake may change. */
     public int minX() {
         return x;
     }
 
+    /** The eastmost block the lake may change. */
     public int maxX() {
         return x + LAKE_WIDTH - 1;
     }
 
+    /** The northmost block the lake may change. */
     public int minZ() {
         return z;
     }
 
+    /** The southmost block the lake may change. */
     public int maxZ() {
         return z + LAKE_WIDTH - 1;
     }

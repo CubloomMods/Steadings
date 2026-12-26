@@ -102,5 +102,6 @@ public final class ReactionConstants {
     /** A player name that is safe to put into a command. */
     public static final Pattern SAFE_PLAYER_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
 
+    /** No instances: only static members. */
     private ReactionConstants() {}
 }

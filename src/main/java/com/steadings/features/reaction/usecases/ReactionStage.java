@@ -14,16 +14,12 @@ public interface ReactionStage {
      */
     Optional<Step> prepare(String place, Action action);
 
-    /**
-     * @return puts back whatever the steps' recording changes, apart from the landmark's memory
-     */
+    /** Returns a way to undo what the steps record, apart from the landmark's memory. */
     Runnable restorePoint();
 
     /** Marks the landmark's state as changed. */
     void changed();
 
-    /**
-     * @return whether the landmark's state is on disk now
-     */
+    /** Saves the landmark's state and returns whether it is on disk now. */
     boolean save();
 }

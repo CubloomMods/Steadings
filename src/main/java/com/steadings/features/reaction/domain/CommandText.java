@@ -11,6 +11,7 @@ import java.util.regex.Matcher;
 /** The placeholders of a reaction command. */
 public final class CommandText {
 
+    /** No instances: only static members. */
     private CommandText() {}
 
     /** Whether the command uses the player's name. */

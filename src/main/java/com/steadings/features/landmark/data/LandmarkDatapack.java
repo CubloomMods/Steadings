@@ -28,13 +28,13 @@ import java.util.TreeMap;
  * format.
  */
 public final class LandmarkDatapack {
+    /** Writes the JSON of the generated files. */
     private static final Gson GSON = new Gson();
 
+    /** No instances: only static members. */
     private LandmarkDatapack() {}
 
-    /**
-     * @return file contents by their path under data/&lt;namespace&gt;/
-     */
+    /** The datapack files of the loaded landmarks, by path under the namespace's data folder. */
     public static Map<String, byte[]> files(String namespace, LandmarkSnapshot snapshot) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         // Minecraft's folder is "loot_table", whatever the config folder is called.
@@ -53,6 +53,7 @@ public final class LandmarkDatapack {
         return files;
     }
 
+    /** A JSON object as file bytes. */
     private static byte[] json(JsonObject object) {
         return GSON.toJson(object).getBytes(StandardCharsets.UTF_8);
     }
@@ -118,6 +119,7 @@ public final class LandmarkDatapack {
         return position;
     }
 
+    /** A resident as the structure file writes it. */
     private static JsonObject resident(Resident resident) {
         JsonObject object = new JsonObject();
         object.addProperty("entity", resident.entity());
@@ -161,6 +163,7 @@ public final class LandmarkDatapack {
             resident.addProperty("fleeSpeed", manner.fleeSpeed());
     }
 
+    /** The lower-case name a file uses for an enum value. */
     private static String name(Enum<?> value) {
         return value.name().toLowerCase(Locale.ROOT);
     }
@@ -209,6 +212,7 @@ public final class LandmarkDatapack {
         };
     }
 
+    /** The structure set that places one landmark. */
     private static JsonObject set(String namespace, Landmark landmark) {
         JsonObject entry = new JsonObject();
         entry.addProperty("structure", namespace + ":" + landmark.id());

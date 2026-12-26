@@ -20,11 +20,12 @@ import net.minecraft.world.level.block.Rotation;
  * otherwise as the game would spawn it.
  */
 final class ResidentSpawner {
+    /** No instances: only static members. */
     private ResidentSpawner() {}
 
     /**
-     * @return the resident now in the world, or empty when the game, a mod or the definition would
-     *     not allow it
+     * Places a slot's resident, or returns empty when the game, a mod or the definition does not
+     * allow it.
      */
     static Optional<Entity> spawn(ServerLevel level, ResidentSlot slot, CompoundTag tag) {
         BlockPos pos = LandmarkSavedData.blockPos(slot.position());

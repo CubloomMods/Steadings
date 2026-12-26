@@ -16,11 +16,19 @@ import net.minecraft.server.packs.resources.IoSupplier;
 
 /** A datapack held in memory: the files of one snapshot under one namespace. */
 public final class LandmarkPackResources extends AbstractPackResources {
+    /** The namespace the files are under. */
     private final String namespace;
+
+    /** The pack.mcmeta bytes. */
     private final byte[] metadata;
+
+    /** The pack's data files by path. */
     private final Map<String, byte[]> files;
+
+    /** The landmarks the pack was made from, when it was made from a snapshot. */
     private final Optional<LandmarkSnapshot> snapshot;
 
+    /** A pack holding these files in memory. */
     private LandmarkPackResources(
             PackLocationInfo location,
             String namespace,
@@ -95,6 +103,7 @@ public final class LandmarkPackResources extends AbstractPackResources {
     @Override
     public void close() {}
 
+    /** Serves bytes as a pack file. */
     private static IoSupplier<InputStream> supplier(byte[] bytes) {
         return () -> new ByteArrayInputStream(bytes);
     }

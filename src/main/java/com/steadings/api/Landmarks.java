@@ -16,6 +16,7 @@ import net.minecraft.world.level.ChunkPos;
  * unexplored land, use Minecraft's own structure search and then ask for the status.
  */
 public final class Landmarks {
+    /** No instances: only static members. */
     private Landmarks() {}
 
     /**
@@ -46,6 +47,7 @@ public final class Landmarks {
                 .orElse(LandmarkStatus.UNKNOWN);
     }
 
+    /** Turns one stored landmark into what other mods are told about it. */
     private static LandmarkInfo info(
             ServerLevel level, ResourceLocation type, LandmarkRecord record) {
         return new LandmarkInfo(

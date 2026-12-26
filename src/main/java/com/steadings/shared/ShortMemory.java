@@ -10,12 +10,13 @@ import java.util.Optional;
  */
 public final class ShortMemory<K, V> {
 
+    /** The values noted, by key. */
     private final Map<K, NotedValue<V>> noted = new HashMap<>();
+
+    /** How long a value is kept, in ticks. */
     private final long ticks;
 
-    /**
-     * @param ticks how long after it was noted a value is still given
-     */
+    /** Keeps values for this many ticks after they are noted. */
     public ShortMemory(long ticks) {
         this.ticks = ticks;
     }

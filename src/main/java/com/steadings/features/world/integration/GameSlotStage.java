@@ -10,8 +10,13 @@ import net.minecraft.world.level.ChunkPos;
 
 /** The game's side of one slot. */
 final class GameSlotStage implements SlotStage {
+    /** The dimension of the slot. */
     private final ServerLevel level;
+
+    /** The slot and its landmark. */
     private final SlotRef ref;
+
+    /** The resident just spawned, if any. */
     private Optional<Entity> spawned = Optional.empty();
 
     /** Works on one slot in one dimension. */

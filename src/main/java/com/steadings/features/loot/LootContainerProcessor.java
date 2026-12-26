@@ -30,9 +30,7 @@ public final class LootContainerProcessor extends StructureProcessor {
     /** The table of each container, by its position in the template. */
     private final Map<BlockPos, ResourceLocation> containers;
 
-    /**
-     * @param containers loot table ids by position in the template
-     */
+    /** Fills the containers at these template positions with these loot tables. */
     public LootContainerProcessor(Map<BlockPos, ResourceLocation> containers) {
         this.containers = Map.copyOf(containers);
     }

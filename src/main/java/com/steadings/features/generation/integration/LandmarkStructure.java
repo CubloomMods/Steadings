@@ -99,15 +99,34 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.lakeMargin))
                             .apply(i, LandmarkStructure::new));
 
+    /** The buildings it can generate as. */
     private final List<BuildingVariant> variants;
+
+    /** Who lives there, by slot name. */
     private final Map<String, Resident> residents;
+
+    /** The surface it stands on, when it follows one. */
     private final Optional<Heightmap.Types> heightmap;
+
+    /** How far up or down it is moved from that surface. */
     private final int yOffset;
+
+    /** How uneven the ground under it may be. */
     private final int maxHeightDifference;
+
+    /** Whether it may stand on water or lava. */
     private final boolean allowWater;
+
+    /** The least chunks to a different landmark's start. */
     private final int minDistance;
+
+    /** The loot table of each named container. */
     private final Map<String, ResourceLocation> loot;
+
+    /** The reaction rules as the text they are saved as. */
     private final String reactions;
+
+    /** The anchor settings as the text they are saved as. */
     private final String anchor;
 
     /** The one way it is turned, or empty when drawn for each place. */
@@ -119,6 +138,7 @@ public final class LandmarkStructure extends Structure {
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
+    /** Builds a landmark structure from what its world generation file says. */
     private LandmarkStructure(
             StructureSettings settings,
             List<BuildingVariant> variants,
@@ -211,6 +231,7 @@ public final class LandmarkStructure extends Structure {
         return attempt;
     }
 
+    /** The height memory of the dimension being generated. */
     private static Heights<Heightmap.Types> heights(GenerationContext context) {
         return HEIGHTS.computeIfAbsent(
                 context.randomState(), state -> new Heights<>(MAX_KNOWN_HEIGHTS));
@@ -305,6 +326,7 @@ public final class LandmarkStructure extends Structure {
                         JigsawStructure.DEFAULT_LIQUID_SETTINGS));
     }
 
+    /** The ground height of one column, worked out once. */
     private static int ground(
             Heights<Heightmap.Types> heights,
             GenerationContext context,
@@ -325,6 +347,7 @@ public final class LandmarkStructure extends Structure {
                                         context.randomState()));
     }
 
+    /** The building this landmark would put in a chunk. */
     private BuildingDraw draw(GenerationContext context, String id, ChunkPos chunk) {
         BuildingVariant variant = variant(context, id, chunk);
         int turns = PlacementDraw.quarterTurns(quarterTurns, context.seed(), id, chunk.x, chunk.z);
@@ -352,11 +375,13 @@ public final class LandmarkStructure extends Structure {
         return tables;
     }
 
+    /** The variant drawn for a chunk. */
     private BuildingVariant variant(GenerationContext context, String id, ChunkPos chunk) {
         return PlacementDraw.variant(
                 context.seed(), id, chunk.x, chunk.z, variants, BuildingVariant::weight);
     }
 
+    /** The ground a building covers when centred on a chunk. */
     private static Footprint footprint(ChunkPos chunk, Vec3i size, int turns) {
         return Footprint.centred(
                 chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), size.getX(), size.getZ(), turns);
@@ -428,6 +453,7 @@ public final class LandmarkStructure extends Structure {
                 });
     }
 
+    /** The heights a building takes up. */
     private static Span span(GenerationSite site) {
         BoundingBox box = site.piece().getBoundingBox();
         return new Span(box.minY(), box.maxY());
@@ -479,6 +505,7 @@ public final class LandmarkStructure extends Structure {
                 });
     }
 
+    /** The same generation context, asked about another structure and chunk. */
     private static GenerationContext at(
             GenerationContext context, Structure structure, ChunkPos chunk) {
         return new GenerationContext(

@@ -42,6 +42,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  */
 final class ResidentPolicies {
 
+    /** No instances: only static members. */
     private ResidentPolicies() {}
 
     /** Listens for what a resident's policy changes. */
@@ -214,6 +215,7 @@ final class ResidentPolicies {
         if (dropsNothing(event.getEntity())) event.setCanceled(true);
     }
 
+    /** Whether the landmark says this resident drops nothing. */
     private static boolean dropsNothing(Entity entity) {
         return ResidentLifecycle.held(entity)
                 .filter(held -> !held.slot().resident().policy().dropLoot())

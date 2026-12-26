@@ -21,14 +21,13 @@ public record LoadedLandmark(
                                         Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
     }
 
-    /**
-     * @return the bytes by template file name
-     */
+    /** A copy of the template files' bytes, by file name. */
     @Override
     public Map<String, byte[]> templates() {
         return copy(templates);
     }
 
+    /** Copies the templates and their bytes. */
     private static Map<String, byte[]> copy(Map<String, byte[]> templates) {
         return templates.entrySet().stream()
                 .collect(

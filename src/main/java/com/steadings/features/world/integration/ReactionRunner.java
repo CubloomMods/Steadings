@@ -12,8 +12,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
-/** Carries out a landmark's reactions to an event. Server thread only; loads no chunk. */
+/** Answers landmark events with the landmark's reactions. */
 public final class ReactionRunner {
+    /** The game-free rules of reactions. */
     private final RunReactionsUseCase runReactions = new RunReactionsUseCase();
 
     /** The places reinforcements are tried at, kept between events. */

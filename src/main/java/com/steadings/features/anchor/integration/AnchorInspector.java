@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
  */
 public final class AnchorInspector {
 
+    /** No instances: only static members. */
     private AnchorInspector() {}
 
     /**

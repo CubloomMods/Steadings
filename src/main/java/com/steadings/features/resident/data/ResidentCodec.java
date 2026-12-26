@@ -21,6 +21,7 @@ import net.minecraft.util.ExtraCodecs;
  * landmark file.
  */
 public final class ResidentCodec {
+    /** The set of protections as it is saved. */
     private static final Codec<Set<Protection>> PROTECTIONS =
             named(Protection.class)
                     .listOf()
@@ -51,6 +52,7 @@ public final class ResidentCodec {
                                             .forGetter(Manner::fleeSpeed))
                             .apply(i, Manner::new));
 
+    /** How a resident's policy is saved. */
     private static final MapCodec<ResidentPolicy> POLICY =
             RecordCodecBuilder.mapCodec(i ->
                     i.group(
@@ -87,8 +89,10 @@ public final class ResidentCodec {
                                     (entity, nbt, respawn, policy) ->
                                             new Resident(entity.toString(), nbt, respawn, policy)));
 
+    /** No instances: only static members. */
     private ResidentCodec() {}
 
+    /** Saves an enum value by its lower-case name. */
     private static <E extends Enum<E>> Codec<E> named(Class<E> type) {
         return Codec.STRING.comapFlatMap(
                 name ->

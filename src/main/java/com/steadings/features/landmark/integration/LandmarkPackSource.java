@@ -22,9 +22,16 @@ import net.minecraft.server.packs.repository.RepositorySource;
  * while generating, and /reload changes nothing.
  */
 public final class LandmarkPackSource implements RepositorySource {
+    /** The namespace of the generated files. */
     private final String namespace;
+
+    /** The mod version the pack declares. */
     private final String version;
+
+    /** Reads the config folder. */
     private final Supplier<LandmarkSnapshot> loader;
+
+    /** What was read, null until the pack is first opened. */
     private LandmarkSnapshot snapshot;
 
     /** Offers the landmarks that {@code loader} reads as a datapack. */

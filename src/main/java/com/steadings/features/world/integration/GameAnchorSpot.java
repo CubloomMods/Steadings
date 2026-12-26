@@ -11,10 +11,19 @@ import net.minecraft.world.level.block.Blocks;
 
 /** The game's side of one real anchor's place. */
 final class GameAnchorSpot implements AnchorSpot {
+    /** The watcher this place belongs to. */
     private final RealAnchors anchors;
+
+    /** The dimension of the anchor. */
     private final ServerLevel level;
+
+    /** The dimension's landmark state. */
     private final LandmarkSavedData data;
+
+    /** Where the anchor is. */
     private final BlockPos pos;
+
+    /** What the landmark records about it. */
     private final RealAnchor real;
 
     /** The place of one real anchor, watched by these anchors. */

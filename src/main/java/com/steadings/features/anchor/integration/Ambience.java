@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
  */
 public final class Ambience {
 
+    /** No instances: only static members. */
     private Ambience() {}
 
     /** Shows the anchor's particles and now and then plays its ambient sound. Client only. */

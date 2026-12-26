@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The places around a centre where a reinforcement may appear, in the order they are tried. */
+/** The places to try around a centre, nearest first, sorted once for each area. */
 public final class SpawnOrder {
     /** Orders already worked out; a landmark file's bounds allow only a few hundred. */
     private final Map<Long, List<Point>> known = new HashMap<>();

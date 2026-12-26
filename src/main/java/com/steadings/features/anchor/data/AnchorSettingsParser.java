@@ -40,6 +40,7 @@ import java.util.regex.Pattern;
  */
 public final class AnchorSettingsParser {
 
+    /** No instances: only static members. */
     private AnchorSettingsParser() {}
 
     /** Says that a field does nothing, and what took its place when something did. */
@@ -52,10 +53,7 @@ public final class AnchorSettingsParser {
         return "anchor: unknown field \"" + field + "\" is ignored";
     }
 
-    /**
-     * @param problems gets a message for every unknown field
-     * @throws IllegalArgumentException for a value that cannot be meant
-     */
+    /** Reads and checks an anchor's settings, reporting what it does not know. */
     public static AnchorSettings parse(JsonElement value, Consumer<String> problems) {
         if (!value.isJsonObject()) {
             throw FailureException.invalid(
@@ -165,6 +163,7 @@ public final class AnchorSettingsParser {
         return Optional.of(new Contact(type, damage, seconds));
     }
 
+    /** The word a landmark file uses for a side. */
     private static String name(Side side) {
         return side.name().toLowerCase(Locale.ROOT);
     }
@@ -248,6 +247,7 @@ public final class AnchorSettingsParser {
         return Optional.of(value.getAsBoolean());
     }
 
+    /** Whether a JSON value is a number. */
     private static boolean isNumber(JsonElement value) {
         return value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber();
     }

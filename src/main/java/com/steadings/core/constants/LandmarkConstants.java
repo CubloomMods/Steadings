@@ -156,5 +156,6 @@ public final class LandmarkConstants {
     /** The size assumed where no real template is read: the largest a landmark can be. */
     public static final Point ANY_SIZE = new Point(MAX_WIDTH, MAX_HEIGHT, MAX_WIDTH);
 
+    /** No instances: only static members. */
     private LandmarkConstants() {}
 }

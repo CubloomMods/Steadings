@@ -17,12 +17,16 @@ import java.util.UUID;
  */
 public final class ResidentSlot {
 
+    /** The slot's name. */
     private final String name;
 
     /** The block the resident spawns in and calls home. */
     private final Point position;
 
+    /** The quarter turns of its building. */
     private final int rotation;
+
+    /** Who stands here. */
     private final Resident resident;
 
     /**
@@ -30,8 +34,13 @@ public final class ResidentSlot {
      */
     private Optional<UUID> occupant;
 
+    /** Whether its resident is alive. */
     private boolean alive;
+
+    /** The game time the next one is due. */
     private long due;
+
+    /** Whether a reaction closed the slot for good. */
     private boolean departed;
 
     /** One per player: the newest wins. */
@@ -121,7 +130,7 @@ public final class ResidentSlot {
     }
 
     /**
-     * @return whether this was the death of the one standing here
+     * Frees the slot when its occupant died, and returns whether this was the one standing here.
      */
     public boolean died(UUID who, long now, boolean mayRespawn) {
         if (!alive || !occupant.equals(Optional.of(who))) return false;
@@ -179,9 +188,7 @@ public final class ResidentSlot {
         due = NOTHING_DUE;
     }
 
-    /**
-     * @return puts back what reactions can change, for when it could not be saved
-     */
+    /** Returns a way to put back what reactions change, for when it cannot be saved. */
     public Runnable restorePoint() {
         Map<UUID, Grudge> grudgesNow = new LinkedHashMap<>(grudges);
         boolean departedNow = departed;
@@ -201,6 +208,7 @@ public final class ResidentSlot {
         due = NOTHING_DUE;
     }
 
+    /** The time the next resident is due after a death. */
     private long afterDelay(long now) {
         return resident.respawnSeconds()
                 .map(seconds -> now + seconds * TICKS_PER_SECOND)

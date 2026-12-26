@@ -22,10 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Makes a real quicksand anchor give way. A block state does not know where it is, so the question
- * is asked by position, and at once answered as usual when there is no quicksand at all.
- */
+/** Gives a real anchor's block the shape and behaviour its landmark asks for. */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseMixin {
     /** Lets an entity sink into an anchor that says so. */

@@ -6,7 +6,7 @@ import com.steadings.features.resident.domain.ResidentSlot;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Puts a resident into a slot that waits for one. */
+/** Fills a resident slot that is due. */
 public final class FillSlotUseCase {
     /**
      * Spawns when the slot is due and its chunk and entities are loaded. A stale slot or an

@@ -29,15 +29,34 @@ import net.minecraft.world.phys.AABB;
 
 /** The game's side of one spawn action. */
 final class GameReinforcementStage implements ReinforcementStage {
+    /** The running server. */
     private final MinecraftServer server;
+
+    /** The landmark's dimension. */
     private final ServerLevel level;
+
+    /** The dimension's landmark state. */
     private final LandmarkSavedData data;
+
+    /** The landmark. */
     private final LandmarkRecord record;
+
+    /** The event being answered. */
     private final LandmarkEvent event;
+
+    /** The places to try. */
     private final SpawnOrder order;
+
+    /** Where those already placed will stand. */
     private final List<AABB> planned;
+
+    /** Names the spawn action among the landmark's. */
     private final String group;
+
+    /** What to bring. */
     private final SpawnAction spawn;
+
+    /** The player they are sent after. */
     private final Optional<UUID> target;
 
     /** Works on one spawn action of one landmark's event. */

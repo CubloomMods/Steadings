@@ -34,6 +34,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * repeated; without reactions the mark waits for Minecraft's next save.
  */
 public final class LandmarkEvents implements AnchorRemovals {
+    /** The events waiting to be delivered. */
     private final PendingEvents pending = new PendingEvents();
 
     /**
@@ -42,6 +43,7 @@ public final class LandmarkEvents implements AnchorRemovals {
      */
     private final Map<GlobalPos, UUID> removing = new HashMap<>();
 
+    /** Who answers each event. */
     private final BiConsumer<MinecraftServer, LandmarkEvent> consumer;
 
     /** Events that are handed to {@code consumer} on the server thread. */
@@ -137,6 +139,7 @@ public final class LandmarkEvents implements AnchorRemovals {
         }
     }
 
+    /** Delivers the events of the tick. */
     private void tick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         List<LandmarkEvent> due =

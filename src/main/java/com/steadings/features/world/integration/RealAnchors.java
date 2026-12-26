@@ -71,9 +71,13 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * was responsible, follow it when it falls and add what its landmark asks of it.
  */
 public final class RealAnchors {
+    /** Checks that an anchor's block is still allowed. */
     private final CheckRealAnchorUseCase checkRealAnchor = new CheckRealAnchorUseCase();
+
+    /** Settles an anchor that fell and came down. */
     private final SettleFallenAnchorUseCase settleFallenAnchor = new SettleFallenAnchorUseCase();
 
+    /** Where landmark events go. */
     private final LandmarkEvents events;
 
     /** Who broke or blew up a block this tick, by the position. */
@@ -212,10 +216,12 @@ public final class RealAnchors {
         landed(level, data, record, where);
     }
 
+    /** Reports an anchor lost to an entity, or to nobody. */
     void lost(ServerLevel level, BlockPos pos, Entity culprit) {
         lostTo(level, pos, LandmarkEvents.player(culprit));
     }
 
+    /** Reports an anchor lost, naming the responsible player if known. */
     private void lostTo(ServerLevel level, BlockPos pos, Optional<UUID> player) {
         events.removingAnchor(
                 level,
@@ -250,6 +256,7 @@ public final class RealAnchors {
         }
     }
 
+    /** A game box as a plain one. */
     private static TouchBox box(AABB box) {
         return new TouchBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
@@ -480,6 +487,7 @@ public final class RealAnchors {
         return LandmarkSavedData.of(level).index().realAt(LandmarkSavedData.point(pos));
     }
 
+    /** Remembers who is about to remove the block at a position. */
     private void blame(ServerLevel level, BlockPos pos, Entity culprit) {
         culprits.computeIfAbsent(level.dimension(), dimension -> new HashMap<>())
                 .put(pos.immutable(), culprit);
@@ -492,14 +500,17 @@ public final class RealAnchors {
                 GlobalPos.of(level.dimension(), anchor.immutable()), culprit, level.getGameTime());
     }
 
+    /** Who was noted as removing the block at a position. */
     Optional<Entity> culprit(ServerLevel level, BlockPos pos) {
         return Optional.ofNullable(culprits.getOrDefault(level.dimension(), Map.of()).get(pos));
     }
 
+    /** Who recently dug out what held the block up. */
     Optional<Entity> underminer(ServerLevel level, BlockPos pos) {
         return undermined.recall(GlobalPos.of(level.dimension(), pos), level.getGameTime());
     }
 
+    /** The registry id of a block. */
     static String id(BlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
     }

@@ -8,5 +8,6 @@ public final class EventConstants {
      */
     public static final int MAX_DEPTH = 1;
 
+    /** No instances: only static members. */
     private EventConstants() {}
 }

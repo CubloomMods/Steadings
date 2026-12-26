@@ -8,9 +8,7 @@ import java.util.Set;
 import java.util.function.LongPredicate;
 
 /**
- * Where real anchors stand that the mixins have to know of, by dimension. The server's are what its
- * landmarks say, a client's what it was last told; both can live in one game. It is asked very
- * often and from several threads, so it is only ever replaced, never changed.
+ * Where the anchors with settings are, by dimension and position, as one side of the game knows.
  */
 public final class RealSpots {
     /** The spots the server's landmarks have. */
@@ -19,6 +17,7 @@ public final class RealSpots {
     /** The spots the server has told this client of. */
     public static final RealSpots CLIENT = new RealSpots();
 
+    /** The spots of each dimension, replaced as a whole so any thread may read them. */
     private volatile Map<Object, Map<Long, AnchorSettings>> spots = Map.of();
 
     /** Whether there is none anywhere, which is all that most of the game needs to hear. */
@@ -26,9 +25,7 @@ public final class RealSpots {
         return spots.isEmpty();
     }
 
-    /**
-     * @return what is at a position, null for nothing
-     */
+    /** What the anchor at a position asks for, or null for no anchor there. */
     public AnchorSettings at(Object dimension, long pos) {
         Map<Long, AnchorSettings> there = spots.get(dimension);
         return there == null ? null : there.get(pos);
@@ -39,9 +36,7 @@ public final class RealSpots {
         return spots.getOrDefault(dimension, Map.of());
     }
 
-    /**
-     * @return the positions that are no longer as they were
-     */
+    /** Replaces what a dimension holds and returns the positions that changed. */
     public Set<Long> set(Object dimension, Map<Long, AnchorSettings> positions) {
         Set<Long> changed = differing(in(dimension), positions);
         if (changed.isEmpty()) return changed;
@@ -72,6 +67,7 @@ public final class RealSpots {
         spots = Map.of();
     }
 
+    /** The positions whose settings differ between two maps. */
     private static Set<Long> differing(
             Map<Long, AnchorSettings> before, Map<Long, AnchorSettings> after) {
         Set<Long> changed = new HashSet<>(before.keySet());

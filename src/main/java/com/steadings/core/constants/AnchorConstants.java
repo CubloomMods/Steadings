@@ -100,5 +100,6 @@ public final class AnchorConstants {
                     RESOURCE_ID.pattern()
                             + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");
 
+    /** No instances: only static members. */
     private AnchorConstants() {}
 }

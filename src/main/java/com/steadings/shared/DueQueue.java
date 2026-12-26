@@ -6,14 +6,14 @@ import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
 
-/**
- * Things to look at once their time has come. Looking at an idle queue costs one comparison; the
- * same entry is held only once.
- */
+/** Items waiting for a time, each held once. */
 public final class DueQueue<T> {
 
+    /** The items by due time. */
     private final PriorityQueue<DueEntry<T>> order =
             new PriorityQueue<>(Comparator.comparingLong(DueEntry::due));
+
+    /** The items held, to refuse a second copy. */
     private final Set<DueEntry<T>> held = new HashSet<>();
 
     /** Queues an item for a game time. The same item at the same time is held once. */

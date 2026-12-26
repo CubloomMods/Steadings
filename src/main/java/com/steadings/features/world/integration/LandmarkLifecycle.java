@@ -38,13 +38,16 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * anchors and passes its waiting resident slots on.
  */
 public final class LandmarkLifecycle {
+    /** The loaded chunks waiting to be handled, by dimension. */
     private final Map<ResourceKey<Level>, LongLinkedOpenHashSet> loaded = new HashMap<>();
 
     /** Landmarks that could not be recorded, so that each is reported once and not tried again. */
     private final Set<String> failed = new HashSet<>();
 
+    /** The resident slots' lifecycle. */
     private final ResidentLifecycle residents;
 
+    /** Where landmark events go. */
     private final LandmarkEvents events;
 
     /** Hands new landmarks to the residents and reports destruction to the events. */
@@ -99,6 +102,7 @@ public final class LandmarkLifecycle {
         });
     }
 
+    /** Registers the landmarks of a chunk and confirms what is in it. */
     private void handle(ServerLevel level, LevelChunk chunk) {
         chunk.getAllStarts().values().forEach(start -> register(level, start));
         LandmarkSavedData data = LandmarkSavedData.of(level);

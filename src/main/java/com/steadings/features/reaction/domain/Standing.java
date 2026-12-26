@@ -6,6 +6,7 @@ package com.steadings.features.reaction.domain;
  */
 public final class Standing {
 
+    /** No instances: only static members. */
     private Standing() {}
 
     /** The standing after a change, kept within a landmark's limits. */

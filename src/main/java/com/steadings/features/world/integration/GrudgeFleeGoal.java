@@ -33,7 +33,10 @@ import net.minecraft.world.phys.Vec3;
  */
 final class GrudgeFleeGoal extends Goal {
 
+    /** The resident that may flee. */
     private final PathfinderMob mob;
+
+    /** Its slot. */
     private final ResidentSlot slot;
 
     /**
@@ -41,12 +44,16 @@ final class GrudgeFleeGoal extends Goal {
      */
     private final Claim<WalkTarget> walking = new Claim<>();
 
+    /** Notices that it stopped getting anywhere. */
     private final Progress progress = new Progress(FLEE_STUCK_TICKS, FLEE_STUCK_DISTANCE);
 
     /** The mob's age in ticks when it last chose where to go. */
     private int picked;
 
+    /** The player being fled. */
     private Optional<Player> threat = Optional.empty();
+
+    /** Where it is heading. */
     private Optional<Vec3> destination = Optional.empty();
 
     /** A goal that keeps the mob away from players its slot is to flee. */
@@ -110,6 +117,7 @@ final class GrudgeFleeGoal extends Goal {
         }
     }
 
+    /** Whether its brain steers it by walk targets. */
     private boolean byBrain() {
         return mob.getBrain().checkMemory(MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED);
     }
@@ -128,6 +136,7 @@ final class GrudgeFleeGoal extends Goal {
         }
     }
 
+    /** Chooses the next place to flee to. */
     private void pick() {
         // The last destination stays when none is found: there is no path to work out in mid-air.
         away().ifPresent(next -> destination = Optional.of(next));

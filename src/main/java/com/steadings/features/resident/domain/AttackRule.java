@@ -5,12 +5,12 @@ package com.steadings.features.resident.domain;
  * nothing does not.
  */
 public final class AttackRule {
+    /** No instances: only static members. */
     private AttackRule() {}
 
     /**
-     * @param healthLost the health the hit took
-     * @param absorbed the absorption hearts it took
-     * @param thorns the damage came back from the player's armor: the player struck nobody
+     * Whether a hit hurt the resident enough, from a player and not by their thorns, to count as an
+     * attack.
      */
     public static boolean counts(float healthLost, float absorbed, boolean thorns) {
         return !thorns && (healthLost > 0 || absorbed > 0);

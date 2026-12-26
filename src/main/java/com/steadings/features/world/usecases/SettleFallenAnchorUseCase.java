@@ -3,7 +3,7 @@ package com.steadings.features.world.usecases;
 import com.steadings.features.instance.RealAnchor;
 import com.steadings.features.instance.RealBlockChanges;
 
-/** Decides what a falling anchor became once it stopped falling. */
+/** Settles a fallen anchor that came down. */
 public final class SettleFallenAnchorUseCase {
     /**
      * Ends the fall.

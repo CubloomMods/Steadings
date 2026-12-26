@@ -20,6 +20,7 @@ import net.minecraft.world.level.biome.Biome;
  * missing or unusable.
  */
 public final class LandmarkStartupCheck {
+    /** No instances: only static members. */
     private LandmarkStartupCheck() {}
 
     /** Warns about biomes, entities and loot that the loaded world does not have. */

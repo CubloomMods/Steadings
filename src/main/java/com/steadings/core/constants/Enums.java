@@ -40,8 +40,8 @@ public final class Enums {
         DEFENSIVE;
 
         /**
-         * @param current the candidate is already the target
-         * @param attacker the candidate is who last hurt the resident
+         * Whether a grudge holder, the current target or an attacker may be attacked under this
+         * mode.
          */
         public boolean mayTarget(boolean current, boolean attacker) {
             return switch (this) {
@@ -69,6 +69,7 @@ public final class Enums {
          */
         NONE(0.0F);
 
+        /** The health one hit takes. */
         private final float damage;
 
         /** A contact type that does the given damage unless the landmark says otherwise. */
@@ -166,6 +167,7 @@ public final class Enums {
         /** The bottom face. */
         BOTTOM;
 
+        /** How many walls a block has, which a quarter turn moves round. */
         private static final int WALLS = 4;
 
         /** Whether this is one of the four walls, which turn with the building. */
@@ -299,5 +301,6 @@ public final class Enums {
         CROWDED
     }
 
+    /** No instances: only static members. */
     private Enums() {}
 }

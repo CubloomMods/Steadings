@@ -57,8 +57,13 @@ public final class ReactionParser {
     /** The bounds of the file being read, which its conditions must lie within. */
     private Limits limits = Limits.USUAL;
 
+    /** Whether the landmark has residents for a slot name. */
     private final Predicate<String> slots;
+
+    /** Gives the top-level keys of an SNBT compound. */
     private final Function<String, Set<String>> snbtKeys;
+
+    /** Where odd but allowed input is reported. */
     private final List<String> warnings;
 
     /**
@@ -76,7 +81,7 @@ public final class ReactionParser {
     }
 
     /**
-     * @throws IllegalArgumentException naming what is wrong
+     * Reads a landmark's "reactions", throwing IllegalArgumentException that names what is wrong.
      */
     public Reactions parse(JsonElement value) {
         JsonObject root = object("reactions: ", value);
@@ -449,6 +454,7 @@ public final class ReactionParser {
         }
     }
 
+    /** Whether a JSON value is a string. */
     private static boolean isString(JsonElement value) {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
     }

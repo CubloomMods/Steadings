@@ -14,11 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/**
- * Tells clients of the spots in the chunks they are sent, one chunk at a time, so that what a
- * player receives depends on what they see and not on how many anchors there are. Nothing is kept
- * of any player.
- */
+/** Sends players the anchors of the chunks they hold. */
 public final class RealSpotsSync {
     /** Registers the network message and forgets the server's spots when it stops. */
     public void register(IEventBus modBus, IEventBus gameBus) {
@@ -67,6 +63,7 @@ public final class RealSpotsSync {
             heard(level, new ChunkPos(payload.chunk()), payload.spots());
     }
 
+    /** Takes in what the server said about one chunk, and relights what changed. */
     private static void heard(Level level, ChunkPos chunk, Map<Long, AnchorSettings> spots) {
         long key = chunk.toLong();
         RealSpots.CLIENT

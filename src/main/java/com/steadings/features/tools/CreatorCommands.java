@@ -64,6 +64,7 @@ import org.apache.logging.log4j.LogManager;
  */
 public final class CreatorCommands {
 
+    /** The error for a landmark the world does not have. */
     private static final DynamicCommandExceptionType UNKNOWN =
             new DynamicCommandExceptionType(name ->
                     Component.literal(
@@ -71,16 +72,18 @@ public final class CreatorCommands {
                                     + name
                                     + "' in this world. Run /steadings validate"));
 
+    /** Reads the config folder as it is now. */
     private final Supplier<LandmarkSnapshot> loader;
+
+    /** What a landmark names that the world does not have. */
     private final BiFunction<Landmark, Registry<Biome>, List<String>> missing;
 
     /** What is wrong with the installed templates a landmark names. */
     private final BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed;
 
     /**
-     * @param loader reads the config folder as it is now
-     * @param missing what a landmark names that the world does not have
-     * @param installed what is wrong with the installed templates a landmark names
+     * Builds the commands from what reads the config folder, finds missing names and checks
+     * installed templates.
      */
     public CreatorCommands(
             Supplier<LandmarkSnapshot> loader,
@@ -243,14 +246,17 @@ public final class CreatorCommands {
                 false);
     }
 
+    /** Whether the sender may use the creator commands. */
     private static boolean allowed(CommandSourceStack source) {
         return source.hasPermission(TOOLS_PERMISSION);
     }
 
+    /** Sends one line to the sender. */
     private static void say(CommandSourceStack source, String line) {
         source.sendSuccess(() -> Component.literal(line), false);
     }
 
+    /** The Steadings landmarks the world has. */
     private static List<ResourceLocation> landmarks(ServerLevel level) {
         return level.registryAccess().registryOrThrow(Registries.STRUCTURE).entrySet().stream()
                 .filter(entry -> entry.getValue() instanceof LandmarkStructure)

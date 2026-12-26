@@ -12,12 +12,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * The landmarks of one dimension, indexed by identity, anchor and resident. A query looks only at
- * the landmarks of the type asked for.
- */
+/** The landmarks of one dimension, findable by type and by anchor chunk. */
 public final class LandmarkIndex {
+    /** The landmarks by type, then by start chunk. */
     private final Map<String, Map<Long, LandmarkRecord>> byType = new LinkedHashMap<>();
+
+    /** The landmarks whose anchor is in each chunk. */
     private final Map<Long, List<LandmarkRecord>> byAnchorChunk = new HashMap<>();
 
     /** Landmarks by each chunk that holds a resident position. */
@@ -32,9 +32,7 @@ public final class LandmarkIndex {
      */
     private final Map<UUID, LandmarkRecord> falling = new LinkedHashMap<>();
 
-    /**
-     * @return false when this landmark is already known; what is known about it is kept
-     */
+    /** Adds a landmark; false when it is already known, whose record is then kept. */
     public boolean register(LandmarkRecord record) {
         if (byType.computeIfAbsent(record.type(), type -> new LinkedHashMap<>())
                         .putIfAbsent(record.startChunk(), record)
@@ -97,9 +95,7 @@ public final class LandmarkIndex {
         return byResidentChunk.getOrDefault(chunk, List.of());
     }
 
-    /**
-     * @return the landmarks that the loss of this block destroyed just now
-     */
+    /** Destroys the landmarks anchored at a block and returns the ones newly destroyed. */
     public List<LandmarkRecord> destroyAt(Point block) {
         List<LandmarkRecord> lost =
                 anchoredIn(block.chunk()).stream()

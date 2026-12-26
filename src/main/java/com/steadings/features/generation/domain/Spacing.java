@@ -10,12 +10,10 @@ import java.util.stream.Stream;
  * order does not matter; the cost is a place now and then left empty.
  */
 public final class Spacing {
+    /** No instances: only static members. */
     private Spacing() {}
 
-    /**
-     * @param eligible whether a rival could generate if it had no neighbours; asked only of rivals
-     *     that would win
-     */
+    /** Whether a candidate gives up its place to a higher ranked rival that could generate. */
     public static boolean yields(
             Candidate self, Stream<Candidate> rivals, Predicate<Candidate> eligible) {
         return rivals.anyMatch(rival ->

@@ -11,6 +11,7 @@ import java.util.function.ToLongFunction;
  */
 final class RingSearch {
 
+    /** No instances: only static members. */
     private RingSearch() {}
 
     /**

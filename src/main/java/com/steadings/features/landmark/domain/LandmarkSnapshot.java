@@ -23,6 +23,7 @@ public record LandmarkSnapshot(
         return copy(lootTables);
     }
 
+    /** Copies the tables and their bytes. */
     private static Map<String, byte[]> copy(Map<String, byte[]> tables) {
         return tables.entrySet().stream()
                 .collect(

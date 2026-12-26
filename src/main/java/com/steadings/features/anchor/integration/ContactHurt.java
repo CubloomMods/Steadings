@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 /** What a face of an anchor does to something touching it. */
 public final class ContactHurt {
 
+    /** No instances: only static members. */
     private ContactHurt() {}
 
     /** Applies what one face does to something touching it. */

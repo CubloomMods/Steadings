@@ -11,10 +11,7 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * Mobs keep off a quicksand anchor as off powder snow, and off one with a face that hurts as off a
- * cactus.
- */
+/** Tells mob navigation what kind of path a real anchor is. */
 @Mixin(WalkNodeEvaluator.class)
 public abstract class WalkNodeEvaluatorMixin {
     /** Makes mobs keep away from an anchor that hurts or swallows. */

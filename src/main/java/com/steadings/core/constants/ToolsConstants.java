@@ -20,5 +20,6 @@ public final class ToolsConstants {
     /** How far the position command looks for the block asked about. */
     public static final double LOOK_DISTANCE = 20;
 
+    /** No instances: only static members. */
     private ToolsConstants() {}
 }

@@ -11,12 +11,13 @@ import java.util.function.IntSupplier;
  */
 public final class Heights<K> {
 
+    /** How many heights are kept before all are forgotten. */
     private final int limit;
+
+    /** The heights worked out so far. */
     private final Map<HeightColumn<K>, Integer> known = new ConcurrentHashMap<>();
 
-    /**
-     * @param limit how many heights to keep; on reaching it all are forgotten
-     */
+    /** Remembers up to this many heights. */
     public Heights(int limit) {
         this.limit = limit;
     }

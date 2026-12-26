@@ -35,13 +35,13 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.IOUtilities;
 
-/**
- * The only owner of a dimension's landmark state, saved with that dimension. Server thread only.
- */
+/** The landmark state of one dimension, saved with the world. */
 public final class LandmarkSavedData extends SavedData {
+    /** How Minecraft creates or loads this state. */
     private static final Factory<LandmarkSavedData> FACTORY =
             new Factory<>(LandmarkSavedData::new, LandmarkSavedData::load);
 
+    /** The landmarks held. */
     private final LandmarkIndex index = new LandmarkIndex();
 
     /**
@@ -136,10 +136,12 @@ public final class LandmarkSavedData extends SavedData {
         return new BlockPos(point.x(), point.y(), point.z());
     }
 
+    /** A point as the three numbers it is saved as. */
     private static int[] array(Point point) {
         return new int[] {point.x(), point.y(), point.z()};
     }
 
+    /** A point read back from its saved numbers. */
     private static Point point(int[] array) {
         return new Point(array[0], array[1], array[2]);
     }
@@ -220,6 +222,7 @@ public final class LandmarkSavedData extends SavedData {
         }
     }
 
+    /** Writes a landmark's reaction memory into its saved entry. */
     private static void save(LandmarkMemory memory, CompoundTag entry) {
         ListTag standings = new ListTag();
         memory.standings()
@@ -255,6 +258,7 @@ public final class LandmarkSavedData extends SavedData {
         entry.put("reinforcements", brought);
     }
 
+    /** One once-only or cooldown mark as it is saved. */
     private static CompoundTag save(RuleMark mark) {
         CompoundTag tag = new CompoundTag();
         tag.putString("rule", mark.rule());

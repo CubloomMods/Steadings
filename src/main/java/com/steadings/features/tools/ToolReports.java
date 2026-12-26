@@ -15,6 +15,7 @@ import java.util.Optional;
 
 /** What the commands for creators say, worked out without the game. */
 final class ToolReports {
+    /** No instances: only static members. */
     private ToolReports() {}
 
     /** The landmark closest to a column, destroyed ones included. */

@@ -33,16 +33,16 @@ public final class AnchorProcessor extends StructureProcessor {
                                             .forGetter((AnchorProcessor processor) -> processor.at))
                             .apply(i, AnchorProcessor::new));
 
+    /** The anchor's settings as the text they are saved as. */
     private final String saved;
+
+    /** The settings read from that text. */
     private final AnchorSettings settings;
 
     /** Where the anchor goes, counted in the template. */
     private final Optional<BlockPos> at;
 
-    /**
-     * @param saved the text of the landmark's anchor settings, empty without any
-     * @param at where the anchor goes, counted in the template
-     */
+    /** Places the anchor at a position counted in the template, from its saved settings. */
     public AnchorProcessor(String saved, Optional<BlockPos> at) {
         this.saved = saved;
         this.at = at;

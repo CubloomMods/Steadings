@@ -24,6 +24,7 @@ import net.minecraft.nbt.Tag;
  */
 public final class TemplateInspector {
 
+    /** No instances: only static members. */
     private TemplateInspector() {}
 
     /** Reads a template file and reports its size and blocks, or why it cannot be used. */

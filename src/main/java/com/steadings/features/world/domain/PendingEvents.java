@@ -12,12 +12,10 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/**
- * Events waiting for the end of the tick, in the order they happened. Never saved. Server thread
- * only.
- */
+/** The landmark events waiting for the end of the tick. */
 public final class PendingEvents {
 
+    /** The events not yet taken. */
     private final List<LandmarkEvent> events = new ArrayList<>();
 
     /** How deep what happens now is in reactions to reactions. */
@@ -77,9 +75,7 @@ public final class PendingEvents {
                 .toList();
     }
 
-    /**
-     * @return how many events were dropped
-     */
+    /** Empties the queue and returns how many events were dropped. */
     public int discard() {
         int dropped = events.size();
         events.clear();

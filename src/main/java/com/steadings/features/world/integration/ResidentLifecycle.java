@@ -40,10 +40,13 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 public final class ResidentLifecycle {
 
+    /** The slots waiting for a resident, by due time. */
     private final DueQueue<SlotRef> queue = new DueQueue<>();
 
+    /** Decides what a due slot does. */
     private final FillSlotUseCase fillSlot = new FillSlotUseCase();
 
+    /** Where landmark events go. */
     private final LandmarkEvents events;
 
     /** Fills resident slots and reports attacks and deaths to the events. */
@@ -73,6 +76,7 @@ public final class ResidentLifecycle {
                         queue.add(slot.due(), new SlotRef(level.dimension(), record, slot)));
     }
 
+    /** Fills the slots that are due. */
     private void tick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         long now = server.overworld().getGameTime();
@@ -159,6 +163,7 @@ public final class ResidentLifecycle {
                 });
     }
 
+    /** Publishes what happened to a resident. */
     private void publish(LandmarkEventKind kind, SlotRef ref, Entity resident, Entity culprit) {
         ResidentSlot slot = ref.slot();
         events.publish(

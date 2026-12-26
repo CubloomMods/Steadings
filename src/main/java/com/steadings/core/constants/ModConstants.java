@@ -16,5 +16,6 @@ public final class ModConstants {
     /** A namespaced id, such as "minecraft:stone". */
     public static final Pattern RESOURCE_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
 
+    /** No instances: only static members. */
     private ModConstants() {}
 }

@@ -3,7 +3,7 @@ package com.steadings.features.world.usecases;
 import com.steadings.features.instance.RealAnchor;
 import com.steadings.features.instance.RealBlockChanges;
 
-/** Looks at a real anchor, which is an ordinary block and says nothing when it goes. */
+/** Checks what became of the block of an anchor with settings. */
 public final class CheckRealAnchorUseCase {
     /**
      * Keeps the anchor's block, follows what it turned into by itself, or reports it lost. The

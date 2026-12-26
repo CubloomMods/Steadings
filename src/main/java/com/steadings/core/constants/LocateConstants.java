@@ -11,5 +11,6 @@ public final class LocateConstants {
     /** Name of the locate command's landmark argument. */
     public static final String LOCATE_ARGUMENT = "landmark";
 
+    /** No instances: only static members. */
     private LocateConstants() {}
 }

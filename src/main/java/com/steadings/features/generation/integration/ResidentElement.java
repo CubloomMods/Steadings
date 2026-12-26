@@ -67,7 +67,10 @@ public class ResidentElement extends SinglePoolElement {
                                             .forGetter((ResidentElement element) -> element.places))
                             .apply(i, ResidentElement::new));
 
+    /** Who lives in this building, by slot name. */
     private final Map<String, Resident> residents;
+
+    /** The reaction rules as the text they are saved as. */
     private final String reactions;
 
     /** The positions of each resident slot, counted in the template. */

@@ -24,12 +24,12 @@ import net.neoforged.neoforge.event.EventHooks;
  * nbt says.
  */
 public final class EntityMaker {
+    /** No instances: only static members. */
     private EntityMaker() {}
 
     /**
-     * @param label what to call it in the log
-     * @return the entity, not yet in the world, or empty when there is no such entity or it cannot
-     *     be made
+     * Makes an entity, not yet in the world, logging under label; empty when there is no such
+     * entity or it cannot be made.
      */
     public static Optional<Entity> make(
             ServerLevel level,
@@ -61,6 +61,7 @@ public final class EntityMaker {
         return Optional.of(entity);
     }
 
+    /** Puts an entity on a block, facing a yaw. */
     private static void stand(Entity entity, BlockPos pos, float yaw) {
         entity.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
         entity.setYHeadRot(yaw);

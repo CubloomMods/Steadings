@@ -18,5 +18,6 @@ public final class PublicEnums {
         UNKNOWN
     }
 
+    /** No instances: only static members. */
     private PublicEnums() {}
 }

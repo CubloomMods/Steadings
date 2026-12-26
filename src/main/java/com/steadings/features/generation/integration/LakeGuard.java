@@ -14,6 +14,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * for the chunks the lake covers, so the answer does not depend on the order chunks are made in.
  */
 public final class LakeGuard {
+    /** No instances: only static members. */
     private LakeGuard() {}
 
     /** Whether a lake asked for at this place would reach a landmark. */

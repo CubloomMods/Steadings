@@ -10,6 +10,7 @@ import java.util.Set;
 /** Which faces of a block's box something touches. */
 public final class Touch {
 
+    /** No instances: only static members. */
     private Touch() {}
 
     /**
@@ -37,10 +38,12 @@ public final class Touch {
         return sides;
     }
 
+    /** Whether two ranges share more than an edge. */
     private static boolean overlap(double min, double max, double otherMin, double otherMax) {
         return max > otherMin + TOUCH_EPSILON && min < otherMax - TOUCH_EPSILON;
     }
 
+    /** Whether a gap between faces is small enough to count as touching. */
     private static boolean inFront(double gap) {
         return gap >= -TOUCH_EPSILON && gap <= TOUCH_REACH;
     }

@@ -16,6 +16,7 @@ import java.util.function.ToIntFunction;
  */
 public final class PlacementDraw {
 
+    /** No instances: only static members. */
     private PlacementDraw() {}
 
     /**
@@ -57,6 +58,7 @@ public final class PlacementDraw {
         return draw(seed, landmark, chunkX, chunkZ, PRIORITY);
     }
 
+    /** A number that is always the same for these inputs and looks random. */
     private static long draw(long seed, String landmark, int chunkX, int chunkZ, int purpose) {
         long value = mix(seed + purpose);
         value = mix(value ^ landmark.hashCode()); // String's hash is fixed by the Java

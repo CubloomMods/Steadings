@@ -11,6 +11,7 @@ import static com.steadings.core.constants.InstanceConstants.POWDER;
  */
 public final class RealBlockChanges {
 
+    /** No instances: only static members. */
     private RealBlockChanges() {}
 
     /**
@@ -26,6 +27,7 @@ public final class RealBlockChanges {
         return to.equals(from.replace(":", ":stripped_"));
     }
 
+    /** A block id without the prefixes copper takes as it ages or is waxed. */
     private static String copper(String id) {
         String plain = id;
         for (String age : COPPER_AGES) plain = plain.replace(age, "");

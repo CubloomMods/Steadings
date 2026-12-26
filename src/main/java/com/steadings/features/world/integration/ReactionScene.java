@@ -46,15 +46,28 @@ import net.minecraft.world.phys.Vec3;
 
 /** One event at one landmark. */
 final class ReactionScene implements ReactionStage {
+    /** The running server. */
     private final MinecraftServer server;
+
+    /** The landmark's dimension. */
     private final ServerLevel level;
+
+    /** The dimension's landmark state. */
     private final LandmarkSavedData data;
+
+    /** The landmark. */
     private final LandmarkRecord record;
+
+    /** The event being answered. */
     private final LandmarkEvent event;
+
+    /** The responsible player, while online. */
     private final Optional<ServerPlayer> player;
 
+    /** Brings the reinforcements this event causes. */
     private final ReinforcementSpawn reinforcements;
 
+    /** Prepares to answer one event at one landmark. */
     ReactionScene(
             MinecraftServer server,
             ServerLevel level,
@@ -72,6 +85,7 @@ final class ReactionScene implements ReactionStage {
                 new ReinforcementSpawn(server, level, data, record, event, spawnOrder);
     }
 
+    /** What the rules are matched against. */
     Trigger trigger() {
         return new Trigger(
                 event.kind(),

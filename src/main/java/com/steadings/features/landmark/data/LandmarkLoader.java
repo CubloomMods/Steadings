@@ -41,17 +41,23 @@ import java.util.stream.Stream;
  */
 public final class LandmarkLoader {
 
+    /** The config folder that is read. */
     private final Path directory;
+
+    /** Reads and checks one landmark file. */
     private final LandmarkParser parser;
+
+    /** Looks into the bytes of a template. */
     private final Function<byte[], TemplateCheck> inspector;
 
+    /** Whether a structure set is certain to exist in any world. */
     private final Predicate<String> structureSets;
+
+    /** Drops the anchor settings this game cannot show, saying which. */
     private final BiFunction<AnchorSettings, Consumer<String>, AnchorSettings> anchors;
 
     /**
-     * @param structureSets whether a structure set is certain to exist in any world
-     * @param anchors anchor settings without what this game cannot show, with a warning for each
-     *     thing left out
+     * Reads with game checks: template contents, certain structure sets and what an anchor may ask.
      */
     public LandmarkLoader(
             Path directory,

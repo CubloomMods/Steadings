@@ -23,11 +23,7 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
-/**
- * Keeps the count of those reactions brought: a death or removal frees a place, unloading does not.
- * Each carries what it needs to be counted again should the list and the world disagree, as after a
- * crash. They are not residents.
- */
+/** Counts reinforcements and frees their places when they are gone. */
 public final class Reinforcements {
 
     /** Listens for reinforcements joining, leaving, dying and turning into other mobs. */
@@ -69,6 +65,7 @@ public final class Reinforcements {
                 });
     }
 
+    /** Frees the place of a reinforcement that died. */
     private void died(LivingDeathEvent event) {
         with(event.getEntity(), (data, record) -> forget(event.getEntity(), data, record));
     }

@@ -9,10 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Brings the reinforcements of one event: places are reserved before any entity is added, so that
- * the limits hold over a restart. Use one instance for one event.
- */
+/** Brings reinforcements within the landmark's limits. */
 public final class SpawnReinforcementsUseCase {
     /** Reserved in this event and not yet added, so not to be taken for gone. */
     private final Set<UUID> arriving = new HashSet<>();
@@ -33,6 +30,7 @@ public final class SpawnReinforcementsUseCase {
                 new Step(() -> reserve(params, ready), () -> add(memory, stage, ready), true));
     }
 
+    /** Counts the arrivals as taken before any is added. */
     private void reserve(SpawnReinforcementsParams params, List<Arrival> ready) {
         for (Arrival one : ready) {
             arriving.add(one.id());

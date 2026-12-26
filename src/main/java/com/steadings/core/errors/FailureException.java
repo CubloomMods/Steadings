@@ -5,8 +5,10 @@ package com.steadings.core.errors;
  * not leave the parsers.
  */
 public final class FailureException extends IllegalArgumentException {
+    /** The expected failure this stands for. */
     private final transient Failure failure;
 
+    /** Keeps the failure's message as the exception's own, with what caused it. */
     private FailureException(Failure failure, Throwable cause) {
         super(failure.message(), cause);
         this.failure = failure;

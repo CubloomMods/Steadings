@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
  */
 public final class RealAmbience {
 
+    /** No instances: only static members. */
     private RealAmbience() {}
 
     /**

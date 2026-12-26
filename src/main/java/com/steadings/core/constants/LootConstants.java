@@ -12,5 +12,6 @@ public final class LootConstants {
     /** What a loot entry may be called. */
     public static final Pattern LOOT_NAME = Pattern.compile("[a-z0-9_]+");
 
+    /** No instances: only static members. */
     private LootConstants() {}
 }

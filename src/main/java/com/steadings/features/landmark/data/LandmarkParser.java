@@ -79,11 +79,12 @@ import java.util.function.Function;
  */
 public final class LandmarkParser {
 
+    /** Gives the top-level keys of an SNBT compound. */
     private final Function<String, Set<String>> snbtKeys;
 
     /**
-     * @param snbtKeys the top-level keys of an SNBT compound; throws IllegalArgumentException when
-     *     the text is not one
+     * Reads landmarks, using snbtKeys to get an SNBT compound's keys, which throws
+     * IllegalArgumentException for other text.
      */
     public LandmarkParser(Function<String, Set<String>> snbtKeys) {
         this.snbtKeys = snbtKeys;
@@ -218,6 +219,7 @@ public final class LandmarkParser {
                 "\"" + field + "\" must be one of " + String.join(", ", allowed));
     }
 
+    /** Whether a JSON value is a string. */
     private static boolean isString(JsonElement value) {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
     }

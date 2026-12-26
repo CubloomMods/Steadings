@@ -48,13 +48,17 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  */
 public final class LocateLandmarkCommand {
 
+    /** The error for a name that is no landmark. */
     private static final DynamicCommandExceptionType UNKNOWN =
             new DynamicCommandExceptionType(name ->
                     Component.translatableEscape("commands.locate.structure.invalid", name));
+
+    /** The error for finding none. */
     private static final DynamicCommandExceptionType NOT_FOUND =
             new DynamicCommandExceptionType(name ->
                     Component.translatableEscape("commands.locate.structure.not_found", name));
 
+    /** No instances: only static members. */
     private LocateLandmarkCommand() {}
 
     /** Adds {@code /steadings locate}. */
@@ -83,6 +87,7 @@ public final class LocateLandmarkCommand {
                                                                                 ::locate))));
     }
 
+    /** The Steadings landmarks the world has. */
     private static List<ResourceLocation> landmarks(ServerLevel level) {
         return level.registryAccess().registryOrThrow(Registries.STRUCTURE).entrySet().stream()
                 .filter(entry -> entry.getValue() instanceof LandmarkStructure)

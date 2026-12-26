@@ -8,10 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Stops a lake from cutting into a landmark. Minecraft digs lakes after placing a building, also
- * from neighbouring chunks, and offers no event or setting to refuse one.
- */
+/** Refuses a lake that would reach a landmark. */
 @Mixin(LakeFeature.class)
 public abstract class LakeFeatureMixin {
     /** Places no lake where it would reach a landmark, and leaves every other lake alone. */

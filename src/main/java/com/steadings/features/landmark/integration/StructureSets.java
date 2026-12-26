@@ -15,6 +15,7 @@ import net.neoforged.fml.ModList;
  * Minecraft or by an installed mod under its own id count.
  */
 public final class StructureSets {
+    /** No instances: only static members. */
     private StructureSets() {}
 
     /** Whether the structure set comes with Minecraft or an installed mod. */

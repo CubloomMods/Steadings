@@ -20,6 +20,7 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 /** Powder snow's rules, for an anchor that swallows: mixins put them on the block. */
 public final class Quicksand {
 
+    /** No instances: only static members. */
     private Quicksand() {}
 
     /** Whether a real anchor that is quicksand stands here. */

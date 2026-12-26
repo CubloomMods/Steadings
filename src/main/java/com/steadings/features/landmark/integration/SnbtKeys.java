@@ -7,6 +7,7 @@ import net.minecraft.nbt.TagParser;
 
 /** The top-level keys of an SNBT compound, read by Minecraft's own parser. */
 public final class SnbtKeys {
+    /** No instances: only static members. */
     private SnbtKeys() {}
 
     /**

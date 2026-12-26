@@ -11,10 +11,7 @@ import net.minecraft.world.level.lighting.BlockLightEngine;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * Gives a real anchor the light its landmark writes. The light engine runs off the game's thread,
- * which the spots allow for.
- */
+/** Lets a real anchor give off the light its landmark asks for. */
 @Mixin(BlockLightEngine.class)
 public abstract class BlockLightEngineMixin {
     /** Answers with the anchor's light where a real anchor names one. */
