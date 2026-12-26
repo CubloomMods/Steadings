@@ -69,5 +69,8 @@ public final class LandmarkConstants {
      */
     public static final int MAX_WIDTH = 240;
 
+    /** The tallest a world can be, so the tallest a template can be. */
+    public static final int MAX_HEIGHT = 384;
+
     private LandmarkConstants() {}
 }

@@ -20,9 +20,9 @@ class StandingTest {
 
         @Test
         void addKeepsStandingWithinItsBounds() {
-            assertEquals(100, Standing.add(90, 200));
-            assertEquals(-100, Standing.add(-90, -200));
-            assertEquals(3, Standing.add(1, 2));
+            assertEquals(100, Standing.add(90, 200, Limits.USUAL));
+            assertEquals(-100, Standing.add(-90, -200, Limits.USUAL));
+            assertEquals(3, Standing.add(1, 2, Limits.USUAL));
         }
     }
 }

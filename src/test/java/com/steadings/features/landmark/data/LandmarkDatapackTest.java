@@ -14,11 +14,14 @@ import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
+import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
+import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import java.nio.charset.StandardCharsets;
@@ -37,7 +40,9 @@ class LandmarkDatapackTest {
                 new Landmark(
                         "hut",
                         true,
-                        List.of(new Variant("old/ruin.nbt", 1), new Variant("any.nbt", 3)),
+                        List.of(
+                                new Variant("old/ruin.nbt", 1, Positions.NONE),
+                                new Variant("any.nbt", 3, Positions.NONE)),
                         List.of("minecraft:plains", "#minecraft:is_forest"),
                         20,
                         4,
@@ -53,7 +58,8 @@ class LandmarkDatapackTest {
                         Map.of(),
                         Optional.empty(),
                         com.steadings.features.reaction.domain.Reactions.NONE,
-                        AnchorSettings.NONE);
+                        AnchorSettings.NONE,
+                        Building.DEFAULT);
         return LandmarkDatapack.files(
                 "steadings",
                 new LandmarkSnapshot(
@@ -266,7 +272,8 @@ class LandmarkDatapackTest {
                                                     Set.of(
                                                             Protection.ENVIRONMENT,
                                                             Protection.PLAYERS),
-                                                    false)),
+                                                    false,
+                                                    Manner.USUAL)),
                                     "b",
                                     new Resident(
                                             "m:o",
@@ -311,7 +318,7 @@ class LandmarkDatapackTest {
                     new Landmark(
                             "a",
                             true,
-                            List.of(new Variant("any.nbt", 1)),
+                            List.of(new Variant("any.nbt", 1, Positions.NONE)),
                             List.of("minecraft:plains"),
                             20,
                             4,
@@ -327,12 +334,13 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Optional.empty(),
                             com.steadings.features.reaction.domain.Reactions.NONE,
-                            AnchorSettings.NONE);
+                            AnchorSettings.NONE,
+                            Building.DEFAULT);
             Landmark second =
                     new Landmark(
                             "b",
                             true,
-                            List.of(new Variant("any.nbt", 1)),
+                            List.of(new Variant("any.nbt", 1, Positions.NONE)),
                             List.of("minecraft:desert"),
                             30,
                             4,
@@ -348,7 +356,8 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Optional.of(new ExclusionZone("minecraft:villages", 6)),
                             com.steadings.features.reaction.domain.Reactions.NONE,
-                            AnchorSettings.NONE);
+                            AnchorSettings.NONE,
+                            Building.DEFAULT);
 
             var files =
                     LandmarkDatapack.files(
@@ -396,7 +405,7 @@ class LandmarkDatapackTest {
                     new Landmark(
                             "a",
                             true,
-                            List.of(new Variant("any.nbt", 1)),
+                            List.of(new Variant("any.nbt", 1, Positions.NONE)),
                             List.of("minecraft:plains"),
                             20,
                             4,
@@ -416,7 +425,8 @@ class LandmarkDatapackTest {
                                     "steadings:camp/supplies"),
                             Optional.empty(),
                             com.steadings.features.reaction.domain.Reactions.NONE,
-                            AnchorSettings.NONE);
+                            AnchorSettings.NONE,
+                            Building.DEFAULT);
 
             var files =
                     LandmarkDatapack.files(
@@ -474,7 +484,7 @@ class LandmarkDatapackTest {
                     new Landmark(
                             "hut",
                             true,
-                            List.of(new Variant("any.nbt", 1)),
+                            List.of(new Variant("any.nbt", 1, Positions.NONE)),
                             List.of("minecraft:plains"),
                             20,
                             4,
@@ -490,7 +500,8 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Optional.empty(),
                             reactions,
-                            AnchorSettings.NONE);
+                            AnchorSettings.NONE,
+                            Building.DEFAULT);
             var files =
                     LandmarkDatapack.files(
                             "steadings",
@@ -523,7 +534,7 @@ class LandmarkDatapackTest {
                     new Landmark(
                             "hut",
                             true,
-                            List.of(new Variant("any.nbt", 1)),
+                            List.of(new Variant("any.nbt", 1, Positions.NONE)),
                             List.of("minecraft:plains"),
                             20,
                             4,
@@ -539,7 +550,8 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Optional.empty(),
                             com.steadings.features.reaction.domain.Reactions.NONE,
-                            anchor);
+                            anchor,
+                            Building.DEFAULT);
             var files =
                     LandmarkDatapack.files(
                             "steadings",

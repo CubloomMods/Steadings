@@ -47,50 +47,6 @@ public record Landmark(
         AnchorSettings anchor,
         Building building) {
 
-    /** A landmark whose building is put into the world the usual way. */
-    public Landmark(
-            String id,
-            boolean enabled,
-            List<Variant> variants,
-            List<String> biomes,
-            int spacing,
-            int separation,
-            int salt,
-            float frequency,
-            TerrainAdaptation terrainAdaptation,
-            SurfaceHeightmap heightmap,
-            int yOffset,
-            int maxHeightDifference,
-            boolean allowWater,
-            int minDistance,
-            Map<String, Resident> residents,
-            Map<String, String> loot,
-            Optional<ExclusionZone> exclusionZone,
-            Reactions reactions,
-            AnchorSettings anchor) {
-        this(
-                id,
-                enabled,
-                variants,
-                biomes,
-                spacing,
-                separation,
-                salt,
-                frequency,
-                terrainAdaptation,
-                heightmap,
-                yOffset,
-                maxHeightDifference,
-                allowWater,
-                minDistance,
-                residents,
-                loot,
-                exclusionZone,
-                reactions,
-                anchor,
-                Building.DEFAULT);
-    }
-
     public Landmark {
         variants = List.copyOf(variants);
         biomes = List.copyOf(biomes);

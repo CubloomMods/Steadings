@@ -13,11 +13,6 @@ import com.steadings.core.constants.Enums.ContactType;
  * @param seconds how long a burn or wither lasts
  */
 public record Contact(ContactType type, float damage, float seconds) {
-    /** A face that burns or withers for as long as its type usually does. */
-    public Contact(ContactType type, float damage) {
-        this(type, damage, usualSeconds(type));
-    }
-
     /** How long this type of face usually sets something alight or withers it. */
     public static float usualSeconds(ContactType type) {
         return switch (type) {

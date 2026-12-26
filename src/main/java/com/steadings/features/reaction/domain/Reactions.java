@@ -11,13 +11,9 @@ import java.util.List;
  */
 public record Reactions(
         List<Rule> attacked, List<Rule> died, List<Rule> destroyed, String source, Limits limits) {
-    /** Rules within the usual bounds. */
-    public Reactions(List<Rule> attacked, List<Rule> died, List<Rule> destroyed, String source) {
-        this(attacked, died, destroyed, source, Limits.USUAL);
-    }
-
     /** No rules at all. */
-    public static final Reactions NONE = new Reactions(List.of(), List.of(), List.of(), "");
+    public static final Reactions NONE =
+            new Reactions(List.of(), List.of(), List.of(), "", Limits.USUAL);
 
     public Reactions {
         attacked = List.copyOf(attacked);
@@ -27,7 +23,7 @@ public record Reactions(
 
     /** No rules, but the saved text is kept for a version that can read it. */
     public static Reactions unreadable(String source) {
-        return new Reactions(List.of(), List.of(), List.of(), source);
+        return new Reactions(List.of(), List.of(), List.of(), source, Limits.USUAL);
     }
 
     /** The rules of one kind of event, in the order written. */

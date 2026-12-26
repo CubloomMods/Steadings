@@ -18,18 +18,9 @@ public record ResidentPolicy(
         Set<Protection> protectFrom,
         boolean dropLoot,
         Manner manner) {
-    /** A policy with the usual way of standing and moving. */
-    public ResidentPolicy(
-            CombatMode combat,
-            Optional<Integer> homeRadius,
-            Set<Protection> protectFrom,
-            boolean dropLoot) {
-        this(combat, homeRadius, protectFrom, dropLoot, Manner.USUAL);
-    }
-
     /** A policy that changes nothing about the mob. */
     public static final ResidentPolicy NATIVE =
-            new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true);
+            new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true, Manner.USUAL);
 
     public ResidentPolicy {
         protectFrom = Set.copyOf(protectFrom);

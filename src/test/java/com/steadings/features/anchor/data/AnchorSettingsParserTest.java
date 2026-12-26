@@ -105,7 +105,9 @@ class AnchorSettingsParserTest {
             assertEquals(Optional.of("steadings:camp/spoils"), settings.drops());
             assertEquals(Optional.of(false), settings.flammable());
             assertEquals(Optional.of(true), settings.quicksand());
-            assertEquals(new Contact(ContactType.FIRE, 2), settings.contact().get(Side.TOP));
+            assertEquals(
+                    new Contact(ContactType.FIRE, 2, Contact.usualSeconds(ContactType.FIRE)),
+                    settings.contact().get(Side.TOP));
             assertEquals(EVERYTHING, AnchorSettingsWriter.json(settings));
             assertEquals(List.of(), problems);
         }

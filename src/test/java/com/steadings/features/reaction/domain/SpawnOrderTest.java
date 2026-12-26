@@ -1,5 +1,6 @@
 package com.steadings.features.reaction.domain;
 
+import static com.steadings.core.constants.ReactionConstants.MAX_SPAWN_TRIES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.steadings.shared.Point;
@@ -33,7 +34,7 @@ class SpawnOrderTest {
 
         @Test
         void nearestStopsAtTheMostTriedInALargeArea() {
-            assertEquals(1024, SpawnOrder.nearest(16, 16).size());
+            assertEquals(MAX_SPAWN_TRIES, SpawnOrder.nearest(16, 16).size());
         }
 
         @Test

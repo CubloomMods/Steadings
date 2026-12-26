@@ -8,6 +8,7 @@ import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentPolicy;
 import com.steadings.features.resident.domain.ResidentSlot;
@@ -42,7 +43,12 @@ class ToolReportsTest {
                         "minecraft:villager",
                         Optional.empty(),
                         Optional.of(10),
-                        new ResidentPolicy(CombatMode.NATIVE, Optional.empty(), Set.of(), true)));
+                        new ResidentPolicy(
+                                CombatMode.NATIVE,
+                                Optional.empty(),
+                                Set.of(),
+                                true,
+                                Manner.USUAL)));
     }
 
     @Nested

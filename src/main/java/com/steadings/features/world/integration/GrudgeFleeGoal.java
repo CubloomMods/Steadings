@@ -59,7 +59,7 @@ final class GrudgeFleeGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        threat = Optional.ofNullable(find());
+        threat = find();
         if (threat.isEmpty()) return false;
         pick();
         return destination.isPresent();
@@ -67,7 +67,7 @@ final class GrudgeFleeGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        threat = Optional.ofNullable(find());
+        threat = find();
         return threat.isPresent();
     }
 
@@ -131,8 +131,7 @@ final class GrudgeFleeGoal extends Goal {
 
     private void pick() {
         // The last destination stays when none is found: there is no path to work out in mid-air.
-        Vec3 next = away();
-        if (next != null) destination = Optional.of(next);
+        away().ifPresent(next -> destination = Optional.of(next));
         picked = mob.tickCount;
         progress.reset();
     }
@@ -141,7 +140,7 @@ final class GrudgeFleeGoal extends Goal {
      * Where the path that gets furthest from the threat ends, out of a few tries. A place behind a
      * wall counts only as far as the path to it goes.
      */
-    private Vec3 away() {
+    private Optional<Vec3> away() {
         Vec3 from = threat.get().position();
         Vec3 best = null;
         for (int i = 0; i < FLEE_TRIES; i++) {
@@ -160,7 +159,7 @@ final class GrudgeFleeGoal extends Goal {
         // The navigation remembers the last place asked about and rebuilds its path to it when a
         // block changes, so the last one asked about has to be the one chosen.
         if (best != null) mob.getNavigation().createPath(BlockPos.containing(best), 0);
-        return best;
+        return Optional.ofNullable(best);
     }
 
     /** How fast this resident flees, compared with the usual. */
@@ -169,9 +168,9 @@ final class GrudgeFleeGoal extends Goal {
     }
 
     /** The nearby player the slot is to flee, if there is one. */
-    private Player find() {
+    private Optional<Player> find() {
         if (slot.grudges().isEmpty() || !slot.occupant().filter(mob.getUUID()::equals).isPresent())
-            return null;
+            return Optional.empty();
         long now = mob.getServer().overworld().getGameTime();
         double near = slot.resident().policy().manner().fleeNear();
         for (Grudge grudge : slot.grudges()) {
@@ -182,9 +181,9 @@ final class GrudgeFleeGoal extends Goal {
                     && !player.isCreative()
                     && !player.isSpectator()
                     && mob.distanceToSqr(player) <= near * near) {
-                return player;
+                return Optional.of(player);
             }
         }
-        return null;
+        return Optional.empty();
     }
 }

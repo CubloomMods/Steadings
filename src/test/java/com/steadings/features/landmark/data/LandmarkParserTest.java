@@ -20,6 +20,7 @@ import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
+import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.resident.domain.Manner;
 import com.steadings.features.resident.domain.ResidentPolicy;
@@ -390,7 +391,7 @@ class LandmarkParserTest {
             assertEquals(TerrainAdaptation.BEARD_THIN, landmark.terrainAdaptation());
             assertEquals(SurfaceHeightmap.WORLD_SURFACE_WG, landmark.heightmap());
             assertEquals(0, landmark.yOffset());
-            assertEquals(List.of(new Variant("a.nbt", 1)), landmark.variants());
+            assertEquals(List.of(new Variant("a.nbt", 1, Positions.NONE)), landmark.variants());
             assertEquals(10, landmark.maxHeightDifference());
             assertEquals(4, landmark.minDistance());
             assertFalse(landmark.allowWater());
@@ -509,7 +510,9 @@ class LandmarkParserTest {
                             "[{\"template\": \"b.nbt\"}, {\"template\": \"old/a-1.v2.nbt\", \"weight\": 10000}]");
 
             assertEquals(
-                    List.of(new Variant("b.nbt", 1), new Variant("old/a-1.v2.nbt", 10_000)),
+                    List.of(
+                            new Variant("b.nbt", 1, Positions.NONE),
+                            new Variant("old/a-1.v2.nbt", 10_000, Positions.NONE)),
                     parsed.landmark().orElseThrow().variants());
             assertEquals("old/a-1.v2", parsed.landmark().orElseThrow().variants().get(1).name());
             assertEquals(List.of(), parsed.problems());
@@ -747,7 +750,8 @@ class LandmarkParserTest {
                                     Protection.HOSTILE_MOBS,
                                     Protection.PLAYERS,
                                     Protection.ENVIRONMENT),
-                            false),
+                            false,
+                            Manner.USUAL),
                     policyOf(parsed));
             assertEquals(List.of(), parsed.problems());
         }

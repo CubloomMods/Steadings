@@ -36,8 +36,8 @@ class LandmarkMemoryTest {
         void standingsStartsEmptyAndKeepsOnlyNonZeroStanding() {
             assertEquals(0, memory.standing(player));
 
-            memory.favor(player, 5);
-            memory.favor(player, -5);
+            memory.favor(player, 5, Limits.USUAL);
+            memory.favor(player, -5, Limits.USUAL);
 
             assertEquals(Map.of(), memory.standings());
         }
@@ -106,9 +106,9 @@ class LandmarkMemoryTest {
 
         @Test
         void restorePointPutsEverythingBack() {
-            memory.favor(player, 3);
+            memory.favor(player, 3, Limits.USUAL);
             Runnable restore = memory.restorePoint();
-            memory.favor(player, 10);
+            memory.favor(player, 10, Limits.USUAL);
             memory.use(mark);
             memory.cool(mark, 100);
 

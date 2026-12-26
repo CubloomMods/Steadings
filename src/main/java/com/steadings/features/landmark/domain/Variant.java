@@ -10,11 +10,6 @@ import static com.steadings.core.constants.LandmarkConstants.TEMPLATE_EXTENSION;
  * @param at where things go in this building
  */
 public record Variant(String template, int weight, Positions at) {
-    /** A building with nothing placed in it. */
-    public Variant(String template, int weight) {
-        this(template, weight, Positions.NONE);
-    }
-
     /** Whether an installed mod or datapack ships the template, so it is no file of ours. */
     public boolean installed() {
         return template.indexOf(':') >= 0;

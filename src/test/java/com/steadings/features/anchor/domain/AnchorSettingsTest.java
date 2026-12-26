@@ -67,10 +67,18 @@ class AnchorSettingsTest {
                                     problem -> {})
                             .contact();
 
-            assertEquals(new Contact(ContactType.FIRE, 2), faces.get(Side.NORTH));
-            assertEquals(new Contact(ContactType.WITHER, 1), faces.get(Side.EAST));
-            assertEquals(new Contact(ContactType.PRICK, 1), faces.get(Side.TOP));
-            assertEquals(new Contact(ContactType.PRICK, 1), faces.get(Side.BOTTOM));
+            assertEquals(
+                    new Contact(ContactType.FIRE, 2, Contact.usualSeconds(ContactType.FIRE)),
+                    faces.get(Side.NORTH));
+            assertEquals(
+                    new Contact(ContactType.WITHER, 1, Contact.usualSeconds(ContactType.WITHER)),
+                    faces.get(Side.EAST));
+            assertEquals(
+                    new Contact(ContactType.PRICK, 1, Contact.usualSeconds(ContactType.PRICK)),
+                    faces.get(Side.TOP));
+            assertEquals(
+                    new Contact(ContactType.PRICK, 1, Contact.usualSeconds(ContactType.PRICK)),
+                    faces.get(Side.BOTTOM));
         }
 
         @Test
@@ -84,9 +92,11 @@ class AnchorSettingsTest {
             assertEquals(
                     Map.of(
                             Side.TOP,
-                            new Contact(ContactType.LAVA, 4),
+                            new Contact(
+                                    ContactType.LAVA, 4, Contact.usualSeconds(ContactType.LAVA)),
                             Side.WEST,
-                            new Contact(ContactType.PRICK, 3)),
+                            new Contact(
+                                    ContactType.PRICK, 3, Contact.usualSeconds(ContactType.PRICK))),
                     faces);
         }
     }
@@ -106,9 +116,11 @@ class AnchorSettingsTest {
             assertEquals(
                     Map.of(
                             Side.EAST,
-                            new Contact(ContactType.FIRE, 1),
+                            new Contact(
+                                    ContactType.FIRE, 1, Contact.usualSeconds(ContactType.FIRE)),
                             Side.TOP,
-                            new Contact(ContactType.MAGMA, 1)),
+                            new Contact(
+                                    ContactType.MAGMA, 1, Contact.usualSeconds(ContactType.MAGMA))),
                     settings.turned(1).contact());
         }
     }

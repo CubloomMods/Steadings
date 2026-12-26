@@ -31,7 +31,7 @@ public final class GrudgeAttackGoal extends Goal {
     private final Mob mob;
     private final Supplier<List<Grudge>> grudges;
     private final BooleanSupplier mayAct;
-    private Player target;
+    private Optional<Player> target = Optional.empty();
 
     /** The home area while it is lifted for a chase. */
     private Optional<BlockPos> home = Optional.empty();
@@ -78,7 +78,7 @@ public final class GrudgeAttackGoal extends Goal {
     @Override
     public boolean canUse() {
         target = find();
-        return target != null;
+        return target.isPresent();
     }
 
     @Override
@@ -98,8 +98,9 @@ public final class GrudgeAttackGoal extends Goal {
 
     @Override
     public void tick() {
-        if (target == null) return;
-        Grudge grudge = grudge(target).orElse(null);
+        if (target.isEmpty()) return;
+        Player player = target.get();
+        Grudge grudge = grudge(player).orElse(null);
         if (grudge == null) return;
         if (grudge.ignoreHome() && mob.hasRestriction()) {
             home = Optional.of(mob.getRestrictCenter());
@@ -108,9 +109,9 @@ public final class GrudgeAttackGoal extends Goal {
         } else if (!grudge.ignoreHome()) {
             restoreHome();
         }
-        if (mob.getTarget() != target) mob.setTarget(target);
+        if (mob.getTarget() != player) mob.setTarget(player);
         // For the mobs that read their target from memory; ignored by the others.
-        mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, (LivingEntity) target);
+        mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, (LivingEntity) player);
     }
 
     @Override
@@ -134,9 +135,9 @@ public final class GrudgeAttackGoal extends Goal {
      * The nearest one it may go after: online, in this world, not creative, within its follow range
      * and, unless allowed, its home.
      */
-    private Player find() {
+    private Optional<Player> find() {
         List<Grudge> held = grudges.get();
-        if (held.isEmpty() || !mayAct.getAsBoolean()) return null;
+        if (held.isEmpty() || !mayAct.getAsBoolean()) return Optional.empty();
         long now = mob.getServer().overworld().getGameTime();
         double range =
                 mob.getAttributes().hasAttribute(Attributes.FOLLOW_RANGE)
@@ -159,6 +160,6 @@ public final class GrudgeAttackGoal extends Goal {
             nearest = player;
             best = mob.distanceToSqr(player);
         }
-        return nearest;
+        return Optional.ofNullable(nearest);
     }
 }

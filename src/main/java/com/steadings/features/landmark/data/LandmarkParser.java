@@ -673,7 +673,6 @@ public final class LandmarkParser {
         }
     }
 
-    /** Reads {@code protectFrom}. */
     /** How the resident stands and moves; what is not written stays as usual. */
     private static Manner manner(String where, JsonObject resident, List<String> problems) {
         JsonElement value = resident.get("flee");
@@ -705,6 +704,7 @@ public final class LandmarkParser {
                 "\"" + field + "\" must be a number from " + min + " to " + max);
     }
 
+    /** Reads {@code protectFrom}. */
     private static Set<Protection> protections(JsonObject resident) {
         JsonElement value = resident.get("protectFrom");
         if (value == null) return Set.of();

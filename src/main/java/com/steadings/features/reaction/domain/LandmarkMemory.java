@@ -27,11 +27,6 @@ public final class LandmarkMemory {
         return standings.getOrDefault(player, 0);
     }
 
-    /** Changes a player's standing, staying within its limits. */
-    public void favor(UUID player, int amount) {
-        favor(player, amount, Limits.USUAL);
-    }
-
     /** Changes a player's standing, staying within a landmark's limits. */
     public void favor(UUID player, int amount, Limits limits) {
         setStanding(player, Standing.add(standing(player), amount, limits));
