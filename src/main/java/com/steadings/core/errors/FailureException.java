@@ -14,21 +14,21 @@ public final class FailureException extends IllegalArgumentException {
 
     /** A value that cannot be used. */
     public static FailureException invalid(String message) {
-        return new FailureException(new Failure.Invalid(message), null);
+        return new FailureException(new InvalidFailure(message), null);
     }
 
     /** Text that cannot be read at all. */
     public static FailureException unreadable(String message, Throwable cause) {
-        return new FailureException(new Failure.Unreadable(message), cause);
+        return new FailureException(new UnreadableFailure(message), cause);
     }
 
     /** The same kind of failure, told with where it happened in front. */
     public static FailureException within(String where, IllegalArgumentException cause) {
         String message = where + cause.getMessage();
         return new FailureException(
-                of(cause) instanceof Failure.Unreadable
-                        ? new Failure.Unreadable(message)
-                        : new Failure.Invalid(message),
+                of(cause) instanceof UnreadableFailure
+                        ? new UnreadableFailure(message)
+                        : new InvalidFailure(message),
                 cause);
     }
 
@@ -38,6 +38,6 @@ public final class FailureException extends IllegalArgumentException {
     public static Failure of(IllegalArgumentException exception) {
         return exception instanceof FailureException known
                 ? known.failure
-                : new Failure.Invalid(exception.getMessage());
+                : new InvalidFailure(exception.getMessage());
     }
 }

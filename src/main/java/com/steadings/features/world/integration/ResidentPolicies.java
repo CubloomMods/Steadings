@@ -57,7 +57,7 @@ final class ResidentPolicies {
     /**
      * One-time setup, safe to repeat. The home area only applies in the dimension of its landmark.
      */
-    static void setUp(Entity entity, ResidentLifecycle.SlotRef ref) {
+    static void setUp(Entity entity, SlotRef ref) {
         try {
             configure(entity, ref);
         } catch (RuntimeException broken) {
@@ -73,7 +73,7 @@ final class ResidentPolicies {
     /**
      * Applies the policy and the grudge goals to a mob; anything that is not a mob is left alone.
      */
-    private static void configure(Entity entity, ResidentLifecycle.SlotRef ref) {
+    private static void configure(Entity entity, SlotRef ref) {
         if (!(entity instanceof Mob mob)) return;
         ResidentSlot slot = ref.slot();
         ResourceKey<Level> home = ref.dimension();

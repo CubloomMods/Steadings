@@ -12,11 +12,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class TouchTest {
-    private static final Touch.Box BLOCK = new Touch.Box(0, 0, 0, 1, 1, 1);
+    private static final TouchBox BLOCK = new TouchBox(0, 0, 0, 1, 1, 1);
 
     /** A thing 0.6 wide and 1.8 tall with its feet's middle at x, y, z, as a player is. */
     private static Set<Side> at(double x, double y, double z) {
-        return Touch.sides(new Touch.Box(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3), BLOCK);
+        return Touch.sides(new TouchBox(x - 0.3, y, z - 0.3, x + 0.3, y + 1.8, z + 0.3), BLOCK);
     }
 
     @Nested

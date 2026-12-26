@@ -8,13 +8,12 @@ import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.domain.Contact;
 import com.steadings.features.anchor.domain.RealSpots;
 import com.steadings.features.anchor.domain.Touch;
-import com.steadings.features.anchor.integration.AnchorInspector;
+import com.steadings.features.anchor.domain.TouchBox;
 import com.steadings.features.anchor.integration.ContactHurt;
 import com.steadings.features.anchor.integration.RealSpotsSync;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.instance.RealAnchor;
-import com.steadings.features.world.usecases.AnchorSpot;
 import com.steadings.features.world.usecases.CheckRealAnchorParams;
 import com.steadings.features.world.usecases.CheckRealAnchorUseCase;
 import com.steadings.features.world.usecases.SettleFallenAnchorParams;
@@ -44,7 +43,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -120,7 +118,8 @@ public final class RealAnchors {
                     continue;
                 if (real.falling().isPresent()) continue;
                 checkRealAnchor.execute(
-                        new CheckRealAnchorParams(real, new Spot(level, data, pos, real)));
+                        new CheckRealAnchorParams(
+                                real, new GameAnchorSpot(this, level, data, pos, real)));
             }
             for (LandmarkRecord record : data.index().fallingAnchors())
                 recover(level, data, record);
@@ -213,7 +212,7 @@ public final class RealAnchors {
         landed(level, data, record, where);
     }
 
-    private void lost(ServerLevel level, BlockPos pos, Entity culprit) {
+    void lost(ServerLevel level, BlockPos pos, Entity culprit) {
         lostTo(level, pos, LandmarkEvents.player(culprit));
     }
 
@@ -232,7 +231,7 @@ public final class RealAnchors {
      * What the faces each thing touches do to it, the worst first, since a moment's safety follows
      * a hit.
      */
-    private static void touch(ServerLevel level, BlockPos pos, RealAnchor real) {
+    static void touch(ServerLevel level, BlockPos pos, RealAnchor real) {
         AnchorSettings settings = real.settings();
         if (!settings.hurts()) return;
         for (LivingEntity entity :
@@ -251,8 +250,8 @@ public final class RealAnchors {
         }
     }
 
-    private static Touch.Box box(AABB box) {
-        return new Touch.Box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+    private static TouchBox box(AABB box) {
+        return new TouchBox(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
     /** Names the player who broke an anchor, or the block under one. */
@@ -390,56 +389,6 @@ public final class RealAnchors {
         if (!stands) lostTo(level, start, feller);
     }
 
-    /** The game's side of one real anchor's place. */
-    private final class Spot implements AnchorSpot {
-        private final ServerLevel level;
-        private final LandmarkSavedData data;
-        private final BlockPos pos;
-        private final RealAnchor real;
-
-        private Spot(ServerLevel level, LandmarkSavedData data, BlockPos pos, RealAnchor real) {
-            this.level = level;
-            this.data = data;
-            this.pos = pos;
-            this.real = real;
-        }
-
-        @Override
-        public String block() {
-            return id(level.getBlockState(pos));
-        }
-
-        @Override
-        public boolean place(String state) {
-            return AnchorInspector.block(state)
-                    .map(block ->
-                            level.setBlock(
-                                    pos, block, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE))
-                    .orElse(false);
-        }
-
-        @Override
-        public boolean movingPiston() {
-            return level.getBlockState(pos).is(Blocks.MOVING_PISTON);
-        }
-
-        @Override
-        public void touch() {
-            RealAnchors.touch(level, pos, real);
-        }
-
-        @Override
-        public void changed() {
-            data.setDirty();
-        }
-
-        @Override
-        public void lost() {
-            RealAnchors.this.lost(
-                    level, pos, culprit(level, pos).or(() -> underminer(level, pos)).orElse(null));
-        }
-    }
-
     /** Replaces the drops of an anchor that names its own loot table. */
     private void drops(BlockDropsEvent event) {
         ServerLevel level = event.getLevel();
@@ -543,15 +492,15 @@ public final class RealAnchors {
                 GlobalPos.of(level.dimension(), anchor.immutable()), culprit, level.getGameTime());
     }
 
-    private Optional<Entity> culprit(ServerLevel level, BlockPos pos) {
+    Optional<Entity> culprit(ServerLevel level, BlockPos pos) {
         return Optional.ofNullable(culprits.getOrDefault(level.dimension(), Map.of()).get(pos));
     }
 
-    private Optional<Entity> underminer(ServerLevel level, BlockPos pos) {
+    Optional<Entity> underminer(ServerLevel level, BlockPos pos) {
         return undermined.recall(GlobalPos.of(level.dimension(), pos), level.getGameTime());
     }
 
-    private static String id(BlockState state) {
+    static String id(BlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
     }
 }

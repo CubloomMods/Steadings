@@ -14,12 +14,10 @@ import java.util.function.BooleanSupplier;
  * is cooling down and whom it brought in.
  */
 public final class LandmarkMemory {
-    /** One rule, for one player or, without one, for the whole landmark. */
-    public record Mark(String rule, Optional<UUID> player) {}
 
     private final Map<UUID, Integer> standings = new LinkedHashMap<>();
-    private final Set<Mark> used = new LinkedHashSet<>();
-    private final Map<Mark, Long> cooling = new LinkedHashMap<>();
+    private final Set<RuleMark> used = new LinkedHashSet<>();
+    private final Map<RuleMark, Long> cooling = new LinkedHashMap<>();
     private final Map<UUID, Reinforcement> brought = new LinkedHashMap<>();
 
     /** A player's standing with this landmark, 0 at first. */
@@ -39,22 +37,22 @@ public final class LandmarkMemory {
     }
 
     /** Whether a once-only mark was already used. */
-    public boolean used(Mark mark) {
+    public boolean used(RuleMark mark) {
         return used.contains(mark);
     }
 
     /** Uses up a once-only mark. */
-    public void use(Mark mark) {
+    public void use(RuleMark mark) {
         used.add(mark);
     }
 
     /** Whether a rule's cooldown is still running. */
-    public boolean cooling(Mark mark, long now) {
+    public boolean cooling(RuleMark mark, long now) {
         return cooling.getOrDefault(mark, 0L) > now;
     }
 
     /** Starts a cooldown that ends at a game time. */
-    public void cool(Mark mark, long until) {
+    public void cool(RuleMark mark, long until) {
         cooling.put(mark, until);
     }
 
@@ -69,12 +67,12 @@ public final class LandmarkMemory {
     }
 
     /** A copy of the used marks, for saving. */
-    public Set<Mark> used() {
+    public Set<RuleMark> used() {
         return new LinkedHashSet<>(used);
     }
 
     /** A copy of the running cooldowns, for saving. */
-    public Map<Mark, Long> coolingDown() {
+    public Map<RuleMark, Long> coolingDown() {
         return new LinkedHashMap<>(cooling);
     }
 
@@ -130,8 +128,8 @@ public final class LandmarkMemory {
      */
     public Runnable restorePoint() {
         Map<UUID, Integer> standingsNow = new LinkedHashMap<>(standings);
-        Set<Mark> usedNow = used();
-        Map<Mark, Long> coolingNow = coolingDown();
+        Set<RuleMark> usedNow = used();
+        Map<RuleMark, Long> coolingNow = coolingDown();
         Map<UUID, Reinforcement> broughtNow = new LinkedHashMap<>(brought);
         return () -> {
             standings.clear();

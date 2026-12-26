@@ -11,21 +11,20 @@ import java.util.Set;
  * same entry is held only once.
  */
 public final class DueQueue<T> {
-    private record Entry<T>(long due, T item) {}
 
-    private final PriorityQueue<Entry<T>> order =
-            new PriorityQueue<>(Comparator.comparingLong(Entry::due));
-    private final Set<Entry<T>> held = new HashSet<>();
+    private final PriorityQueue<DueEntry<T>> order =
+            new PriorityQueue<>(Comparator.comparingLong(DueEntry::due));
+    private final Set<DueEntry<T>> held = new HashSet<>();
 
     /** Queues an item for a game time. The same item at the same time is held once. */
     public void add(long due, T item) {
-        Entry<T> entry = new Entry<>(due, item);
+        DueEntry<T> entry = new DueEntry<>(due, item);
         if (held.add(entry)) order.add(entry);
     }
 
     /** Takes the earliest item whose time has come, or nothing when none is due. */
     public Optional<T> poll(long now) {
-        Entry<T> first = order.peek();
+        DueEntry<T> first = order.peek();
         if (first == null || first.due() > now) return Optional.empty();
         order.poll();
         held.remove(first);

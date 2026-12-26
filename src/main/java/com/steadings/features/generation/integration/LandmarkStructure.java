@@ -53,14 +53,6 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
  * only saves working them out again.
  */
 public final class LandmarkStructure extends Structure {
-    /** What one landmark would do in one chunk, were there no other landmarks. */
-    private sealed interface Attempt {}
-
-    /** Where and how it would generate. */
-    private record Site(BlockPos centre, PoolElementStructurePiece piece) implements Attempt {}
-
-    /** Why it would not. */
-    private record Refused(GenerationRefusal reason) implements Attempt {}
 
     /**
      * The heights known of each dimension. Minecraft makes a new {@link RandomState} for every
@@ -68,9 +60,6 @@ public final class LandmarkStructure extends Structure {
      */
     private static final Map<RandomState, Heights<Heightmap.Types>> HEIGHTS =
             Collections.synchronizedMap(new WeakHashMap<>());
-
-    /** The building one landmark would put in one chunk, before the ground is looked at. */
-    private record Draw(ResidentElement element, int turns, Vec3i size, Footprint footprint) {}
 
     /** How the structure type is read from and written to world generation files. */
     public static final MapCodec<LandmarkStructure> CODEC =
@@ -183,7 +172,7 @@ public final class LandmarkStructure extends Structure {
         Registry<Structure> structures =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE);
         String id = structures.getKey(this).toString();
-        return attempt(context, structures, id) instanceof Site site
+        return attempt(context, structures, id) instanceof GenerationSite site
                 ? Optional.of(
                         new GenerationStub(site.centre(), pieces -> pieces.addPiece(site.piece())))
                 : Optional.empty();
@@ -197,7 +186,7 @@ public final class LandmarkStructure extends Structure {
         Registry<Structure> structures =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE);
         return attempt(context, structures, structures.getKey(this).toString())
-                        instanceof Refused no
+                        instanceof GenerationRefused no
                 ? Optional.of(no.reason())
                 : Optional.empty();
     }
@@ -211,17 +200,18 @@ public final class LandmarkStructure extends Structure {
     }
 
     /** The site, or the first rule that keeps it from being used, other landmarks included. */
-    private Attempt attempt(GenerationContext context, Registry<Structure> structures, String id) {
+    private GenerationAttempt attempt(
+            GenerationContext context, Registry<Structure> structures, String id) {
         Heights<Heightmap.Types> heights = heights(context);
-        Attempt attempt = site(context, id, heights);
-        if (attempt instanceof Site site
+        GenerationAttempt attempt = site(context, id, heights);
+        if (attempt instanceof GenerationSite site
                 && crowded(
                         context,
                         structures,
                         candidate(context, id, context.chunkPos()),
                         site,
                         heights)) {
-            return new Refused(GenerationRefusal.CROWDED);
+            return new GenerationRefused(GenerationRefusal.CROWDED);
         }
         return attempt;
     }
@@ -245,10 +235,11 @@ public final class LandmarkStructure extends Structure {
      * What would generate in the context's chunk if there were no other landmarks, or why the place
      * does not suit.
      */
-    private Attempt site(GenerationContext context, String id, Heights<Heightmap.Types> heights) {
-        if (suspended) return new Refused(GenerationRefusal.SUSPENDED);
+    private GenerationAttempt site(
+            GenerationContext context, String id, Heights<Heightmap.Types> heights) {
+        if (suspended) return new GenerationRefused(GenerationRefusal.SUSPENDED);
         ChunkPos chunk = context.chunkPos();
-        Draw draw = draw(context, id, chunk);
+        BuildingDraw draw = draw(context, id, chunk);
         Rotation rotation = Rotation.values()[draw.turns()];
         ResidentElement element = draw.element();
         Vec3i size = draw.size();
@@ -260,7 +251,7 @@ public final class LandmarkStructure extends Structure {
                 yOffset + heightmap.map(type -> ground(heights, context, type, x, z)).orElse(-1);
         if (bottom < context.heightAccessor().getMinBuildHeight()
                 || bottom + size.getY() > context.heightAccessor().getMaxBuildHeight()) {
-            return new Refused(GenerationRefusal.HEIGHT);
+            return new GenerationRefused(GenerationRefusal.HEIGHT);
         }
         BlockPos centre = new BlockPos(x, bottom + 1, z);
         if (!context.validBiome()
@@ -271,14 +262,14 @@ public final class LandmarkStructure extends Structure {
                                         QuartPos.fromBlock(bottom + 1),
                                         QuartPos.fromBlock(z),
                                         context.randomState().sampler()))) {
-            return new Refused(GenerationRefusal.BIOME);
+            return new GenerationRefused(GenerationRefusal.BIOME);
         }
         if (maxHeightDifference >= 0
                 && heightmap.isPresent()
                 && !footprint.level(
                         maxHeightDifference,
                         (column, row) -> ground(heights, context, heightmap.get(), column, row))) {
-            return new Refused(GenerationRefusal.TERRAIN);
+            return new GenerationRefused(GenerationRefusal.TERRAIN);
         }
         // The two heightmaps differ exactly where there is fluid above the ground.
         if (!allowWater
@@ -297,7 +288,7 @@ public final class LandmarkStructure extends Structure {
                                         Heightmap.Types.OCEAN_FLOOR_WG,
                                         column,
                                         row))) {
-            return new Refused(GenerationRefusal.WATER);
+            return new GenerationRefused(GenerationRefusal.WATER);
         }
         // A rotated template does not extend from its origin towards positive x and z, so move the
         // origin until it covers the footprint.
@@ -306,7 +297,7 @@ public final class LandmarkStructure extends Structure {
         BlockPos origin =
                 new BlockPos(
                         footprint.minX() - turned.minX(), bottom, footprint.minZ() - turned.minZ());
-        return new Site(
+        return new GenerationSite(
                 centre,
                 new PoolElementStructurePiece(
                         context.structureTemplateManager(),
@@ -339,7 +330,7 @@ public final class LandmarkStructure extends Structure {
                                         context.randomState()));
     }
 
-    private Draw draw(GenerationContext context, String id, ChunkPos chunk) {
+    private BuildingDraw draw(GenerationContext context, String id, ChunkPos chunk) {
         BuildingVariant variant = variant(context, id, chunk);
         int turns = PlacementDraw.quarterTurns(quarterTurns, context.seed(), id, chunk.x, chunk.z);
         ResidentElement element =
@@ -352,7 +343,7 @@ public final class LandmarkStructure extends Structure {
                         anchor,
                         variant.anchor());
         Vec3i size = element.size(context.structureTemplateManager());
-        return new Draw(element, turns, size, footprint(chunk, size, turns));
+        return new BuildingDraw(element, turns, size, footprint(chunk, size, turns));
     }
 
     /** The loot table of each container position of a building. */
@@ -412,7 +403,7 @@ public final class LandmarkStructure extends Structure {
             GenerationContext context,
             Registry<Structure> structures,
             Candidate self,
-            Site site,
+            GenerationSite site,
             Heights<Heightmap.Types> heights) {
         Stream<Candidate> rivals =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).stream()
@@ -424,7 +415,7 @@ public final class LandmarkStructure extends Structure {
                     LandmarkStructure other =
                             (LandmarkStructure)
                                     structures.get(ResourceLocation.parse(rival.landmark()));
-                    Attempt there =
+                    GenerationAttempt there =
                             other.site(
                                     at(
                                             context,
@@ -432,7 +423,7 @@ public final class LandmarkStructure extends Structure {
                                             new ChunkPos(rival.chunkX(), rival.chunkZ())),
                                     rival.landmark(),
                                     heights);
-                    return there instanceof Site theirs
+                    return there instanceof GenerationSite theirs
                             && Spacing.clashes(
                                     self,
                                     rival,
@@ -442,7 +433,7 @@ public final class LandmarkStructure extends Structure {
                 });
     }
 
-    private static Span span(Site site) {
+    private static Span span(GenerationSite site) {
         BoundingBox box = site.piece().getBoundingBox();
         return new Span(box.minY(), box.maxY());
     }

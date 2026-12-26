@@ -9,9 +9,8 @@ import java.util.Optional;
  * keeps it in memory.
  */
 public final class ShortMemory<K, V> {
-    private record Noted<V>(V value, long when) {}
 
-    private final Map<K, Noted<V>> noted = new HashMap<>();
+    private final Map<K, NotedValue<V>> noted = new HashMap<>();
     private final long ticks;
 
     /**
@@ -23,14 +22,14 @@ public final class ShortMemory<K, V> {
 
     /** Remembers a value from this game time on, replacing what the key had. */
     public void note(K key, V value, long now) {
-        noted.put(key, new Noted<>(value, now));
+        noted.put(key, new NotedValue<>(value, now));
     }
 
     /** The value noted for the key, unless it is too old. */
     public Optional<V> recall(K key, long now) {
         return Optional.ofNullable(noted.get(key))
                 .filter(held -> now - held.when() <= ticks)
-                .map(Noted::value);
+                .map(NotedValue::value);
     }
 
     /** Drops every value that is too old. */

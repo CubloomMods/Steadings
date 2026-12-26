@@ -9,14 +9,13 @@ import com.steadings.features.instance.LandmarkSavedData;
 import com.steadings.features.resident.domain.AttackRule;
 import com.steadings.features.resident.domain.ResidentSlot;
 import com.steadings.features.world.domain.LandmarkEvent;
+import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.features.world.usecases.FillSlotParams;
 import com.steadings.features.world.usecases.FillSlotResult;
 import com.steadings.features.world.usecases.FillSlotUseCase;
-import com.steadings.features.world.usecases.SlotStage;
 import com.steadings.shared.DueQueue;
 import com.steadings.shared.Point;
 import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -25,8 +24,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -42,11 +39,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * next load queues it again. Nothing is loaded and nothing is polled.
  */
 public final class ResidentLifecycle {
-
-    /** A slot together with the landmark and dimension it is in. */
-    record SlotRef(ResourceKey<Level> dimension, LandmarkRecord record, ResidentSlot slot) {}
-
-    private record Carried(SlotRef ref, LandmarkSavedData data) {}
 
     private final DueQueue<SlotRef> queue = new DueQueue<>();
 
@@ -96,7 +88,10 @@ public final class ResidentLifecycle {
         FillSlotResult result =
                 fillSlot.execute(
                         new FillSlotParams(
-                                slot, ref.record().destroyed(), now, new Placing(level, ref)));
+                                slot,
+                                ref.record().destroyed(),
+                                now,
+                                new GameSlotStage(level, ref)));
         result.again().ifPresent(due -> queue.add(due, ref));
         if (result.gaveUp()) {
             Steadings.LOG.warn(
@@ -109,53 +104,8 @@ public final class ResidentLifecycle {
         }
     }
 
-    /** The game's side of one slot. */
-    private static final class Placing implements SlotStage {
-        private final ServerLevel level;
-        private final SlotRef ref;
-        private Optional<Entity> spawned = Optional.empty();
-
-        /** Works on one slot in one dimension. */
-        private Placing(ServerLevel level, SlotRef ref) {
-            this.level = level;
-            this.ref = ref;
-        }
-
-        @Override
-        public boolean positionLoaded() {
-            long chunk = ref.slot().position().chunk();
-            return level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))
-                    != null;
-        }
-
-        @Override
-        public boolean entitiesLoaded() {
-            return level.areEntitiesLoaded(ref.slot().position().chunk());
-        }
-
-        @Override
-        public Optional<UUID> spawn() {
-            spawned =
-                    ResidentSpawner.spawn(level, ref.slot(), tag(level, ref.record(), ref.slot()));
-            return spawned.map(Entity::getUUID);
-        }
-
-        @Override
-        public void settle() {
-            spawned.ifPresent(entity -> {
-                ResidentPolicies.warnUnsupported(entity, ref.slot());
-                ResidentPolicies.setUp(entity, ref);
-            });
-        }
-
-        @Override
-        public void changed() {
-            LandmarkSavedData.of(level).setDirty();
-        }
-    }
-
     /** What a resident carries to find its slot again, wherever it has gone since. */
-    private static CompoundTag tag(ServerLevel level, LandmarkRecord record, ResidentSlot slot) {
+    static CompoundTag tag(ServerLevel level, LandmarkRecord record, ResidentSlot slot) {
         CompoundTag tag = new CompoundTag();
         tag.putString("dimension", level.dimension().location().toString());
         tag.putString("type", record.type());
@@ -219,8 +169,7 @@ public final class ResidentLifecycle {
                         ref.record().type(),
                         ref.record().startChunk(),
                         Optional.of(
-                                new LandmarkEvent.ResidentRef(
-                                        slot.name(), slot.position(), resident.getUUID())),
+                                new ResidentRef(slot.name(), slot.position(), resident.getUUID())),
                         LandmarkEvents.player(culprit),
                         ref.record().destroyed()));
     }
@@ -244,12 +193,12 @@ public final class ResidentLifecycle {
     /** The slot an entity holds right now: carrying the data of one is not enough. */
     static Optional<SlotRef> held(Entity entity) {
         return slotOf(entity)
-                .map(Carried::ref)
+                .map(CarriedSlot::ref)
                 .filter(ref -> ref.slot().occupant().filter(entity.getUUID()::equals).isPresent());
     }
 
     /** The slot an entity's data names, whether or not it still holds it. */
-    private static Optional<Carried> slotOf(Entity entity) {
+    private static Optional<CarriedSlot> slotOf(Entity entity) {
         MinecraftServer server = entity.getServer();
         if (server == null || !entity.getPersistentData().contains(RESIDENT_TAG))
             return Optional.empty();
@@ -265,7 +214,7 @@ public final class ResidentLifecycle {
                 .flatMap(record ->
                         record.slot(tag.getString("slot"), new Point(saved[0], saved[1], saved[2]))
                                 .map(slot ->
-                                        new Carried(
+                                        new CarriedSlot(
                                                 new SlotRef(home.dimension(), record, slot),
                                                 data)));
     }

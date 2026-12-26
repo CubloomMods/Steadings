@@ -14,8 +14,9 @@ import com.steadings.core.constants.Enums.Facing;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
-import com.steadings.core.errors.Failure;
 import com.steadings.core.errors.FailureException;
+import com.steadings.core.errors.InvalidFailure;
+import com.steadings.core.errors.UnreadableFailure;
 import com.steadings.features.landmark.domain.Building;
 import com.steadings.features.landmark.domain.ExclusionZone;
 import com.steadings.features.landmark.domain.Landmark;
@@ -373,8 +374,8 @@ class LandmarkParserTest {
             ParsedLandmark bad = parse("hut", MINIMAL + ", \"spacing\": 0");
             ParsedLandmark broken = resident(", \"nbt\": \"broken\"");
 
-            assertInstanceOf(Failure.Invalid.class, bad.failure().orElseThrow());
-            assertInstanceOf(Failure.Unreadable.class, broken.failure().orElseThrow());
+            assertInstanceOf(InvalidFailure.class, bad.failure().orElseThrow());
+            assertInstanceOf(UnreadableFailure.class, broken.failure().orElseThrow());
         }
 
         @Test

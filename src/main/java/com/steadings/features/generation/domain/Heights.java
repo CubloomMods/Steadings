@@ -13,10 +13,9 @@ import java.util.function.IntSupplier;
  * @param <K> which height is meant
  */
 public final class Heights<K> {
-    private record Column<K>(K kind, int x, int z) {}
 
     private final int limit;
-    private final Map<Column<K>, Integer> known = new ConcurrentHashMap<>();
+    private final Map<HeightColumn<K>, Integer> known = new ConcurrentHashMap<>();
 
     /**
      * @param limit how many heights to keep; on reaching it all are forgotten
@@ -27,7 +26,7 @@ public final class Heights<K> {
 
     /** The height of one column, worked out by {@code ask} unless it is still known. */
     public int at(K kind, int x, int z, IntSupplier ask) {
-        Column<K> column = new Column<>(kind, x, z);
+        HeightColumn<K> column = new HeightColumn<>(kind, x, z);
         Integer height = known.get(column);
         if (height != null) return height;
         // Worked out without holding a lock: two threads may both do it and get the same answer.

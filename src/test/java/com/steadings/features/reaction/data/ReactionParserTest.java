@@ -6,11 +6,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.Scope;
-import com.steadings.features.reaction.domain.Action;
+import com.steadings.features.reaction.domain.AttackAction;
+import com.steadings.features.reaction.domain.CommandAction;
 import com.steadings.features.reaction.domain.Condition;
+import com.steadings.features.reaction.domain.FleeAction;
+import com.steadings.features.reaction.domain.LeaveAction;
 import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
+import com.steadings.features.reaction.domain.SayAction;
+import com.steadings.features.reaction.domain.SpawnAction;
 import com.steadings.features.reaction.domain.Targets;
 import java.util.ArrayList;
 import java.util.List;
@@ -122,7 +127,7 @@ class ReactionParserTest {
             assertEquals(60, spawns.cooldownSeconds());
             assertEquals(Scope.LANDMARK, spawns.cooldownPer());
             assertEquals(
-                    new Action.Spawn(
+                    new SpawnAction(
                             "minecraft:pillager", Optional.empty(), 1, 1, Optional.empty(), false),
                     spawns.then().get(0));
         }
@@ -144,12 +149,12 @@ class ReactionParserTest {
                     rule.condition());
             assertEquals(
                     List.of(
-                            new Action.Say(Optional.of("captive"), "Thanks"),
-                            new Action.Command("say hi"),
-                            new Action.Leave(new Targets(Set.of(), false, true)),
-                            new Action.Attack(
+                            new SayAction(Optional.of("captive"), "Thanks"),
+                            new CommandAction("say hi"),
+                            new LeaveAction(new Targets(Set.of(), false, true)),
+                            new AttackAction(
                                     new Targets(Set.of(), true, false), Optional.empty(), true),
-                            new Action.Flee(
+                            new FleeAction(
                                     new Targets(Set.of("guard", "captive"), false, false),
                                     Optional.of(60))),
                     rule.then());

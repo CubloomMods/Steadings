@@ -10,12 +10,6 @@ import java.util.function.ToLongFunction;
  * those wins, and no later ring is looked at.
  */
 final class RingSearch {
-    /** What a placement has in the cell this many cells away, if it counts. */
-    @FunctionalInterface
-    interface Cells<P, T> {
-        /** What one cell of a placement holds, when it holds a match. */
-        Optional<T> at(P placement, int cellX, int cellZ);
-    }
 
     private RingSearch() {}
 
@@ -24,7 +18,7 @@ final class RingSearch {
      * rings.
      */
     static <P, T> Optional<T> first(
-            int rings, List<P> placements, Cells<P, T> cells, ToLongFunction<T> distance) {
+            int rings, List<P> placements, RingCells<P, T> cells, ToLongFunction<T> distance) {
         for (int ring = 0; ring <= rings; ring++) {
             T best = null;
             for (P placement : placements) {
@@ -42,7 +36,7 @@ final class RingSearch {
     }
 
     /** The first match on the edge of one square ring of cells. */
-    private static <P, T> Optional<T> onRing(int ring, P placement, Cells<P, T> cells) {
+    private static <P, T> Optional<T> onRing(int ring, P placement, RingCells<P, T> cells) {
         for (int x = -ring; x <= ring; x++) {
             // The two outer columns are whole; of the others only the ends belong to the ring.
             int step = Math.abs(x) == ring ? 1 : 2 * ring;

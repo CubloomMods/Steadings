@@ -33,6 +33,7 @@ import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.core.errors.Failure;
 import com.steadings.core.errors.FailureException;
+import com.steadings.core.errors.InvalidFailure;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.landmark.domain.Building;
@@ -153,7 +154,7 @@ public final class LandmarkParser {
         List<String> problems = new ArrayList<>();
         if (!ID.matcher(id).matches()) {
             Failure failure =
-                    new Failure.Invalid(
+                    new InvalidFailure(
                             "the file name may only use lower case letters, digits and underscores");
             return new ParsedLandmark(
                     Optional.empty(), List.of(failure.message()), Optional.of(failure));

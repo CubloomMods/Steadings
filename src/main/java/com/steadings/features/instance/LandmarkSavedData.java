@@ -10,6 +10,7 @@ import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Reinforcement;
+import com.steadings.features.reaction.domain.RuleMark;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Grudge;
 import com.steadings.features.resident.domain.Resident;
@@ -254,7 +255,7 @@ public final class LandmarkSavedData extends SavedData {
         entry.put("reinforcements", brought);
     }
 
-    private static CompoundTag save(LandmarkMemory.Mark mark) {
+    private static CompoundTag save(RuleMark mark) {
         CompoundTag tag = new CompoundTag();
         tag.putString("rule", mark.rule());
         mark.player().ifPresent(player -> tag.putUUID("player", player));
@@ -262,10 +263,10 @@ public final class LandmarkSavedData extends SavedData {
     }
 
     /** Reads a once-only or cooldown mark, with its player when it has one. */
-    private static LandmarkMemory.Mark mark(CompoundTag tag) {
+    private static RuleMark mark(CompoundTag tag) {
         Optional<UUID> player =
                 tag.hasUUID("player") ? Optional.of(tag.getUUID("player")) : Optional.empty();
-        return new LandmarkMemory.Mark(tag.getString("rule"), player);
+        return new RuleMark(tag.getString("rule"), player);
     }
 
     /** Restores a landmark's memory from its saved form. */

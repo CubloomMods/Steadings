@@ -37,9 +37,7 @@ class PendingEventsTest {
                         "a",
                         "steadings:camp",
                         0,
-                        Optional.of(
-                                new LandmarkEvent.ResidentRef(
-                                        "guard", new Point(0, 64, 0), resident)),
+                        Optional.of(new ResidentRef("guard", new Point(0, 64, 0), resident)),
                         Optional.empty(),
                         false);
         pending.add(event);

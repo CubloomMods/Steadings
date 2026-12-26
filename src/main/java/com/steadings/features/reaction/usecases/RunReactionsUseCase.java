@@ -4,11 +4,14 @@ import static com.steadings.core.constants.ModConstants.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.Scope;
 import com.steadings.features.reaction.domain.Action;
+import com.steadings.features.reaction.domain.CommandAction;
 import com.steadings.features.reaction.domain.CommandText;
+import com.steadings.features.reaction.domain.FavorAction;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
+import com.steadings.features.reaction.domain.RuleMark;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.reaction.domain.Trigger;
 import java.util.ArrayList;
@@ -24,7 +27,6 @@ import java.util.function.BiConsumer;
  * of them see the standing from before the event. Nothing is retried.
  */
 public final class RunReactionsUseCase {
-    private record Planned(Action action, Step step) {}
 
     /** Matches the rules of one event, records what they change, saves it and then acts. */
     public void execute(RunReactionsParams params) {
@@ -38,7 +40,7 @@ public final class RunReactionsUseCase {
         memory.forgetCooled(trigger.now());
         Runnable restoreMemory = memory.restorePoint();
         Runnable restoreStage = stage.restorePoint();
-        List<Planned> planned = new ArrayList<>();
+        List<PlannedAction> planned = new ArrayList<>();
         boolean durable = false;
         boolean recorded = false;
         try {
@@ -53,13 +55,13 @@ public final class RunReactionsUseCase {
                 for (int j = 0; j < rule.then().size(); j++) {
                     Action action = rule.then().get(j);
                     Optional<Step> step =
-                            action instanceof Action.Favor favor
+                            action instanceof FavorAction favor
                                     ? favor(favor, params.reactions().limits(), memory, trigger)
                                     : stage.prepare(key + "/" + j, action);
                     if (step.isEmpty()) continue;
                     // At once, so that the next one sees what this one has taken up.
                     step.get().record().run();
-                    planned.add(new Planned(action, step.get()));
+                    planned.add(new PlannedAction(action, step.get()));
                     durable |= step.get().durable();
                     acted = true;
                 }
@@ -94,7 +96,7 @@ public final class RunReactionsUseCase {
             }
         }
         if (!saved) return;
-        for (Planned next : planned) {
+        for (PlannedAction next : planned) {
             try {
                 next.step().perform().run();
             } catch (RuntimeException broken) {
@@ -117,7 +119,7 @@ public final class RunReactionsUseCase {
         // A reward must not be half given, so a command that cannot name its player holds the whole
         // rule back.
         for (Action action : rule.then()) {
-            if (!(action instanceof Action.Command command)) continue;
+            if (!(action instanceof CommandAction command)) continue;
             if (CommandText.needsPlayer(command.command()) && player.isEmpty()) return false;
             if (CommandText.namesPlayer(command.command()) && trigger.name().isEmpty())
                 return false;
@@ -129,13 +131,12 @@ public final class RunReactionsUseCase {
     }
 
     /** The mark of a rule, for the player or for the whole landmark. */
-    private static LandmarkMemory.Mark mark(String key, Scope scope, Trigger trigger) {
-        return new LandmarkMemory.Mark(
-                key, scope == Scope.PLAYER ? trigger.player() : Optional.empty());
+    private static RuleMark mark(String key, Scope scope, Trigger trigger) {
+        return new RuleMark(key, scope == Scope.PLAYER ? trigger.player() : Optional.empty());
     }
 
     private static Optional<Step> favor(
-            Action.Favor favor, Limits limits, LandmarkMemory memory, Trigger trigger) {
+            FavorAction favor, Limits limits, LandmarkMemory memory, Trigger trigger) {
         return trigger.player()
                 .map(player ->
                         new Step(

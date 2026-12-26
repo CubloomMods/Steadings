@@ -23,10 +23,17 @@ import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.core.constants.Enums.Scope;
 import com.steadings.core.errors.FailureException;
 import com.steadings.features.reaction.domain.Action;
+import com.steadings.features.reaction.domain.AttackAction;
+import com.steadings.features.reaction.domain.CommandAction;
 import com.steadings.features.reaction.domain.Condition;
+import com.steadings.features.reaction.domain.FavorAction;
+import com.steadings.features.reaction.domain.FleeAction;
+import com.steadings.features.reaction.domain.LeaveAction;
 import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Rule;
+import com.steadings.features.reaction.domain.SayAction;
+import com.steadings.features.reaction.domain.SpawnAction;
 import com.steadings.features.reaction.domain.Targets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -162,7 +169,7 @@ public final class ReactionParser {
             of = slotNames(where, "of", rule.get("of"));
         }
         List<Action> actions = actions(where, kind, rule.get("then"));
-        boolean spawns = actions.stream().anyMatch(Action.Spawn.class::isInstance);
+        boolean spawns = actions.stream().anyMatch(SpawnAction.class::isInstance);
         Optional<Scope> once =
                 rule.has("once")
                         ? Optional.of(scope(where, "once", rule.get("once")))
@@ -193,7 +200,7 @@ public final class ReactionParser {
         // A destroyed rule can only ever fire once; the others fire as often as residents are hit
         // or die.
         if (!destroyedEvent && once.isEmpty()) {
-            if (!repeatable && actions.stream().anyMatch(Action.Command.class::isInstance)) {
+            if (!repeatable && actions.stream().anyMatch(CommandAction.class::isInstance)) {
                 throw FailureException.invalid(
                         where
                                 + "its command can run again and again: set \"once\", or \"repeatable\": true "
@@ -201,7 +208,7 @@ public final class ReactionParser {
             }
             if (actions.stream()
                     .anyMatch(
-                            action -> action instanceof Action.Favor favor && favor.amount() > 0)) {
+                            action -> action instanceof FavorAction favor && favor.amount() > 0)) {
                 warnings.add(
                         where
                                 + "standing can be farmed, because without \"once\" this gives favor every time");
@@ -290,7 +297,7 @@ public final class ReactionParser {
                         action.has("speaker")
                                 ? Optional.of(slot(where, "speaker", action.get("speaker")))
                                 : Optional.empty();
-                return new Action.Say(speaker, text(where, action, "text", MAX_TEXT));
+                return new SayAction(speaker, text(where, action, "text", MAX_TEXT));
             }
             case "favor" -> {
                 known(where, action, Set.of("do", "amount"));
@@ -298,18 +305,18 @@ public final class ReactionParser {
                 if (amount == 0)
                     throw FailureException.invalid(
                             where + "\"amount\" must be a number other than 0");
-                return new Action.Favor(amount);
+                return new FavorAction(amount);
             }
             case "spawn" -> {
                 return spawn(where, action);
             }
             case "leave" -> {
                 known(where, action, Set.of("do", "who"));
-                return new Action.Leave(targets(where, kind, action.get("who")));
+                return new LeaveAction(targets(where, kind, action.get("who")));
             }
             case "command" -> {
                 known(where, action, Set.of("do", "command"));
-                return new Action.Command(text(where, action, "command", MAX_COMMAND));
+                return new CommandAction(text(where, action, "command", MAX_COMMAND));
             }
             case "attack" -> {
                 known(where, action, Set.of("do", "who", "seconds", "permanent", "ignoreHome"));
@@ -319,12 +326,12 @@ public final class ReactionParser {
                     throw FailureException.invalid(
                             where + "\"ignoreHome\" needs \"permanent\": true");
                 }
-                return new Action.Attack(
+                return new AttackAction(
                         targets(where, kind, action.get("who")), seconds, ignoreHome);
             }
             case "flee" -> {
                 known(where, action, Set.of("do", "who", "seconds", "permanent"));
-                return new Action.Flee(
+                return new FleeAction(
                         targets(where, kind, action.get("who")), duration(where, action));
             }
             default ->
@@ -357,7 +364,7 @@ public final class ReactionParser {
                 action.has("at")
                         ? Optional.of(slot(where, "at", action.get("at")))
                         : Optional.empty();
-        return new Action.Spawn(
+        return new SpawnAction(
                 entity, nbt, count, maxAlive, at, bool(where, action, "attack", false));
     }
 

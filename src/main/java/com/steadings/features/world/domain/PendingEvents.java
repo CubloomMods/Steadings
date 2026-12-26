@@ -56,7 +56,7 @@ public final class PendingEvents {
         events.removeIf(event ->
                 event.kind() == LandmarkEventKind.DIED
                         && event.resident()
-                                .map(LandmarkEvent.ResidentRef::entity)
+                                .map(ResidentRef::entity)
                                 .filter(entity::equals)
                                 .isPresent());
     }

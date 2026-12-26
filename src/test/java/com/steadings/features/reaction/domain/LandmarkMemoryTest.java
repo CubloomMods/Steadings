@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class LandmarkMemoryTest {
     private final LandmarkMemory memory = new LandmarkMemory();
     private final UUID player = UUID.randomUUID();
-    private final LandmarkMemory.Mark mark = new LandmarkMemory.Mark("died/0", Optional.of(player));
+    private final RuleMark mark = new RuleMark("died/0", Optional.of(player));
 
     private static Reinforcement one(String group) {
         return new Reinforcement(
@@ -51,8 +51,8 @@ class LandmarkMemoryTest {
             memory.use(mark);
 
             assertTrue(memory.used(mark));
-            assertFalse(memory.used(new LandmarkMemory.Mark("died/0", Optional.empty())));
-            assertFalse(memory.used(new LandmarkMemory.Mark("died/1", Optional.of(player))));
+            assertFalse(memory.used(new RuleMark("died/0", Optional.empty())));
+            assertFalse(memory.used(new RuleMark("died/1", Optional.of(player))));
         }
     }
 

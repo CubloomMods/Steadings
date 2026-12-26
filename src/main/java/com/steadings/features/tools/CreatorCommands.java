@@ -71,13 +71,6 @@ public final class CreatorCommands {
                                     + name
                                     + "' in this world. Run /steadings validate"));
 
-    /** How many landmarks can load, and everything found wrong. */
-    record Validation(int loaded, List<String> problems) {
-        Validation {
-            problems = List.copyOf(problems);
-        }
-    }
-
     private final Supplier<LandmarkSnapshot> loader;
     private final BiFunction<Landmark, Registry<Biome>, List<String>> missing;
 
@@ -106,7 +99,7 @@ public final class CreatorCommands {
     public void validateAndExit(ServerAboutToStartEvent event) {
         if (!Boolean.getBoolean(VALIDATE_PROPERTY) || !event.getServer().isDedicatedServer())
             return;
-        Validation validation = validation(event.getServer());
+        LandmarkValidation validation = validation(event.getServer());
         List<String> switchedOff =
                 event
                         .getServer()
@@ -272,7 +265,7 @@ public final class CreatorCommands {
      */
     private int validate(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        Validation validation = validation(source.getServer());
+        LandmarkValidation validation = validation(source.getServer());
         validation.problems().forEach(problem -> Steadings.LOG.warn("{}", problem));
         say(source, ToolReports.summary(validation.loaded(), validation.problems()));
         ToolReports.capped(validation.problems(), MAX_REPORT_LINES)
@@ -282,7 +275,7 @@ public final class CreatorCommands {
     }
 
     /** What reading the config folder now finds, with what this game does not have. */
-    Validation validation(MinecraftServer server) {
+    LandmarkValidation validation(MinecraftServer server) {
         LandmarkSnapshot snapshot = loader.get();
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
         List<String> problems = new ArrayList<>(snapshot.problems());
@@ -294,7 +287,7 @@ public final class CreatorCommands {
             problems.addAll(report.warnings());
             if (report.fatal().isEmpty()) usable++;
         }
-        return new Validation(usable, problems);
+        return new LandmarkValidation(usable, problems);
     }
 
     /** The landmarks this world loaded, with how many of each are known in this dimension. */

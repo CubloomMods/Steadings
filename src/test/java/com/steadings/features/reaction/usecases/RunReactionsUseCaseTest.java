@@ -9,8 +9,10 @@ import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.Action;
+import com.steadings.features.reaction.domain.CommandAction;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.domain.SayAction;
 import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.reaction.domain.Trigger;
 import java.util.ArrayList;
@@ -51,9 +53,9 @@ class RunReactionsUseCaseTest {
         public Optional<Step> prepare(String place, Action action) {
             places.add(place);
             String name =
-                    action instanceof Action.Say say
+                    action instanceof SayAction say
                             ? say.text()
-                            : ((Action.Command) action).command();
+                            : ((CommandAction) action).command();
             if (name.equals(impossible)) return Optional.empty();
             if (name.equals("unpreparable")) throw new IllegalStateException();
             return Optional.of(
@@ -63,7 +65,7 @@ class RunReactionsUseCaseTest {
                                 if (name.equals(breaks)) throw new IllegalStateException();
                                 log.add(name);
                             },
-                            action instanceof Action.Command));
+                            action instanceof CommandAction));
         }
 
         @Override
