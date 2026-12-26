@@ -16,7 +16,7 @@ import com.steadings.features.landmark.integration.LandmarkPackSource;
 import com.steadings.features.landmark.integration.SnbtKeys;
 import com.steadings.features.landmark.integration.StructureSets;
 import com.steadings.features.landmark.integration.TemplateInspector;
-import com.steadings.features.loot.LootContainerProcessor;
+import com.steadings.features.loot.game.processors.LootContainerProcessor;
 import com.steadings.features.tools.CreatorCommands;
 import com.steadings.features.tools.LocateLandmarkCommand;
 import com.steadings.features.world.integration.InstalledTemplates;

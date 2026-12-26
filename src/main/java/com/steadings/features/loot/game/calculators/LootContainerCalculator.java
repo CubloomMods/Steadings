@@ -1,4 +1,4 @@
-package com.steadings.features.loot;
+package com.steadings.features.loot.game.calculators;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
@@ -14,9 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * fills it with nobody there, and then moves the loot on. So is a crafter: it never fills its table
  * when read, so breaking it unopened loses the loot.
  */
-public final class LootContainers {
+public final class LootContainerCalculator {
     /** No instances: only static members. */
-    private LootContainers() {}
+    private LootContainerCalculator() {}
 
     /** Whether this block can be given a loot table. Hoppers and crafters are refused. */
     public static boolean takesLoot(BlockState state) {

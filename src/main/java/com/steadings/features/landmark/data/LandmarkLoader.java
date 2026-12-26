@@ -16,7 +16,8 @@ import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.TemplateCheck;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.loot.LootTableIds;
+import com.steadings.features.loot.data.datasources.LootTableDataSource;
+import com.steadings.features.loot.domain.parsers.LootTableIdParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -94,7 +95,7 @@ public final class LandmarkLoader {
         } catch (IOException failed) {
             problems.add("could not use the config folder " + directory + " (" + failed + ")");
         }
-        Map<String, byte[]> lootTables = LootTableFiles.read(directory, problems);
+        Map<String, byte[]> lootTables = LootTableDataSource.read(directory, problems);
         files.forEach(file -> load(file, lootTables.keySet(), landmarks, problems));
         return new LandmarkSnapshot(landmarks, lootTables, problems);
     }
@@ -142,7 +143,7 @@ public final class LandmarkLoader {
         List<String> missing =
                 Stream.concat(landmark.loot().values().stream(), landmark.anchor().drops().stream())
                         .filter(table ->
-                                LootTableIds.localPath(table)
+                                LootTableIdParser.localPath(table)
                                         .filter(path -> !lootTables.contains(path))
                                         .isPresent())
                         .distinct()

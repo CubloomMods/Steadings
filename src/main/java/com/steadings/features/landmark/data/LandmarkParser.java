@@ -54,7 +54,7 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.loot.LootNames;
+import com.steadings.features.loot.domain.calculators.LootNameCalculator;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.resident.domain.Manner;
@@ -569,7 +569,7 @@ public final class LandmarkParser {
         Map<String, String> loot = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
             String where = "loot '" + entry.getKey() + "': ";
-            if (!LootNames.validName(entry.getKey())) {
+            if (!LootNameCalculator.validName(entry.getKey())) {
                 throw FailureException.invalid(
                         where + "loot names use lower case letters, digits and underscores");
             }

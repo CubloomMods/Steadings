@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.data;
+package com.steadings.features.loot.data.datasources;
 
 import static com.steadings.core.constants.Constants.Landmark.JSON_EXTENSION;
 import static com.steadings.core.constants.Constants.Landmark.LOOT_TABLES_FOLDER;
@@ -24,18 +24,18 @@ import java.util.stream.Stream;
  * name and that the file is one JSON object, as strictly as Minecraft reads it. Whether Minecraft
  * accepts the contents is known when the server starts.
  */
-final class LootTableFiles {
+public final class LootTableDataSource {
     /** Checks that a file holds JSON. */
     private static final Gson GSON = new Gson();
 
     /** No instances: only static members. */
-    private LootTableFiles() {}
+    private LootTableDataSource() {}
 
     /**
      * Reads the loot tables and returns the usable ones by their path below the folder, without
      * ".json".
      */
-    static Map<String, byte[]> read(Path directory, List<String> problems) {
+    public static Map<String, byte[]> read(Path directory, List<String> problems) {
         Map<String, byte[]> tables = new LinkedHashMap<>();
         Path folder = directory.resolve(LOOT_TABLES_FOLDER);
         List<Path> files;

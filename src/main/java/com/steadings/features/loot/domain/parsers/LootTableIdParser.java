@@ -1,4 +1,4 @@
-package com.steadings.features.loot;
+package com.steadings.features.loot.domain.parsers;
 
 import static com.steadings.core.constants.Constants.Loot.LOCAL_LOOT_PREFIX;
 
@@ -8,10 +8,10 @@ import java.util.Optional;
  * Tables under "steadings:" are the creator's own, from config/steadings/loot_tables/; every other
  * namespace belongs to someone else.
  */
-public final class LootTableIds {
+public final class LootTableIdParser {
 
     /** No instances: only static members. */
-    private LootTableIds() {}
+    private LootTableIdParser() {}
 
     /**
      * The path below loot_tables/, without ".json", of a table of the creator's own; empty for

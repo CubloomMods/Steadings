@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.AnchorSettings;
 import com.steadings.features.anchor.integration.AnchorProcessor;
-import com.steadings.features.loot.LootContainerProcessor;
+import com.steadings.features.loot.game.processors.LootContainerProcessor;
 import com.steadings.features.resident.data.ResidentCodec;
 import com.steadings.features.resident.domain.Resident;
 import com.steadings.features.resident.domain.ResidentSlot;

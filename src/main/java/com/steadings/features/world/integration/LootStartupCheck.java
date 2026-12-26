@@ -6,8 +6,8 @@ import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LoadedLandmark;
-import com.steadings.features.loot.LootContainers;
-import com.steadings.features.loot.LootTableIds;
+import com.steadings.features.loot.domain.parsers.LootTableIdParser;
+import com.steadings.features.loot.game.calculators.LootContainerCalculator;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -62,7 +62,7 @@ final class LootStartupCheck {
             MinecraftServer server, String id, String where, String table, String withoutIt) {
         ResourceKey<LootTable> key =
                 ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table));
-        if (LootTableIds.localPath(table).isPresent()) {
+        if (LootTableIdParser.localPath(table).isPresent()) {
             // Empty stands for a table that failed to parse, or that its conditions or another mod
             // switched off.
             if (server.reloadableRegistries().getLootTable(key) != LootTable.EMPTY) return;
@@ -88,7 +88,8 @@ final class LootStartupCheck {
         // stop the server.
         blocks.stream()
                 .sorted()
-                .filter(block -> !LootContainers.takesLoot(block(block).defaultBlockState()))
+                .filter(block ->
+                        !LootContainerCalculator.takesLoot(block(block).defaultBlockState()))
                 .forEach(block ->
                         LOG.warn(
                                 "{}: a position of loot '{}' is {}, which cannot take a loot table",

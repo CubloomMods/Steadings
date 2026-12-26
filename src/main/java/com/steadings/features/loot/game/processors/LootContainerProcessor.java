@@ -1,7 +1,9 @@
-package com.steadings.features.loot;
+package com.steadings.features.loot.game.processors;
 
 import com.mojang.serialization.MapCodec;
 import com.steadings.Steadings;
+import com.steadings.features.loot.data.models.ContainerTableModel;
+import com.steadings.features.loot.game.calculators.LootContainerCalculator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -22,7 +24,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 public final class LootContainerProcessor extends StructureProcessor {
     /** How the processor is saved with a generated structure. */
     public static final MapCodec<LootContainerProcessor> CODEC =
-            ContainerTable.CODEC
+            ContainerTableModel.CODEC
                     .listOf()
                     .optionalFieldOf("containers", List.of())
                     .xmap(LootContainerProcessor::read, LootContainerProcessor::saved);
@@ -36,16 +38,18 @@ public final class LootContainerProcessor extends StructureProcessor {
     }
 
     /** The processor for what was saved. */
-    private static LootContainerProcessor read(List<ContainerTable> saved) {
+    private static LootContainerProcessor read(List<ContainerTableModel> saved) {
         return new LootContainerProcessor(
                 saved.stream()
-                        .collect(Collectors.toMap(ContainerTable::at, ContainerTable::table)));
+                        .collect(
+                                Collectors.toMap(
+                                        ContainerTableModel::at, ContainerTableModel::table)));
     }
 
     /** The containers in the form they are saved. */
-    private List<ContainerTable> saved() {
+    private List<ContainerTableModel> saved() {
         return containers.entrySet().stream()
-                .map(entry -> new ContainerTable(entry.getKey(), entry.getValue()))
+                .map(entry -> new ContainerTableModel(entry.getKey(), entry.getValue()))
                 .toList();
     }
 
@@ -60,7 +64,7 @@ public final class LootContainerProcessor extends StructureProcessor {
             StructureTemplate template) {
         // The original block is still where the template has it, before turning.
         ResourceLocation table = containers.get(original.pos());
-        if (table == null || !LootContainers.takesLoot(current.state())) return current;
+        if (table == null || !LootContainerCalculator.takesLoot(current.state())) return current;
         CompoundTag data = current.nbt() == null ? new CompoundTag() : current.nbt().copy();
         data.putString(RandomizableContainer.LOOT_TABLE_TAG, table.toString());
         return new StructureTemplate.StructureBlockInfo(current.pos(), current.state(), data);
