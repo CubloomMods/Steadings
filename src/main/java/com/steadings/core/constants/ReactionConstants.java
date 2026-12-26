@@ -79,5 +79,8 @@ public final class ReactionConstants {
     /** Widest a landmark file may set the standing range, in either direction. */
     public static final int STANDING_BOUND = 10_000;
 
+    /** Most places looked at for one reinforcement, the nearest first. */
+    public static final int MAX_SPAWN_TRIES = 1024;
+
     private ReactionConstants() {}
 }

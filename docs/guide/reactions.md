@@ -48,7 +48,7 @@ The values shown are what you get without them.
 | Field | Range | Meaning |
 | --- | --- | --- |
 | `reinforcements.reach` | `1` to `16` | How far sideways from their place reinforcements appear |
-| `reinforcements.height` | `0` to `16` | How far up or down |
+| `reinforcements.height` | `0` to `16` | How far up or down. Only the 1024 places nearest the centre are tried |
 | `reinforcements.limit` | `1` to `128` | Most alive for one landmark, over all its rules |
 | `standing.min`, `standing.max` | up to `10000` either way, with `0` inside | The range of standing; conditions must lie within it |
 

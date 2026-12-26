@@ -1,7 +1,7 @@
 package com.steadings.features.world.integration;
 
-import java.util.ArrayList;
-import java.util.Comparator;
+import com.steadings.features.reaction.domain.SpawnOrder;
+import com.steadings.shared.Point;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -15,16 +15,13 @@ import net.minecraft.world.phys.AABB;
  */
 final class SpawnSpots {
 
-    private final List<BlockPos> candidates = new ArrayList<>();
+    private final BlockPos centre;
+    private final List<Point> order;
 
     /** The places around a centre where a reinforcement may appear. */
     SpawnSpots(BlockPos centre, int reach, int height) {
-        for (int x = -reach; x <= reach; x++) {
-            for (int y = -height; y <= height; y++) {
-                for (int z = -reach; z <= reach; z++) candidates.add(centre.offset(x, y, z));
-            }
-        }
-        candidates.sort(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(centre)));
+        this.centre = centre;
+        this.order = SpawnOrder.nearest(reach, height);
     }
 
     /**
@@ -34,7 +31,8 @@ final class SpawnSpots {
      *     about; this one's is added
      */
     Optional<BlockPos> take(ServerLevel level, Entity entity, List<AABB> planned) {
-        for (BlockPos pos : candidates) {
+        for (Point offset : order) {
+            BlockPos pos = centre.offset(offset.x(), offset.y(), offset.z());
             if (!level.isPositionEntityTicking(pos)) continue;
             AABB box =
                     entity.getDimensions(entity.getPose())
