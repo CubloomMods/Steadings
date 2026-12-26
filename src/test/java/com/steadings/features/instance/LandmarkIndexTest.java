@@ -180,8 +180,8 @@ class LandmarkIndexTest {
                             com.steadings.features.reaction.domain.Reactions.NONE);
             index.register(record);
 
-            assertEquals(List.of(record), index.markedIn(Point.chunkKey(1, 0)));
-            assertEquals(List.of(), index.markedIn(Point.chunkKey(0, 0)));
+            assertEquals(List.of(record), index.withResidentsIn(Point.chunkKey(1, 0)));
+            assertEquals(List.of(), index.withResidentsIn(Point.chunkKey(0, 0)));
             assertEquals(Optional.of(living), record.slot("cook", new Point(21, 64, 0)));
             index.destroyAt(new Point(0, 64, 0));
 

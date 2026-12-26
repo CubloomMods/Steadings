@@ -44,9 +44,9 @@ public record LandmarkEvent(
     }
 
     /**
-     * @param slot the slot's name, which several markers may share
-     * @param marker the marker that tells this slot from the others
+     * @param slot the slot's name, which several positions may share
+     * @param position the position that tells this slot from the others
      * @param entity who stood in the slot when this happened
      */
-    public record ResidentRef(String slot, Point marker, UUID entity) {}
+    public record ResidentRef(String slot, Point position, UUID entity) {}
 }

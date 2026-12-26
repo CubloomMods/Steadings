@@ -38,8 +38,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Fills resident slots and hears of deaths. A slot ref for a resident is queued when the chunk of
- * its marker loads or when its resident dies; if the chunk is gone by the time it is due, the next
- * load queues it again. Nothing is loaded and nothing is polled.
+ * its position loads or when its resident dies; if the chunk is gone by the time it is due, the
+ * next load queues it again. Nothing is loaded and nothing is polled.
  */
 public final class ResidentLifecycle {
 
@@ -71,11 +71,12 @@ public final class ResidentLifecycle {
     }
 
     /**
-     * Queues the slots of a landmark that wait for a resident and have their marker in this chunk.
+     * Queues the slots of a landmark that wait for a resident and have their position in this
+     * chunk.
      */
     public void chunkLoaded(ServerLevel level, LandmarkRecord record, long chunk) {
         record.slots().stream()
-                .filter(slot -> slot.pending() && slot.marker().chunk() == chunk)
+                .filter(slot -> slot.pending() && slot.position().chunk() == chunk)
                 .forEach(slot ->
                         queue.add(slot.due(), new SlotRef(level.dimension(), record, slot)));
     }
@@ -95,7 +96,7 @@ public final class ResidentLifecycle {
         FillSlotResult result =
                 fillSlot.execute(
                         new FillSlotParams(
-                                slot, ref.record().destroyed(), now, new Marker(level, ref)));
+                                slot, ref.record().destroyed(), now, new Placing(level, ref)));
         result.again().ifPresent(due -> queue.add(due, ref));
         if (result.gaveUp()) {
             Steadings.LOG.warn(
@@ -103,32 +104,32 @@ public final class ResidentLifecycle {
                             + "with \"respawnSeconds\" is tried again, in landmarks generated after you add it.",
                     ref.record().type(),
                     slot.name(),
-                    LandmarkSavedData.blockPos(slot.marker()).toShortString(),
+                    LandmarkSavedData.blockPos(slot.position()).toShortString(),
                     slot.resident().entity());
         }
     }
 
     /** The game's side of one slot. */
-    private static final class Marker implements SlotStage {
+    private static final class Placing implements SlotStage {
         private final ServerLevel level;
         private final SlotRef ref;
         private Optional<Entity> spawned = Optional.empty();
 
-        private Marker(ServerLevel level, SlotRef ref) {
+        private Placing(ServerLevel level, SlotRef ref) {
             this.level = level;
             this.ref = ref;
         }
 
         @Override
-        public boolean markerLoaded() {
-            long chunk = ref.slot().marker().chunk();
+        public boolean positionLoaded() {
+            long chunk = ref.slot().position().chunk();
             return level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))
                     != null;
         }
 
         @Override
         public boolean entitiesLoaded() {
-            return level.areEntitiesLoaded(ref.slot().marker().chunk());
+            return level.areEntitiesLoaded(ref.slot().position().chunk());
         }
 
         @Override
@@ -160,7 +161,8 @@ public final class ResidentLifecycle {
         tag.putLong("start", record.startChunk());
         tag.putString("slot", slot.name());
         tag.putIntArray(
-                "marker", new int[] {slot.marker().x(), slot.marker().y(), slot.marker().z()});
+                "marker",
+                new int[] {slot.position().x(), slot.position().y(), slot.position().z()});
         return tag;
     }
 
@@ -217,7 +219,7 @@ public final class ResidentLifecycle {
                         ref.record().startChunk(),
                         Optional.of(
                                 new LandmarkEvent.ResidentRef(
-                                        slot.name(), slot.marker(), resident.getUUID())),
+                                        slot.name(), slot.position(), resident.getUUID())),
                         LandmarkEvents.player(culprit),
                         ref.record().destroyed()));
     }
@@ -252,17 +254,15 @@ public final class ResidentLifecycle {
             return Optional.empty();
         CompoundTag tag = entity.getPersistentData().getCompound(RESIDENT_TAG);
         ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
-        int[] marker = tag.getIntArray("marker");
-        if (dimension == null || marker.length != 3) return Optional.empty();
+        int[] saved = tag.getIntArray("marker");
+        if (dimension == null || saved.length != 3) return Optional.empty();
         ServerLevel home = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
         if (home == null) return Optional.empty();
         LandmarkSavedData data = LandmarkSavedData.of(home);
         return data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .flatMap(record ->
-                        record.slot(
-                                        tag.getString("slot"),
-                                        new Point(marker[0], marker[1], marker[2]))
+                        record.slot(tag.getString("slot"), new Point(saved[0], saved[1], saved[2]))
                                 .map(slot ->
                                         new Carried(
                                                 new SlotRef(home.dimension(), record, slot),

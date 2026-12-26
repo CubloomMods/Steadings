@@ -230,8 +230,10 @@ public final class ReactionRunner {
                                     || who.self()
                                             && self.filter(ref ->
                                                             ref.slot().equals(slot.name())
-                                                                    && ref.marker()
-                                                                            .equals(slot.marker()))
+                                                                    && ref.position()
+                                                                            .equals(
+                                                                                    slot
+                                                                                            .position()))
                                                     .isPresent())
                     .toList();
         }

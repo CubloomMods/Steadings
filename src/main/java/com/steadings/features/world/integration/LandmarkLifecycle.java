@@ -108,7 +108,7 @@ public final class LandmarkLifecycle {
                 .anchoredIn(chunk.getPos().toLong())
                 .forEach(record -> confirm(level, chunk, record));
         data.index()
-                .markedIn(chunk.getPos().toLong())
+                .withResidentsIn(chunk.getPos().toLong())
                 .forEach(record -> residents.chunkLoaded(level, record, chunk.getPos().toLong()));
     }
 
@@ -224,7 +224,7 @@ public final class LandmarkLifecycle {
         });
         // Likewise its residents.
         record.slots().stream()
-                .mapToLong(slot -> slot.marker().chunk())
+                .mapToLong(slot -> slot.position().chunk())
                 .distinct()
                 .filter(chunk ->
                         level.getChunkSource()

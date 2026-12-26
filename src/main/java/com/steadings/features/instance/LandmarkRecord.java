@@ -85,9 +85,9 @@ public final class LandmarkRecord {
      * The slot of a resident at a position. Both are needed: different residents may share a
      * position, and one resident may have several.
      */
-    public Optional<ResidentSlot> slot(String name, Point marker) {
+    public Optional<ResidentSlot> slot(String name, Point position) {
         return slots.stream()
-                .filter(slot -> slot.name().equals(name) && slot.marker().equals(marker))
+                .filter(slot -> slot.name().equals(name) && slot.position().equals(position))
                 .findFirst();
     }
 

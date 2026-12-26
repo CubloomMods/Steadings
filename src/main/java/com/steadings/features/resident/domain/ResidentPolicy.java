@@ -8,7 +8,7 @@ import java.util.Set;
 /**
  * What a landmark changes about a resident's behaviour. NATIVE changes nothing.
  *
- * @param homeRadius how far from its marker the resident likes to stay
+ * @param homeRadius how far from its position the resident likes to stay
  * @param dropLoot false when its death drops neither items nor experience
  * @param manner how it stands and moves
  */

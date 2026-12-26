@@ -11,14 +11,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * One resident marker of one generated landmark. It is identified by its marker, not by whoever
+ * One resident position of one generated landmark. It is identified by its position, not by whoever
  * stands in it. It is waiting for a spawn, occupied, or empty for good. One that has left is empty
  * for good, whoever still carries its mark.
  */
 public final class ResidentSlot {
 
     private final String name;
-    private final Point marker;
+    private final Point position;
     private final int rotation;
     private final Resident resident;
 
@@ -35,21 +35,21 @@ public final class ResidentSlot {
     private final Map<UUID, Grudge> grudges = new LinkedHashMap<>();
 
     /** A new slot, due at once. */
-    public ResidentSlot(String name, Point marker, int rotation, Resident resident) {
-        this(name, marker, rotation, resident, Optional.empty(), false, 0);
+    public ResidentSlot(String name, Point position, int rotation, Resident resident) {
+        this(name, position, rotation, resident, Optional.empty(), false, 0);
     }
 
     /** A saved slot. */
     public ResidentSlot(
             String name,
-            Point marker,
+            Point position,
             int rotation,
             Resident resident,
             Optional<UUID> occupant,
             boolean alive,
             long due) {
         this.name = name;
-        this.marker = marker;
+        this.position = position;
         this.rotation = rotation;
         this.resident = resident;
         this.occupant = occupant;
@@ -57,14 +57,14 @@ public final class ResidentSlot {
         this.due = due;
     }
 
-    /** The slot's name, which several markers may share. */
+    /** The slot's name, which several positions may share. */
     public String name() {
         return name;
     }
 
-    /** Where the slot's marker is. */
-    public Point marker() {
-        return marker;
+    /** Where the slot's position is. */
+    public Point position() {
+        return position;
     }
 
     /** Quarter turns clockwise, as the landmark was placed. */

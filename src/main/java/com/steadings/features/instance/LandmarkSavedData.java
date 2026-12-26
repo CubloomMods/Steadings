@@ -147,7 +147,7 @@ public final class LandmarkSavedData extends SavedData {
     private static CompoundTag save(ResidentSlot slot) {
         CompoundTag tag = new CompoundTag();
         tag.putString("name", slot.name());
-        tag.putIntArray("marker", array(slot.marker()));
+        tag.putIntArray("marker", array(slot.position()));
         tag.putInt("rotation", slot.rotation());
         tag.put(
                 "resident",

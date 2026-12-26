@@ -30,13 +30,13 @@ class FillSlotUseCaseTest {
 
     private static final class Stage implements SlotStage {
         private final List<String> done = new ArrayList<>();
-        private boolean marker = true;
+        private boolean loaded = true;
         private boolean entities = true;
         private Optional<UUID> resident = Optional.of(new UUID(1, 2));
 
         @Override
-        public boolean markerLoaded() {
-            return marker;
+        public boolean positionLoaded() {
+            return loaded;
         }
 
         @Override
@@ -75,9 +75,9 @@ class FillSlotUseCaseTest {
         }
 
         @Test
-        void executeLeavesADestroyedLandmarkOrUnloadedMarkerAlone() {
+        void executeLeavesADestroyedLandmarkOrUnloadedPositionAlone() {
             execute(slot(Optional.empty()), true, 100);
-            stage.marker = false;
+            stage.loaded = false;
             execute(slot(Optional.empty()), false, 100);
 
             assertEquals(List.of(), stage.done);

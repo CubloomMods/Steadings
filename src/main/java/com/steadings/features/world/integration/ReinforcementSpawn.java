@@ -132,13 +132,13 @@ final class ReinforcementSpawn {
                             .flatMap(slot ->
                                     record.slots().stream()
                                             .filter(candidate -> candidate.name().equals(slot))
-                                            .map(ResidentSlot::marker)
+                                            .map(ResidentSlot::position)
                                             .findFirst())
                             .or(() ->
                                     spawn.at().isPresent()
                                             ? Optional.empty()
                                             : event.resident()
-                                                    .map(LandmarkEvent.ResidentRef::marker))
+                                                    .map(LandmarkEvent.ResidentRef::position))
                             .map(LandmarkSavedData::blockPos)
                             .orElseGet(() -> LandmarkSavedData.blockPos(record.position()));
             // Not loaded, so nobody is there to see them and nothing is loaded for them.

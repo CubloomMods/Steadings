@@ -355,7 +355,7 @@ public final class CreatorCommands {
             slots.add(
                     slot.name()
                             + " at "
-                            + LandmarkSavedData.blockPos(slot.marker()).toShortString()
+                            + LandmarkSavedData.blockPos(slot.position()).toShortString()
                             + ": "
                             + ToolReports.state(slot, level.getGameTime()));
         }

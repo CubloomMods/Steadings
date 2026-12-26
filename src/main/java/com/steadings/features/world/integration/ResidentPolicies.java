@@ -86,7 +86,7 @@ final class ResidentPolicies {
             mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         }
         if (policy.homeRadius().isEmpty() || !mob.level().dimension().equals(home)) return;
-        mob.restrictTo(LandmarkSavedData.blockPos(slot.marker()), policy.homeRadius().get());
+        mob.restrictTo(LandmarkSavedData.blockPos(slot.position()), policy.homeRadius().get());
         // Vanilla's own way back home, for the mobs that walk with goals and do not have it
         // already.
         if (mob instanceof PathfinderMob walker

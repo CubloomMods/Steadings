@@ -46,7 +46,7 @@ They change collision shape, suffocation, view blocking, mining speed and `entit
 
 Resident slots are part of a landmark's record; `resident` owns their rules (ResidentSlot) and ResidentLifecycle. A slot is one position of the landmark file, counted from the template's corner and turned with the building. Residents spawn on the server thread, never during generation, so the first spawn and every respawn share one path.
 
-A slot waiting for a resident enters a time-ordered queue when its position's chunk loads or its resident dies; an idle tick looks only at the head. The entity carries its landmark and marker in persistent data, and a death counts only when its UUID is the slot's occupant.
+A slot waiting for a resident enters a time-ordered queue when its position's chunk loads or its resident dies; an idle tick looks only at the head. The entity carries its landmark, slot and position in persistent data, and a death counts only when its UUID is the slot's occupant.
 
 A resident's facing, speeds and ranges (Manner) are part of its policy.
 
@@ -54,7 +54,7 @@ Resident policies (ResidentPolicy) are part of the slot's Resident and are saved
 
 The home area (`Mob.restrictTo` and vanilla's walk-back goal) is not saved by Minecraft, so it is set up again on every join of a level, after a spawn and after a conversion. Protection applies only while the entity has the configured type.
 
-`event` owns what happens to landmarks. A LandmarkEvent is values only: `attacked`, `died` or `destroyed`, the landmark (dimension, type, start chunk), for a resident its slot name, marker and entity UUID, and the player responsible when that is certain. LandmarkEvents queues events and hands them to one consumer, the reactions, at the end of the server tick, outside block removal and damage code.
+`event` owns what happens to landmarks. A LandmarkEvent is values only: `attacked`, `died` or `destroyed`, the landmark (dimension, type, start chunk), for a resident its slot name, position and entity UUID, and the player responsible when that is certain. LandmarkEvents queues events and hands them to one consumer, the reactions, at the end of the server tick, outside block removal and damage code.
 
 There is no public event API.
 

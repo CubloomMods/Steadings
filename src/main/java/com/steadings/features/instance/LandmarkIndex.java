@@ -13,14 +13,14 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The landmarks of one dimension, indexed by identity, anchor and marker. A query looks only at the
- * landmarks of the type asked for.
+ * The landmarks of one dimension, indexed by identity, anchor and resident. A query looks only at
+ * the landmarks of the type asked for.
  */
 public final class LandmarkIndex {
     private final Map<String, Map<Long, LandmarkRecord>> byType = new LinkedHashMap<>();
     private final Map<Long, List<LandmarkRecord>> byAnchorChunk = new HashMap<>();
 
-    private final Map<Long, List<LandmarkRecord>> byMarkerChunk = new HashMap<>();
+    private final Map<Long, List<LandmarkRecord>> byResidentChunk = new HashMap<>();
 
     /** The chunks whose real anchors can be looked at. */
     private final Set<Long> loaded = new HashSet<>();
@@ -47,10 +47,10 @@ public final class LandmarkIndex {
                                 .add(record));
         record.real().flatMap(RealAnchor::falling).ifPresent(entity -> falling.put(entity, record));
         record.slots().stream()
-                .map(slot -> slot.marker().chunk())
+                .map(slot -> slot.position().chunk())
                 .distinct()
                 .forEach(chunk ->
-                        byMarkerChunk
+                        byResidentChunk
                                 .computeIfAbsent(chunk, key -> new ArrayList<>(1))
                                 .add(record));
         return true;
@@ -91,9 +91,9 @@ public final class LandmarkIndex {
                 .toList();
     }
 
-    /** The landmarks with a resident marker in a chunk. */
-    public List<LandmarkRecord> markedIn(long chunk) {
-        return byMarkerChunk.getOrDefault(chunk, List.of());
+    /** The landmarks with a resident position in a chunk. */
+    public List<LandmarkRecord> withResidentsIn(long chunk) {
+        return byResidentChunk.getOrDefault(chunk, List.of());
     }
 
     /**

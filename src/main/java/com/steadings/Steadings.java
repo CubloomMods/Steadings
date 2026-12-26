@@ -72,7 +72,7 @@ public final class Steadings {
 
     /**
      * `steadings:resident_element`: a single template that spawns a resident at each configured
-     * resident marker.
+     * resident position.
      */
     public static final DeferredHolder<
                     StructurePoolElementType<?>, StructurePoolElementType<ResidentElement>>

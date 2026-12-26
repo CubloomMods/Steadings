@@ -16,7 +16,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Rotation;
 
 /**
- * Puts a resident at its marker: persistent, facing the way the front of the template faces,
+ * Puts a resident at its position: persistent, facing the way the front of the template faces,
  * otherwise as the game would spawn it.
  */
 final class ResidentSpawner {
@@ -27,7 +27,7 @@ final class ResidentSpawner {
      *     not allow it
      */
     static Optional<Entity> spawn(ServerLevel level, ResidentSlot slot, CompoundTag tag) {
-        BlockPos pos = LandmarkSavedData.blockPos(slot.marker());
+        BlockPos pos = LandmarkSavedData.blockPos(slot.position());
         try {
             return place(level, pos, Rotation.values()[slot.rotation()], slot, tag);
         } catch (RuntimeException failed) {

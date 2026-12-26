@@ -16,7 +16,7 @@ public final class FillSlotUseCase {
         ResidentSlot slot = params.slot();
         SlotStage stage = params.stage();
         // A later due time or a destroyed landmark makes this entry stale.
-        if (params.landmarkDestroyed() || !slot.readyAt(params.now()) || !stage.markerLoaded()) {
+        if (params.landmarkDestroyed() || !slot.readyAt(params.now()) || !stage.positionLoaded()) {
             return new FillSlotResult(Optional.empty(), false);
         }
         if (!stage.entitiesLoaded()) {
