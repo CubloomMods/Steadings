@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.data;
 
+import static com.steadings.core.constants.LandmarkConstants.ANCHOR;
 import static com.steadings.core.constants.LandmarkConstants.JSON_EXTENSION;
 import static com.steadings.core.constants.LandmarkConstants.LANDMARKS_FOLDER;
 import static com.steadings.core.constants.LandmarkConstants.LOOT_TABLES_FOLDER;
@@ -178,9 +179,27 @@ public final class LandmarkLoader {
 
     /** The first position that is not inside a building of this size. */
     private static Optional<String> outside(Positions at, Point size) {
+        Stream<String> anchor =
+                at.anchor().stream()
+                        .filter(point -> !within(point, size))
+                        .map(point -> "the anchor is at " + describe(point, size));
         return Stream.concat(
-                        outside("resident", at.residents(), size), outside("loot", at.loot(), size))
+                        Stream.concat(
+                                outside("resident", at.residents(), size),
+                                outside("loot", at.loot(), size)),
+                        anchor)
                 .findFirst();
+    }
+
+    /**
+     * The anchor's place must be part of the template: where a template holds no block at all, the
+     * ground stays and the landmark would count as destroyed at once.
+     */
+    private static Optional<String> hole(Positions at, Map<Point, String> blocks) {
+        if (blocks.isEmpty()) return Optional.empty();
+        return at.anchor()
+                .filter(point -> !blocks.containsKey(point))
+                .map(point -> "the template has no block where the anchor goes");
     }
 
     private static Stream<String> outside(
@@ -273,6 +292,25 @@ public final class LandmarkLoader {
                                                     check.blocks()
                                                             .getOrDefault(
                                                                     point, "minecraft:air"))));
+            Optional<String> hole = hole(variant.at(), check.blocks());
+            if (hole.isPresent()) {
+                problems.add(
+                        where
+                                + "template '"
+                                + template
+                                + "': "
+                                + hole.get()
+                                + ", landmark skipped");
+                return Optional.empty();
+            }
+            long placed = check.blocks().values().stream().filter(ANCHOR::equals).count();
+            if (placed > 0)
+                problems.add(
+                        where
+                                + "template '"
+                                + template
+                                + "' has a placed anchor block, which does nothing: give the position"
+                                + " with \"anchor\": {\"at\": ...}");
             check.containers().keySet().stream()
                     .sorted()
                     .forEach(name ->
@@ -315,6 +353,11 @@ public final class LandmarkLoader {
                                         + "loot '"
                                         + name
                                         + "' has no position, so no container gets it: add \"at\""));
+        if (!landmark.anchor().isEmpty()
+                && landmark.variants().stream()
+                        .noneMatch(variant -> variant.at().anchor().isPresent()))
+            problems.add(
+                    where + "the anchor has no position, so it cannot be destroyed: add \"at\"");
         return Optional.of(new LoadedLandmark(landmark, templates, containers));
     }
 }

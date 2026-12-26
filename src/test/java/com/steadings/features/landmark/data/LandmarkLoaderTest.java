@@ -94,6 +94,46 @@ class LandmarkLoaderTest {
     @DisplayName("Method load() behaves correctly")
     class LoadMethod {
         @Test
+        void loadSkipsAnAnchorThatIsOutsideOrInAHoleAndReportsOneWithoutAPosition()
+                throws IOException {
+            write("templates/a.nbt", "ok");
+            String start =
+                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"anchor\": ";
+            write("landmarks/a.json", start + "{\"at\": [500, 0, 0]}}");
+            write("landmarks/b.json", start + "{\"at\": [1, 0, 0]}}");
+            write("landmarks/c.json", start + "{\"hardness\": 3}}");
+            write("landmarks/d.json", start + "{\"at\": [0, 0, 0]}}");
+
+            LandmarkSnapshot snapshot =
+                    new LandmarkLoader(
+                                    directory,
+                                    parser,
+                                    bytes ->
+                                            TemplateCheck.usable(Set.of())
+                                                    .holding(
+                                                            Map.of(
+                                                                    new Point(0, 0, 0),
+                                                                    "steadings:anchor")),
+                                    set -> false,
+                                    (anchor, warnings) -> anchor)
+                            .load();
+
+            assertEquals(List.of("c", "d"), ids(snapshot));
+            assertTrue(snapshot.problems().stream().anyMatch(p -> p.contains("outside its size")));
+            assertTrue(snapshot.problems().stream().anyMatch(p -> p.contains("no block where")));
+            assertTrue(
+                    snapshot.problems().stream()
+                            .anyMatch(p ->
+                                    p.startsWith("landmarks/c.json")
+                                            && p.contains("cannot be destroyed")));
+            assertTrue(
+                    snapshot.problems().stream()
+                            .anyMatch(p ->
+                                    p.startsWith("landmarks/d.json")
+                                            && p.contains("placed anchor")));
+        }
+
+        @Test
         void loadCreatesEmptyFoldersOnAFirstStartAndGeneratesNothing() {
             LandmarkSnapshot snapshot = load();
 
@@ -488,7 +528,7 @@ class LandmarkLoaderTest {
                     landmark("a.nbt")
                             .replace(
                                     "]}",
-                                    "], \"anchor\": {\"block\": \"mod:gone\", \"light\": 3}}"));
+                                    "], \"anchor\": {\"block\": \"mod:gone\", \"light\": 3, \"at\": [0, 0, 0]}}"));
 
             LandmarkSnapshot snapshot = load();
 

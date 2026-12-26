@@ -21,7 +21,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
@@ -89,9 +88,10 @@ public class ResidentElement extends SinglePoolElement {
             Map<String, List<BlockPos>> places,
             Map<BlockPos, ResourceLocation> containers,
             String reactions,
-            String anchor) {
+            String anchor,
+            Optional<BlockPos> anchorAt) {
         List<StructureProcessor> processors = new ArrayList<>();
-        processors.add(new AnchorProcessor(anchor));
+        processors.add(new AnchorProcessor(anchor, anchorAt));
         if (!containers.isEmpty()) processors.add(new LootContainerProcessor(containers));
         return new ResidentElement(
                 Either.left(template),
@@ -115,6 +115,16 @@ public class ResidentElement extends SinglePoolElement {
                 .map(processor -> ((AnchorProcessor) processor).settings())
                 .findFirst()
                 .orElse(AnchorSettings.NONE);
+    }
+
+    /** Where the anchor is once placed at an origin and rotation, if this building has one. */
+    public Optional<BlockPos> anchorPosition(BlockPos origin, Rotation rotation) {
+        StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(rotation);
+        return processors.value().list().stream()
+                .filter(processor -> processor instanceof AnchorProcessor)
+                .flatMap(processor -> ((AnchorProcessor) processor).position().stream())
+                .findFirst()
+                .map(at -> StructureTemplate.calculateRelativePosition(turned, at).offset(origin));
     }
 
     /** The template's id, which names the variant this piece is. */
@@ -147,21 +157,6 @@ public class ResidentElement extends SinglePoolElement {
                                             resident)));
                 });
         return slots;
-    }
-
-    /** Where this template has a block once placed at a position and rotation. */
-    public List<BlockPos> positions(
-            StructureTemplateManager manager, BlockPos origin, Rotation rotation, Block block) {
-        return blocks(manager, origin, rotation, block).stream()
-                .map(StructureTemplate.StructureBlockInfo::pos)
-                .toList();
-    }
-
-    private List<StructureTemplate.StructureBlockInfo> blocks(
-            StructureTemplateManager manager, BlockPos origin, Rotation rotation, Block block) {
-        StructureTemplate placed = this.template.map(manager::getOrCreate, direct -> direct);
-        return placed.filterBlocks(
-                origin, new StructurePlaceSettings().setRotation(rotation), block);
     }
 
     @Override

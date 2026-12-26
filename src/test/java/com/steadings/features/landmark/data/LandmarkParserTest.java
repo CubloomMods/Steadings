@@ -66,6 +66,58 @@ class LandmarkParserTest {
     @DisplayName("Method parse() behaves correctly")
     class ParseMethod {
         @Test
+        void parseRejectsAWrongAnchorPositionInAVariant() {
+            for (String at :
+                    List.of(
+                            "{\"anchor\": [1, 0]}",
+                            "{\"anchor\": null}",
+                            "{\"anchor\": \"1 0 2\"}",
+                            "{\"anchor\": [1, 0, 2], \"loot\": {\"a\": [[1, 0, 2]]}}")) {
+                var parsed =
+                        parse(
+                                "hut",
+                                "\"biomes\": [\"minecraft:plains\"], \"loot\": {\"a\": {\"table\": \"x:y\"}},"
+                                        + " \"variants\": [{\"template\": \"a.nbt\", \"at\": "
+                                        + at
+                                        + "}]");
+
+                assertTrue(parsed.landmark().isEmpty(), at);
+            }
+        }
+
+        @Test
+        void parseReadsTheAnchorsPositionForOneTemplateAndForEachVariant() {
+            var single = parse("hut", MINIMAL + ", \"anchor\": {\"at\": [1, 0, 2]}");
+            var variant =
+                    parse(
+                            "hut",
+                            "\"biomes\": [\"minecraft:plains\"], \"variants\": [{\"template\": \"a.nbt\","
+                                    + " \"at\": {\"anchor\": [3, 1, 3]}}]");
+
+            assertEquals(List.of(), single.problems());
+            assertEquals(
+                    Optional.of(new Point(1, 0, 2)),
+                    single.landmark().orElseThrow().variants().get(0).at().anchor());
+            assertEquals(
+                    Optional.of(new Point(3, 1, 3)),
+                    variant.landmark().orElseThrow().variants().get(0).at().anchor());
+        }
+
+        @Test
+        void parseRejectsAWrongSharedOrOccupiedAnchorPosition() {
+            for (String fields :
+                    List.of(
+                            MINIMAL + ", \"anchor\": {\"at\": [1, 0]}",
+                            "\"biomes\": [\"minecraft:plains\"], \"variants\": [{\"template\": \"a.nbt\"}],"
+                                    + " \"anchor\": {\"at\": [1, 0, 2]}",
+                            MINIMAL
+                                    + ", \"anchor\": {\"at\": [1, 0, 2]}, \"loot\": {\"a\": {\"table\":"
+                                    + " \"x:y\", \"at\": [[1, 0, 2]]}}")) {
+                assertTrue(parse("hut", fields).landmark().isEmpty(), fields);
+            }
+        }
+
+        @Test
         void parseReadsAVariantsLootAndRejectsASharedOrDoubledPosition() {
             String head =
                     "\"biomes\": [\"minecraft:plains\"], \"loot\": {\"a\": {\"table\": \"x:y\"}, \"b\":"

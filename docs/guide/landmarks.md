@@ -24,7 +24,7 @@ Every setting of a landmark file and where landmarks generate.
 | `loot` | none | Loot table and container positions by name, see [Loot](loot.md#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](reactions.md#reactions) |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
-| `anchor` | none | Which block the anchor is and how it behaves, see [What the anchor is](anchor.md#what-the-anchor-is) |
+| `anchor` | none | Where the anchor is, which block it is and how it behaves, see [What the anchor is](anchor.md#what-the-anchor-is) |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
 

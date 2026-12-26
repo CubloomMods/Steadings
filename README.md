@@ -29,7 +29,7 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 ## Make a landmark
 1. Build it in game and save it with a structure block. Note where each resident should stand, counted in blocks from the structure's lowest north-west corner.
 
-   Place one **Landmark Anchor** (`/give @s steadings:anchor`) where players must dig or blow up to destroy the landmark, see [Anchor](docs/guide/anchor.md). To give a chest loot, list its position, see [Loot](docs/guide/loot.md#loot).
+   Give the **anchor** a position where players must dig or blow up to destroy the landmark, see [Anchor](docs/guide/anchor.md). To give a chest loot, list its position, see [Loot](docs/guide/loot.md#loot).
 2. Copy the saved file from `<world>/generated/<namespace>/structures/` to `config/steadings/templates/`.
 3. Add `config/steadings/landmarks/<id>.json`. The structure is called `steadings:<id>`.
 

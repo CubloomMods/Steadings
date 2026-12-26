@@ -144,14 +144,7 @@ public final class LandmarkLifecycle {
             PoolElementStructurePiece piece,
             ResidentElement element) {
         Optional<BlockPos> anchor =
-                element
-                        .positions(
-                                level.getStructureManager(),
-                                piece.getPosition(),
-                                piece.getRotation(),
-                                Steadings.ANCHOR.get())
-                        .stream()
-                        .findFirst();
+                element.anchorPosition(piece.getPosition(), piece.getRotation());
         BlockPos position = anchor.orElseGet(() -> piece.getBoundingBox().getCenter());
         LandmarkRecord record =
                 new LandmarkRecord(

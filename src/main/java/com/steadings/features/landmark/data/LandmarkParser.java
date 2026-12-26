@@ -78,7 +78,7 @@ public final class LandmarkParser {
                     "reactions",
                     "anchor");
     private static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
-    private static final Set<String> AT_FIELDS = Set.of("residents", "loot");
+    private static final Set<String> AT_FIELDS = Set.of("residents", "loot", "anchor");
     private static final Set<String> LOOT_FIELDS = Set.of("table", "at");
     private static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
     private static final Set<String> RESIDENT_FIELDS =
@@ -245,7 +245,13 @@ public final class LandmarkParser {
             throw FailureException.invalid("set either \"template\" or \"variants\"");
         }
         if (single != null) {
-            Positions at = apart("", new Positions(residentPositions(root), lootPositions(root)));
+            Positions at =
+                    apart(
+                            "",
+                            new Positions(
+                                    residentPositions(root),
+                                    lootPositions(root),
+                                    anchorPosition(root)));
             return List.of(new Variant(template("", single), 1, at));
         }
         rejectSharedPositions(root);
@@ -304,11 +310,21 @@ public final class LandmarkParser {
         return places;
     }
 
+    /** With one building, the anchor says where it goes. */
+    private static Optional<Point> anchorPosition(JsonObject root) {
+        if (!(root.get("anchor") instanceof JsonObject anchor) || !anchor.has("at"))
+            return Optional.empty();
+        String message = "anchor: \"at\" must be a position such as [7, 0, 7]";
+        return Optional.of(point(message, anchor.get("at")));
+    }
+
     /** With variants a position belongs to one building, so none may be shared. */
     private static void rejectSharedPositions(JsonObject root) {
-        if (!residentPositions(root).isEmpty() || !lootPositions(root).isEmpty())
+        if (!residentPositions(root).isEmpty()
+                || !lootPositions(root).isEmpty()
+                || anchorPosition(root).isPresent())
             throw FailureException.invalid(
-                    "with \"variants\", each variant says where its residents and loot are, in its own "
+                    "with \"variants\", each variant says where its residents, loot and anchor are, in its own "
                             + "\"at\"");
     }
 
@@ -326,7 +342,10 @@ public final class LandmarkParser {
                 where,
                 new Positions(
                         named(where, at, "residents", "resident", slots, problems),
-                        named(where, at, "loot", "loot entry", tables, problems)));
+                        named(where, at, "loot", "loot entry", tables, problems),
+                        at.has("anchor")
+                                ? Optional.of(point(atForm(where), at.get("anchor")))
+                                : Optional.empty()));
     }
 
     private static String atForm(String where) {
@@ -369,6 +388,9 @@ public final class LandmarkParser {
         if (containers.stream().distinct().count() != containers.size())
             throw FailureException.invalid(
                     where + "two loot entries name the same container position");
+        if (at.anchor().filter(containers::contains).isPresent())
+            throw FailureException.invalid(
+                    where + "the anchor would replace a loot container, give it its own position");
         return at;
     }
 

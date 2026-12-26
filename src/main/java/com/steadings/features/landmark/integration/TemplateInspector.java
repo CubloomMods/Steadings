@@ -1,6 +1,5 @@
 package com.steadings.features.landmark.integration;
 
-import static com.steadings.core.constants.LandmarkConstants.ANCHOR;
 import static com.steadings.core.constants.LandmarkConstants.MAX_NBT_BYTES;
 import static com.steadings.core.constants.LandmarkConstants.MAX_WIDTH;
 
@@ -26,8 +25,6 @@ import net.minecraft.nbt.Tag;
  */
 public final class TemplateInspector {
 
-    private static final String AIR = "minecraft:air";
-
     private TemplateInspector() {}
 
     /** Reads a template file and reports its slots and containers, or why it cannot be used. */
@@ -52,7 +49,6 @@ public final class TemplateInspector {
                 return TemplateCheck.unusable("it has no blocks");
             Set<String> slots = new HashSet<>();
             Map<String, Set<String>> containers = new HashMap<>();
-            int anchors = 0;
             Map<Point, String> placed = new HashMap<>();
             for (int i = 0; i < blocks.size(); i++) {
                 CompoundTag block = blocks.getCompound(i);
@@ -63,11 +59,8 @@ public final class TemplateInspector {
                     return TemplateCheck.unusable("block " + i + " has no valid position or state");
                 }
                 String name = palette.getCompound(state).getString("Name");
-                if (name.equals(ANCHOR)) anchors++;
-                if (!name.equals(AIR)) {
-                    ListTag at = block.getList("pos", Tag.TAG_INT);
-                    placed.put(new Point(at.getInt(0), at.getInt(1), at.getInt(2)), name);
-                }
+                ListTag at = block.getList("pos", Tag.TAG_INT);
+                placed.put(new Point(at.getInt(0), at.getInt(1), at.getInt(2)), name);
                 CompoundTag data = block.getCompound("nbt");
                 if (data.getString("mode").equals("DATA"))
                     Markers.slotOf(data.getString("metadata")).ifPresent(slots::add);
@@ -77,9 +70,6 @@ public final class TemplateInspector {
                                         .computeIfAbsent(marker, key -> new HashSet<>())
                                         .add(name));
             }
-            if (anchors > 1)
-                return TemplateCheck.unusable(
-                        "it has " + anchors + " " + ANCHOR + " blocks; a landmark has one anchor");
             Point measured = new Point(size.getInt(0), size.getInt(1), size.getInt(2));
             if (Math.max(size.getInt(0), size.getInt(2)) <= MAX_WIDTH)
                 return TemplateCheck.usable(slots, containers).sized(measured).holding(placed);

@@ -9,7 +9,13 @@ Every generated landmark is remembered in the world's save. Removing its anchor,
 - Residents already there stay alive and keep their settings, and anything a reaction told them. Nobody respawns.
 - The building stays. Nothing is removed, rebuilt or refilled, and placing a new anchor does not restore it.
 
-Use at most one anchor per template; a template with more is skipped. Without one the landmark works but cannot be destroyed. Hide the anchor or show it off, as your pack needs.
+Say where it goes with `at`, counted like a [resident's position](residents.md#positions):
+
+```json
+"anchor": { "at": [7, 0, 7] }
+```
+
+It **replaces** the block there, so hide it in a floor or show it off, as your pack needs. Without a position the landmark works but cannot be destroyed. The position must be part of the saved template: air counts, a structure void does not. With `variants`, each building has its own, as `"at": { "anchor": [7, 0, 7] }`. Anchor blocks placed in the building, as in 0.3.0, no longer count.
 
 The anchor item never drops and pistons cannot move it; you can make it another block altogether, see below.
 
@@ -22,10 +28,10 @@ Minecraft's `/locate` and compasses from other mods still find a destroyed landm
 It answers like `/locate`, explored or not, and passes over destroyed landmarks; `steadings:watchtower` works too. Like `/locate`, it needs operator or cheat permission, and it cannot find a landmark you have since disabled or removed. With several destroyed ones close by it can take longer.
 
 ### What the anchor is
-Put the plain anchor in your template as usual, and name in `anchor` the block that should stand there instead:
+Name in `anchor` the block that should stand at the position instead of the plain anchor:
 
 ```json
-"anchor": { "block": "minecraft:sand", "contact": { "top": "lava", "sides": "wither" } }
+"anchor": { "at": [7, 0, 7], "block": "minecraft:sand", "contact": { "top": "lava", "sides": "wither" } }
 ```
 
 It **is** that block: it looks, sounds, falls, burns, grows and drops as it does, and the debug screen shows its name. Any block in one piece will do, from the game or a mod, including poppies, lanterns and glass. The landmark remembers the spot, and everything else you write changes only that about it.

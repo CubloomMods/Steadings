@@ -86,7 +86,7 @@ class LandmarkDatapackTest {
                                     JsonParser.parseString(
                                                     "{\"biomes\": [\"minecraft:plains\"], \"residents\": {\"guard\":"
                                                             + " {\"entity\": \"a:b\"}}, \"loot\": {\"box\": {\"table\": \"x:y\"}}, \"variants\": [{\"template\": \"a.nbt\","
-                                                            + " \"at\": {\"residents\": {\"guard\": [[1, 2, 3], [4, 5, 6]]}, \"loot\": {\"box\": [[7, 8, 9]]}}},"
+                                                            + " \"at\": {\"residents\": {\"guard\": [[1, 2, 3], [4, 5, 6]]}, \"loot\": {\"box\": [[7, 8, 9]]}, \"anchor\": [1, 1, 1]}},"
                                                             + " {\"template\": \"b.nbt\"}]}")
                                             .getAsJsonObject())
                             .landmark()
@@ -100,7 +100,7 @@ class LandmarkDatapackTest {
                                     List.of()));
 
             assertEquals(
-                    "[{\"template\":\"steadings:hut/a\",\"weight\":1,\"residents\":{\"guard\":[[1,2,3],[4,5,6]]},\"loot\":{\"box\":[[7,8,9]]}},"
+                    "[{\"template\":\"steadings:hut/a\",\"weight\":1,\"residents\":{\"guard\":[[1,2,3],[4,5,6]]},\"loot\":{\"box\":[[7,8,9]]},\"anchor\":[1,1,1]},"
                             + "{\"template\":\"steadings:hut/b\",\"weight\":1}]",
                     json(files, "worldgen/structure/hut.json")
                             .getAsJsonArray("variants")

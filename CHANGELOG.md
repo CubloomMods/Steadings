@@ -5,6 +5,7 @@
 ### Changed
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
 - `loot` entries give a `table` and container positions; renamed chests no longer count.
+- The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
 - Worlds and landmark files made with 0.3.0 are not supported: convert your files and use new worlds.
 
 ## 0.3.0 - 2026-12-25

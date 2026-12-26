@@ -85,6 +85,7 @@ public final class LandmarkDatapack {
             if (!variant.at().residents().isEmpty())
                 entry.add("residents", positions(variant.at().residents()));
             if (!variant.at().loot().isEmpty()) entry.add("loot", positions(variant.at().loot()));
+            variant.at().anchor().ifPresent(point -> entry.add("anchor", position(point)));
             variants.add(entry);
         }
         return variants;

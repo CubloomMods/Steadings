@@ -30,9 +30,9 @@ No mixin, no change to structure records and no new state.
 
 `instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
-`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor. The block marks the spot in a template. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts the named block where the template has the anchor, turned with the building.
+`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor. The landmark file says where it goes in the building. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts it, or the named block, at its position, turned with the building.
 
-Without a `block` the anchor block stays.
+Without a `block` it is the anchor block.
 
 A plain anchor, with no settings, reports its own removal from `onRemove`, which covers every block change of a loaded chunk, including ones no NeoForge event announces. An anchor with settings is recorded as a RealAnchor on its landmark, whatever block it is. An ordinary block reports nothing when removed, so RealAnchors looks at each such anchor every tick its chunk is loaded, one block for each landmark, and only for loaded chunks.
 

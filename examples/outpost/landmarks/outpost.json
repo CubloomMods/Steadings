@@ -20,6 +20,7 @@
       "homeRadius": 16
     }
   },
+  "anchor": { "at": [2, 2, 11] },
   "loot": {
     "supplies": { "table": "steadings:outpost", "at": [[8, 1, 11]] }
   },

@@ -50,7 +50,8 @@ public final class LandmarkStructure extends Structure {
             ResourceLocation template,
             int weight,
             Map<String, List<BlockPos>> residents,
-            Map<String, List<BlockPos>> containers) {
+            Map<String, List<BlockPos>> containers,
+            Optional<BlockPos> anchor) {
         private static final Codec<Variant> CODEC =
                 RecordCodecBuilder.create(i ->
                         i.group(
@@ -65,7 +66,10 @@ public final class LandmarkStructure extends Structure {
                                                 .forGetter(Variant::residents),
                                         Codec.unboundedMap(Codec.STRING, BlockPos.CODEC.listOf())
                                                 .optionalFieldOf("loot", Map.of())
-                                                .forGetter(Variant::containers))
+                                                .forGetter(Variant::containers),
+                                        BlockPos.CODEC
+                                                .optionalFieldOf("anchor")
+                                                .forGetter(Variant::anchor))
                                 .apply(i, Variant::new));
     }
 
@@ -336,7 +340,8 @@ public final class LandmarkStructure extends Structure {
                         variant.residents(),
                         tables(variant),
                         reactions,
-                        anchor);
+                        anchor,
+                        variant.anchor());
         Vec3i size = element.size(context.structureTemplateManager());
         return new Draw(element, turns, size, footprint(chunk, size, turns));
     }

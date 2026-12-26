@@ -47,7 +47,9 @@ public final class AnchorSettingsParser {
                     "sink",
                     "drops",
                     "flammable",
-                    "quicksand");
+                    "quicksand",
+                    // Where it goes is the landmark's to read, not a setting of the block.
+                    "at");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final Pattern STATE =
             Pattern.compile(ID.pattern() + "(\\[[a-z0-9_]+=[a-z0-9_]+(,[a-z0-9_]+=[a-z0-9_]+)*])?");

@@ -2,33 +2,48 @@ package com.steadings.features.anchor.integration;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.Steadings;
 import com.steadings.features.anchor.data.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.AnchorSettings;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
- * Puts the block a landmark names where its template has the anchor, turned with the building. It
- * is saved with the generated structure as part of its piece's processors.
+ * Puts the anchor, or the block a landmark names for it, at its position in the building. It is
+ * saved with the generated structure as part of its piece's processors.
  */
 public final class AnchorProcessor extends StructureProcessor {
     /** How the processor is saved with a generated structure. */
     public static final MapCodec<AnchorProcessor> CODEC =
-            Codec.STRING.fieldOf("anchor").xmap(AnchorProcessor::new, processor -> processor.saved);
+            RecordCodecBuilder.mapCodec(i ->
+                    i.group(
+                                    Codec.STRING
+                                            .fieldOf("anchor")
+                                            .forGetter(
+                                                    (AnchorProcessor processor) -> processor.saved),
+                                    BlockPos.CODEC
+                                            .optionalFieldOf("at")
+                                            .forGetter((AnchorProcessor processor) -> processor.at))
+                            .apply(i, AnchorProcessor::new));
 
     private final String saved;
     private final AnchorSettings settings;
+    private final Optional<BlockPos> at;
 
     /**
      * @param saved the text of the landmark's anchor settings, empty without any
+     * @param at where the anchor goes, counted in the template
      */
-    public AnchorProcessor(String saved) {
+    public AnchorProcessor(String saved, Optional<BlockPos> at) {
         this.saved = saved;
+        this.at = at;
         this.settings = AnchorSettingsParser.saved(saved, Steadings.LOG::warn);
     }
 
@@ -41,13 +56,19 @@ public final class AnchorProcessor extends StructureProcessor {
             StructureTemplate.StructureBlockInfo current,
             StructurePlaceSettings placement,
             StructureTemplate template) {
-        if (!current.state().is(Steadings.ANCHOR.get())) return current;
-        return settings.block()
-                .flatMap(AnchorInspector::block)
-                .map(state ->
-                        new StructureTemplate.StructureBlockInfo(
-                                current.pos(), state.rotate(placement.getRotation()), null))
-                .orElse(current);
+        // The original block is still where the template has it, before turning.
+        if (at.filter(original.pos()::equals).isEmpty()) return current;
+        BlockState block =
+                settings.block()
+                        .flatMap(AnchorInspector::block)
+                        .orElseGet(() -> Steadings.ANCHOR.get().defaultBlockState());
+        return new StructureTemplate.StructureBlockInfo(
+                current.pos(), block.rotate(placement.getRotation()), null);
+    }
+
+    /** Where the anchor goes, counted in the template. */
+    public Optional<BlockPos> position() {
+        return at;
     }
 
     /** The anchor settings this processor was made with. */
