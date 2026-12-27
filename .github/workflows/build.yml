@@ -19,7 +19,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: |
+            17
+            21
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -56,15 +58,17 @@ jobs:
 
       - name: Checksum
         run: |
-          cd build/libs
+          mkdir -p build/release
+          cp modules/*/build/libs/steadings-*.jar build/release/
+          cd build/release
           sha256sum steadings-*.jar | tee SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
           name: steadings
           path: |
-            build/libs/steadings-*.jar
-            build/libs/SHA256SUMS
+            build/release/steadings-*.jar
+            build/release/SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/v')

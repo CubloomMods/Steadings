@@ -1,79 +1,24 @@
 plugins {
-    id 'java'
-    id 'net.neoforged.moddev' version '2.0.151'
-    id 'com.diffplug.spotless' version '8.12.0'
-    id 'net.ltgt.errorprone' version '4.1.0'
+    id 'net.neoforged.moddev' version '2.0.151' apply false
+    id 'com.diffplug.spotless' version '8.12.0' apply false
+    id 'net.ltgt.errorprone' version '4.1.0' apply false
 }
 
-apply from: 'gradle/standards/java-format.gradle'
-apply from: 'gradle/standards/java-analysis.gradle'
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'com.diffplug.spotless'
+    apply plugin: 'net.ltgt.errorprone'
+    apply from: rootProject.file('gradle/standards/java-format.gradle')
+    apply from: rootProject.file('gradle/standards/java-analysis.gradle')
 
-version = mod_version
-group = 'com.steadings'
-base { archivesName = mod_id }
+    version = mod_version
+    group = 'com.steadings'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+    repositories { mavenCentral() }
 
-neoForge {
-    version = neo_version
-    runs {
-        client { client() }
-        server { server() }
-        // `gradlew validateLandmarks`: a server that validates the landmark files and exits.
-        validate {
-            server()
-            gameDirectory = project.file('build/validate')
-            systemProperty 'steadings.validate', 'true'
-        }
+    // Reproducible jars: the same sources always give the same bytes, so a published release can be pinned by its hash.
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
     }
-    mods {
-        "${mod_id}" { sourceSet sourceSets.main }
-    }
-}
-
-dependencies {
-    testImplementation platform('org.junit:junit-bom:5.10.3')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testImplementation 'com.google.code.gson:gson:2.10.1'   // the version Minecraft ships; the game libraries are not on the test classpath
-}
-
-tasks.test { useJUnitPlatform() }
-
-// Its own game folder, so that no world is touched. -PlandmarkConfig=<folder> validates another config folder.
-def prepareValidate = tasks.register('prepareValidate') {
-    def config = file(findProperty('landmarkConfig') ?: 'run/config/steadings')
-    def eula = file('run/eula.txt')
-    def mods = file('run/mods')
-    def target = layout.buildDirectory.dir('validate').get().asFile
-    doLast {
-        // A folder without it is the wrong one, and would validate as nothing at all.
-        if (!new File(config, 'landmarks').isDirectory())
-            throw new GradleException("No landmarks folder in $config")
-        delete target
-        copy { from config; into new File(target, 'config/steadings') }
-        // Other mods' blocks, entities and biomes have to exist, as they do in the dev client.
-        if (mods.isDirectory()) copy { from mods; into new File(target, 'mods') }
-        if (eula.isFile()) copy { from eula; into target }
-        else logger.warn('Set eula=true in build/validate/eula.txt, or run the server once and accept it')
-        new File(target, 'server.properties').text = 'server-port=0\n'
-    }
-}
-tasks.matching { it.name == 'runValidate' }.configureEach { dependsOn prepareValidate }
-tasks.register('validateLandmarks') {
-    group = 'verification'
-    description = 'Validates the landmark config folder with the game, then exits.'
-    dependsOn 'runValidate'
-}
-
-// Reproducible jars: the same sources always give the same bytes, so a published release can be pinned by its hash.
-tasks.withType(AbstractArchiveTask).configureEach {
-    preserveFileTimestamps = false
-    reproducibleFileOrder = true
-}
-
-tasks.withType(ProcessResources).configureEach {
-    var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version]
-    inputs.properties props
-    filesMatching('META-INF/neoforge.mods.toml') { expand props }
 }

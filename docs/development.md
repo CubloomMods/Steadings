@@ -4,10 +4,20 @@ How to build, run and release Steadings.
 
 Java 21, Minecraft 1.21.1, NeoForge; exact versions in gradle.properties. Use the Gradle wrapper.
 
-- ./gradlew build — check formatting, compile with Error Prone, test and build.
-- ./gradlew spotlessApply — format the Java code.
-- ./gradlew runClient — development client (configured in build.gradle).
-- ./gradlew runServer — development dedicated server in run/; it needs run/eula.txt.
+- `./gradlew build`: check formatting, compile with Error Prone, test and build.
+- `./gradlew spotlessApply`: format the Java code.
+- `./gradlew :neoforge-1.21.1:runClient`: development client.
+- `./gradlew validateLandmarks`: validate `run/config/steadings`, see [Commands](guide/commands.md#without-joining-a-world).
+- `./gradlew :neoforge-1.21.1:runServer`: development dedicated server in `run/`; put `eula=true` in `run/eula.txt`.
+
+## Layout
+
+| Folder | Holds |
+| --- | --- |
+| `modules/common/` | Code that does not use Minecraft, and every test. Compiles for Java 17 |
+| `modules/neoforge-1.21.1/` | The NeoForge version |
+
+A version's jar is built into `modules/<name>/build/libs/` and holds `common` too.
 
 Install the commit hook once per clone with `tooling/hooks/install.py --repo PATH`, from a clone of engineering-standards.
 
@@ -16,6 +26,7 @@ Install the commit hook once per clone with `tooling/hooks/install.py --repo PAT
 Only when asked, and with the machine left alone:
 
 - `python scripts/measure/measure.py --side before=main --side after=HEAD` runs every scenario three times a side.
+- `measure_locate.py` and `measure_players.py`, beside it, time `/steadings locate`.
 - `--only spacing4,locate-one` limits the scenarios; `--runs` changes the count.
 - It compares only commits whose landmark files have `placeOn`, and stops on older ones.
 - Results go under `## Performance` in the task's file in [tasks](tasks.md). The one with the latest date is the baseline.
