@@ -6,8 +6,8 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 | --- | --- |
 | `/steadings validate` | What is wrong with the files in `config/steadings/`, as they are now. |
 | `/steadings list` | Which landmarks this world loaded, and how many of each are standing or destroyed. |
-| `/steadings info` | The nearest known landmark: position, your standing and every resident slot. |
-| `/steadings check <landmark>` | Why it would or would not generate in the chunk you are in. |
+| `/steadings info` | The nearest known landmark: position, template, your standing and every resident slot. |
+| `/steadings check <landmark>` | The template the chunk you are in would get, and why it would or would not generate there. |
 | `/steadings locate <landmark>` | Where the nearest landmark that has not been destroyed is. |
 
 - All of them only read. Nothing is placed or changed.
@@ -36,3 +36,14 @@ Stand where you expected it and run `/steadings check <landmark>`. It answers tw
 - **Ground:** the first rule that keeps it out: biome, water, terrain, world height or `minDistance`.
 
 To see one in a new place, use `/steadings locate`. Minecraft's `/place structure` builds the template but does not make it a landmark: it has no residents and is not tracked.
+
+## Find a position
+Walk into a generated landmark, look at a block and run:
+
+```
+/steadings position
+```
+
+It answers with the block's position in the building, such as `[6, 1, 9]`, ready for `at`. Click the line to copy it. `/steadings position <x> <y> <z>` asks about any loaded block, also from the console.
+
+For another mod's building: add a landmark with just the template, find it with `/steadings locate`, walk through it and collect the positions.

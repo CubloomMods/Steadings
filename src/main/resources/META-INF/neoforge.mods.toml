@@ -10,7 +10,13 @@ authors = "Steadings contributors"
 description = '''Inhabited landmarks for modpack creators: structure templates, world generation and residents, all from config files.'''
 
 [[mixins]]
-config = "steadings.mixins.json"
+config = "steadings.anchor.mixins.json"
+
+[[mixins]]
+config = "steadings.anchor.accessors.mixins.json"
+
+[[mixins]]
+config = "steadings.landmark.mixins.json"
 
 [[dependencies.${mod_id}]]
 modId = "neoforge"

@@ -6,10 +6,13 @@ Only what a Minecraft NeoForge mod forces, where compatible with its Minecraft a
 
 **NEOFORGE-001 — Mod folder layout (MUST).**
 - Clean Architecture is feature-first, not as top-level presentation/domain/data folders.
-- Put real capabilities under `features/`, reusable independent capabilities/infrastructure under `shared/`, and composition/entry points at `app/` or an equivalent mod root.
+- Put the features of FEAT-001 under `features/`, reusable independent capabilities/infrastructure under `shared/`, and composition/entry points at `app/` or an equivalent mod root.
 - Each implemented feature groups its domain rules, data/persistence adapters, platform integration or API only as needed.
-- A feature with more than eight files groups them into `domain/`, `usecases/`, `data/` and `integration/`, with `client/` for client-only code. A smaller one stays flat.
-- `domain/` holds plain objects and their rules without Minecraft. `integration/` holds what talks to the game.
+- A feature holds only `domain/`, `data/`, `game/`, `client/` and its `Slice`, however small.
+- A feature has no parts. A folder that needs its own layers is a feature, listed in the FEAT-001 table.
+- Inside them, files sit in the folders of JAVA-007 and NEOFORGE-014.
+- The `Slice` of a feature sits at its root.
+- `domain/` holds plain objects and their logic without Minecraft. `game/` holds what talks to the game.
 - Respect dependency direction into business contracts.
 - Avoid cyclic feature imports.
 - A published API package that other mods compile against keeps its name and place.
@@ -22,25 +25,32 @@ src/main/java/com/example/mod/
     ModRegistrations.java
   features/
     landmark/
+      LandmarkSlice.java
       domain/
-        Landmark.java
-        LandmarkPolicy.java
-      usecases/
-        ClaimLandmarkUseCase.java
+        entities/
+          LandmarkEntity.java
+        repositories/
+          LandmarkRepository.java
+        usecases/
+          ClaimLandmarkUseCase.java
+          ClaimLandmarkParams.java
       data/
-        LandmarkSavedData.java
-        LandmarkCodec.java
-      integration/
-        LandmarkLifecycle.java
+        models/
+          LandmarkModel.java
+        repositories/
+          SavedLandmarkRepository.java
+      game/
+        handlers/
+          LandmarkLoadHandler.java
     resident/
+      ResidentSlice.java
       domain/
       data/
-      integration/
+      game/
   core/
     constants/
   shared/
-    api/
-    persistence/
+    config/
     platform/
 ```
 
@@ -118,3 +128,18 @@ This narrows STATE-004 for NeoForge mods.
 **NEOFORGE-012 — Gradle tooling (MUST).**
 - Use Gradle for build, test and analysis.
 - Format and analyze as JAVA-005 says.
+
+**NEOFORGE-014 — Types of a mod (MUST).**
+
+These add to JAVA-007.
+
+| Type | What it is |
+| --- | --- |
+| `Item`, `Block`, `Command` | The game thing of that name |
+| `Payload` | A network message |
+| `Slice` | Registers one feature |
+| `Menu` | The game's inventory menu |
+| `Codec` | How something is saved or sent |
+| `Registry` | Registers things, or holds what others add |
+| `Screen`, `Widget`, `Renderer` | What the player sees |
+| `Mixin`, `Accessor` | Code injected into the game's classes |

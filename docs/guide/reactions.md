@@ -10,9 +10,10 @@ A landmark can answer what players do to it. Everything is optional: without `re
   "template": "camp.nbt",
   "biomes": ["minecraft:plains"],
   "residents": {
-    "guard": { "entity": "minecraft:iron_golem", "homeRadius": 24 },
-    "villager": { "entity": "minecraft:villager" }
+    "guard": { "entity": "minecraft:iron_golem", "homeRadius": 24, "at": [[4, 1, 4]] },
+    "villager": { "entity": "minecraft:villager", "at": [[6, 1, 4]] }
   },
+  "anchor": { "at": [5, 0, 4] },
   "reactions": {
     "attacked": [
       { "if": { "destroyed": false }, "cooldownSeconds": 30, "then": [
@@ -31,6 +32,28 @@ A landmark can answer what players do to it. Everything is optional: without `re
   }
 }
 ```
+
+### Limits
+Beside the events, `reactions` takes two optional settings:
+
+```json
+"reactions": {
+  "reinforcements": { "reach": 3, "height": 2, "limit": 32 },
+  "standing": { "min": -100, "max": 100 },
+  "attacked": []
+}
+```
+
+The values shown are what you get without them.
+
+| Field | Range | Meaning |
+| --- | --- | --- |
+| `reinforcements.reach` | `1` to `16` | How far sideways from their place reinforcements appear |
+| `reinforcements.height` | `0` to `16` | How far up or down. Only the 1024 places nearest the centre are tried |
+| `reinforcements.limit` | `1` to `128` | Most alive for one landmark, over all its rules |
+| `standing.min`, `standing.max` | up to `10000` either way, with `0` inside | The range of standing; conditions must lie within it |
+
+Reinforcements take the nearest free places first. With the usual `height`, raising `reach` past about `8` changes nothing, as the 1024 nearest places are all closer.
 
 ### Events and rules
 `reactions` has up to three lists of rules, at most 16 in each.
@@ -56,7 +79,7 @@ A landmark can answer what players do to it. Everything is optional: without `re
 All rules of an event see the standing as it was **before** that event, then run in the order written.
 
 ### Standing
-Each landmark keeps a number for each player, `0` at first, from `-100` to `100`. Only `favor` changes it. It is saved, outlives the landmark's destruction and is not shown to players.
+Each landmark keeps a number for each player, `0` at first, from `-100` to `100` unless you set another range. Only `favor` changes it. It is saved, outlives the landmark's destruction and is not shown to players.
 
 There is no reputation shared between landmarks.
 
@@ -103,8 +126,8 @@ Without `"cooldownSeconds": 0`, hits within 10 seconds of the last would not cou
 An unloaded resident goes when next loaded. On a dead resident waiting to respawn, it cancels the respawn.
 
 **`spawn`**
-- They appear near the marker of the slot `at`, else of the event's resident, else the landmark's anchor or middle, on solid ground with free room. Without room, or with that place unloaded, nothing comes. Nothing is loaded for them, so this does not suit flying or water mobs in open air or water.
-- At most `maxAlive` of one action and 32 of one landmark are alive. Death or removal frees a place; unloading does not. This is saved.
+- They appear near the position of the slot `at`, else of the event's resident, else the landmark's anchor or middle, on solid ground with free room. Without room, or with that place unloaded, nothing comes. Nothing is loaded for them, so this does not suit flying or water mobs in open air or water.
+- At most `maxAlive` of one action and `reinforcements.limit` of one landmark are alive. Death or removal frees a place; unloading does not. This is saved.
 - They are not residents: hurting them raises no events. They despawn as that mob normally would. `"attack": true` sends them after the player for as long as they live.
 - They drop their normal loot, so a generous rule can be farmed. Keep `maxAlive` low and the cooldown long.
 

@@ -9,13 +9,20 @@ How residents spawn, respawn and behave.
 }
 ```
 
-- Each marker is one resident: two `steadings:guard` markers give two guards. A marker whose name has no entry stays empty.
-- A resident keeps its normal behaviour unless you set otherwise (below), and never despawns. It arrives when the area around its marker is first loaded.
-- Without `respawnSeconds`, a dead resident is not replaced. With it (1 or more), a new one comes that long after the death, the next time the marker's chunk is loaded. The time is game time, so it does not run while the server is off.
+- Each position in `at` is one resident: two positions give two guards. Different residents may share a position. A resident without a position never spawns.
+- A resident keeps its normal behaviour unless you set otherwise (below), and never despawns. It arrives when the area around its position is first loaded.
+- Without `respawnSeconds`, a dead resident is not replaced. With it (1 or more), a new one comes that long after the death, the next time the chunk of its position is loaded. The time is game time, so it does not run while the server is off.
 - Only a death counts. Unloading, changing dimension or wandering off do not, and a resident that turns into something else (a villager struck by lightning) keeps its place.
 - A resident that disappears without dying is not replaced: captured by an item, removed by another mod, or a hostile mob removed by Peaceful difficulty. Entities that cannot die, such as boats, are never replaced.
 - Without `respawnSeconds`, a slot gets **one spawn attempt**. If the game or another mod refuses it, or the entity's mod is missing, the slot stays empty for good in that landmark, even after you fix the cause, and the log warns. With `respawnSeconds` the spawn is tried again after that long.
 - A landmark keeps the residents it generated with: editing the file changes only landmarks generated afterwards.
+
+## Positions
+A position is `[x, y, z]`, counted in blocks from the building's lowest north-west corner as you saved it (the structure block's corner). It turns with the building.
+
+- Give the block the resident stands **in**, usually the air above a floor.
+- A position outside the building skips the whole landmark, and the log says which.
+- With `variants`, each building has its own positions, in its own `at`, see [Variants](landmarks.md#variants).
 
 ### Resident settings
 Everything here is optional. A resident without these fields behaves exactly like the same mob anywhere else.
@@ -23,12 +30,17 @@ Everything here is optional. A resident without these fields behaves exactly lik
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `entity` | required | Entity id, from Minecraft or any mod |
+| `at` | none | Where it stands, a list such as `[[4, 1, 2]]`, see [Positions](#positions) |
 | `nbt` | none | Extra entity data, see [Fields](landmarks.md#fields) |
 | `respawnSeconds` | none | Seconds until a dead resident is replaced, `1` or more |
 | `combat` | `native` | `native`, `passive` or `defensive` |
-| `homeRadius` | none | How far from its marker it likes to stay, `4` to `128` blocks |
+| `homeRadius` | none | How far from its position it likes to stay, `4` to `128` blocks |
 | `protectFrom` | `[]` | Any of `hostile_mobs`, `players`, `environment` |
 | `dropLoot` | `true` | `false`: dies without dropping items or experience |
+| `facing` | `north` | Which way it looks when it appears, as you saved the building: `north` (the front), `east`, `south` or `west` |
+| `homeSpeed` | `1.0` | Walking speed on the way home, `0.1` to `3`; used with `homeRadius` |
+| `chaseRange` | `16` | Blocks an `attack` reaction chases at least, `1` to `128`; a mob that sees further keeps its own range |
+| `flee` | `{"near": 16, "away": 16, "speed": 1.0}` | For a `flee` reaction: how near the player must be, how far it looks for a place (`1` to `128`) and how fast it goes (`0.1` to `3`, times the usual) |
 
 **`combat`** only decides whom a mob may pick as its target. It never gives a mob new attacks.
 - `native`, the default, is usually what you want: an iron golem already guards against monsters.

@@ -13,6 +13,7 @@ What runs before a commit and in CI.
 
 **HOOK-003 — Language adapters separate from the runner (MUST).**
 - Keep language-specific commands and configuration separate from the shared runner.
+- A project with more than one stack installs and runs every matching adapter.
 - Adapters per stack:
   - Flutter: Dart formatting and Flutter analysis.
   - TypeScript: Prettier, ESLint and strict type checking.

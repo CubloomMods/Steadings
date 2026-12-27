@@ -40,8 +40,8 @@ public final class Enums {
         DEFENSIVE;
 
         /**
-         * @param current the candidate is already the target
-         * @param attacker the candidate is who last hurt the resident
+         * Whether a grudge holder, the current target or an attacker may be attacked under this
+         * mode.
          */
         public boolean mayTarget(boolean current, boolean attacker) {
             return switch (this) {
@@ -69,6 +69,7 @@ public final class Enums {
          */
         NONE(0.0F);
 
+        /** The health one hit takes. */
         private final float damage;
 
         /** A contact type that does the given damage unless the landmark says otherwise. */
@@ -122,12 +123,9 @@ public final class Enums {
         ENVIRONMENT;
 
         /**
-         * Damage by another living thing that is neither a player nor a hostile mob (a wolf, a
-         * golem, a bee) is none of these.
-         *
-         * @param byPlayer a player is responsible, directly or through a projectile or explosion
-         * @param byEnemy a mob Minecraft marks as an enemy is responsible
-         * @param byLiving any living entity is responsible
+         * Which protection covers damage with these causes, if any: a living thing that is neither
+         * player nor hostile mob is none. {@code byPlayer} counts who is responsible, as through a
+         * projectile.
          */
         public static Optional<Protection> against(
                 boolean byPlayer, boolean byEnemy, boolean byLiving) {
@@ -169,6 +167,7 @@ public final class Enums {
         /** The bottom face. */
         BOTTOM;
 
+        /** How many walls a block has, which a quarter turn moves round. */
         private static final int WALLS = 4;
 
         /** Whether this is one of the four walls, which turn with the building. */
@@ -192,6 +191,75 @@ public final class Enums {
 
         /** No surface: the height is absolute. */
         NONE
+    }
+
+    /** Which way the front of a building faces; its place in the list after RANDOM is its turns. */
+    public enum BuildingRotation {
+        /** Drawn for each place. */
+        RANDOM,
+
+        /** As saved. */
+        NORTH,
+
+        /** A quarter turn clockwise. */
+        EAST,
+
+        /** Half a turn. */
+        SOUTH,
+
+        /** A quarter turn counterclockwise. */
+        WEST
+    }
+
+    /** A way something in a building can face, as the building was saved. */
+    public enum Facing {
+        /** The building's front. */
+        NORTH,
+
+        /** Its right side. */
+        EAST,
+
+        /** Its back. */
+        SOUTH,
+
+        /** Its left side. */
+        WEST
+    }
+
+    /** A step of world generation a structure can be built at; the names are Minecraft's own. */
+    public enum DecorationStep {
+        /** The first step. */
+        RAW_GENERATION,
+
+        /** With lakes. */
+        LAKES,
+
+        /** With local changes to the terrain. */
+        LOCAL_MODIFICATIONS,
+
+        /** With underground structures. */
+        UNDERGROUND_STRUCTURES,
+
+        /** With surface structures. */
+        SURFACE_STRUCTURES,
+
+        /** With strongholds. */
+        STRONGHOLDS,
+
+        /** With ores. */
+        UNDERGROUND_ORES,
+
+        /** With underground decoration. */
+        UNDERGROUND_DECORATION,
+
+        /** With springs. */
+        FLUID_SPRINGS,
+
+        /** With plants and trees. */
+        VEGETAL_DECORATION,
+
+        /** The last step. */
+        TOP_LAYER_MODIFICATION
     }
 
     /** How the terrain is shaped around a landmark; the names are Minecraft's own. */
@@ -233,5 +301,6 @@ public final class Enums {
         CROWDED
     }
 
+    /** No instances: only static members. */
     private Enums() {}
 }

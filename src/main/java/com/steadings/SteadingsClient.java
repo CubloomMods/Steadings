@@ -1,8 +1,8 @@
 package com.steadings;
 
-import static com.steadings.core.constants.ModConstants.MOD_ID;
+import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
-import com.steadings.features.real.client.RealAmbience;
+import com.steadings.features.anchor.client.handlers.RealAmbienceHandler;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 
@@ -11,6 +11,6 @@ import net.neoforged.fml.common.Mod;
 public final class SteadingsClient {
     /** Registers the client-only parts of the mod. */
     public SteadingsClient() {
-        RealAmbience.register();
+        RealAmbienceHandler.register();
     }
 }

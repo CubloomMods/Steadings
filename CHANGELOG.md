@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `"block": "keep"` makes a block already in the building the anchor.
+- `template` can name a building shipped by an installed mod or datapack, without copying it.
+- `/steadings info` and `check` name the template a landmark uses.
+- `/steadings position` gives a block's position in a landmark, ready for the landmark file.
+- `rotation`, `step` and `lakeMargin` settings for a landmark's building.
+- Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
+- Reaction limits for where reinforcements appear, how many live and the standing range.
+- Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
+
+### Changed
+- Residents are placed with `at` positions in the landmark file, not with structure block markers.
+- `loot` entries give a `table` and container positions; renamed chests no longer count.
+- The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
+- Worlds and landmark files made with 0.3.0 are not supported: rewrite your files and use new worlds.
+- A resident's death forces a save only when its landmark has reactions, and only Steadings' data.
+
+### Fixed
+- A `drops` table that lists `steadings:anchor` now drops the anchor item.
+- A lake next to a landmark is refused across a chunk edge too.
+- One unreadable saved landmark no longer loses the state of the others.
+- A landmark or loot table that fails to load no longer crashes the server.
+
 ## 0.3.0 - 2026-12-25
 
 ### Added

@@ -2,55 +2,78 @@
 
 How the parts of Steadings fit together.
 
-## Parts
+## Features
 
-Code is in `com.steadings.features.<name>`, and code no feature owns is in `shared`. The mod entry point, `mixin` and the public `api` package stay at the root. Each name below is a feature unless it says otherwise.
+| Feature | What it does | Base | Builds on |
+| --- | --- | --- | --- |
+| `landmark` | Configures, generates, remembers and runs landmarks | Yes | `anchor`, `loot`, `resident`, `reaction` |
+| `anchor` | The block that marks a landmark, how it behaves and how it is lost | Yes | `landmark` |
+| `resident` | Who lives in a landmark, how they behave and come back | Yes | `landmark` |
+| `loot` | Fills a landmark's containers | Yes | none |
+| `reaction` | What a landmark does when attacked or destroyed | Yes | `landmark`, `resident` |
+| `tools` | Commands for modpack creators | No | `landmark`, `resident` |
 
-The bigger features are split into `domain`, `usecases`, `data` and `integration`. Enums and named constants are in `core.constants`. The kinds of failure are in `core.errors`.
+## Layout
 
-`world` runs landmarks in the game: it spawns and steers residents, runs reactions, watches anchors, delivers events and checks a world at startup. It uses the other features, and only the entry point uses it.
+Code is in `com.steadings.features.<name>`, one folder for each feature above. The entry points `Steadings` and `SteadingsClient` and the public `api` package stay at the root. `shared` holds what would work in another mod, and `core` the constants, enums and failure types.
+
+A feature has `domain`, `data`, `game` and `client` folders as it needs them, and its `Slice`, with no parts inside. Inside a layer folder, each folder is named after the type of its classes, such as `calculators` or `handlers`. `domain` has no Minecraft imports, and `LayoutTest` enforces the layout.
+
+Each feature registers what it adds in its `Slice`, and the entry point only connects the slices. The order of those calls is the order the game bus runs their listeners in.
+
+`landmark` and the features it builds on import each other: `anchor`, `resident` and `reaction` hold the code that needs a landmark's record, so that each is read in one place. They reach it through `LandmarkRepository` and `LandmarkReportHandler`, which their slices are given.
 
 Ores and other later world generation can overwrite an anchor's spot. The first time the spot of a new landmark is loaded, its block is put back before anything can be taken for destroyed.
 
-`landmark` turns config files into world generation definitions. LandmarkLoader reads and validates definitions and templates into one LandmarkSnapshot; LandmarkDatapack writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. `resident` holds the pool element that carries residents.
+`landmark` turns config files into world generation definitions. LandmarkConfigDataSource reads and validates definitions and templates into one snapshot; LandmarkDatapackMapper writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. ResidentElement, in `landmark`, is the pool element that carries residents.
 
-`loot` owns loot markers. A template's container named `steadings:<name>` gets the table the landmark maps to that name: LootContainerProcessor, in the piece's processor list, removes the name and sets `LootTable` as the template is placed. Seeding, chunk-by-chunk placement, filling and saving are Minecraft's, so Steadings keeps no loot state.
+A variant may name an installed template instead of a file. The loader cannot read it, so InstalledTemplateService checks it when a server starts, with the loader's rules, and suspends a landmark it cannot use.
+
+`loot` fills containers. LootContainerProcessor, in the piece's processor list, sets `LootTable` on the container at each of the building's loot positions as the template is placed. Seeding, chunk-by-chunk placement, filling and saving are Minecraft's, so Steadings keeps no loot state.
 
 The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`.
 
-`tools` owns the creator commands `validate`, `list`, `info` and `check`. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
+`tools` owns the creator commands `validate`, `list`, `info`, `check` and `position`. `position` turns a block of a generated building back into the position a landmark file writes. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
 
-`locate` owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearch over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
+`tools` also owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearchCalculator over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
 
 No mixin, no change to structure records and no new state.
 
-`generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and rotation (PlacementDraw), checks build height, biome, water and terrain (Footprint), then spacing against other landmarks and overlapping buildings (Spacing, Candidate), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
+`landmark` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks build height, biome, water and terrain (FootprintEntity), then spacing against other landmarks and overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
-`lake` keeps Minecraft's lakes off landmarks. Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter.
+`landmark` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the structure starts of every chunk within 8 of the one being generated, which Minecraft has ready by then, so chunk order does not matter.
 
-`instance` owns what has generated: one `SavedData` per dimension (LandmarkSavedData over the game-free LandmarkIndex). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
+Each landmark's margin is saved with its structure; below zero the lake is not refused.
 
-`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor. The block marks the spot in a template. The landmark file's `anchor` object is checked at load (AnchorSettingsParser for its form, AnchorInspector for what the game has), carried as text through the datapack and the generated structure, and AnchorProcessor, in the piece's processor list, puts the named block where the template has the anchor, turned with the building.
+`landmark` also owns what has generated: one `SavedData` per dimension (SavedLandmarkRepository over the game-free LandmarkIndexState). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
-Without a `block` the anchor block stays.
+`anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor, including how long a side burns and how far and often particles show. The landmark file says where it goes in the building.
 
-A plain anchor, with no settings, reports its own removal from `onRemove`, which covers every block change of a loaded chunk, including ones no NeoForge event announces. An anchor with settings is recorded as a RealAnchor on its landmark, whatever block it is. An ordinary block reports nothing when removed, so RealAnchors looks at each such anchor every tick its chunk is loaded, one block for each landmark, and only for loaded chunks.
+- The landmark file's `anchor` object is checked at load: AnchorSettingsParser for its form, AnchorSettingsMapper for what the game has.
+- It is carried as text through the datapack and the generated structure.
+- AnchorProcessor, in the piece's processor list, puts the anchor, or the named block, at its position, turned with the building. Without a `block` it is the anchor block.
+- With `keep`, the processor leaves the template's block. Registration names it from the template, so from then on it is an ordinary named block.
+- ResidentElement runs the processor first, so that no other processor drops the spot before it.
 
-RealBlockChanges says what it may turn into. Events name who broke, blew up or undermined it, stop pistons, follow it while it is a falling entity (found wherever it is, and given up only after 20 ticks missing from a loaded place), and add its drops and contact damage. Which faces a thing touches is game-free (Touch); walls are turned with the building once, as the landmark is registered.
+A plain anchor, with no settings, reports its own removal from `onRemove`, which covers every block change of a loaded chunk, including ones no NeoForge event announces. An anchor with settings is recorded as a RealAnchorEntity on its landmark, whatever block it is. An ordinary block reports nothing when removed, so RealAnchorHandler looks at each such anchor every tick its chunk is loaded, one block for each landmark, and only for loaded chunks.
 
-A block is told its landmark's other settings by mixins (owner-approved, `steadings.mixins.json`), since nothing else answers for one block's shape, light, fire, mining, blast resistance or sounds. `real` owns where such anchors are: RealSpots, filled by RealAnchors on the server from the anchors in loaded chunks and sent chunk by chunk to the players who have the chunk, whose clients move their own player and light their own world; a changed spot is relit, and the light engine asks from its own thread. The mixins ask through RealAnchorLookup and return at once while there is no such anchor anywhere, using ModifyReturnValue or WrapOperation so that other mods' changes still apply.
+BlockChangeCalculator says what it may turn into. Events name who broke, blew up or undermined it, stop pistons, follow it while it is a falling entity (found wherever it is, and given up only after 20 ticks missing from a loaded place), and add its drops and contact damage. Which faces a thing touches is game-free (TouchCalculator); walls are turned with the building once, as the landmark is registered.
 
-They change collision shape, suffocation, view blocking, mining speed and `entityInside` by position; NeoForge's by-position answers on IBlockStateExtension (fire, harvest, blast resistance and sounds); the light engine's one question about emission; climbing on LivingEntity; and the path type of mob navigation. `quicksand` owns powder snow's rules. Particles and ambient sounds need no mixin: `real.client`, the only client code, shows them (RealAmbience).
+A block is told its landmark's other settings by mixins (owner-approved, `steadings.*.mixins.json`), since nothing else answers for one block's shape, light, fire, mining, blast resistance or sounds. `anchor` also owns where such anchors are: RealSpotState, filled by RealAnchorHandler on the server from the anchors in loaded chunks and sent chunk by chunk to the players who have the chunk, whose clients move their own player and light their own world; a changed spot is relit, and the light engine asks from its own thread. The mixins ask through RealAnchorService and return at once while there is no such anchor anywhere, using ModifyReturnValue or WrapOperation so that other mods' changes still apply.
 
-Resident slots are part of a landmark's record; `resident` owns their rules (ResidentSlot) and ResidentLifecycle. A slot is one marker. Residents spawn on the server thread, never during generation, so the first spawn and every respawn share one path.
+They change collision shape, suffocation, view blocking, mining speed and `entityInside` by position; NeoForge's by-position answers on IBlockStateExtension (fire, harvest, blast resistance and sounds); the light engine's one question about emission; climbing on LivingEntity; and the path type of mob navigation. QuicksandHandler holds powder snow's rules. Particles and ambient sounds need no mixin: `anchor/client`, the only client code, shows them (RealAmbienceHandler).
 
-A slot waiting for a resident enters a time-ordered queue when its marker's chunk loads or its resident dies; an idle tick looks only at the head. The entity carries its landmark and marker in persistent data, and a death counts only when its UUID is the slot's occupant.
+Resident slots are part of a landmark's record; `resident` owns their rules (ResidentSlotEntity) and ResidentLifecycleHandler. A slot is one position of the landmark file, counted from the template's corner and turned with the building. Residents spawn on the server thread, never during generation, so the first spawn and every respawn share one path.
 
-Resident policies (ResidentPolicy) are part of the slot's Resident and are saved with the slot and the structure by one codec (ResidentCodec). ResidentPolicies applies them with events only: target changes, incoming damage, death drops and experience. It acts only on the entity that is the slot's current occupant, so copied entity data grants nothing.
+A slot waiting for a resident enters a time-ordered queue when its position's chunk loads or its resident dies; an idle tick looks only at the head. The entity carries its landmark, slot and position in persistent data, and a death counts only when its UUID is the slot's occupant.
+
+A resident's facing, speeds and ranges (MannerEntity) are part of its policy.
+
+Resident policies (ResidentPolicyEntity) are part of the slot's Resident and are saved with the slot and the structure by one codec (ResidentMapper). ResidentPolicyHandler applies them with events only: target changes, incoming damage, death drops and experience. It acts only on the entity that is the slot's current occupant, so copied entity data grants nothing.
 
 The home area (`Mob.restrictTo` and vanilla's walk-back goal) is not saved by Minecraft, so it is set up again on every join of a level, after a spawn and after a conversion. Protection applies only while the entity has the configured type.
 
-`event` owns what happens to landmarks. A LandmarkEvent is values only: `attacked`, `died` or `destroyed`, the landmark (dimension, type, start chunk), for a resident its slot name, marker and entity UUID, and the player responsible when that is certain. LandmarkEvents queues events and hands them to one consumer, the reactions, at the end of the server tick, outside block removal and damage code.
+`landmark` also owns what happens to landmarks. A LandmarkEventEntity is values only: `attacked`, `died` or `destroyed`, the landmark (dimension, type, start chunk), for a resident its slot name, position and entity UUID, and the player responsible when that is certain. LandmarkEventHandler queues events and hands them to one consumer, the reactions, at the end of the server tick, outside block removal and damage code.
 
 There is no public event API.
 
@@ -64,25 +87,29 @@ There is no public event API.
 - A villager killed by a zombie dies first and converts afterwards, so the pending `died` is taken back. After a death the slot follows a conversion only if the converted mob joined the world. Living conversions are not asked this, because Minecraft announces several before adding the mob.
 - A destroyed landmark's residents still report `attacked` and `died`, so that reactions can differ after destruction. An event records whether the landmark was destroyed when it was noticed: a hit or death in the blast that also takes the anchor is delivered after the landmark is already marked.
 - An event also records how many reactions led to it. What a reaction sets off is delivered once more and no further, so reactions cannot answer themselves for ever; a destruction is always delivered.
-- A `died` or `destroyed` mark (the slot no longer alive, the landmark destroyed) is written to `steadings_landmarks.dat` synchronously, and the event is delivered only if that succeeded. Minecraft's own save writes later and only logs a failure. No event is saved.
+- A `died` or `destroyed` mark (the slot no longer alive, the landmark destroyed) of a landmark with reactions is written to `steadings_landmarks.dat` synchronously, and the event is delivered only if that succeeded.
+- Without reactions such a mark waits for Minecraft's next save. Minecraft's own save writes later and only logs a failure. No event is saved.
 - Guarantee: a saved mark does not produce its event again. Not guaranteed: delivery (a crash, stop or failed write loses it), one transaction with inventories or the world, durability against power loss or faulty disks, or anything after the data file is corrupted, deleted or restored on its own. A consumer must treat delivery as at-most-once on that basis.
 - A save can lag behind the world in either direction, so after a crash a destroyed landmark's anchor block may be back, or a dead resident may return and later be joined by its replacement.
 - Undelivered events are discarded when the server stops. An anchor removed by a tool is unnoticed, and its landmark counts as standing, until its chunk next loads. A resident that takes no health, such as a wolf behind its armor, is not `attacked`.
 
-`reaction` owns what a landmark does about its events. ReactionParser reads the rules from the landmark file; their JSON is carried as text through the datapack, the generated structure and the landmark record, so a generated landmark keeps its rules. A landmark whose saved text a later version cannot read goes on without reactions.
+`reaction` owns what a landmark does about its events. Its limits (LimitsEntity: where reinforcements appear, how many live, the standing range) are written in the same `reactions` object, so they are saved and read back with the rules.
 
-LandmarkMemory holds standing, used `once` marks, cooldowns and reinforcements. RunReactionsUseCase (game-free) matches rules, records every change, saves synchronously when something must not repeat, and only then acts; a failed save puts the state back. ReactionRunner is the game side.
+ReactionParser reads the rules from the landmark file; their JSON is carried as text through the datapack, the generated structure and the landmark record, so a generated landmark keeps its rules. A landmark whose saved text a later version cannot read goes on without reactions.
+
+LandmarkMemoryEntity holds standing, used `once` marks, cooldowns and reinforcements. RunReactionsUseCase (game-free) matches rules, records every change, saves synchronously when something must not repeat, and only then acts; a failed save puts the state back. ReactionHandler is the game side.
 
 Lasting attack and flee are grudges on a resident slot. Two goals, added to residents of landmarks with reactions whenever they join a level, keep naming the target (also in brain memory) or walk away (by walk target for brain mobs). `leave` marks a slot departed; its resident is discarded, or refused when it next joins.
 
 Reinforcements carry their landmark in persistent data; a place is saved before the entity is added and freed by refusal, death or removal, and a stale entry is dropped once its last chunk is loaded without it.
 
 - One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
-- Generation is a pure function of seed, registries, biome source and terrain noise. It reads no chunk and keeps no state, so chunk order, threads and restarts cannot matter. The one cache holds ground heights, up to a limit and per dimension of the running world; a height never differs, so the cache changes only the time taken. Vanilla's per-chunk structure random is not used, because every structure starting in a chunk shares it.
+- Generation is a pure function of seed, registries, biome source and terrain noise. It reads no chunk and keeps no state, so chunk order, threads and restarts cannot matter. The one cache holds ground heights, up to a limit and per dimension of the running world; a height never differs, so the cache changes only the time taken.
+- Vanilla's per-chunk structure random is not used, because every structure starting in a chunk shares it.
 - Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival that is eligible by biome, height and terrain and is either a different landmark within range or any landmark whose building would overlap, copies of its own included. Overlap counts columns for buildings on the same surface, and heights too otherwise.
 - Eligibility never asks about the rival's own neighbours, so there is no recursion. A rival's `exclusionZone` is not evaluated, because a structure cannot reach the generator state it needs.
 - The chosen variant is saved in the structure piece (its template id), named after the template file. Variants are written sorted by that name, so reordering them in the file changes nothing.
-- Own (`steadings:`) tables with no readable file skip the landmark at load. Whether Minecraft accepts a table is known only after the world generation files are built, so LootStartupCheck, before any chunk generates, sets an unsaved flag on that world's LandmarkStructure to keep it from generating or competing for space.
+- Own (`steadings:`) tables with no readable file skip the landmark at load. Whether Minecraft accepts a table is known only after the world generation files are built, so LootStartupService, before any chunk generates, sets an unsaved flag on that world's LandmarkStructure to keep it from generating or competing for space.
 - Hoppers and crafters are refused as loot containers: a hopper unpacks its table when it ticks, a crafter never does when read.
 - Resident settings are fields of the pool element, so they load with the world generation that uses them and are saved with generated structure starts.
 - The pack declares a known-pack identity, as mod datapacks do, so it does not mark the world's settings experimental. Loose datapacks still do.

@@ -6,6 +6,7 @@
   "maxHeightDifference": 4,
   "residents": {
     "keeper": {
+      "at": [[5, 1, 9]],
       "entity": "minecraft:villager",
       "nbt": "{CustomName:'\"Keeper\"',VillagerData:{profession:\"minecraft:cartographer\",level:2,type:\"minecraft:plains\"},Xp:10}",
       "respawnSeconds": 1200,
@@ -13,13 +14,15 @@
       "protectFrom": ["hostile_mobs", "environment"]
     },
     "guard": {
+      "at": [[2, 1, 1]],
       "entity": "minecraft:iron_golem",
       "respawnSeconds": 600,
       "homeRadius": 16
     }
   },
+  "anchor": { "at": [2, 2, 11] },
   "loot": {
-    "supplies": "steadings:outpost"
+    "supplies": { "table": "steadings:outpost", "at": [[8, 1, 11]] }
   },
   "reactions": {
     "attacked": [

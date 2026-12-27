@@ -6,7 +6,7 @@ Every setting of a landmark file and where landmarks generate.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `template` | one of the two | File in `config/steadings/templates/` |
+| `template` | one of the two | File in `config/steadings/templates/`, or an [installed template](#templates-from-installed-mods) id |
 | `variants` | one of the two | Several templates with weights, see below |
 | `biomes` | required | Biome ids and `#tags`. Missing ones are skipped and named in the log |
 | `enabled` | `true` | `false` stops it generating |
@@ -20,11 +20,14 @@ Every setting of a landmark file and where landmarks generate.
 | `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground under its middle. With `none` the bottom layer is at height `yOffset - 1` |
 | `maxHeightDifference` | `10` | How uneven, in blocks, the ground under it may be (0 to 384). `-1` allows anything, see below |
 | `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
+| `rotation` | `random` | Which way the building's front (its north side as saved) faces: `random`, `north`, `east`, `south` or `west` |
+| `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
+| `lakeMargin` | `2` | Blocks kept between it and Minecraft's lakes, `0` to `16`. `-1` lets lakes cut into it. Next to a building close to 240 blocks wide, a large margin is not always kept. |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
-| `loot` | none | Container name to loot table id, see [Loot](loot.md#loot) |
+| `loot` | none | Loot table and container positions by name, see [Loot](loot.md#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](reactions.md#reactions) |
 | `exclusionZone` | none | Keep away from one other structure set, see below |
-| `anchor` | none | Which block the anchor is and how it behaves, see [What the anchor is](anchor.md#what-the-anchor-is) |
+| `anchor` | none | Where the anchor is, which block it is and how it behaves, see [What the anchor is](anchor.md#what-the-anchor-is) |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
 
@@ -34,9 +37,9 @@ One landmark can look different from place to place:
 ```json
 {
   "variants": [
-    { "template": "camp/tents.nbt", "weight": 6 },
-    { "template": "camp/palisade.nbt", "weight": 3 },
-    { "template": "camp/ruined.nbt" }
+    { "template": "camp/tents.nbt", "weight": 6, "at": { "residents": { "trader": [[2, 1, 2]] } } },
+    { "template": "camp/palisade.nbt", "weight": 3, "at": { "residents": { "trader": [[4, 1, 3]] } } },
+    { "template": "camp/ruined.nbt", "at": { "residents": { "trader": [[3, 1, 5]] } } }
   ],
   "biomes": ["#minecraft:is_taiga"],
   "residents": { "trader": { "entity": "minecraft:villager" } }
@@ -44,9 +47,31 @@ One landmark can look different from place to place:
 ```
 
 - `weight` is a whole number from 1 to 10000, `1` by default. Above, the tents are 6 places in 10.
-- Every variant is the same landmark: one id, one `/locate` name, the same residents and rules. A variant gives a resident only where it has that marker.
+- Every variant is the same landmark: one id, one `/locate` name, the same residents and rules. A variant gives a resident only where its `at` places it:
+
+```json
+{ "template": "camp/tents.nbt", "at": { "residents": { "guard": [[4, 1, 2]] } } }
+```
 - Which variant and which of the four rotations a place gets comes from the world seed, the landmark id and the chunk, so it is the same every time.
 - Each template may be listed once. If any one is missing or broken, the whole landmark is skipped, so the mix is never changed behind your back.
+
+### Templates from installed mods
+`template` can also name a building that an installed mod or datapack already ships, by its id:
+
+```json
+{
+  "template": "minecraft:village/plains/houses/plains_weaponsmith_1",
+  "biomes": ["minecraft:plains"],
+  "residents": { "smith": { "entity": "minecraft:iron_golem", "at": [[2, 2, 5]] } }
+}
+```
+
+- Nothing is copied, so you do not need the right to share the building.
+- You cannot edit it: residents, loot and the anchor are placed by position in your file.
+- One template is placed. A structure assembled from jigsaw pieces gives only the piece you name.
+- It is checked when a server starts. A missing mod, or a position outside the building, keeps the landmark from generating, and the log says why. The `steadings.validate` run and `/steadings validate` report it too.
+- Loot tables already in its containers stay, unless you give that position another one.
+- Entities saved in the template appear with the building, as Minecraft places them. They are not residents: no settings, respawning or reactions.
 
 ### Where it generates
 A landmark is centred on its chunk. A spot Minecraft offers is left empty when:
@@ -62,7 +87,9 @@ Nothing is flattened to make room; `terrainAdaptation` shapes the edges as for a
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
 ## Other structures and density
-`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one. Separately, no two Steadings buildings are placed overlapping, copies of one landmark included. One underground and one on the surface may share the same spot, since they do not touch.
+`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one.
+
+Separately, no two Steadings buildings are placed overlapping, copies of one landmark included. One underground and one on the surface may share the same spot, since they do not touch.
 
 - Two different landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
 - When two could, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.

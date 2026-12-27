@@ -18,3 +18,8 @@ How to review a pull request or a branch that someone else wrote.
 - When nothing is wrong, say so.
 
 **REVIEW-003 — A review only reads (MUST).** Do not edit or merge during a review unless the task asks for it.
+
+**REVIEW-004 — Read every new comment (MUST).**
+- Read it as someone who has not seen the code.
+- A comment that only repeats the name, or needs the code to be understood, is a finding.
+

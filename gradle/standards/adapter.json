@@ -1,5 +1,6 @@
 {
   "suffix": ".java",
   "format": ["{gradlew}", "--quiet", "spotlessApply", "-PspotlessIdeHook={files}"],
+  "verify": ["{gradlew}", "--quiet", "spotlessCheck"],
   "check": ["{gradlew}", "--quiet", "compileJava", "compileTestJava"]
 }
