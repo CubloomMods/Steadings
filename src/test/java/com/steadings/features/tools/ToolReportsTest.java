@@ -8,10 +8,10 @@ import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.reaction.domain.Reactions;
-import com.steadings.features.resident.domain.Manner;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentPolicy;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.MannerEntity;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Map;
@@ -34,21 +34,21 @@ class ToolReportsTest {
                 Reactions.NONE);
     }
 
-    private static ResidentSlot slot() {
-        return new ResidentSlot(
+    private static ResidentSlotEntity slot() {
+        return new ResidentSlotEntity(
                 "cook",
                 new PointEntity(0, 64, 0),
                 0,
-                new Resident(
+                new ResidentEntity(
                         "minecraft:villager",
                         Optional.empty(),
                         Optional.of(10),
-                        new ResidentPolicy(
+                        new ResidentPolicyEntity(
                                 CombatMode.NATIVE,
                                 Optional.empty(),
                                 Set.of(),
                                 true,
-                                Manner.USUAL)));
+                                MannerEntity.USUAL)));
     }
 
     @Nested
@@ -168,7 +168,7 @@ class ToolReportsTest {
 
         @Test
         void stateAtTheMomentARespawnIsDueIsWaitingToSpawn() {
-            ResidentSlot slot = slot();
+            ResidentSlotEntity slot = slot();
             UUID resident = UUID.randomUUID();
             slot.spawned(resident);
             slot.died(resident, 100, true);
@@ -178,7 +178,7 @@ class ToolReportsTest {
 
         @Test
         void stateOfAnOccupiedSlotIsAlive() {
-            ResidentSlot slot = slot();
+            ResidentSlotEntity slot = slot();
             slot.spawned(UUID.randomUUID());
 
             assertEquals("resident alive", ToolReports.state(slot, 100));
@@ -186,7 +186,7 @@ class ToolReportsTest {
 
         @Test
         void stateAfterADeathGivesTheSecondsLeftRoundedUp() {
-            ResidentSlot slot = slot();
+            ResidentSlotEntity slot = slot();
             UUID resident = UUID.randomUUID();
             slot.spawned(resident);
             slot.died(resident, 100, true);
@@ -196,7 +196,7 @@ class ToolReportsTest {
 
         @Test
         void stateAfterADeathWithoutRespawnIsEmpty() {
-            ResidentSlot slot = slot();
+            ResidentSlotEntity slot = slot();
             UUID resident = UUID.randomUUID();
             slot.spawned(resident);
             slot.died(resident, 100, false);
@@ -206,7 +206,7 @@ class ToolReportsTest {
 
         @Test
         void stateOfADepartedSlotSaysItLeft() {
-            ResidentSlot slot = slot();
+            ResidentSlotEntity slot = slot();
             slot.depart();
 
             assertEquals("left for good", ToolReports.state(slot, 100));

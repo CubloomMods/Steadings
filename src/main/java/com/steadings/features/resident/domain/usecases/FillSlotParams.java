@@ -1,14 +1,15 @@
-package com.steadings.features.world.usecases;
+package com.steadings.features.resident.domain.usecases;
 
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.domain.gateways.SlotGateway;
 
 /** What filling a due slot needs. */
 public record FillSlotParams(
         /** The slot that waits for a resident. */
-        ResidentSlot slot,
+        ResidentSlotEntity slot,
         /** Whether nobody comes to this landmark any more. */
         boolean landmarkDestroyed,
         /** The game time. */
         long now,
         /** The game's side. */
-        SlotStage stage) {}
+        SlotGateway stage) {}

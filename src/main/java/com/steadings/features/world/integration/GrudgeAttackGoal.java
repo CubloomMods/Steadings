@@ -5,8 +5,8 @@ import static com.steadings.core.constants.Constants.Resident.GRUDGE_PRIORITY;
 import static com.steadings.core.constants.Constants.Resident.LEAST_RANGE;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
-import com.steadings.features.resident.domain.Grudge;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.GrudgeEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -32,7 +32,7 @@ public final class GrudgeAttackGoal extends Goal {
     private final Mob mob;
 
     /** The grudges of its slot. */
-    private final Supplier<List<Grudge>> grudges;
+    private final Supplier<List<GrudgeEntity>> grudges;
 
     /** Whether its policy lets it act now. */
     private final BooleanSupplier mayAct;
@@ -51,7 +51,10 @@ public final class GrudgeAttackGoal extends Goal {
 
     /** A goal that targets the players the grudges name. */
     private GrudgeAttackGoal(
-            Mob mob, Supplier<List<Grudge>> grudges, BooleanSupplier mayAct, double leastRange) {
+            Mob mob,
+            Supplier<List<GrudgeEntity>> grudges,
+            BooleanSupplier mayAct,
+            double leastRange) {
         this.leastRange = leastRange;
         this.mob = mob;
         this.grudges = grudges;
@@ -60,7 +63,7 @@ public final class GrudgeAttackGoal extends Goal {
     }
 
     /** For a resident: what its slot holds, while it is the one standing in it. */
-    static GrudgeAttackGoal of(Mob mob, ResidentSlot slot) {
+    static GrudgeAttackGoal of(Mob mob, ResidentSlotEntity slot) {
         return new GrudgeAttackGoal(
                 mob,
                 slot::grudges,
@@ -72,13 +75,14 @@ public final class GrudgeAttackGoal extends Goal {
     public static void hunt(Mob mob, UUID player) {
         if (mob.targetSelector.getAvailableGoals().stream()
                 .anyMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) return;
-        List<Grudge> grudge = List.of(new Grudge(player, GrudgeStance.ATTACK, FOREVER, false));
+        List<GrudgeEntity> grudge =
+                List.of(new GrudgeEntity(player, GrudgeStance.ATTACK, FOREVER, false));
         mob.targetSelector.addGoal(
                 GRUDGE_PRIORITY, new GrudgeAttackGoal(mob, () -> grudge, () -> true, LEAST_RANGE));
     }
 
     /** The attack grudge against a player, if any. */
-    private Optional<Grudge> grudge(Player player) {
+    private Optional<GrudgeEntity> grudge(Player player) {
         return grudges.get().stream()
                 .filter(grudge -> grudge.player().equals(player.getUUID()))
                 .findFirst();
@@ -109,7 +113,7 @@ public final class GrudgeAttackGoal extends Goal {
     public void tick() {
         if (target.isEmpty()) return;
         Player player = target.get();
-        Grudge grudge = grudge(player).orElse(null);
+        GrudgeEntity grudge = grudge(player).orElse(null);
         if (grudge == null) return;
         if (grudge.ignoreHome() && mob.hasRestriction()) {
             home = Optional.of(mob.getRestrictCenter());
@@ -145,7 +149,7 @@ public final class GrudgeAttackGoal extends Goal {
      * and, unless allowed, its home.
      */
     private Optional<Player> find() {
-        List<Grudge> held = grudges.get();
+        List<GrudgeEntity> held = grudges.get();
         if (held.isEmpty() || !mayAct.getAsBoolean()) return Optional.empty();
         long now = mob.getServer().overworld().getGameTime();
         double range =
@@ -154,7 +158,7 @@ public final class GrudgeAttackGoal extends Goal {
                         : leastRange;
         Player nearest = null;
         double best = range * range;
-        for (Grudge grudge : held) {
+        for (GrudgeEntity grudge : held) {
             if (grudge.stance() != GrudgeStance.ATTACK || !grudge.active(now)) continue;
             Player player = mob.level().getPlayerByUUID(grudge.player());
             if (player == null || !mob.canAttack(player) || mob.distanceToSqr(player) > best)

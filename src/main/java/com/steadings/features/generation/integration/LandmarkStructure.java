@@ -14,8 +14,8 @@ import com.steadings.features.generation.domain.Heights;
 import com.steadings.features.generation.domain.PlacementDraw;
 import com.steadings.features.generation.domain.Spacing;
 import com.steadings.features.generation.domain.Span;
-import com.steadings.features.resident.data.ResidentCodec;
-import com.steadings.features.resident.domain.Resident;
+import com.steadings.features.resident.data.mappers.ResidentMapper;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -64,7 +64,7 @@ public final class LandmarkStructure extends Structure {
                                     ExtraCodecs.nonEmptyList(BuildingVariant.CODEC.listOf())
                                             .fieldOf("variants")
                                             .forGetter(structure -> structure.variants),
-                                    Codec.unboundedMap(Codec.STRING, ResidentCodec.CODEC)
+                                    Codec.unboundedMap(Codec.STRING, ResidentMapper.CODEC)
                                             .fieldOf("residents")
                                             .forGetter(structure -> structure.residents),
                                     Heightmap.Types.CODEC
@@ -103,7 +103,7 @@ public final class LandmarkStructure extends Structure {
     private final List<BuildingVariant> variants;
 
     /** Who lives there, by slot name. */
-    private final Map<String, Resident> residents;
+    private final Map<String, ResidentEntity> residents;
 
     /** The surface it stands on, when it follows one. */
     private final Optional<Heightmap.Types> heightmap;
@@ -142,7 +142,7 @@ public final class LandmarkStructure extends Structure {
     private LandmarkStructure(
             StructureSettings settings,
             List<BuildingVariant> variants,
-            Map<String, Resident> residents,
+            Map<String, ResidentEntity> residents,
             Optional<Heightmap.Types> heightmap,
             int yOffset,
             int maxHeightDifference,

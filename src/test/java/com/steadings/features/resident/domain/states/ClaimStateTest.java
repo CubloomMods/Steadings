@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.states;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,8 +8,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class ClaimTest {
-    private final Claim<String> claim = new Claim<>();
+class ClaimStateTest {
+    private final ClaimState<String> claim = new ClaimState<>();
 
     @Nested
     @DisplayName("Method release() behaves correctly")

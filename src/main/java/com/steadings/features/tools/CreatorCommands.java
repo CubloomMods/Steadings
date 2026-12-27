@@ -20,7 +20,7 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.TemplateReport;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
@@ -342,7 +342,7 @@ public final class CreatorCommands {
             say(source, "Your standing: " + record.memory().standing(source.getPlayer().getUUID()));
         }
         List<String> slots = new ArrayList<>();
-        for (ResidentSlot slot : record.slots()) {
+        for (ResidentSlotEntity slot : record.slots()) {
             slots.add(
                     slot.name()
                             + " at "

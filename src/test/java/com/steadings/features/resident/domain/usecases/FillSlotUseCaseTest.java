@@ -1,10 +1,11 @@
-package com.steadings.features.world.usecases;
+package com.steadings.features.resident.domain.usecases;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentPolicy;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.domain.gateways.SlotGateway;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,18 +18,21 @@ import org.junit.jupiter.api.Test;
 class FillSlotUseCaseTest {
     private final Stage stage = new Stage();
 
-    private static ResidentSlot slot(Optional<Integer> respawnSeconds) {
-        Resident resident =
-                new Resident(
-                        "minecraft:cow", Optional.empty(), respawnSeconds, ResidentPolicy.NATIVE);
-        return new ResidentSlot("guard", new PointEntity(1, 2, 3), 0, resident);
+    private static ResidentSlotEntity slot(Optional<Integer> respawnSeconds) {
+        ResidentEntity resident =
+                new ResidentEntity(
+                        "minecraft:cow",
+                        Optional.empty(),
+                        respawnSeconds,
+                        ResidentPolicyEntity.NATIVE);
+        return new ResidentSlotEntity("guard", new PointEntity(1, 2, 3), 0, resident);
     }
 
-    private FillSlotResult execute(ResidentSlot slot, boolean destroyed, long now) {
+    private FillSlotResult execute(ResidentSlotEntity slot, boolean destroyed, long now) {
         return new FillSlotUseCase().execute(new FillSlotParams(slot, destroyed, now, stage));
     }
 
-    private static final class Stage implements SlotStage {
+    private static final class Stage implements SlotGateway {
         private final List<String> done = new ArrayList<>();
         private boolean loaded = true;
         private boolean entities = true;
@@ -66,7 +70,7 @@ class FillSlotUseCaseTest {
     class ExecuteMethod {
         @Test
         void executeSpawnsAndSettlesTheResidentOfADueSlot() {
-            ResidentSlot slot = slot(Optional.empty());
+            ResidentSlotEntity slot = slot(Optional.empty());
 
             assertEquals(new FillSlotResult(Optional.empty(), false), execute(slot, false, 100));
 

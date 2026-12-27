@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.entities;
 
 import java.util.Optional;
 
@@ -7,8 +7,8 @@ import java.util.Optional;
  * after its death the next one comes. Without a delay nobody comes back. The policy says what
  * differs from its native behaviour.
  */
-public record Resident(
+public record ResidentEntity(
         String entity,
         Optional<String> nbt,
         Optional<Integer> respawnSeconds,
-        ResidentPolicy policy) {}
+        ResidentPolicyEntity policy) {}

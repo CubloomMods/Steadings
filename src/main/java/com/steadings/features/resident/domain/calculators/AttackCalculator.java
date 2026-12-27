@@ -1,12 +1,12 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.calculators;
 
 /**
  * Whether what a player did to a resident counts as an attack. A hit that costs the resident
  * nothing does not.
  */
-public final class AttackRule {
+public final class AttackCalculator {
     /** No instances: only static members. */
-    private AttackRule() {}
+    private AttackCalculator() {}
 
     /**
      * Whether a hit hurt the resident enough, from a player and not by their thorns, to count as an

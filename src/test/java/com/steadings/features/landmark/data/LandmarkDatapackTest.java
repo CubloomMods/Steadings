@@ -21,9 +21,9 @@ import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.resident.domain.Manner;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.features.resident.domain.entities.MannerEntity;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 
 class LandmarkDatapackTest {
     private static Map<String, byte[]> files(
-            SurfaceHeightmap heightmap, Map<String, Resident> residents) {
+            SurfaceHeightmap heightmap, Map<String, ResidentEntity> residents) {
         Landmark landmark =
                 new Landmark(
                         "hut",
@@ -262,24 +262,24 @@ class LandmarkDatapackTest {
                             SurfaceHeightmap.NONE,
                             Map.of(
                                     "a",
-                                    new Resident(
+                                    new ResidentEntity(
                                             "m:n",
                                             Optional.of("{Age:1}"),
                                             Optional.of(30),
-                                            new ResidentPolicy(
+                                            new ResidentPolicyEntity(
                                                     CombatMode.PASSIVE,
                                                     Optional.of(8),
                                                     Set.of(
                                                             Protection.ENVIRONMENT,
                                                             Protection.PLAYERS),
                                                     false,
-                                                    Manner.USUAL)),
+                                                    MannerEntity.USUAL)),
                                     "b",
-                                    new Resident(
+                                    new ResidentEntity(
                                             "m:o",
                                             Optional.empty(),
                                             Optional.empty(),
-                                            ResidentPolicy.NATIVE)));
+                                            ResidentPolicyEntity.NATIVE)));
 
             JsonObject element = json(files, "worldgen/structure/hut.json");
             assertEquals(

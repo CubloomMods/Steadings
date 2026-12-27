@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentPolicy;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Optional;
@@ -165,12 +165,13 @@ class LandmarkIndexTest {
 
         @Test
         void destroyAtCancelsWaitingResidentsAndKeepsTheLivingOnes() {
-            Resident returning =
-                    new Resident("a:b", Optional.empty(), Optional.of(10), ResidentPolicy.NATIVE);
-            ResidentSlot waiting =
-                    new ResidentSlot("guard", new PointEntity(20, 64, 0), 0, returning);
-            ResidentSlot living =
-                    new ResidentSlot("cook", new PointEntity(21, 64, 0), 0, returning);
+            ResidentEntity returning =
+                    new ResidentEntity(
+                            "a:b", Optional.empty(), Optional.of(10), ResidentPolicyEntity.NATIVE);
+            ResidentSlotEntity waiting =
+                    new ResidentSlotEntity("guard", new PointEntity(20, 64, 0), 0, returning);
+            ResidentSlotEntity living =
+                    new ResidentSlotEntity("cook", new PointEntity(21, 64, 0), 0, returning);
             living.spawned(java.util.UUID.randomUUID());
             LandmarkRecord record =
                     new LandmarkRecord(
@@ -198,11 +199,12 @@ class LandmarkIndexTest {
     class SlotMethod {
         @Test
         void slotTellsResidentsAtOnePositionApartByName() {
-            Resident resident =
-                    new Resident("a:b", Optional.empty(), Optional.empty(), ResidentPolicy.NATIVE);
+            ResidentEntity resident =
+                    new ResidentEntity(
+                            "a:b", Optional.empty(), Optional.empty(), ResidentPolicyEntity.NATIVE);
             PointEntity shared = new PointEntity(1, 64, 1);
-            ResidentSlot guard = new ResidentSlot("guard", shared, 0, resident);
-            ResidentSlot cook = new ResidentSlot("cook", shared, 0, resident);
+            ResidentSlotEntity guard = new ResidentSlotEntity("guard", shared, 0, resident);
+            ResidentSlotEntity cook = new ResidentSlotEntity("cook", shared, 0, resident);
             LandmarkRecord record =
                     new LandmarkRecord(
                             "s:a",

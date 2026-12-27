@@ -57,10 +57,10 @@ import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.loot.domain.calculators.LootNameCalculator;
 import com.steadings.features.reaction.data.ReactionParser;
 import com.steadings.features.reaction.domain.Reactions;
-import com.steadings.features.resident.domain.Manner;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentPolicy;
-import com.steadings.features.resident.domain.SlotNames;
+import com.steadings.features.resident.domain.calculators.SlotNameCalculator;
+import com.steadings.features.resident.domain.entities.MannerEntity;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -119,7 +119,7 @@ public final class LandmarkParser {
             }
             SurfaceHeightmap heightmap =
                     option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG);
-            Map<String, Resident> residents = residents(root, problems);
+            Map<String, ResidentEntity> residents = residents(root, problems);
             Map<String, String> loot = loot(root, problems);
             Landmark landmark =
                     new Landmark(
@@ -526,16 +526,16 @@ public final class LandmarkParser {
     }
 
     /** Reads the resident of each slot. */
-    private Map<String, Resident> residents(JsonObject root, List<String> problems) {
+    private Map<String, ResidentEntity> residents(JsonObject root, List<String> problems) {
         JsonElement value = root.get("residents");
         if (value == null) return Map.of();
         if (!value.isJsonObject())
             throw FailureException.invalid("\"residents\" must be an object of slot names");
-        Map<String, Resident> residents = new LinkedHashMap<>();
+        Map<String, ResidentEntity> residents = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
             String slot = entry.getKey();
             String where = "resident '" + slot + "': ";
-            if (!SlotNames.validSlot(slot))
+            if (!SlotNameCalculator.validSlot(slot))
                 throw FailureException.invalid(
                         where + "slot names use lower case letters, digits and underscores");
             if (!entry.getValue().isJsonObject())
@@ -549,7 +549,7 @@ public final class LandmarkParser {
             }
             residents.put(
                     slot,
-                    new Resident(
+                    new ResidentEntity(
                             entity.getAsString(),
                             nbt(where, resident.get("nbt"), problems),
                             respawnSeconds(where, resident),
@@ -598,7 +598,8 @@ public final class LandmarkParser {
     }
 
     /** Reads what a landmark changes about one resident's behaviour. */
-    private static ResidentPolicy policy(String where, JsonObject resident, List<String> problems) {
+    private static ResidentPolicyEntity policy(
+            String where, JsonObject resident, List<String> problems) {
         try {
             Optional<Integer> homeRadius =
                     resident.has("homeRadius")
@@ -610,7 +611,7 @@ public final class LandmarkParser {
                                             MIN_HOME_RADIUS,
                                             MAX_HOME_RADIUS))
                             : Optional.empty();
-            return new ResidentPolicy(
+            return new ResidentPolicyEntity(
                     option(resident, "combat", CombatMode.NATIVE),
                     homeRadius,
                     protections(resident),
@@ -622,15 +623,15 @@ public final class LandmarkParser {
     }
 
     /** How the resident stands and moves; what is not written stays as usual. */
-    private static Manner manner(String where, JsonObject resident, List<String> problems) {
+    private static MannerEntity manner(String where, JsonObject resident, List<String> problems) {
         JsonElement value = resident.get("flee");
         if (value != null && !value.isJsonObject())
             throw FailureException.invalid(
                     "\"flee\" must be an object such as {\"near\": 16, \"away\": 16}");
         JsonObject flee = value == null ? new JsonObject() : value.getAsJsonObject();
         unknownFields(where + "flee: ", flee, FLEE_FIELDS, problems);
-        Manner usual = Manner.USUAL;
-        return new Manner(
+        MannerEntity usual = MannerEntity.USUAL;
+        return new MannerEntity(
                 option(resident, "facing", usual.facing()),
                 decimal(resident, "homeSpeed", usual.homeSpeed(), MIN_SPEED, MAX_SPEED),
                 decimal(resident, "chaseRange", usual.chaseRange(), 1, MAX_RANGE),

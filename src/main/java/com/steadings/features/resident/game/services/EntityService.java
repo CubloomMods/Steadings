@@ -1,4 +1,4 @@
-package com.steadings.features.resident.integration;
+package com.steadings.features.resident.game.services;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Resident.PROTECTED_NBT_KEYS;
@@ -23,9 +23,9 @@ import net.neoforged.neoforge.event.EventHooks;
  * Makes a configured entity ready to be added: the game's own spawn setup, then what the creator's
  * nbt says.
  */
-public final class EntityMaker {
+public final class EntityService {
     /** No instances: only static members. */
-    private EntityMaker() {}
+    private EntityService() {}
 
     /**
      * Makes an entity, not yet in the world, logging under label; empty when there is no such

@@ -8,9 +8,9 @@ import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.game.processors.AnchorProcessor;
 import com.steadings.features.loot.game.processors.LootContainerProcessor;
-import com.steadings.features.resident.data.ResidentCodec;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.data.mappers.ResidentMapper;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +54,7 @@ public class ResidentElement extends SinglePoolElement {
                                     processorsCodec(),
                                     projectionCodec(),
                                     overrideLiquidSettingsCodec(),
-                                    Codec.unboundedMap(Codec.STRING, ResidentCodec.CODEC)
+                                    Codec.unboundedMap(Codec.STRING, ResidentMapper.CODEC)
                                             .optionalFieldOf("residents", Map.of())
                                             .forGetter(
                                                     (ResidentElement element) -> element.residents),
@@ -68,7 +68,7 @@ public class ResidentElement extends SinglePoolElement {
                             .apply(i, ResidentElement::new));
 
     /** Who lives in this building, by slot name. */
-    private final Map<String, Resident> residents;
+    private final Map<String, ResidentEntity> residents;
 
     /** The reaction rules as the text they are saved as. */
     private final String reactions;
@@ -82,7 +82,7 @@ public class ResidentElement extends SinglePoolElement {
             Holder<StructureProcessorList> processors,
             StructureTemplatePool.Projection projection,
             Optional<LiquidSettings> liquids,
-            Map<String, Resident> residents,
+            Map<String, ResidentEntity> residents,
             String reactions,
             Map<String, List<BlockPos>> places) {
         super(template, processors, projection, liquids);
@@ -97,7 +97,7 @@ public class ResidentElement extends SinglePoolElement {
      */
     public static ResidentElement of(
             ResourceLocation template,
-            Map<String, Resident> residents,
+            Map<String, ResidentEntity> residents,
             Map<String, List<BlockPos>> places,
             Map<BlockPos, ResourceLocation> containers,
             String reactions,
@@ -171,16 +171,16 @@ public class ResidentElement extends SinglePoolElement {
     }
 
     /** A slot for every position that has a resident, once placed at an origin and rotation. */
-    public List<ResidentSlot> slots(BlockPos origin, Rotation rotation) {
+    public List<ResidentSlotEntity> slots(BlockPos origin, Rotation rotation) {
         StructurePlaceSettings turned = new StructurePlaceSettings().setRotation(rotation);
-        List<ResidentSlot> slots = new ArrayList<>();
+        List<ResidentSlotEntity> slots = new ArrayList<>();
         new TreeMap<>(places)
                 .forEach((name, positions) -> {
-                    Resident resident = residents.get(name);
+                    ResidentEntity resident = residents.get(name);
                     if (resident == null) return;
                     positions.forEach(position ->
                             slots.add(
-                                    new ResidentSlot(
+                                    new ResidentSlotEntity(
                                             name,
                                             PointMapper.point(
                                                     StructureTemplate.calculateRelativePosition(

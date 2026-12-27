@@ -20,7 +20,7 @@ class LayoutTest {
     private static final Path ROOT = Path.of("src/main/java/com/steadings");
 
     /** The features already laid out; the rest join as they move. */
-    private static final List<String> CONVERTED = List.of("loot", "anchor");
+    private static final List<String> CONVERTED = List.of("loot", "anchor", "resident");
 
     /** The features others build on, which may import only each other. */
     private static final Set<String> BASE =

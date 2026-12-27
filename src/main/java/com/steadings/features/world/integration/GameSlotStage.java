@@ -1,7 +1,7 @@
 package com.steadings.features.world.integration;
 
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.world.usecases.SlotStage;
+import com.steadings.features.resident.domain.gateways.SlotGateway;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 
 /** The game's side of one slot. */
-final class GameSlotStage implements SlotStage {
+final class GameSlotStage implements SlotGateway {
     /** The dimension of the slot. */
     private final ServerLevel level;
 

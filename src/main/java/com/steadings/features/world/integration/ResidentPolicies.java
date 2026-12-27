@@ -7,10 +7,10 @@ import static com.steadings.core.constants.Constants.Resident.HOME_GOAL_PRIORITY
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.core.constants.Enums.Protection;
-import com.steadings.features.resident.domain.Grudge;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentPolicy;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.GrudgeEntity;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -76,12 +76,12 @@ final class ResidentPolicies {
      */
     private static void configure(Entity entity, SlotRef ref) {
         if (!(entity instanceof Mob mob)) return;
-        ResidentSlot slot = ref.slot();
+        ResidentSlotEntity slot = ref.slot();
         ResourceKey<Level> home = ref.dimension();
         // Only where reactions can ask for it: a landmark without them leaves every mob's AI as it
         // was.
         if (!ref.record().reactions().isEmpty()) listen(mob, slot);
-        ResidentPolicy policy = slot.resident().policy();
+        ResidentPolicyEntity policy = slot.resident().policy();
         if (policy.combat() == CombatMode.PASSIVE) {
             mob.setTarget(null);
             mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
@@ -100,7 +100,7 @@ final class ResidentPolicies {
     }
 
     /** Adds the goals that act on grudges, once. */
-    private static void listen(Mob mob, ResidentSlot slot) {
+    private static void listen(Mob mob, ResidentSlotEntity slot) {
         if (mob.targetSelector.getAvailableGoals().stream()
                 .noneMatch(goal -> goal.getGoal() instanceof GrudgeAttackGoal)) {
             mob.targetSelector.addGoal(GRUDGE_PRIORITY, GrudgeAttackGoal.of(mob, slot));
@@ -113,8 +113,8 @@ final class ResidentPolicies {
     }
 
     /** Says once, at spawn, what a policy cannot do for this entity. */
-    static void warnUnsupported(Entity entity, ResidentSlot slot) {
-        ResidentPolicy policy = slot.resident().policy();
+    static void warnUnsupported(Entity entity, ResidentSlotEntity slot) {
+        ResidentPolicyEntity policy = slot.resident().policy();
         if (!(entity instanceof Mob)
                 && (policy.combat() != CombatMode.NATIVE || policy.homeRadius().isPresent())) {
             LOG.warn(
@@ -157,7 +157,7 @@ final class ResidentPolicies {
         if (candidate == null || !(event.getEntity() instanceof Mob mob)) return;
         ResidentLifecycle.held(mob)
                 .ifPresent(held -> {
-                    Optional<Grudge> grudge =
+                    Optional<GrudgeEntity> grudge =
                             held.slot()
                                     .grudge(candidate.getUUID())
                                     .filter(kept ->
@@ -188,7 +188,7 @@ final class ResidentPolicies {
         LivingEntity entity = event.getEntity();
         ResidentLifecycle.held(entity)
                 .ifPresent(held -> {
-                    Resident resident = held.slot().resident();
+                    ResidentEntity resident = held.slot().resident();
                     // Only while it is what the creator configured: a zombie villager must not stay
                     // unharmable.
                     if (!BuiltInRegistries.ENTITY_TYPE

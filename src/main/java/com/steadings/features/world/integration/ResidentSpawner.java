@@ -2,9 +2,9 @@ package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.features.resident.integration.EntityMaker;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.game.services.EntityService;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -28,7 +28,7 @@ final class ResidentSpawner {
      * Places a slot's resident, or returns empty when the game, a mod or the definition does not
      * allow it.
      */
-    static Optional<Entity> spawn(ServerLevel level, ResidentSlot slot, CompoundTag tag) {
+    static Optional<Entity> spawn(ServerLevel level, ResidentSlotEntity slot, CompoundTag tag) {
         BlockPos pos = PointMapper.blockPos(slot.position());
         try {
             return place(level, pos, Rotation.values()[slot.rotation()], slot, tag);
@@ -49,9 +49,9 @@ final class ResidentSpawner {
             ServerLevel level,
             BlockPos pos,
             Rotation rotation,
-            ResidentSlot slot,
+            ResidentSlotEntity slot,
             CompoundTag tag) {
-        Resident resident = slot.resident();
+        ResidentEntity resident = slot.resident();
         // Given as the building was saved, where its front is north.
         Direction saved =
                 switch (slot.resident().policy().manner().facing()) {
@@ -62,7 +62,7 @@ final class ResidentSpawner {
                 };
         float yaw = rotation.rotate(saved).toYRot();
         Optional<Entity> made =
-                EntityMaker.make(
+                EntityService.make(
                         level,
                         resident.entity(),
                         resident.nbt(),

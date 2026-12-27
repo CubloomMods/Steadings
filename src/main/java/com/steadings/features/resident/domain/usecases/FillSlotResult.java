@@ -1,4 +1,4 @@
-package com.steadings.features.world.usecases;
+package com.steadings.features.resident.domain.usecases;
 
 import java.util.Optional;
 

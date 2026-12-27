@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.entities;
 
 import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 import static com.steadings.core.constants.Constants.Resident.NOTHING_DUE;
@@ -15,7 +15,7 @@ import java.util.UUID;
  * stands in it. It is waiting for a spawn, occupied, or empty for good. One that has left is empty
  * for good, whoever still carries its mark.
  */
-public final class ResidentSlot {
+public final class ResidentSlotEntity {
 
     /** The slot's name. */
     private final String name;
@@ -27,7 +27,7 @@ public final class ResidentSlot {
     private final int rotation;
 
     /** Who stands here. */
-    private final Resident resident;
+    private final ResidentEntity resident;
 
     /**
      * The last one to stand here; kept after death, because a mob can turn into another as it dies.
@@ -44,19 +44,20 @@ public final class ResidentSlot {
     private boolean departed;
 
     /** One per player: the newest wins. */
-    private final Map<UUID, Grudge> grudges = new LinkedHashMap<>();
+    private final Map<UUID, GrudgeEntity> grudges = new LinkedHashMap<>();
 
     /** A new slot, due at once. */
-    public ResidentSlot(String name, PointEntity position, int rotation, Resident resident) {
+    public ResidentSlotEntity(
+            String name, PointEntity position, int rotation, ResidentEntity resident) {
         this(name, position, rotation, resident, Optional.empty(), false, 0);
     }
 
     /** A saved slot. */
-    public ResidentSlot(
+    public ResidentSlotEntity(
             String name,
             PointEntity position,
             int rotation,
-            Resident resident,
+            ResidentEntity resident,
             Optional<UUID> occupant,
             boolean alive,
             long due) {
@@ -85,7 +86,7 @@ public final class ResidentSlot {
     }
 
     /** Who the slot is for. */
-    public Resident resident() {
+    public ResidentEntity resident() {
         return resident;
     }
 
@@ -152,17 +153,17 @@ public final class ResidentSlot {
     }
 
     /** Every grudge the slot holds. */
-    public List<Grudge> grudges() {
+    public List<GrudgeEntity> grudges() {
         return grudges.isEmpty() ? List.of() : List.copyOf(grudges.values());
     }
 
     /** The grudge against one player. */
-    public Optional<Grudge> grudge(UUID player) {
+    public Optional<GrudgeEntity> grudge(UUID player) {
         return Optional.ofNullable(grudges.get(player));
     }
 
     /** Keeps a grudge, replacing an older one against the same player. */
-    public void hold(Grudge grudge) {
+    public void hold(GrudgeEntity grudge) {
         grudges.put(grudge.player(), grudge);
     }
 
@@ -190,7 +191,7 @@ public final class ResidentSlot {
 
     /** Returns a way to put back what reactions change, for when it cannot be saved. */
     public Runnable restorePoint() {
-        Map<UUID, Grudge> grudgesNow = new LinkedHashMap<>(grudges);
+        Map<UUID, GrudgeEntity> grudgesNow = new LinkedHashMap<>(grudges);
         boolean departedNow = departed;
         boolean aliveNow = alive;
         long dueNow = due;

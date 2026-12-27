@@ -5,7 +5,7 @@ import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -29,7 +29,7 @@ final class ToolReports {
     }
 
     /** What a resident slot is doing at a game time. */
-    static String state(ResidentSlot slot, long now) {
+    static String state(ResidentSlotEntity slot, long now) {
         if (slot.departed()) return "left for good";
         if (slot.alive()) return "resident alive";
         if (!slot.pending()) return "empty for good";

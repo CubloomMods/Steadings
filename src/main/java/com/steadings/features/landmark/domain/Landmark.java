@@ -4,7 +4,7 @@ import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.reaction.domain.Reactions;
-import com.steadings.features.resident.domain.Resident;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,7 +36,7 @@ public record Landmark(
         boolean allowWater,
         /** The least chunks to the start of a different Steadings landmark. */
         int minDistance,
-        Map<String, Resident> residents,
+        Map<String, ResidentEntity> residents,
         /** Loot table ids by the name of the containers that get them. */
         Map<String, String> loot,
         Optional<ExclusionZone> exclusionZone,

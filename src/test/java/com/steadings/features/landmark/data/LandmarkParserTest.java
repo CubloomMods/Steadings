@@ -23,8 +23,8 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.resident.domain.Manner;
-import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.features.resident.domain.entities.MannerEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -65,7 +65,7 @@ class LandmarkParserTest {
                         + "}}");
     }
 
-    private ResidentPolicy policyOf(ParsedLandmark parsed) {
+    private ResidentPolicyEntity policyOf(ParsedLandmark parsed) {
         return parsed.landmark().orElseThrow().residents().get("guard").policy();
     }
 
@@ -91,8 +91,8 @@ class LandmarkParserTest {
                                                     + " \"flee\": {\"near\": 8, \"away\": 24, \"speed\": 2}"))
                             .manner();
 
-            assertEquals(Manner.USUAL, plain);
-            assertEquals(new Manner(Facing.SOUTH, 0.5, 32, 8, 24, 2), written);
+            assertEquals(MannerEntity.USUAL, plain);
+            assertEquals(new MannerEntity(Facing.SOUTH, 0.5, 32, 8, 24, 2), written);
         }
 
         @Test
@@ -732,7 +732,7 @@ class LandmarkParserTest {
         void parseKeepsAResidentNativeWithoutPolicyFields() {
             ParsedLandmark parsed = resident("");
 
-            assertEquals(ResidentPolicy.NATIVE, policyOf(parsed));
+            assertEquals(ResidentPolicyEntity.NATIVE, policyOf(parsed));
             assertEquals(List.of(), parsed.problems());
         }
 
@@ -744,7 +744,7 @@ class LandmarkParserTest {
                                     + "\"protectFrom\": [\"hostile_mobs\", \"players\", \"environment\"], \"dropLoot\": false");
 
             assertEquals(
-                    new ResidentPolicy(
+                    new ResidentPolicyEntity(
                             CombatMode.DEFENSIVE,
                             Optional.of(24),
                             Set.of(
@@ -752,7 +752,7 @@ class LandmarkParserTest {
                                     Protection.PLAYERS,
                                     Protection.ENVIRONMENT),
                             false,
-                            Manner.USUAL),
+                            MannerEntity.USUAL),
                     policyOf(parsed));
             assertEquals(List.of(), parsed.problems());
         }
@@ -760,7 +760,7 @@ class LandmarkParserTest {
         @Test
         void parseAcceptsWrittenDefaultsAndCountsARepeatedProtectionOnce() {
             assertEquals(
-                    ResidentPolicy.NATIVE,
+                    ResidentPolicyEntity.NATIVE,
                     policyOf(
                             resident(
                                     ", \"combat\": \"native\", \"protectFrom\": [], \"dropLoot\": true")));

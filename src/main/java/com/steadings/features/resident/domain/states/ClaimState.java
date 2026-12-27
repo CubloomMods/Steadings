@@ -1,9 +1,9 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.states;
 
 import java.util.Optional;
 
 /** Remembers the value one caller last wrote. */
-public final class Claim<T> {
+public final class ClaimState<T> {
     /** The value last written, if any. */
     private Optional<T> written = Optional.empty();
 

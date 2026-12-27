@@ -12,10 +12,10 @@ import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
 import com.steadings.features.reaction.domain.Reinforcement;
 import com.steadings.features.reaction.domain.RuleMark;
-import com.steadings.features.resident.data.ResidentCodec;
-import com.steadings.features.resident.domain.Grudge;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.data.mappers.ResidentMapper;
+import com.steadings.features.resident.domain.entities.GrudgeEntity;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.io.File;
@@ -148,14 +148,14 @@ public final class LandmarkSavedData extends SavedData {
     }
 
     /** One resident slot as it is saved. */
-    private static CompoundTag save(ResidentSlot slot) {
+    private static CompoundTag save(ResidentSlotEntity slot) {
         CompoundTag tag = new CompoundTag();
         tag.putString("name", slot.name());
         tag.putIntArray("marker", array(slot.position()));
         tag.putInt("rotation", slot.rotation());
         tag.put(
                 "resident",
-                ResidentCodec.CODEC.encodeStart(NbtOps.INSTANCE, slot.resident()).getOrThrow());
+                ResidentMapper.CODEC.encodeStart(NbtOps.INSTANCE, slot.resident()).getOrThrow());
         slot.occupant().ifPresent(occupant -> tag.putUUID("occupant", occupant));
         tag.putBoolean("alive", slot.alive());
         tag.putLong("due", slot.due());
@@ -177,13 +177,13 @@ public final class LandmarkSavedData extends SavedData {
     }
 
     /** Reads one saved resident slot. */
-    private static ResidentSlot slot(CompoundTag tag) {
-        Resident resident =
-                ResidentCodec.CODEC
+    private static ResidentSlotEntity slot(CompoundTag tag) {
+        ResidentEntity resident =
+                ResidentMapper.CODEC
                         .parse(NbtOps.INSTANCE, tag.getCompound("resident"))
                         .getOrThrow();
-        ResidentSlot slot =
-                new ResidentSlot(
+        ResidentSlotEntity slot =
+                new ResidentSlotEntity(
                         tag.getString("name"),
                         point(tag.getIntArray("marker")),
                         tag.getInt("rotation"),
@@ -197,7 +197,7 @@ public final class LandmarkSavedData extends SavedData {
                 .forEach(element -> {
                     CompoundTag grudge = (CompoundTag) element;
                     slot.hold(
-                            new Grudge(
+                            new GrudgeEntity(
                                     grudge.getUUID("player"),
                                     GrudgeStance.valueOf(grudge.getString("stance")),
                                     grudge.getLong("until"),

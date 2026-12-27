@@ -23,8 +23,8 @@ import com.steadings.features.reaction.domain.Step;
 import com.steadings.features.reaction.domain.Targets;
 import com.steadings.features.reaction.domain.Trigger;
 import com.steadings.features.reaction.usecases.ReactionStage;
-import com.steadings.features.resident.domain.Grudge;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.GrudgeEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.shared.game.mappers.PointMapper;
@@ -114,7 +114,8 @@ final class ReactionScene implements ReactionStage {
 
     @Override
     public Runnable restorePoint() {
-        List<Runnable> slots = record.slots().stream().map(ResidentSlot::restorePoint).toList();
+        List<Runnable> slots =
+                record.slots().stream().map(ResidentSlotEntity::restorePoint).toList();
         return () -> slots.forEach(Runnable::run);
     }
 
@@ -158,14 +159,14 @@ final class ReactionScene implements ReactionStage {
 
     /** The slots close now; whoever is loaded goes now, the others when they are next loaded. */
     private Optional<Step> leave(LeaveAction leave) {
-        List<ResidentSlot> chosen =
-                chosen(leave.who()).stream().filter(ResidentSlot::open).toList();
+        List<ResidentSlotEntity> chosen =
+                chosen(leave.who()).stream().filter(ResidentSlotEntity::open).toList();
         if (chosen.isEmpty()) return Optional.empty();
         // Found before the slots close, while they still count as standing in them.
         List<Entity> there = chosen.stream().map(this::loaded).flatMap(Optional::stream).toList();
         return Optional.of(
                 new Step(
-                        () -> chosen.forEach(ResidentSlot::depart),
+                        () -> chosen.forEach(ResidentSlotEntity::depart),
                         () -> there.forEach(Departure::remove),
                         true));
     }
@@ -175,11 +176,12 @@ final class ReactionScene implements ReactionStage {
      */
     private Optional<Step> grudge(
             Targets who, GrudgeStance stance, Optional<Integer> seconds, boolean ignoreHome) {
-        List<ResidentSlot> chosen = chosen(who).stream().filter(ResidentSlot::open).toList();
+        List<ResidentSlotEntity> chosen =
+                chosen(who).stream().filter(ResidentSlotEntity::open).toList();
         if (event.player().isEmpty() || chosen.isEmpty()) return Optional.empty();
         long now = server.overworld().getGameTime();
-        Grudge grudge =
-                new Grudge(
+        GrudgeEntity grudge =
+                new GrudgeEntity(
                         event.player().get(),
                         stance,
                         seconds.map(time -> now + time * TICKS_PER_SECOND).orElse(FOREVER),
@@ -196,7 +198,7 @@ final class ReactionScene implements ReactionStage {
     }
 
     /** The slots an action names, in the landmark's order. */
-    private List<ResidentSlot> chosen(Targets who) {
+    private List<ResidentSlotEntity> chosen(Targets who) {
         Optional<ResidentRef> self = event.resident();
         return record.slots().stream()
                 .filter(slot ->
@@ -212,7 +214,7 @@ final class ReactionScene implements ReactionStage {
     }
 
     /** Warns when the resident's mob cannot do what it was told. */
-    private void warnIfUnable(ResidentSlot slot, GrudgeStance stance) {
+    private void warnIfUnable(ResidentSlotEntity slot, GrudgeStance stance) {
         loaded(slot)
                 .ifPresent(entity -> {
                     boolean unable =
@@ -236,7 +238,7 @@ final class ReactionScene implements ReactionStage {
     }
 
     /** The one standing in a slot, if alive and loaded, in whatever dimension it has got to. */
-    private Optional<Entity> loaded(ResidentSlot slot) {
+    private Optional<Entity> loaded(ResidentSlotEntity slot) {
         if (!slot.alive()) return Optional.empty();
         for (ServerLevel where : server.getAllLevels()) {
             Entity entity = slot.occupant().map(where::getEntity).orElse(null);

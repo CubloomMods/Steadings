@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.entities;
 
 import static com.steadings.core.constants.Constants.Resident.FOREVER;
 
@@ -6,7 +6,7 @@ import com.steadings.core.constants.Enums.GrudgeStance;
 import java.util.UUID;
 
 /** What a reaction told a slot's residents to do about one player; a replacement remembers it. */
-public record Grudge(
+public record GrudgeEntity(
         UUID player,
         GrudgeStance stance,
         /** The game time it ends at, or FOREVER. */

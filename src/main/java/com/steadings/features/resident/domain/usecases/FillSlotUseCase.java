@@ -1,8 +1,9 @@
-package com.steadings.features.world.usecases;
+package com.steadings.features.resident.domain.usecases;
 
 import static com.steadings.core.constants.Constants.Resident.ENTITIES_LOADING_RETRY_TICKS;
 
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.domain.gateways.SlotGateway;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,8 +14,8 @@ public final class FillSlotUseCase {
      * unloaded chunk is left alone, since loading the chunk queues the slot again.
      */
     public FillSlotResult execute(FillSlotParams params) {
-        ResidentSlot slot = params.slot();
-        SlotStage stage = params.stage();
+        ResidentSlotEntity slot = params.slot();
+        SlotGateway stage = params.stage();
         // A later due time or a destroyed landmark makes this entry stale.
         if (params.landmarkDestroyed() || !slot.readyAt(params.now()) || !stage.positionLoaded()) {
             return new FillSlotResult(Optional.empty(), false);

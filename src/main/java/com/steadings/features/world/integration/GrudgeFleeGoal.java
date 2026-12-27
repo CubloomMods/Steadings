@@ -9,10 +9,10 @@ import static com.steadings.core.constants.Constants.Resident.FLEE_TRIES;
 import static com.steadings.core.constants.Constants.Resident.GOAL_SPEED;
 
 import com.steadings.core.constants.Enums.GrudgeStance;
-import com.steadings.features.resident.domain.Claim;
-import com.steadings.features.resident.domain.Grudge;
-import com.steadings.features.resident.domain.Progress;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.GrudgeEntity;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.domain.states.ClaimState;
+import com.steadings.features.resident.domain.states.ProgressState;
 import java.util.EnumSet;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -37,15 +37,15 @@ final class GrudgeFleeGoal extends Goal {
     private final PathfinderMob mob;
 
     /** Its slot. */
-    private final ResidentSlot slot;
+    private final ResidentSlotEntity slot;
 
     /**
      * The walk target this goal wrote last: a brain mob's other behaviours write the same memory.
      */
-    private final Claim<WalkTarget> walking = new Claim<>();
+    private final ClaimState<WalkTarget> walking = new ClaimState<>();
 
     /** Notices that it stopped getting anywhere. */
-    private final Progress progress = new Progress(FLEE_STUCK_TICKS, FLEE_STUCK_DISTANCE);
+    private final ProgressState progress = new ProgressState(FLEE_STUCK_TICKS, FLEE_STUCK_DISTANCE);
 
     /** The mob's age in ticks when it last chose where to go. */
     private int picked;
@@ -57,7 +57,7 @@ final class GrudgeFleeGoal extends Goal {
     private Optional<Vec3> destination = Optional.empty();
 
     /** A goal that keeps the mob away from players its slot is to flee. */
-    GrudgeFleeGoal(PathfinderMob mob, ResidentSlot slot) {
+    GrudgeFleeGoal(PathfinderMob mob, ResidentSlotEntity slot) {
         this.mob = mob;
         this.slot = slot;
         setFlags(EnumSet.of(Flag.MOVE));
@@ -181,7 +181,7 @@ final class GrudgeFleeGoal extends Goal {
             return Optional.empty();
         long now = mob.getServer().overworld().getGameTime();
         double near = slot.resident().policy().manner().fleeNear();
-        for (Grudge grudge : slot.grudges()) {
+        for (GrudgeEntity grudge : slot.grudges()) {
             if (grudge.stance() != GrudgeStance.FLEE || !grudge.active(now)) continue;
             Player player = mob.level().getPlayerByUUID(grudge.player());
             if (player != null

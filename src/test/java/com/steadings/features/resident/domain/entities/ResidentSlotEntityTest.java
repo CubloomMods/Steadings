@@ -1,4 +1,4 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.entities;
 
 import static com.steadings.core.constants.Constants.Resident.FOREVER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,20 +13,20 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class ResidentSlotTest {
+class ResidentSlotEntityTest {
     private final UUID first = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
 
-    private static ResidentSlot slot(Integer respawnSeconds) {
-        return new ResidentSlot(
+    private static ResidentSlotEntity slot(Integer respawnSeconds) {
+        return new ResidentSlotEntity(
                 "guard",
                 new PointEntity(0, 0, 0),
                 0,
-                new Resident(
+                new ResidentEntity(
                         "a:b",
                         Optional.empty(),
                         Optional.ofNullable(respawnSeconds),
-                        ResidentPolicy.NATIVE));
+                        ResidentPolicyEntity.NATIVE));
     }
 
     @Nested
@@ -34,7 +34,7 @@ class ResidentSlotTest {
     class SpawnedMethod {
         @Test
         void spawnedEndsTheWaitThatANewSlotStartsWith() {
-            ResidentSlot slot = slot(null);
+            ResidentSlotEntity slot = slot(null);
             assertEquals(0, slot.due());
 
             slot.spawned(first);
@@ -49,7 +49,7 @@ class ResidentSlotTest {
     class DiedMethod {
         @Test
         void diedStartsTheDelayForTheOccupant() {
-            ResidentSlot slot = slot(10);
+            ResidentSlotEntity slot = slot(10);
             slot.spawned(first);
 
             assertTrue(slot.died(first, 1000, true));
@@ -60,8 +60,8 @@ class ResidentSlotTest {
 
         @Test
         void diedBringsNobodyBackWithoutADelayOrAfterDestruction() {
-            ResidentSlot noRespawn = slot(null);
-            ResidentSlot destroyed = slot(10);
+            ResidentSlotEntity noRespawn = slot(null);
+            ResidentSlotEntity destroyed = slot(10);
             noRespawn.spawned(first);
             destroyed.spawned(first);
 
@@ -74,7 +74,7 @@ class ResidentSlotTest {
 
         @Test
         void diedIgnoresSomeoneElseAndASecondDeath() {
-            ResidentSlot slot = slot(10);
+            ResidentSlotEntity slot = slot(10);
             slot.spawned(first);
 
             assertFalse(slot.died(other, 1000, true));
@@ -90,8 +90,8 @@ class ResidentSlotTest {
     class RefusedMethod {
         @Test
         void refusedWaitsForTheDelayOrGivesUp() {
-            ResidentSlot returning = slot(10);
-            ResidentSlot once = slot(null);
+            ResidentSlotEntity returning = slot(10);
+            ResidentSlotEntity once = slot(null);
 
             returning.refused(1000);
             once.refused(1000);
@@ -106,7 +106,7 @@ class ResidentSlotTest {
     class ReadyAtMethod {
         @Test
         void readyAtIsTrueFromTheDueTimeOn() {
-            ResidentSlot slot = slot(10);
+            ResidentSlotEntity slot = slot(10);
             slot.spawned(first);
             slot.died(first, 1000, true);
 
@@ -116,8 +116,8 @@ class ResidentSlotTest {
 
         @Test
         void readyAtNeverHoldsForAGivenUpSlotButDoesAgainWithADelay() {
-            ResidentSlot once = slot(null);
-            ResidentSlot returning = slot(10);
+            ResidentSlotEntity once = slot(null);
+            ResidentSlotEntity returning = slot(10);
 
             once.refused(1000);
             returning.refused(1000);
@@ -132,7 +132,7 @@ class ResidentSlotTest {
     class ConvertedMethod {
         @Test
         void convertedCancelsTheReplacementOfTheOldDeadline() {
-            ResidentSlot slot = slot(10);
+            ResidentSlotEntity slot = slot(10);
             slot.spawned(first);
             slot.died(first, 1000, true);
 
@@ -144,7 +144,7 @@ class ResidentSlotTest {
 
         @Test
         void convertedKeepsTheSlotEvenAfterTheDeath() {
-            ResidentSlot slot = slot(10);
+            ResidentSlotEntity slot = slot(10);
             slot.spawned(first);
             slot.died(first, 1000, true);
 
@@ -159,7 +159,7 @@ class ResidentSlotTest {
 
         @Test
         void convertedLeavesTheDeathWhenTheOutcomeNeverJoined() {
-            ResidentSlot slot = slot(10);
+            ResidentSlotEntity slot = slot(10);
             slot.spawned(first);
             slot.died(first, 1000, true);
 
@@ -172,7 +172,7 @@ class ResidentSlotTest {
 
         @Test
         void convertedAcceptsALivingResidentsOutcomeBeforeItIsAdded() {
-            ResidentSlot slot = slot(10);
+            ResidentSlotEntity slot = slot(10);
             slot.spawned(first);
 
             assertTrue(slot.converted(first, other, false));
@@ -187,20 +187,20 @@ class ResidentSlotTest {
     class HoldMethod {
         @Test
         void holdKeepsTheNewestGrudgeAndPastOnesAreForgotten() {
-            ResidentSlot slot =
-                    new ResidentSlot(
+            ResidentSlotEntity slot =
+                    new ResidentSlotEntity(
                             "guard",
                             new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
-                            new Resident(
+                            new ResidentEntity(
                                     "m:n",
                                     java.util.Optional.empty(),
                                     java.util.Optional.empty(),
-                                    ResidentPolicy.NATIVE));
+                                    ResidentPolicyEntity.NATIVE));
             java.util.UUID player = java.util.UUID.randomUUID();
-            Grudge flee = new Grudge(player, GrudgeStance.FLEE, 100, false);
+            GrudgeEntity flee = new GrudgeEntity(player, GrudgeStance.FLEE, 100, false);
 
-            slot.hold(new Grudge(player, GrudgeStance.ATTACK, FOREVER, true));
+            slot.hold(new GrudgeEntity(player, GrudgeStance.ATTACK, FOREVER, true));
             slot.hold(flee);
 
             assertEquals(java.util.List.of(flee), slot.grudges());
@@ -216,18 +216,20 @@ class ResidentSlotTest {
     class RestorePointMethod {
         @Test
         void restorePointPutsGrudgesBack() {
-            ResidentSlot slot =
-                    new ResidentSlot(
+            ResidentSlotEntity slot =
+                    new ResidentSlotEntity(
                             "guard",
                             new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
-                            new Resident(
+                            new ResidentEntity(
                                     "m:n",
                                     java.util.Optional.empty(),
                                     java.util.Optional.empty(),
-                                    ResidentPolicy.NATIVE));
+                                    ResidentPolicyEntity.NATIVE));
             Runnable restore = slot.restorePoint();
-            slot.hold(new Grudge(java.util.UUID.randomUUID(), GrudgeStance.ATTACK, FOREVER, false));
+            slot.hold(
+                    new GrudgeEntity(
+                            java.util.UUID.randomUUID(), GrudgeStance.ATTACK, FOREVER, false));
 
             restore.run();
 
@@ -236,16 +238,16 @@ class ResidentSlotTest {
 
         @Test
         void restorePointTakesBackALeavingThatCouldNotBeSaved() {
-            ResidentSlot slot =
-                    new ResidentSlot(
+            ResidentSlotEntity slot =
+                    new ResidentSlotEntity(
                             "guard",
                             new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
-                            new Resident(
+                            new ResidentEntity(
                                     "m:n",
                                     java.util.Optional.empty(),
                                     java.util.Optional.of(5),
-                                    ResidentPolicy.NATIVE));
+                                    ResidentPolicyEntity.NATIVE));
             slot.spawned(java.util.UUID.randomUUID());
             Runnable restore = slot.restorePoint();
             slot.depart();
@@ -263,16 +265,16 @@ class ResidentSlotTest {
         @Test
         void departLeavesTheSlotEmptyWhateverHappensNext() {
             java.util.UUID who = java.util.UUID.randomUUID();
-            ResidentSlot slot =
-                    new ResidentSlot(
+            ResidentSlotEntity slot =
+                    new ResidentSlotEntity(
                             "guard",
                             new com.steadings.shared.domain.entities.PointEntity(0, 64, 0),
                             0,
-                            new Resident(
+                            new ResidentEntity(
                                     "m:n",
                                     java.util.Optional.empty(),
                                     java.util.Optional.of(5),
-                                    ResidentPolicy.NATIVE));
+                                    ResidentPolicyEntity.NATIVE));
             slot.spawned(who);
 
             slot.depart();

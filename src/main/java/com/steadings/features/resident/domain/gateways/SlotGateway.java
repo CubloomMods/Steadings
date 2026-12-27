@@ -1,10 +1,10 @@
-package com.steadings.features.world.usecases;
+package com.steadings.features.resident.domain.gateways;
 
 import java.util.Optional;
 import java.util.UUID;
 
 /** The game's side of filling one resident slot. */
-public interface SlotStage {
+public interface SlotGateway {
     /** Whether the chunk of the slot's position is loaded. */
     boolean positionLoaded();
 

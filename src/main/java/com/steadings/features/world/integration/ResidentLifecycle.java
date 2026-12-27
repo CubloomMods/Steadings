@@ -6,13 +6,13 @@ import static com.steadings.core.constants.Constants.Resident.RESIDENT_TAG;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.resident.domain.AttackRule;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.calculators.AttackCalculator;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.domain.usecases.FillSlotParams;
+import com.steadings.features.resident.domain.usecases.FillSlotResult;
+import com.steadings.features.resident.domain.usecases.FillSlotUseCase;
 import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.domain.ResidentRef;
-import com.steadings.features.world.usecases.FillSlotParams;
-import com.steadings.features.world.usecases.FillSlotResult;
-import com.steadings.features.world.usecases.FillSlotUseCase;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.domain.queues.DueQueue;
 import com.steadings.shared.game.mappers.PointMapper;
@@ -86,7 +86,7 @@ public final class ResidentLifecycle {
     private void fill(MinecraftServer server, SlotRef ref, long now) {
         ServerLevel level = server.getLevel(ref.dimension());
         if (level == null) return;
-        ResidentSlot slot = ref.slot();
+        ResidentSlotEntity slot = ref.slot();
         FillSlotResult result =
                 fillSlot.execute(
                         new FillSlotParams(
@@ -107,7 +107,7 @@ public final class ResidentLifecycle {
     }
 
     /** What a resident carries to find its slot again, wherever it has gone since. */
-    static CompoundTag tag(ServerLevel level, LandmarkRecord record, ResidentSlot slot) {
+    static CompoundTag tag(ServerLevel level, LandmarkRecord record, ResidentSlotEntity slot) {
         CompoundTag tag = new CompoundTag();
         tag.putString("dimension", level.dimension().location().toString());
         tag.putString("type", record.type());
@@ -132,7 +132,7 @@ public final class ResidentLifecycle {
         Entity entity = event.getEntity();
         Entity culprit = event.getSource().getEntity();
         if (LandmarkEvents.player(culprit).isEmpty()
-                || !AttackRule.counts(
+                || !AttackCalculator.counts(
                         event.getNewDamage(),
                         event.getReduction(DamageContainer.Reduction.ABSORPTION),
                         event.getSource().is(DamageTypes.THORNS))) return;
@@ -163,7 +163,7 @@ public final class ResidentLifecycle {
 
     /** Publishes what happened to a resident. */
     private void publish(LandmarkEventKind kind, SlotRef ref, Entity resident, Entity culprit) {
-        ResidentSlot slot = ref.slot();
+        ResidentSlotEntity slot = ref.slot();
         events.publish(
                 resident.getServer(),
                 new LandmarkEvent(

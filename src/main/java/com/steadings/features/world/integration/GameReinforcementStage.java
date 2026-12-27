@@ -8,8 +8,8 @@ import com.steadings.features.reaction.domain.Limits;
 import com.steadings.features.reaction.domain.Reinforcement;
 import com.steadings.features.reaction.domain.SpawnAction;
 import com.steadings.features.reaction.domain.SpawnOrder;
-import com.steadings.features.resident.domain.ResidentSlot;
-import com.steadings.features.resident.integration.EntityMaker;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.game.services.EntityService;
 import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.features.world.usecases.Arrival;
@@ -90,7 +90,7 @@ final class GameReinforcementStage implements ReinforcementStage {
                         .flatMap(slot ->
                                 record.slots().stream()
                                         .filter(candidate -> candidate.name().equals(slot))
-                                        .map(ResidentSlot::position)
+                                        .map(ResidentSlotEntity::position)
                                         .findFirst())
                         .or(() ->
                                 spawn.at().isPresent()
@@ -106,7 +106,7 @@ final class GameReinforcementStage implements ReinforcementStage {
         List<Arrival> ready = new ArrayList<>();
         for (int i = 0; i < wanted; i++) {
             Optional<Entity> made =
-                    EntityMaker.make(
+                    EntityService.make(
                             level,
                             spawn.entity(),
                             spawn.nbt(),

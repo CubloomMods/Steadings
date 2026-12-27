@@ -1,10 +1,10 @@
-package com.steadings.features.resident.domain;
+package com.steadings.features.resident.domain.states;
 
 /**
  * Whether something that should be moving has stayed about where it was, judged once every few
  * ticks.
  */
-public final class Progress {
+public final class ProgressState {
     /** Ticks between two judgements. */
     private final int window;
 
@@ -27,7 +27,7 @@ public final class Progress {
     private double z;
 
     /** Judges every window ticks whether something moved at least the given blocks. */
-    public Progress(int window, double least) {
+    public ProgressState(int window, double least) {
         this.window = window;
         this.least = least;
     }

@@ -11,9 +11,9 @@ import com.steadings.features.landmark.domain.Landmark;
 import com.steadings.features.landmark.domain.LandmarkSnapshot;
 import com.steadings.features.landmark.domain.LoadedLandmark;
 import com.steadings.features.landmark.domain.Variant;
-import com.steadings.features.resident.domain.Manner;
-import com.steadings.features.resident.domain.Resident;
-import com.steadings.features.resident.domain.ResidentPolicy;
+import com.steadings.features.resident.domain.entities.MannerEntity;
+import com.steadings.features.resident.domain.entities.ResidentEntity;
+import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
@@ -120,7 +120,7 @@ public final class LandmarkDatapack {
     }
 
     /** A resident as the structure file writes it. */
-    private static JsonObject resident(Resident resident) {
+    private static JsonObject resident(ResidentEntity resident) {
         JsonObject object = new JsonObject();
         object.addProperty("entity", resident.entity());
         resident.nbt().ifPresent(nbt -> object.addProperty("nbt", nbt));
@@ -131,7 +131,7 @@ public final class LandmarkDatapack {
     }
 
     /** Only what differs from native behaviour. */
-    private static void policy(ResidentPolicy policy, JsonObject resident) {
+    private static void policy(ResidentPolicyEntity policy, JsonObject resident) {
         if (policy.combat() != CombatMode.NATIVE)
             resident.addProperty("combat", name(policy.combat()));
         policy.homeRadius().ifPresent(radius -> resident.addProperty("homeRadius", radius));
@@ -147,8 +147,8 @@ public final class LandmarkDatapack {
     }
 
     /** Only what differs from the usual, with the names the saved form uses. */
-    private static void manner(Manner manner, JsonObject resident) {
-        Manner usual = Manner.USUAL;
+    private static void manner(MannerEntity manner, JsonObject resident) {
+        MannerEntity usual = MannerEntity.USUAL;
         if (manner.facing() != usual.facing())
             resident.addProperty("facing", name(manner.facing()));
         if (manner.homeSpeed() != usual.homeSpeed())

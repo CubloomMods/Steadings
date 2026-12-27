@@ -3,7 +3,7 @@ package com.steadings.features.instance;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.reaction.domain.LandmarkMemory;
 import com.steadings.features.reaction.domain.Reactions;
-import com.steadings.features.resident.domain.ResidentSlot;
+import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +26,7 @@ public final class LandmarkRecord {
     private Optional<PointEntity> anchor;
 
     /** Its resident slots. */
-    private final List<ResidentSlot> slots;
+    private final List<ResidentSlotEntity> slots;
 
     /** Whether it was destroyed. */
     private boolean destroyed;
@@ -50,7 +50,7 @@ public final class LandmarkRecord {
             PointEntity position,
             Optional<PointEntity> anchor,
             boolean destroyed,
-            List<ResidentSlot> slots,
+            List<ResidentSlotEntity> slots,
             Reactions reactions) {
         this.reactions = reactions;
         this.type = type;
@@ -97,7 +97,7 @@ public final class LandmarkRecord {
     }
 
     /** The resident slots, one for each resident and position. */
-    public List<ResidentSlot> slots() {
+    public List<ResidentSlotEntity> slots() {
         return slots;
     }
 
@@ -105,7 +105,7 @@ public final class LandmarkRecord {
      * The slot of a resident at a position. Both are needed: different residents may share a
      * position, and one resident may have several.
      */
-    public Optional<ResidentSlot> slot(String name, PointEntity position) {
+    public Optional<ResidentSlotEntity> slot(String name, PointEntity position) {
         return slots.stream()
                 .filter(slot -> slot.name().equals(name) && slot.position().equals(position))
                 .findFirst();
@@ -140,6 +140,6 @@ public final class LandmarkRecord {
     /** Nobody comes to a destroyed landmark; whoever is there stays. */
     void destroy() {
         destroyed = true;
-        slots.forEach(ResidentSlot::cancel);
+        slots.forEach(ResidentSlotEntity::cancel);
     }
 }
