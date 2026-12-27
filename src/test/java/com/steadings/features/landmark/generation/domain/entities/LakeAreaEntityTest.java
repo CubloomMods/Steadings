@@ -31,6 +31,8 @@ class LakeAreaEntityTest {
             assertEquals(1, LakeAreaEntity.searchedChunk(32, 0));
             assertEquals(-1, LakeAreaEntity.searchedChunk(-17, 0));
             assertEquals(4, LakeAreaEntity.searchedChunk(0, 5));
+            assertEquals(-1, LakeAreaEntity.searchedChunk(-32, 0));
+            assertEquals(-2, LakeAreaEntity.searchedChunk(0, -3));
         }
     }
 
