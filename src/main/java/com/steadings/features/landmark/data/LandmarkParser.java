@@ -55,8 +55,8 @@ import com.steadings.features.landmark.domain.ParsedLandmark;
 import com.steadings.features.landmark.domain.Positions;
 import com.steadings.features.landmark.domain.Variant;
 import com.steadings.features.loot.domain.calculators.LootNameCalculator;
-import com.steadings.features.reaction.data.ReactionParser;
-import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.data.parsers.ReactionParser;
+import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.calculators.SlotNameCalculator;
 import com.steadings.features.resident.domain.entities.MannerEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -510,10 +510,10 @@ public final class LandmarkParser {
     }
 
     /** Reads the reaction rules, which may name only the landmark's own slots. */
-    private Reactions reactions(JsonObject root, Set<String> slots, List<String> problems) {
+    private ReactionsEntity reactions(JsonObject root, Set<String> slots, List<String> problems) {
         JsonElement value = root.get("reactions");
         return value == null
-                ? Reactions.NONE
+                ? ReactionsEntity.NONE
                 : new ReactionParser(slots::contains, snbtKeys, problems).parse(value);
     }
 

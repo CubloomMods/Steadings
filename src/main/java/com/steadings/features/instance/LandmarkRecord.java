@@ -1,8 +1,8 @@
 package com.steadings.features.instance;
 
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
-import com.steadings.features.reaction.domain.LandmarkMemory;
-import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.domain.entities.LandmarkMemoryEntity;
+import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
@@ -35,13 +35,13 @@ public final class LandmarkRecord {
     private Optional<RealAnchorEntity> real = Optional.empty();
 
     /** What it does about what happens to it. */
-    private final Reactions reactions;
+    private final ReactionsEntity reactions;
 
     /** The template it was built from, if known. */
     private Optional<String> template = Optional.empty();
 
     /** Its standing, used marks, cooldowns and reinforcements. */
-    private final LandmarkMemory memory = new LandmarkMemory();
+    private final LandmarkMemoryEntity memory = new LandmarkMemoryEntity();
 
     /** A landmark as generated or as read back from the save. */
     public LandmarkRecord(
@@ -51,7 +51,7 @@ public final class LandmarkRecord {
             Optional<PointEntity> anchor,
             boolean destroyed,
             List<ResidentSlotEntity> slots,
-            Reactions reactions) {
+            ReactionsEntity reactions) {
         this.reactions = reactions;
         this.type = type;
         this.startChunk = startChunk;
@@ -112,12 +112,12 @@ public final class LandmarkRecord {
     }
 
     /** The rules the landmark was generated with. */
-    public Reactions reactions() {
+    public ReactionsEntity reactions() {
         return reactions;
     }
 
     /** Standing, used marks, cooldowns and reinforcements. */
-    public LandmarkMemory memory() {
+    public LandmarkMemoryEntity memory() {
         return memory;
     }
 

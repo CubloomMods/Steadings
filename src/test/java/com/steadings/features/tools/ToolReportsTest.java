@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.entities.MannerEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
@@ -31,7 +31,7 @@ class ToolReportsTest {
                 Optional.empty(),
                 false,
                 List.of(),
-                Reactions.NONE);
+                ReactionsEntity.NONE);
     }
 
     private static ResidentSlotEntity slot() {
@@ -145,7 +145,7 @@ class ToolReportsTest {
                             Optional.empty(),
                             true,
                             List.of(),
-                            Reactions.NONE);
+                            ReactionsEntity.NONE);
 
             assertEquals(
                     Optional.of(destroyed),

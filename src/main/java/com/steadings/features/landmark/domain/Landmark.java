@@ -3,7 +3,7 @@ package com.steadings.features.landmark.domain;
 import com.steadings.core.constants.Enums.SurfaceHeightmap;
 import com.steadings.core.constants.Enums.TerrainAdaptation;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
-import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +41,7 @@ public record Landmark(
         Map<String, String> loot,
         Optional<ExclusionZone> exclusionZone,
         /** What it does about what happens to it. */
-        Reactions reactions,
+        ReactionsEntity reactions,
         /** How its anchor looks and behaves. */
         AnchorSettingsEntity anchor,
         /** How its building is put into the world. */

@@ -4,16 +4,16 @@ import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.reaction.domain.Limits;
-import com.steadings.features.reaction.domain.Reinforcement;
-import com.steadings.features.reaction.domain.SpawnAction;
-import com.steadings.features.reaction.domain.SpawnOrder;
+import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
+import com.steadings.features.reaction.domain.entities.LimitsEntity;
+import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
+import com.steadings.features.reaction.domain.entities.SpawnActionEntity;
+import com.steadings.features.reaction.domain.gateways.ArrivalGateway;
+import com.steadings.features.reaction.domain.gateways.ReinforcementGateway;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.resident.game.services.EntityService;
 import com.steadings.features.world.domain.LandmarkEvent;
 import com.steadings.features.world.domain.ResidentRef;
-import com.steadings.features.world.usecases.Arrival;
-import com.steadings.features.world.usecases.ReinforcementStage;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +27,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.AABB;
 
 /** The game's side of one spawn action. */
-final class GameReinforcementStage implements ReinforcementStage {
+final class GameReinforcementStage implements ReinforcementGateway {
     /** The running server. */
     private final MinecraftServer server;
 
@@ -44,7 +44,7 @@ final class GameReinforcementStage implements ReinforcementStage {
     private final LandmarkEvent event;
 
     /** The places to try. */
-    private final SpawnOrder order;
+    private final SpawnOrderCache order;
 
     /** Where those already placed will stand. */
     private final List<AABB> planned;
@@ -53,14 +53,17 @@ final class GameReinforcementStage implements ReinforcementStage {
     private final String group;
 
     /** What to bring. */
-    private final SpawnAction spawn;
+    private final SpawnActionEntity spawn;
 
     /** The player they are sent after. */
     private final Optional<UUID> target;
 
     /** Works on one spawn action of one landmark's event. */
     GameReinforcementStage(
-            ReinforcementSpawn owner, String group, SpawnAction spawn, Optional<UUID> target) {
+            ReinforcementSpawn owner,
+            String group,
+            SpawnActionEntity spawn,
+            Optional<UUID> target) {
         this.server = owner.server;
         this.level = owner.level;
         this.data = owner.data;
@@ -75,7 +78,7 @@ final class GameReinforcementStage implements ReinforcementStage {
 
     /** Gone when the chunk it was last seen in is loaded with its entities and it is nowhere. */
     @Override
-    public boolean vanished(Reinforcement one) {
+    public boolean vanished(ReinforcementEntity one) {
         Optional<ServerLevel> where = LandmarkSavedData.level(server, one.dimension());
         if (where.filter(seen -> seen.areEntitiesLoaded(one.chunk())).isEmpty()) return false;
         boolean found = false;
@@ -84,7 +87,7 @@ final class GameReinforcementStage implements ReinforcementStage {
     }
 
     @Override
-    public List<Arrival> prepare(int wanted) {
+    public List<ArrivalGateway> prepare(int wanted) {
         BlockPos centre =
                 spawn.at()
                         .flatMap(slot ->
@@ -101,9 +104,9 @@ final class GameReinforcementStage implements ReinforcementStage {
         // Not loaded, so nobody is there to see them and nothing is loaded for them.
         if (!level.isPositionEntityTicking(centre)) return List.of();
         String label = "Landmark '" + record.type() + "', reinforcement";
-        Limits limits = record.reactions().limits();
+        LimitsEntity limits = record.reactions().limits();
         SpawnSpots spots = new SpawnSpots(centre, order.nearest(limits.reach(), limits.height()));
-        List<Arrival> ready = new ArrayList<>();
+        List<ArrivalGateway> ready = new ArrayList<>();
         for (int i = 0; i < wanted; i++) {
             Optional<Entity> made =
                     EntityService.make(

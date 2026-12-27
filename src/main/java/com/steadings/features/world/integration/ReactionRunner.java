@@ -3,9 +3,9 @@ package com.steadings.features.world.integration;
 import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.reaction.domain.SpawnOrder;
-import com.steadings.features.reaction.usecases.RunReactionsParams;
-import com.steadings.features.reaction.usecases.RunReactionsUseCase;
+import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
+import com.steadings.features.reaction.domain.usecases.RunReactionsParams;
+import com.steadings.features.reaction.domain.usecases.RunReactionsUseCase;
 import com.steadings.features.world.domain.LandmarkEvent;
 import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
@@ -17,7 +17,7 @@ public final class ReactionRunner {
     private final RunReactionsUseCase runReactions = new RunReactionsUseCase();
 
     /** The places reinforcements are tried at, kept between events. */
-    private final SpawnOrder spawnOrder = new SpawnOrder();
+    private final SpawnOrderCache spawnOrder = new SpawnOrderCache();
 
     /** Runs the rules of the landmark an event belongs to. Server thread only. */
     public void react(MinecraftServer server, LandmarkEvent event) {

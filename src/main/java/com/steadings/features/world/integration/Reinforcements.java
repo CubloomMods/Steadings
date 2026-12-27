@@ -4,7 +4,7 @@ import static com.steadings.core.constants.Constants.Reaction.REINFORCEMENT_TAG;
 
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.reaction.domain.Reinforcement;
+import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.minecraft.nbt.CompoundTag;
@@ -121,7 +121,7 @@ public final class Reinforcements {
         CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
         record.memory()
                 .count(
-                        new Reinforcement(
+                        new ReinforcementEntity(
                                 entity.getUUID(),
                                 tag.getString("group"),
                                 entity.level().dimension().location().toString(),

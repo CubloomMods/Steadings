@@ -57,7 +57,7 @@ class LandmarkDatapackTest {
                         residents,
                         Map.of(),
                         Optional.empty(),
-                        com.steadings.features.reaction.domain.Reactions.NONE,
+                        com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                         AnchorSettingsEntity.NONE,
                         Building.DEFAULT);
         return LandmarkDatapack.files(
@@ -333,7 +333,7 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Map.of(),
                             Optional.empty(),
-                            com.steadings.features.reaction.domain.Reactions.NONE,
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
                             Building.DEFAULT);
             Landmark second =
@@ -355,7 +355,7 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Map.of(),
                             Optional.of(new ExclusionZone("minecraft:villages", 6)),
-                            com.steadings.features.reaction.domain.Reactions.NONE,
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
                             Building.DEFAULT);
 
@@ -424,7 +424,7 @@ class LandmarkDatapackTest {
                                     "supplies",
                                     "steadings:camp/supplies"),
                             Optional.empty(),
-                            com.steadings.features.reaction.domain.Reactions.NONE,
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
                             Building.DEFAULT);
 
@@ -475,7 +475,7 @@ class LandmarkDatapackTest {
                             .has("reactions"));
 
             var reactions =
-                    new com.steadings.features.reaction.data.ReactionParser(
+                    new com.steadings.features.reaction.data.parsers.ReactionParser(
                                     slot -> true, snbt -> Set.of(), new java.util.ArrayList<>())
                             .parse(
                                     JsonParser.parseString(
@@ -549,7 +549,7 @@ class LandmarkDatapackTest {
                             Map.of(),
                             Map.of(),
                             Optional.empty(),
-                            com.steadings.features.reaction.domain.Reactions.NONE,
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             anchor,
                             Building.DEFAULT);
             var files =

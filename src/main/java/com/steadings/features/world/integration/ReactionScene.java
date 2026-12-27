@@ -10,19 +10,19 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.reaction.domain.Action;
-import com.steadings.features.reaction.domain.AttackAction;
-import com.steadings.features.reaction.domain.CommandAction;
-import com.steadings.features.reaction.domain.CommandText;
-import com.steadings.features.reaction.domain.FleeAction;
-import com.steadings.features.reaction.domain.LeaveAction;
-import com.steadings.features.reaction.domain.SayAction;
-import com.steadings.features.reaction.domain.SpawnAction;
-import com.steadings.features.reaction.domain.SpawnOrder;
-import com.steadings.features.reaction.domain.Step;
-import com.steadings.features.reaction.domain.Targets;
-import com.steadings.features.reaction.domain.Trigger;
-import com.steadings.features.reaction.usecases.ReactionStage;
+import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
+import com.steadings.features.reaction.domain.dtos.TriggerDto;
+import com.steadings.features.reaction.domain.entities.ActionEntity;
+import com.steadings.features.reaction.domain.entities.AttackActionEntity;
+import com.steadings.features.reaction.domain.entities.CommandActionEntity;
+import com.steadings.features.reaction.domain.entities.FleeActionEntity;
+import com.steadings.features.reaction.domain.entities.LeaveActionEntity;
+import com.steadings.features.reaction.domain.entities.SayActionEntity;
+import com.steadings.features.reaction.domain.entities.SpawnActionEntity;
+import com.steadings.features.reaction.domain.entities.StepEntity;
+import com.steadings.features.reaction.domain.entities.TargetsEntity;
+import com.steadings.features.reaction.domain.formatters.CommandFormatter;
+import com.steadings.features.reaction.domain.gateways.ReactionGateway;
 import com.steadings.features.resident.domain.entities.GrudgeEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.world.domain.LandmarkEvent;
@@ -46,7 +46,7 @@ import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.phys.Vec3;
 
 /** One event at one landmark. */
-final class ReactionScene implements ReactionStage {
+final class ReactionScene implements ReactionGateway {
     /** The running server. */
     private final MinecraftServer server;
 
@@ -75,7 +75,7 @@ final class ReactionScene implements ReactionStage {
             LandmarkSavedData data,
             LandmarkRecord record,
             LandmarkEvent event,
-            SpawnOrder spawnOrder) {
+            SpawnOrderCache spawnOrder) {
         this.server = server;
         this.level = level;
         this.data = data;
@@ -87,27 +87,27 @@ final class ReactionScene implements ReactionStage {
     }
 
     /** What the rules are matched against. */
-    Trigger trigger() {
-        return new Trigger(
+    TriggerDto trigger() {
+        return new TriggerDto(
                 event.kind(),
                 event.resident().map(ResidentRef::slot),
                 event.player(),
                 player.map(online -> online.getGameProfile().getName())
-                        .filter(CommandText::safeName),
+                        .filter(CommandFormatter::safeName),
                 event.afterDestruction(),
                 server.overworld().getGameTime());
     }
 
     @Override
-    public Optional<Step> prepare(String place, Action action) {
-        if (action instanceof SpawnAction spawn) return reinforcements.prepare(place, spawn);
-        if (action instanceof SayAction say) return say(say);
-        if (action instanceof CommandAction command) return Optional.of(command(command));
-        if (action instanceof LeaveAction leave) return leave(leave);
-        if (action instanceof AttackAction attack) {
+    public Optional<StepEntity> prepare(String place, ActionEntity action) {
+        if (action instanceof SpawnActionEntity spawn) return reinforcements.prepare(place, spawn);
+        if (action instanceof SayActionEntity say) return say(say);
+        if (action instanceof CommandActionEntity command) return Optional.of(command(command));
+        if (action instanceof LeaveActionEntity leave) return leave(leave);
+        if (action instanceof AttackActionEntity attack) {
             return grudge(attack.who(), GrudgeStance.ATTACK, attack.seconds(), attack.ignoreHome());
         }
-        if (action instanceof FleeAction flee)
+        if (action instanceof FleeActionEntity flee)
             return grudge(flee.who(), GrudgeStance.FLEE, flee.seconds(), false);
         return Optional.empty();
     }
@@ -139,10 +139,11 @@ final class ReactionScene implements ReactionStage {
     /**
      * Said to the responsible player, if they are online and the one named as saying it is around.
      */
-    private Optional<Step> say(SayAction say) {
+    private Optional<StepEntity> say(SayActionEntity say) {
         if (player.isEmpty()) return Optional.empty();
         ServerPlayer to = player.get();
-        String text = CommandText.fill(say.text(), Map.of("player", to.getGameProfile().getName()));
+        String text =
+                CommandFormatter.fill(say.text(), Map.of("player", to.getGameProfile().getName()));
         Component message = Component.literal(text);
         if (say.speaker().isPresent()) {
             Optional<Entity> speaker = living(say.speaker().get());
@@ -154,18 +155,19 @@ final class ReactionScene implements ReactionStage {
                             .append(message);
         }
         Component said = message;
-        return Optional.of(new Step(Step.NOTHING, () -> to.sendSystemMessage(said), false));
+        return Optional.of(
+                new StepEntity(StepEntity.NOTHING, () -> to.sendSystemMessage(said), false));
     }
 
     /** The slots close now; whoever is loaded goes now, the others when they are next loaded. */
-    private Optional<Step> leave(LeaveAction leave) {
+    private Optional<StepEntity> leave(LeaveActionEntity leave) {
         List<ResidentSlotEntity> chosen =
                 chosen(leave.who()).stream().filter(ResidentSlotEntity::open).toList();
         if (chosen.isEmpty()) return Optional.empty();
         // Found before the slots close, while they still count as standing in them.
         List<Entity> there = chosen.stream().map(this::loaded).flatMap(Optional::stream).toList();
         return Optional.of(
-                new Step(
+                new StepEntity(
                         () -> chosen.forEach(ResidentSlotEntity::depart),
                         () -> there.forEach(Departure::remove),
                         true));
@@ -174,8 +176,8 @@ final class ReactionScene implements ReactionStage {
     /**
      * Kept by the slot, where the residents' own goals read it, now or when they are next loaded.
      */
-    private Optional<Step> grudge(
-            Targets who, GrudgeStance stance, Optional<Integer> seconds, boolean ignoreHome) {
+    private Optional<StepEntity> grudge(
+            TargetsEntity who, GrudgeStance stance, Optional<Integer> seconds, boolean ignoreHome) {
         List<ResidentSlotEntity> chosen =
                 chosen(who).stream().filter(ResidentSlotEntity::open).toList();
         if (event.player().isEmpty() || chosen.isEmpty()) return Optional.empty();
@@ -187,7 +189,7 @@ final class ReactionScene implements ReactionStage {
                         seconds.map(time -> now + time * TICKS_PER_SECOND).orElse(FOREVER),
                         ignoreHome);
         return Optional.of(
-                new Step(
+                new StepEntity(
                         () ->
                                 chosen.forEach(slot -> {
                                     slot.forgetPastGrudges(now);
@@ -198,7 +200,7 @@ final class ReactionScene implements ReactionStage {
     }
 
     /** The slots an action names, in the landmark's order. */
-    private List<ResidentSlotEntity> chosen(Targets who) {
+    private List<ResidentSlotEntity> chosen(TargetsEntity who) {
         Optional<ResidentRef> self = event.resident();
         return record.slots().stream()
                 .filter(slot ->
@@ -260,10 +262,10 @@ final class ReactionScene implements ReactionStage {
      * The server is the sender, with no entity: a command cannot borrow the player's permissions,
      * not even those a mod keeps per player. It names the player through placeholders.
      */
-    private Step command(CommandAction command) {
+    private StepEntity command(CommandActionEntity command) {
         BlockPos at = PointMapper.blockPos(record.position());
         String text =
-                CommandText.fill(
+                CommandFormatter.fill(
                         command.command(),
                         Map.of(
                                 "player",
@@ -278,8 +280,8 @@ final class ReactionScene implements ReactionStage {
                                 Integer.toString(at.getZ()),
                                 "dimension",
                                 event.dimension()));
-        return new Step(
-                Step.NOTHING,
+        return new StepEntity(
+                StepEntity.NOTHING,
                 () -> execute(at, text.startsWith("/") ? text.substring(1) : text),
                 true);
     }

@@ -8,7 +8,7 @@ import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.instance.LandmarkIndex;
 import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.reaction.domain.Reactions;
+import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Optional;
@@ -30,7 +30,7 @@ class SettleFallenAnchorUseCaseTest {
                     Optional.of(START),
                     false,
                     List.of(),
-                    Reactions.NONE);
+                    ReactionsEntity.NONE);
 
     private boolean execute(String found) {
         record.anchoredBy(

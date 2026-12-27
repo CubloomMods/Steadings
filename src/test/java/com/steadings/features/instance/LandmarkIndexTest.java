@@ -28,7 +28,7 @@ class LandmarkIndexTest {
                         Optional.of(new PointEntity(x, 64, z)),
                         false,
                         List.of(),
-                        com.steadings.features.reaction.domain.Reactions.NONE);
+                        com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE);
         assertTrue(index.register(record));
         return record;
     }
@@ -42,7 +42,7 @@ class LandmarkIndexTest {
                         Optional.of(new PointEntity(x, 64, z)),
                         false,
                         List.of(),
-                        com.steadings.features.reaction.domain.Reactions.NONE);
+                        com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE);
         record.anchoredBy(
                 new RealAnchorEntity(
                         com.steadings.features.anchor.domain.entities.AnchorSettingsEntity.NONE,
@@ -70,7 +70,8 @@ class LandmarkIndexTest {
                                     first.anchor(),
                                     false,
                                     List.of(),
-                                    com.steadings.features.reaction.domain.Reactions.NONE));
+                                    com.steadings.features.reaction.domain.entities.ReactionsEntity
+                                            .NONE));
 
             assertFalse(added);
             assertTrue(index.get("s:a", first.startChunk()).orElseThrow().destroyed());
@@ -86,7 +87,7 @@ class LandmarkIndexTest {
                             Optional.empty(),
                             false,
                             List.of(),
-                            com.steadings.features.reaction.domain.Reactions.NONE));
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE));
 
             assertEquals(List.of(), index.destroyAt(new PointEntity(3, 64, 3)));
             assertTrue(index.nearest("s:a", 0, 0, 10).isPresent());
@@ -181,7 +182,7 @@ class LandmarkIndexTest {
                             Optional.of(new PointEntity(0, 64, 0)),
                             false,
                             List.of(waiting, living),
-                            com.steadings.features.reaction.domain.Reactions.NONE);
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE);
             index.register(record);
 
             assertEquals(List.of(record), index.withResidentsIn(PointEntity.chunkKey(1, 0)));
@@ -213,7 +214,7 @@ class LandmarkIndexTest {
                             Optional.empty(),
                             false,
                             List.of(guard, cook),
-                            com.steadings.features.reaction.domain.Reactions.NONE);
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE);
 
             assertEquals(Optional.of(guard), record.slot("guard", shared));
             assertEquals(Optional.of(cook), record.slot("cook", shared));
@@ -235,7 +236,7 @@ class LandmarkIndexTest {
                             Optional.of(new PointEntity(15, 64, 5)),
                             false,
                             List.of(),
-                            com.steadings.features.reaction.domain.Reactions.NONE);
+                            com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE);
             record.anchoredBy(
                     new RealAnchorEntity(
                             com.steadings.features.anchor.domain.entities.AnchorSettingsEntity.NONE,

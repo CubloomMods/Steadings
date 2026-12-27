@@ -7,11 +7,11 @@ import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
 import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
-import com.steadings.features.reaction.data.ReactionParser;
-import com.steadings.features.reaction.domain.LandmarkMemory;
-import com.steadings.features.reaction.domain.Reactions;
-import com.steadings.features.reaction.domain.Reinforcement;
-import com.steadings.features.reaction.domain.RuleMark;
+import com.steadings.features.reaction.data.parsers.ReactionParser;
+import com.steadings.features.reaction.domain.entities.LandmarkMemoryEntity;
+import com.steadings.features.reaction.domain.entities.ReactionsEntity;
+import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
+import com.steadings.features.reaction.domain.entities.RuleMarkEntity;
 import com.steadings.features.resident.data.mappers.ResidentMapper;
 import com.steadings.features.resident.domain.entities.GrudgeEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -211,7 +211,7 @@ public final class LandmarkSavedData extends SavedData {
      * A landmark whose saved reactions this version cannot read goes on without them; the world
      * still loads. Their text and what the landmark remembers stay in the save.
      */
-    public static Reactions reactions(String type, String source) {
+    public static ReactionsEntity reactions(String type, String source) {
         try {
             return ReactionParser.stored(source);
         } catch (IllegalArgumentException unreadable) {
@@ -219,12 +219,12 @@ public final class LandmarkSavedData extends SavedData {
                     "Landmark '{}' has reactions that cannot be read, so it has none: {}",
                     type,
                     unreadable.getMessage());
-            return Reactions.unreadable(source);
+            return ReactionsEntity.unreadable(source);
         }
     }
 
     /** Writes a landmark's reaction memory into its saved entry. */
-    private static void save(LandmarkMemory memory, CompoundTag entry) {
+    private static void save(LandmarkMemoryEntity memory, CompoundTag entry) {
         ListTag standings = new ListTag();
         memory.standings()
                 .forEach((player, value) -> {
@@ -260,7 +260,7 @@ public final class LandmarkSavedData extends SavedData {
     }
 
     /** One once-only or cooldown mark as it is saved. */
-    private static CompoundTag save(RuleMark mark) {
+    private static CompoundTag save(RuleMarkEntity mark) {
         CompoundTag tag = new CompoundTag();
         tag.putString("rule", mark.rule());
         mark.player().ifPresent(player -> tag.putUUID("player", player));
@@ -268,14 +268,14 @@ public final class LandmarkSavedData extends SavedData {
     }
 
     /** Reads a once-only or cooldown mark, with its player when it has one. */
-    private static RuleMark mark(CompoundTag tag) {
+    private static RuleMarkEntity mark(CompoundTag tag) {
         Optional<UUID> player =
                 tag.hasUUID("player") ? Optional.of(tag.getUUID("player")) : Optional.empty();
-        return new RuleMark(tag.getString("rule"), player);
+        return new RuleMarkEntity(tag.getString("rule"), player);
     }
 
     /** Restores a landmark's memory from its saved form. */
-    private static void load(CompoundTag entry, LandmarkMemory memory) {
+    private static void load(CompoundTag entry, LandmarkMemoryEntity memory) {
         entry.getList("standings", Tag.TAG_COMPOUND)
                 .forEach(element -> {
                     CompoundTag standing = (CompoundTag) element;
@@ -296,7 +296,7 @@ public final class LandmarkSavedData extends SavedData {
                                     ? Optional.of(tag.getUUID("target"))
                                     : Optional.empty();
                     memory.count(
-                            new Reinforcement(
+                            new ReinforcementEntity(
                                     tag.getUUID("id"),
                                     tag.getString("group"),
                                     tag.getString("dimension"),

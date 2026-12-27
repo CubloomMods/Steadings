@@ -2,12 +2,12 @@ package com.steadings.features.world.integration;
 
 import com.steadings.features.instance.LandmarkRecord;
 import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.reaction.domain.SpawnAction;
-import com.steadings.features.reaction.domain.SpawnOrder;
-import com.steadings.features.reaction.domain.Step;
+import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
+import com.steadings.features.reaction.domain.entities.SpawnActionEntity;
+import com.steadings.features.reaction.domain.entities.StepEntity;
+import com.steadings.features.reaction.domain.usecases.SpawnReinforcementsParams;
+import com.steadings.features.reaction.domain.usecases.SpawnReinforcementsUseCase;
 import com.steadings.features.world.domain.LandmarkEvent;
-import com.steadings.features.world.usecases.SpawnReinforcementsParams;
-import com.steadings.features.world.usecases.SpawnReinforcementsUseCase;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +35,7 @@ final class ReinforcementSpawn {
     final LandmarkEvent event;
 
     /** The places to try, shared between events so each area is sorted once. */
-    final SpawnOrder order;
+    final SpawnOrderCache order;
 
     /** Applies the limits to a spawn action. */
     private final SpawnReinforcementsUseCase spawnReinforcements = new SpawnReinforcementsUseCase();
@@ -50,7 +50,7 @@ final class ReinforcementSpawn {
             LandmarkSavedData data,
             LandmarkRecord record,
             LandmarkEvent event,
-            SpawnOrder order) {
+            SpawnOrderCache order) {
         this.server = server;
         this.level = level;
         this.data = data;
@@ -60,7 +60,7 @@ final class ReinforcementSpawn {
     }
 
     /** The step that brings the reinforcements of one spawn action, when any can come. */
-    Optional<Step> prepare(String group, SpawnAction spawn) {
+    Optional<StepEntity> prepare(String group, SpawnActionEntity spawn) {
         Optional<UUID> target = spawn.attack() ? event.player() : Optional.empty();
         return spawnReinforcements.execute(
                 new SpawnReinforcementsParams(
