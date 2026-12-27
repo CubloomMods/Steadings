@@ -130,6 +130,9 @@ public final class Constants {
          */
         public static final int MAX_DROP = 10;
 
+        /** The deepest gap under a building that is filled; a deeper one is left open. */
+        public static final int MAX_FOUNDATION = 16;
+
         /** Tells the random draw for the variant apart from the other draws. */
         public static final int VARIANT = 1;
 

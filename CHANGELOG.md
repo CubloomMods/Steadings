@@ -9,6 +9,7 @@
 - `"block": "keep"` makes a block already in the building the anchor.
 - `template` can name a building shipped by an installed mod or datapack, without copying it.
 - `/steadings info` and `check` name the template a landmark uses.
+- Gaps under a building are filled with the ground below them.
 - `/steadings timing` says how long a landmark's spots take to check and why they are refused.
 - `/steadings position` gives a block's position in a landmark, ready for the landmark file.
 - `rotation` and `step` settings for a landmark's building.

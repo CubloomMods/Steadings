@@ -21,6 +21,7 @@ import com.steadings.features.landmark.game.dtos.GenerationAttemptDto;
 import com.steadings.features.landmark.game.dtos.RefusedGenerationDto;
 import com.steadings.features.landmark.game.dtos.SiteGenerationDto;
 import com.steadings.features.landmark.game.elements.ResidentElement;
+import com.steadings.features.landmark.game.services.FoundationService;
 import com.steadings.features.resident.data.mappers.ResidentMapper;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import java.util.Collections;
@@ -42,9 +43,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -52,6 +57,8 @@ import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
@@ -244,6 +251,25 @@ public final class LandmarkStructure extends Structure {
     private static HeightCache<Heightmap.Types> heights(GenerationContext context) {
         return HEIGHTS.computeIfAbsent(
                 context.randomState(), state -> new HeightCache<>(MAX_KNOWN_HEIGHTS));
+    }
+
+    /**
+     * Fills the gaps under a building that stands on the ground or the sea floor, unless its
+     * terrain is left alone or buries it.
+     */
+    @Override
+    public void afterPlace(
+            WorldGenLevel level,
+            StructureManager structures,
+            ChunkGenerator generator,
+            RandomSource random,
+            BoundingBox writable,
+            ChunkPos chunk,
+            PiecesContainer pieces) {
+        if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN) return;
+        if (placeOn != PlaceOn.GROUND && placeOn != PlaceOn.SEA_FLOOR) return;
+        pieces.pieces()
+                .forEach(piece -> FoundationService.fill(level, piece.getBoundingBox(), writable));
     }
 
     @Override

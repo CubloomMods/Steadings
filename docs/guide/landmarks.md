@@ -85,7 +85,7 @@ A narrow stream or ravine between those five places goes unnoticed. Minecraft's 
 | `sea_floor` | The ground below any water | Allowed | Up to 10 blocks |
 | a number | That height | Allowed | Allowed |
 
-With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
+With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `ground` and `sea_floor`, gaps of up to 16 blocks left under the building's solid blocks are then filled with the ground below them, dirt under grass. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
