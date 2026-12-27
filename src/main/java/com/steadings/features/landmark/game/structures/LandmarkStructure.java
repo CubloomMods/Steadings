@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
@@ -268,6 +269,11 @@ public final class LandmarkStructure extends Structure {
         FootprintEntity footprint = draw.footprint();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
+        // The height is slow to work out on unexplored ground, so a place that suits at none is
+        // refused first. A fixed height costs nothing.
+        if (heightmap.isPresent() && !anyHeightSuits(context, x, z)) {
+            return new RefusedGenerationDto(GenerationRefusal.BIOME);
+        }
         // The template's bottom layer replaces the top block of the ground under the middle.
         int bottom =
                 yOffset + heightmap.map(type -> ground(heights, context, type, x, z)).orElse(-1);
@@ -276,14 +282,7 @@ public final class LandmarkStructure extends Structure {
             return new RefusedGenerationDto(GenerationRefusal.HEIGHT);
         }
         BlockPos centre = new BlockPos(x, bottom + 1, z);
-        if (!context.validBiome()
-                .test(
-                        context.biomeSource()
-                                .getNoiseBiome(
-                                        QuartPos.fromBlock(x),
-                                        QuartPos.fromBlock(bottom + 1),
-                                        QuartPos.fromBlock(z),
-                                        context.randomState().sampler()))) {
+        if (!suits(context, x, QuartPos.fromBlock(bottom + 1), z)) {
             return new RefusedGenerationDto(GenerationRefusal.BIOME);
         }
         if (maxHeightDifference >= 0
@@ -330,6 +329,31 @@ public final class LandmarkStructure extends Structure {
                         element.getBoundingBox(
                                 context.structureTemplateManager(), origin, rotation),
                         JigsawStructure.DEFAULT_LIQUID_SETTINGS));
+    }
+
+    /** Whether the biome at one height of a column, counted in quarts, is one of the landmark's. */
+    private static boolean suits(GenerationContext context, int x, int quartY, int z) {
+        return context.validBiome()
+                .test(
+                        context.biomeSource()
+                                .getNoiseBiome(
+                                        QuartPos.fromBlock(x),
+                                        quartY,
+                                        QuartPos.fromBlock(z),
+                                        context.randomState().sampler()));
+    }
+
+    /** Whether a column has one of the landmark's biomes at any height, the sea's upwards first. */
+    private static boolean anyHeightSuits(GenerationContext context, int x, int z) {
+        int lowest = QuartPos.fromBlock(context.heightAccessor().getMinBuildHeight());
+        int highest = QuartPos.fromBlock(context.heightAccessor().getMaxBuildHeight());
+        int sea =
+                Math.clamp(
+                        QuartPos.fromBlock(context.chunkGenerator().getSeaLevel()),
+                        lowest,
+                        highest);
+        return IntStream.concat(IntStream.rangeClosed(sea, highest), IntStream.range(lowest, sea))
+                .anyMatch(quartY -> suits(context, x, quartY, z));
     }
 
     /** The ground height of one column, worked out once. */

@@ -14,6 +14,7 @@
 - Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
 
 ### Changed
+- Searching for landmarks limited to few biomes is faster; they generate in the same places.
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
 - `loot` entries give a `table` and container positions; renamed chests no longer count.
 - The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
