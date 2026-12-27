@@ -10,8 +10,8 @@ A landmark can answer what players do to it. Everything is optional: without `re
   "template": "camp.nbt",
   "biomes": ["minecraft:plains"],
   "residents": {
-    "guard": { "entity": "minecraft:iron_golem", "homeRadius": 24 },
-    "villager": { "entity": "minecraft:villager" }
+    "guard": { "entity": "minecraft:iron_golem", "homeRadius": 24, "at": [[4, 1, 4]] },
+    "villager": { "entity": "minecraft:villager", "at": [[6, 1, 4]] }
   },
   "reactions": {
     "attacked": [

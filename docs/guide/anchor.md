@@ -60,7 +60,7 @@ It **is** that block: it looks, sounds, falls, burns, grows and drops as it does
 | `ambienceRange` | `16` | How near, in blocks, a player must be for that sound and particle, `1` to `64` |
 | `ambienceRate` | `1` | How often they happen compared with the usual, `0` to `10` |
 
-- Everything is optional. A landmark without `anchor` has the plain anchor, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
+- Everything is optional. With `at` and no `block`, the anchor is the plain one, and every field also works without `block`: `{"hardness": 30}` is just a tougher anchor.
 - `{"block": "minecraft:magma_block", "quicksand": true}` is magma that swallows: one sinks through it, so nobody walks on it to be burned.
 - `{"block": "minecraft:dirt", "hardness": 50, "tool": "axe", "blastResistance": 1200}` is dirt as tough as obsidian, mined quickly only with an axe and safe from explosions. Other hands still get through, very slowly.
 - `quicksand` works like powder snow: whoever steps on it is caught and sinks slowly, climbs out slowly by holding jump, and falls through the bottom into whatever is below. With the eyes inside, one sees only the block, darkly.
