@@ -37,9 +37,9 @@ One landmark can look different from place to place:
 ```json
 {
   "variants": [
-    { "template": "camp/tents.nbt", "weight": 6 },
-    { "template": "camp/palisade.nbt", "weight": 3 },
-    { "template": "camp/ruined.nbt" }
+    { "template": "camp/tents.nbt", "weight": 6, "at": { "residents": { "trader": [[2, 1, 2]] } } },
+    { "template": "camp/palisade.nbt", "weight": 3, "at": { "residents": { "trader": [[4, 1, 3]] } } },
+    { "template": "camp/ruined.nbt", "at": { "residents": { "trader": [[3, 1, 5]] } } }
   ],
   "biomes": ["#minecraft:is_taiga"],
   "residents": { "trader": { "entity": "minecraft:villager" } }

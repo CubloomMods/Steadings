@@ -13,6 +13,7 @@ A landmark can answer what players do to it. Everything is optional: without `re
     "guard": { "entity": "minecraft:iron_golem", "homeRadius": 24, "at": [[4, 1, 4]] },
     "villager": { "entity": "minecraft:villager", "at": [[6, 1, 4]] }
   },
+  "anchor": { "at": [5, 0, 4] },
   "reactions": {
     "attacked": [
       { "if": { "destroyed": false }, "cooldownSeconds": 30, "then": [
