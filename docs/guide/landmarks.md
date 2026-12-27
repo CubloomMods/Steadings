@@ -104,6 +104,14 @@ No two Steadings buildings are placed overlapping, copies of one landmark includ
 
 The numbers add up: ten landmarks give up to ten times as many buildings.
 
+### When a building shows up too rarely
+`spacing` sets how many spots are tried. How many of them accept the building depends on its `biomes`, on the land, and on its size: a larger building reaches more water and steeper ground.
+
+1. Run `/steadings timing <landmark>` in a few places. It says how many of 64 spots would generate it, and why the others would not.
+2. If spots are refused by biome, add `biomes`.
+3. Otherwise, lower `spacing`. On one test world a 96×96 building at `13` was closer to find than a 9×9 one at `16`.
+4. Keep `spacing` at about twice the building's width in chunks or more, so that its copies have room: `12` for a building 96 blocks wide.
+
 Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Measured with six landmarks on one machine:
 
 | `spacing` | Generating a new area of 256 chunks |
