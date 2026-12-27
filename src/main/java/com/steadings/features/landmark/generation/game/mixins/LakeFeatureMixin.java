@@ -1,4 +1,4 @@
-package com.steadings.mixin;
+package com.steadings.features.landmark.generation.game.mixins;
 
 import com.steadings.features.landmark.generation.game.handlers.LakeHandler;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;

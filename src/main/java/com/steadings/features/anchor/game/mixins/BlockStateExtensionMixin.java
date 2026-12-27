@@ -1,4 +1,4 @@
-package com.steadings.mixin;
+package com.steadings.features.anchor.game.mixins;
 
 import static com.steadings.core.constants.Constants.Anchor.PLANK_FLAMMABILITY;
 import static com.steadings.core.constants.Constants.Anchor.PLANK_SPREAD_SPEED;

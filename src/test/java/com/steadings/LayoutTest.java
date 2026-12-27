@@ -122,6 +122,21 @@ class LayoutTest {
         }
 
         @Test
+        void rootHoldsOnlyTheEntryPointsAndTheFourAreas() throws IOException {
+            try (Stream<Path> found = Files.list(ROOT)) {
+                assertEquals(
+                        List.of(
+                                "Steadings.java",
+                                "SteadingsClient.java",
+                                "api",
+                                "core",
+                                "features",
+                                "shared"),
+                        found.map(path -> path.getFileName().toString()).sorted().toList());
+            }
+        }
+
+        @Test
         void noFeatureImportsTheEntryPoint() {
             assertEquals(
                     List.of(),

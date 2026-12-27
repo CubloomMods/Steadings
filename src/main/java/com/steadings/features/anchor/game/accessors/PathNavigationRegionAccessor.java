@@ -1,4 +1,4 @@
-package com.steadings.mixin;
+package com.steadings.features.anchor.game.accessors;
 
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.steadings.features.landmark.generation.game.mixins",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LakeFeatureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

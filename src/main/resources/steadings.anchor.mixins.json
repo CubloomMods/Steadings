@@ -1,15 +1,13 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.steadings.mixin",
+  "package": "com.steadings.features.anchor.game.mixins",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockLightEngineMixin",
     "BlockStateBaseMixin",
     "BlockStateExtensionMixin",
-    "LakeFeatureMixin",
     "LivingEntityMixin",
-    "PathNavigationRegionAccessor",
     "WalkNodeEvaluatorMixin"
   ],
   "injectors": {

@@ -1,7 +1,8 @@
-package com.steadings.mixin;
+package com.steadings.features.anchor.game.mixins;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.anchor.game.accessors.PathNavigationRegionAccessor;
 import com.steadings.features.anchor.game.services.RealAnchorService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
