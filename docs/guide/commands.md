@@ -17,6 +17,9 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 
 Run by a player, `locate` returns at once and searches in the time each server tick has left. The answer comes in chat when it is found.
 
+- A command run with its output hidden, as in a function or by another mod, stores the result and says nothing.
+- With the game rule `sendCommandFeedback` off, a found landmark is only stored, as with `/locate`.
+
 - A player has one search: a new one replaces it, and leaving ends it.
 - Several players' searches take turns.
 - A search reaches 10000 blocks, and never further than `/locate`. Set `locateRadius` in `config/steadings-server.toml` to change it.

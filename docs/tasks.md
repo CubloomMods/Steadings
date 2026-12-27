@@ -17,5 +17,5 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0016](tasks/0016.md) | Positions, installed templates and settings ([Issue #26](https://github.com/CubloomMods/Steadings/issues/26)) | In review | #27 |
 | [0017](tasks/0017.md) | Features without parts | In review | #27 |
 | [0018](tasks/0018.md) | Locate result as command data ([Issue #28](https://github.com/CubloomMods/Steadings/issues/28)) | Done | #29 |
-| [0019](tasks/0019.md) | Locate over several ticks ([Issue #30](https://github.com/CubloomMods/Steadings/issues/30)) | In review | #31 |
-| [0020](tasks/0020.md) | Where landmarks can generate | Planned | |
+| [0019](tasks/0019.md) | Locate over several ticks ([Issue #30](https://github.com/CubloomMods/Steadings/issues/30)) | Done | #31, #33 |
+| [0020](tasks/0020.md) | Where landmarks can generate ([Issue #32](https://github.com/CubloomMods/Steadings/issues/32)) | Planned | |
