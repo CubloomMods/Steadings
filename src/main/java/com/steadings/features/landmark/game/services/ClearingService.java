@@ -98,7 +98,11 @@ public final class ClearingService {
         if (!level.isEmptyBlock(pos.setY(height + 1))) return;
         for (int down = 0; down < SURFACE_LAYERS; down++) {
             BlockState there = level.getBlockState(pos.setY(height - down));
-            if (there.isAir() || !there.getFluidState().isEmpty() || layers[down].isAir()) break;
+            // A layer with water or lava in it would pour from the new surface.
+            if (there.isAir()
+                    || !there.getFluidState().isEmpty()
+                    || layers[down].isAir()
+                    || !layers[down].getFluidState().isEmpty()) break;
             level.setBlock(pos, layers[down], Block.UPDATE_CLIENTS);
         }
     }
@@ -108,13 +112,16 @@ public final class ClearingService {
         return state.isAir() || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
     }
 
-    /** Empties one column between two heights, both included, inside the world. */
+    /**
+     * Empties one column between two heights, both included, inside the world, from the top down.
+     * It stops at the first block holding a fluid, so that everything under it stays as support.
+     */
     private static void empty(WorldGenLevel level, BlockPos.MutableBlockPos pos, int from, int to) {
-        int top = Math.min(to, level.getMaxBuildHeight() - 1);
-        for (int y = Math.max(from, level.getMinBuildHeight()); y <= top; y++) {
-            if (!level.isEmptyBlock(pos.setY(y)) && !holdsFluid(level, pos)) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
+        int bottom = Math.max(from, level.getMinBuildHeight());
+        for (int y = Math.min(to, level.getMaxBuildHeight() - 1); y >= bottom; y--) {
+            if (level.isEmptyBlock(pos.setY(y))) continue;
+            if (holdsFluid(level, pos)) return;
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

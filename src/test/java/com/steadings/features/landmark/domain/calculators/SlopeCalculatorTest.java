@@ -72,6 +72,13 @@ class SlopeCalculatorTest {
         @Test
         void keepsNothingBesideTheBuilding() {
             assertFalse(SlopeCalculator.keeps(other, 70, 10, 5, 60));
+            assertFalse(SlopeCalculator.keeps(other, 70, 10, 10, 60));
+        }
+
+        @Test
+        void keepsEveryCornerOfTheBuilding() {
+            assertTrue(SlopeCalculator.keeps(other, 70, 0, 0, 60));
+            assertTrue(SlopeCalculator.keeps(other, 70, 9, 9, 60));
         }
     }
 
