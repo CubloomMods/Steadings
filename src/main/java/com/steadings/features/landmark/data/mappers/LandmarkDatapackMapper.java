@@ -5,8 +5,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
+import com.steadings.core.constants.Enums.PlaceOn;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
+import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
 import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
@@ -176,9 +178,16 @@ public final class LandmarkDatapackMapper {
         structure.addProperty("step", name(landmark.building().step()));
         if (landmark.building().rotation() != BuildingRotation.RANDOM)
             structure.addProperty("quarter_turns", quarterTurns(landmark.building().rotation()));
-        structure.addProperty("lake_margin", landmark.building().lakeMargin());
+        ClearEntity clear = landmark.building().clear();
+        if (!clear.equals(ClearEntity.NONE)) {
+            JsonObject distances = new JsonObject();
+            distances.addProperty("above", clear.above());
+            distances.addProperty("below", clear.below());
+            distances.addProperty("sides", clear.sides());
+            structure.add("clear", distances);
+        }
         structure.add("spawn_overrides", new JsonObject());
-        structure.addProperty("terrain_adaptation", name(landmark.terrainAdaptation()));
+        structure.addProperty("terrain_adaptation", adaptation(landmark.terrain()));
         structure.add("variants", variants(namespace, landmark));
         JsonObject residents = new JsonObject();
         new TreeMap<>(landmark.residents())
@@ -189,17 +198,24 @@ public final class LandmarkDatapackMapper {
             new TreeMap<>(landmark.loot()).forEach(loot::addProperty);
             structure.add("loot", loot);
         }
-        if (landmark.heightmap() != SurfaceHeightmap.NONE)
-            structure.addProperty("heightmap", landmark.heightmap().name());
+        structure.addProperty("place_on", name(landmark.placeOn().surface()));
+        if (landmark.placeOn().surface() == PlaceOn.FIXED)
+            structure.addProperty("height", landmark.placeOn().height());
         if (!landmark.reactions().isEmpty())
             structure.addProperty("reactions", landmark.reactions().source());
         if (!landmark.anchor().isEmpty())
             structure.addProperty("anchor", AnchorSettingsFormatter.json(landmark.anchor()));
         structure.addProperty("y_offset", landmark.yOffset());
-        structure.addProperty("max_height_difference", landmark.maxHeightDifference());
-        structure.addProperty("allow_water", landmark.allowWater());
-        structure.addProperty("min_distance", landmark.minDistance());
         return structure;
+    }
+
+    /** Minecraft's name for the way its terrain is shaped. */
+    private static String adaptation(TerrainShaping terrain) {
+        return switch (terrain) {
+            case SMOOTH -> "beard_thin";
+            case NONE -> "none";
+            case BURY -> "bury";
+        };
     }
 
     /** How many quarter turns clockwise put a building's front that way. */
@@ -221,17 +237,12 @@ public final class LandmarkDatapackMapper {
         structures.add(entry);
         JsonObject placement = new JsonObject();
         placement.addProperty("type", "minecraft:random_spread");
-        placement.addProperty("spacing", landmark.spacing());
-        placement.addProperty("separation", landmark.separation());
-        placement.addProperty("salt", landmark.salt());
-        placement.addProperty("frequency", landmark.frequency());
-        landmark.exclusionZone()
-                .ifPresent(zone -> {
-                    JsonObject exclusion = new JsonObject();
-                    exclusion.addProperty("other_set", zone.otherSet());
-                    exclusion.addProperty("chunk_count", zone.chunkCount());
-                    placement.add("exclusion_zone", exclusion);
-                });
+        // One spot in each square of the grid, at least "spacing" chunks from the next square's,
+        // so copies end up about one and a half times that apart.
+        placement.addProperty("spacing", landmark.spacing() + landmark.spacing() / 2);
+        placement.addProperty("separation", landmark.spacing() - 1);
+        // From the id, so that landmarks with the same spacing are not offered the same chunks.
+        placement.addProperty("salt", landmark.id().hashCode() & Integer.MAX_VALUE);
         JsonObject set = new JsonObject();
         set.add("structures", structures);
         set.add("placement", placement);

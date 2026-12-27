@@ -125,11 +125,42 @@ public final class Constants {
 
     /** Named values of the generation code. */
     public static final class Generation {
-        /** About how many blocks lie between two ground samples. */
-        public static final int SAMPLE_STEP = 8;
+        /**
+         * The most, in blocks, the ground may drop between the middle and corners of a building.
+         */
+        public static final int MAX_DROP = 24;
 
-        /** Most ground samples along one side of a building. */
-        public static final int MAX_SAMPLES_PER_SIDE = 5;
+        /** The columns a building's height is taken from: its middle and four corners. */
+        public static final int GROUND_SAMPLES = 5;
+
+        /** How many corners in an ocean refuse a building on the ground. */
+        public static final int OCEAN_CORNERS_REFUSED = 2;
+
+        /** The deepest gap under a building that is filled; a deeper one is left open. */
+        public static final int MAX_FOUNDATION = 24;
+
+        /** The most blocks a landmark file may ask to have cleared above its building. */
+        public static final int MAX_CLEAR_ABOVE = 64;
+
+        /** The most blocks it may ask to have cleared below the floor. */
+        public static final int MAX_CLEAR_BELOW = 32;
+
+        /** The widest ring it may ask to have cleared around the walls. */
+        public static final int MAX_CLEAR_SIDES = 12;
+
+        /** Blocks a cleared slope rises for each block further from the walls. */
+        public static final int SLOPE_RISE = 2;
+
+        /** Blocks left at floor height around another landmark before the ground may drop. */
+        public static final int NEIGHBOUR_LEDGE = 3;
+
+        /** How many blocks wide the bumps of a cleared slope are. */
+        public static final int WOBBLE_CELL = 4;
+
+        /**
+         * How many blocks of a column's top are moved down with it: grass and the soil under it.
+         */
+        public static final int SURFACE_LAYERS = 4;
 
         /** Tells the random draw for the variant apart from the other draws. */
         public static final int VARIANT = 1;
@@ -157,9 +188,6 @@ public final class Constants {
 
         /** Blocks kept between a lake's box and a landmark, as lava sets nearby wood on fire. */
         public static final int LAKE_MARGIN = 2;
-
-        /** The widest margin a landmark file may ask lakes to keep. */
-        public static final int MAX_LAKE_MARGIN = 16;
 
         /** How far out, in chunks, Minecraft has structure starts ready while it digs lakes. */
         public static final int LAKE_SEARCH_CHUNKS = 8;
@@ -221,6 +249,12 @@ public final class Constants {
 
     /** Named values of the landmark code. */
     public static final class Landmark {
+        /** The least chunks between two copies when a landmark file gives none. */
+        public static final int DEFAULT_SPACING = 16;
+
+        /** The widest spacing: Minecraft's placement grid, half as wide again, ends at 4096. */
+        public static final int MAX_SPACING = 2730;
+
         /** Config folder of the landmark files. */
         public static final String LANDMARKS_FOLDER = "landmarks";
 
@@ -229,15 +263,6 @@ public final class Constants {
 
         /** File ending of landmark files and loot tables. */
         public static final String JSON_EXTENSION = ".json";
-
-        /** Spacing in chunks when a landmark file gives none. */
-        public static final int DEFAULT_SPACING = 32;
-
-        /** Separation in chunks when a landmark file gives none. */
-        public static final int DEFAULT_SEPARATION = 8;
-
-        /** Largest spacing or separation in chunks. */
-        public static final int MAX_SPACING = 4096;
 
         /** Largest distance a landmark may be moved up or down. */
         public static final int MAX_Y_OFFSET = 2000;
@@ -251,30 +276,11 @@ public final class Constants {
         /** Largest home radius in blocks. */
         public static final int MAX_HOME_RADIUS = 128;
 
-        /** Widest exclusion zone in chunks. */
-        public static final int MAX_EXCLUSION_CHUNKS = 16; // Minecraft's limit
-
         /** Largest weight of a variant. */
         public static final int MAX_WEIGHT = 10_000;
 
-        /** How uneven the ground may be when a landmark file does not say. */
-        public static final int DEFAULT_MAX_HEIGHT_DIFFERENCE = 10;
-
-        /** Largest height difference a landmark file may allow. */
-        public static final int MAX_HEIGHT_DIFFERENCE = 384;
-
-        /** Least distance in chunks to another landmark when a file does not say. */
-        public static final int DEFAULT_MIN_DISTANCE = 4;
-
-        /** Largest minimum distance in chunks. Each chunk more widens the search for neighbours. */
-        public static final int MAX_MIN_DISTANCE =
-                16; // each chunk more widens the search for neighbours
-
         /** Config folder of the creator's loot tables. */
         public static final String LOOT_TABLES_FOLDER = "loot_tables";
-
-        /** The height difference that means the ground is not checked. */
-        public static final int ANY_TERRAIN = -1;
 
         /** File ending of structure templates. */
         public static final String TEMPLATE_EXTENSION = ".nbt";
@@ -294,6 +300,9 @@ public final class Constants {
         /** The block a position holds when its template lists none there. */
         public static final String AIR = "minecraft:air";
 
+        /** The fields of "clear". */
+        public static final Set<String> CLEAR_FIELDS = Set.of("above", "below", "sides");
+
         /** The fields of a landmark file. */
         public static final Set<String> LANDMARK_FIELDS =
                 Set.of(
@@ -302,23 +311,16 @@ public final class Constants {
                         "variants",
                         "biomes",
                         "spacing",
-                        "separation",
-                        "salt",
-                        "frequency",
-                        "terrainAdaptation",
-                        "heightmap",
+                        "terrain",
+                        "placeOn",
                         "yOffset",
-                        "maxHeightDifference",
-                        "allowWater",
-                        "minDistance",
                         "residents",
                         "loot",
-                        "exclusionZone",
                         "reactions",
                         "anchor",
                         "rotation",
-                        "step",
-                        "lakeMargin");
+                        "clear",
+                        "step");
 
         /** The fields of one entry of "variants". */
         public static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
@@ -328,9 +330,6 @@ public final class Constants {
 
         /** The fields of one "loot" entry. */
         public static final Set<String> LOOT_FIELDS = Set.of("table", "at");
-
-        /** The fields of "exclusionZone". */
-        public static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
 
         /** The fields of one "residents" entry. */
         public static final Set<String> RESIDENT_FIELDS =
@@ -674,6 +673,12 @@ public final class Constants {
 
         /** The most problems or slots one command writes to chat. */
         public static final int MAX_REPORT_LINES = 20;
+
+        /** How many possible spots a side the timing command checks. */
+        public static final int TIMING_SPOTS_PER_SIDE = 8;
+
+        /** Nanoseconds in a millisecond. */
+        public static final double NANOS_PER_MILLI = 1_000_000.0;
 
         /** Name of the check command's landmark argument. */
         public static final String CHECK_ARGUMENT = "landmark";

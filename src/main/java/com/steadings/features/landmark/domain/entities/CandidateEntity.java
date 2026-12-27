@@ -5,11 +5,6 @@ public record CandidateEntity(
         String landmark,
         int chunkX,
         int chunkZ,
-        /**
-         * The chunks this landmark wants between its start and that of a different Steadings
-         * landmark.
-         */
-        int minDistance,
         long priority,
         /** The ground its building would cover there. */
         FootprintEntity footprint) {
@@ -18,26 +13,9 @@ public record CandidateEntity(
         return chunkX == other.chunkX && chunkZ == other.chunkZ && landmark.equals(other.landmark);
     }
 
-    /** Whether their buildings would stand on any of the same columns, or they are kept apart. */
+    /** Whether their buildings would stand on any of the same columns. */
     public boolean conflicts(CandidateEntity other) {
-        return footprint.overlaps(other.footprint) || keptApart(other);
-    }
-
-    /** Whether they are different landmarks closer than one of them wants, at any height. */
-    public boolean keptApart(CandidateEntity other) {
-        return !landmark.equals(other.landmark) && tooClose(other);
-    }
-
-    /**
-     * Measured as a square, as Minecraft's exclusion zones are. The larger of the two distances
-     * counts.
-     */
-    public boolean tooClose(CandidateEntity other) {
-        long apart =
-                Math.max(
-                        Math.abs((long) chunkX - other.chunkX),
-                        Math.abs((long) chunkZ - other.chunkZ));
-        return apart < Math.max(minDistance, other.minDistance);
+        return footprint.overlaps(other.footprint);
     }
 
     /** A total order: of two different candidates exactly one outranks the other. */

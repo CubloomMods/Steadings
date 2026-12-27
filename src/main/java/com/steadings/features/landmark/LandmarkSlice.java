@@ -7,7 +7,6 @@ import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.landmark.data.datasources.LandmarkConfigDataSource;
 import com.steadings.features.landmark.data.parsers.LandmarkParser;
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
-import com.steadings.features.landmark.game.datasources.StructureSetDataSource;
 import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
 import com.steadings.features.landmark.game.handlers.LandmarkLifecycleHandler;
@@ -77,7 +76,6 @@ public final class LandmarkSlice {
                 FMLPaths.CONFIGDIR.get().resolve(MOD_ID),
                 new LandmarkParser(SnbtKeyParser::of),
                 TemplateParser::inspect,
-                StructureSetDataSource::isShipped,
                 AnchorSettingsMapper::usable);
     }
 

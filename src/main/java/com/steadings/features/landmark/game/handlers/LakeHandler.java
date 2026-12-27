@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.game.handlers;
 
+import static com.steadings.core.constants.Constants.Generation.LAKE_MARGIN;
 import static com.steadings.core.constants.Constants.Generation.LAKE_SEARCH_CHUNKS;
 
 import com.steadings.features.landmark.domain.entities.LakeAreaEntity;
@@ -62,20 +63,18 @@ public final class LakeHandler {
                                 .stream());
     }
 
-    /** Whether a lake would reach a landmark that keeps lakes off. */
+    /** Whether a lake would reach a landmark, or come too close to one. */
     private static boolean reaches(LakeAreaEntity lake, StructureStart start) {
-        int margin = ((LandmarkStructure) start.getStructure()).lakeMargin();
-        return margin >= 0
-                && start.getPieces().stream()
-                        .map(StructurePiece::getBoundingBox)
-                        .anyMatch(box ->
-                                lake.reaches(
-                                        box.minX(),
-                                        box.minY(),
-                                        box.minZ(),
-                                        box.maxX(),
-                                        box.maxY(),
-                                        box.maxZ(),
-                                        margin));
+        return start.getPieces().stream()
+                .map(StructurePiece::getBoundingBox)
+                .anyMatch(box ->
+                        lake.reaches(
+                                box.minX(),
+                                box.minY(),
+                                box.minZ(),
+                                box.maxX(),
+                                box.maxY(),
+                                box.maxZ(),
+                                LAKE_MARGIN));
     }
 }

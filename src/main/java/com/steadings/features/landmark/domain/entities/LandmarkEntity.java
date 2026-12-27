@@ -1,13 +1,11 @@
 package com.steadings.features.landmark.domain.entities;
 
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
-import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * One landmark as a pack creator defined it in landmarks/&lt;id&gt;.json. Already validated: every
@@ -20,26 +18,14 @@ public record LandmarkEntity(
         List<VariantEntity> variants,
         /** Biome ids, or tags starting with '#'. */
         List<String> biomes,
+        /** The least chunks between two copies of it. */
         int spacing,
-        int separation,
-        int salt,
-        float frequency,
-        TerrainAdaptation terrainAdaptation,
-        SurfaceHeightmap heightmap,
+        PlaceOnEntity placeOn,
+        TerrainShaping terrain,
         int yOffset,
-        /** How uneven, in blocks, the ground may be; {@link #ANY_TERRAIN} skips the check. */
-        int maxHeightDifference,
-        /**
-         * Whether it may stand on liquid; only false with {@link
-         * SurfaceHeightmap#WORLD_SURFACE_WG}.
-         */
-        boolean allowWater,
-        /** The least chunks to the start of a different Steadings landmark. */
-        int minDistance,
         Map<String, ResidentEntity> residents,
         /** Loot table ids by the name of the containers that get them. */
         Map<String, String> loot,
-        Optional<ExclusionZoneEntity> exclusionZone,
         /** What it does about what happens to it. */
         ReactionsEntity reactions,
         /** How its anchor looks and behaves. */
@@ -54,53 +40,10 @@ public record LandmarkEntity(
         loot = Map.copyOf(loot);
     }
 
-    /** This landmark without its exclusion zone. */
-    public LandmarkEntity withoutExclusionZone() {
-        return new LandmarkEntity(
-                id,
-                enabled,
-                variants,
-                biomes,
-                spacing,
-                separation,
-                salt,
-                frequency,
-                terrainAdaptation,
-                heightmap,
-                yOffset,
-                maxHeightDifference,
-                allowWater,
-                minDistance,
-                residents,
-                loot,
-                Optional.empty(),
-                reactions,
-                anchor,
-                building);
-    }
-
     /** This landmark with other anchor settings. */
     public LandmarkEntity withAnchor(AnchorSettingsEntity changed) {
         return new LandmarkEntity(
-                id,
-                enabled,
-                variants,
-                biomes,
-                spacing,
-                separation,
-                salt,
-                frequency,
-                terrainAdaptation,
-                heightmap,
-                yOffset,
-                maxHeightDifference,
-                allowWater,
-                minDistance,
-                residents,
-                loot,
-                exclusionZone,
-                reactions,
-                changed,
-                building);
+                id, enabled, variants, biomes, spacing, placeOn, terrain, yOffset, residents, loot,
+                reactions, changed, building);
     }
 }

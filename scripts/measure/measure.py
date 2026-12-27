@@ -105,18 +105,16 @@ def configure(scenario, folder):
     if scenario.startswith("spacing"):
         spacing = int(scenario.removeprefix("spacing"))
         for i in range(6):
-            landmark(folder, f"d{i}", variants=two, spacing=spacing,
-                     separation=spacing // 4, minDistance=4)
+            landmark(folder, f"d{i}", variants=two, spacing=spacing)
     elif scenario.startswith("large"):
         spacing = int(scenario.removeprefix("large"))
-        flat = dict(minDistance=0, maxHeightDifference=-1, allowWater=True)
-        landmark(folder, "big", template="big.nbt", spacing=spacing, separation=spacing // 4, **flat)
-        landmark(folder, "small", template="red.nbt", spacing=8, separation=2, **flat)
+        flat = dict(placeOn="water", terrain="smooth")
+        landmark(folder, "big", template="big.nbt", spacing=spacing, **flat)
+        landmark(folder, "small", template="red.nbt", spacing=8, **flat)
     elif scenario.endswith("many"):
         for i in range(50):
             spacing = 10 if i % 2 == 0 else 16
-            landmark(folder, f"m{i:02}", variants=two, spacing=spacing,
-                     separation=spacing // 4, minDistance=1)
+            landmark(folder, f"m{i:02}", variants=two, spacing=spacing)
     if scenario.startswith("locate"):
         shutil.copytree(ROOT / "examples" / "outpost", folder, dirs_exist_ok=True)
 
@@ -254,6 +252,12 @@ def main():
     for name, value in machine.items():
         print(f"{name}: {value}", flush=True)
     commits = {name: git("rev-parse", commit) for name, commit in sides.items()}
+    # The landmark files written here are in the format that has "placeOn".
+    old = [name for name, commit in commits.items()
+           if '"placeOn"' not in git(
+               "show", f"{commit}:src/main/java/com/steadings/core/constants/Constants.java")]
+    if old:
+        sys.exit(f"Too old to compare: {', '.join(old)} cannot read the landmark files this writes")
     work = Path(tempfile.mkdtemp(prefix="steadings-measure-"))
     sources, results = {}, {}
     arguments.out.parent.mkdir(parents=True, exist_ok=True)

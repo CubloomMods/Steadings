@@ -28,7 +28,7 @@ STARTS = [(0, 0), (20000, 0), (0, 20000)]
 LANDMARKS = [
     ("small", 9, {"biomes": ["#minecraft:is_forest", "minecraft:plains"]}),
     ("big", 96, {"biomes": ["#minecraft:is_forest", "minecraft:plains"]}),
-    ("rare", 96, {"biomes": ["minecraft:plains"], "maxHeightDifference": 4}),
+    ("rare", 96, {"biomes": ["minecraft:flower_forest"]}),
 ]
 
 

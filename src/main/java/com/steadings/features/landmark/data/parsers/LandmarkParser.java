@@ -1,23 +1,17 @@
 package com.steadings.features.landmark.data.parsers;
 
-import static com.steadings.core.constants.Constants.Generation.LAKE_MARGIN;
-import static com.steadings.core.constants.Constants.Generation.MAX_LAKE_MARGIN;
-import static com.steadings.core.constants.Constants.Landmark.ANY_TERRAIN;
+import static com.steadings.core.constants.Constants.Generation.MAX_CLEAR_ABOVE;
+import static com.steadings.core.constants.Constants.Generation.MAX_CLEAR_BELOW;
+import static com.steadings.core.constants.Constants.Generation.MAX_CLEAR_SIDES;
 import static com.steadings.core.constants.Constants.Landmark.AT_FIELDS;
-import static com.steadings.core.constants.Constants.Landmark.DEFAULT_MAX_HEIGHT_DIFFERENCE;
-import static com.steadings.core.constants.Constants.Landmark.DEFAULT_MIN_DISTANCE;
-import static com.steadings.core.constants.Constants.Landmark.DEFAULT_SEPARATION;
+import static com.steadings.core.constants.Constants.Landmark.CLEAR_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.DEFAULT_SPACING;
 import static com.steadings.core.constants.Constants.Landmark.DOT_SEGMENT;
-import static com.steadings.core.constants.Constants.Landmark.EXCLUSION_ZONE_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.FLEE_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_ID;
 import static com.steadings.core.constants.Constants.Landmark.LOOT_FIELDS;
-import static com.steadings.core.constants.Constants.Landmark.MAX_EXCLUSION_CHUNKS;
-import static com.steadings.core.constants.Constants.Landmark.MAX_HEIGHT_DIFFERENCE;
 import static com.steadings.core.constants.Constants.Landmark.MAX_HOME_RADIUS;
-import static com.steadings.core.constants.Constants.Landmark.MAX_MIN_DISTANCE;
 import static com.steadings.core.constants.Constants.Landmark.MAX_RESPAWN_SECONDS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_SPACING;
 import static com.steadings.core.constants.Constants.Landmark.MAX_WEIGHT;
@@ -40,9 +34,9 @@ import com.google.gson.JsonPrimitive;
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
+import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
-import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.core.errors.exceptions.FailureException;
 import com.steadings.core.errors.failures.Failure;
 import com.steadings.core.errors.failures.InvalidFailure;
@@ -50,8 +44,9 @@ import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
-import com.steadings.features.landmark.domain.entities.ExclusionZoneEntity;
+import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
+import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
 import com.steadings.features.landmark.domain.entities.VariantEntity;
 import com.steadings.features.loot.domain.calculators.LootNameCalculator;
@@ -108,17 +103,7 @@ public final class LandmarkParser {
         try {
             unknownFields("", root, LANDMARK_FIELDS, problems);
             int spacing = integer(root, "spacing", DEFAULT_SPACING, 1, MAX_SPACING);
-            int separation = integer(root, "separation", DEFAULT_SEPARATION, 0, MAX_SPACING);
-            if (separation >= spacing) {
-                throw FailureException.invalid(
-                        "\"separation\" ("
-                                + separation
-                                + ") must be smaller than \"spacing\" ("
-                                + spacing
-                                + ")");
-            }
-            SurfaceHeightmap heightmap =
-                    option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG);
+            PlaceOnEntity placeOn = placeOn(root);
             Map<String, ResidentEntity> residents = residents(root, problems);
             Map<String, String> loot = loot(root, problems);
             LandmarkEntity landmark =
@@ -128,29 +113,23 @@ public final class LandmarkParser {
                             variants(root, residents.keySet(), loot.keySet(), problems),
                             biomes(root),
                             spacing,
-                            separation,
-                            integer(
+                            placeOn,
+                            option(
                                     root,
-                                    "salt",
-                                    id.hashCode() & Integer.MAX_VALUE,
-                                    0,
-                                    Integer.MAX_VALUE),
-                            frequency(root),
-                            option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN),
-                            heightmap,
+                                    "terrain",
+                                    // Blending under a dock or a ship would raise an island.
+                                    placeOn.surface() == PlaceOn.WATER
+                                            ? TerrainShaping.NONE
+                                            : TerrainShaping.SMOOTH),
                             integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET),
-                            maxHeightDifference(root, heightmap, problems),
-                            allowWater(root, heightmap, problems),
-                            integer(root, "minDistance", DEFAULT_MIN_DISTANCE, 0, MAX_MIN_DISTANCE),
                             residents,
                             loot,
-                            exclusionZone(root, problems),
                             reactions(root, residents.keySet(), problems),
                             anchor(root, problems),
                             new BuildingEntity(
                                     option(root, "rotation", BuildingRotation.RANDOM),
                                     option(root, "step", DecorationStep.SURFACE_STRUCTURES),
-                                    integer(root, "lakeMargin", LAKE_MARGIN, -1, MAX_LAKE_MARGIN)));
+                                    clear(root, problems)));
             return new ParsedLandmarkDto(Optional.of(landmark), problems, Optional.empty());
         } catch (IllegalArgumentException invalid) {
             Failure failure = FailureException.of(invalid);
@@ -192,17 +171,6 @@ public final class LandmarkParser {
         } catch (ArithmeticException notWhole) {
             throw FailureException.invalid(message);
         }
-    }
-
-    /** Reads {@code frequency}, a number from 0 to 1. */
-    private static float frequency(JsonObject root) {
-        JsonElement value = root.get("frequency");
-        if (value == null) return 1.0F;
-        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
-            float number = value.getAsFloat();
-            if (number >= 0.0F && number <= 1.0F) return number;
-        }
-        throw FailureException.invalid("\"frequency\" must be a number from 0 to 1");
     }
 
     /** A field that must name one of an enum's values, in lower case. */
@@ -439,34 +407,35 @@ public final class LandmarkParser {
         return text.get();
     }
 
-    /** The height difference allowed, which does not apply without a surface heightmap. */
-    private static int maxHeightDifference(
-            JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
-        int difference =
-                integer(
-                        root,
-                        "maxHeightDifference",
-                        DEFAULT_MAX_HEIGHT_DIFFERENCE,
-                        ANY_TERRAIN,
-                        MAX_HEIGHT_DIFFERENCE);
-        if (heightmap != SurfaceHeightmap.NONE) return difference;
-        if (root.has("maxHeightDifference")) {
-            problems.add(
-                    "\"maxHeightDifference\" is ignored: with \"heightmap\": \"none\" the height does not follow the ground");
-        }
-        return ANY_TERRAIN;
+    /** Reads the optional {@code clear}: how far to empty above, below and around. */
+    private static ClearEntity clear(JsonObject root, List<String> problems) {
+        JsonElement value = root.get("clear");
+        if (value == null) return ClearEntity.NONE;
+        if (!value.isJsonObject())
+            throw FailureException.invalid(
+                    "\"clear\" must be {\"above\": blocks, \"below\": blocks, \"sides\": blocks}");
+        JsonObject clear = value.getAsJsonObject();
+        unknownFields("clear: ", clear, CLEAR_FIELDS, problems);
+        return new ClearEntity(
+                integer(clear, "above", 0, 0, MAX_CLEAR_ABOVE),
+                integer(clear, "below", 0, 0, MAX_CLEAR_BELOW),
+                integer(clear, "sides", 0, 0, MAX_CLEAR_SIDES));
     }
 
-    /** Whether water is allowed, which only applies with the surface heightmap. */
-    private static boolean allowWater(
-            JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
-        boolean allowed = bool(root, "allowWater", false);
-        if (heightmap == SurfaceHeightmap.WORLD_SURFACE_WG) return allowed;
-        if (root.has("allowWater")) {
-            problems.add(
-                    "\"allowWater\" is ignored: it only applies with \"heightmap\": \"world_surface_wg\"");
+    /** Reads {@code placeOn}: a surface by name, or a height. */
+    private static PlaceOnEntity placeOn(JsonObject root) {
+        JsonElement value = root.get("placeOn");
+        if (value == null) return PlaceOnEntity.GROUND;
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+            return PlaceOnEntity.fixed(integer(root, "placeOn", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET));
+        for (PlaceOn surface : PlaceOn.values()) {
+            if (surface != PlaceOn.FIXED
+                    && isString(value)
+                    && value.getAsString().equals(surface.name().toLowerCase(Locale.ROOT)))
+                return PlaceOnEntity.of(surface);
         }
-        return true;
+        throw FailureException.invalid(
+                "\"placeOn\" must be ground, water, sea_floor or a height as a whole number");
     }
 
     /** Reads {@code biomes}: at least one biome id or tag. */
@@ -489,31 +458,6 @@ public final class LandmarkParser {
             biomes.add(biome);
         }
         return biomes;
-    }
-
-    /** Reads the optional exclusion zone. */
-    private static Optional<ExclusionZoneEntity> exclusionZone(
-            JsonObject root, List<String> problems) {
-        JsonElement value = root.get("exclusionZone");
-        if (value == null) return Optional.empty();
-        String message =
-                "\"exclusionZone\" must be {\"otherSet\": \"minecraft:villages\", \"chunkCount\": 1 to "
-                        + MAX_EXCLUSION_CHUNKS
-                        + "}";
-        if (!value.isJsonObject()) throw FailureException.invalid(message);
-        JsonObject zone = value.getAsJsonObject();
-        unknownFields("exclusionZone: ", zone, EXCLUSION_ZONE_FIELDS, problems);
-        JsonElement otherSet = zone.get("otherSet");
-        if (otherSet == null
-                || !isString(otherSet)
-                || !RESOURCE_ID.matcher(otherSet.getAsString()).matches()
-                || !zone.has("chunkCount")) {
-            throw FailureException.invalid(message);
-        }
-        return Optional.of(
-                new ExclusionZoneEntity(
-                        otherSet.getAsString(),
-                        integer(zone, "chunkCount", 0, 1, MAX_EXCLUSION_CHUNKS)));
     }
 
     /** Reads the reaction rules, which may name only the landmark's own slots. */

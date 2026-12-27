@@ -9,15 +9,23 @@
 - `"block": "keep"` makes a block already in the building the anchor.
 - `template` can name a building shipped by an installed mod or datapack, without copying it.
 - `/steadings info` and `check` name the template a landmark uses.
+- `clear` empties blocks above, below and around a building, so no hill hangs over it.
+- Gaps under a building are filled with the ground below them.
+- `/steadings timing` says how long a landmark's spots take to check and why they are refused.
 - `/steadings position` gives a block's position in a landmark, ready for the landmark file.
-- `rotation`, `step` and `lakeMargin` settings for a landmark's building.
+- `rotation` and `step` settings for a landmark's building.
 - Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
 - Reaction limits for where reinforcements appear, how many live and the standing range.
 - Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
 
 ### Changed
+- `spacing` is now the least distance between copies, `16` chunks by default, and the only rarity setting.
+- Different landmarks are only kept from overlapping.
+- `placeOn` and `terrain` replace `heightmap`, `allowWater`, `terrainAdaptation` and `maxHeightDifference`.
+- A building stands at the middle height of its middle and corners, and refuses drops over 24 blocks.
+- Ponds, rivers and one ocean corner no longer refuse a building on the ground.
 - A player's `/steadings locate` searches over several ticks and returns `1`, not the distance.
-- Searching for landmarks limited to few biomes is faster; they generate in the same places.
+- Searching for landmarks limited to few biomes is faster.
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
 - `loot` entries give a `table` and container positions; renamed chests no longer count.
 - The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
@@ -29,6 +37,9 @@
 - A lake next to a landmark is refused across a chunk edge too.
 - One unreadable saved landmark no longer loses the state of the others.
 - A landmark or loot table that fails to load no longer crashes the server.
+
+### Removed
+- `separation`, `frequency`, `minDistance`, `exclusionZone` and `salt` settings.
 
 ## 0.3.0 - 2026-12-25
 

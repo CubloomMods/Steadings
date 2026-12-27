@@ -8,6 +8,7 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 | `/steadings list` | Which landmarks this world loaded, and how many of each are standing or destroyed. |
 | `/steadings info` | The nearest known landmark: position, template, your standing and every resident slot. |
 | `/steadings check <landmark>` | The template the chunk you are in would get, and why it would or would not generate there. |
+| `/steadings timing <landmark>` | How long 64 possible spots around you take to check, how many suit and why the rest are refused. The server waits for it. |
 | `/steadings locate <landmark>` | Where the nearest landmark that has not been destroyed is. |
 
 - Nothing is placed or changed. `locate` also saves its result as [command data](#reading-what-locate-found).
@@ -72,8 +73,8 @@ A dedicated server started with `-Dsteadings.validate=true` validates the files 
 ## When a landmark does not show up
 Stand where you expected it and run `/steadings check <landmark>`. It answers two things:
 
-- **Spacing:** whether this chunk is one the landmark is tried in (`spacing`, `frequency`, `exclusionZone`).
-- **Ground:** the first rule that keeps it out: biome, water, terrain, world height or `minDistance`.
+- **Spacing:** whether this chunk is one the landmark is tried in (`spacing`).
+- **Ground:** the first rule that keeps it out: biome, water, uneven ground, world height or an overlapping building.
 
 To see one in a new place, use `/steadings locate`. Minecraft's `/place structure` builds the template but does not make it a landmark: it has no residents and is not tracked.
 

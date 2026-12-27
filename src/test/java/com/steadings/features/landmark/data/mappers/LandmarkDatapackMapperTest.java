@@ -1,6 +1,5 @@
 package com.steadings.features.landmark.data.mappers;
 
-import static com.steadings.core.constants.Constants.Landmark.ANY_TERRAIN;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,17 +8,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.CombatMode;
+import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
-import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.data.parsers.LandmarkParser;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
-import com.steadings.features.landmark.domain.entities.ExclusionZoneEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
 import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
+import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
 import com.steadings.features.landmark.domain.entities.VariantEntity;
 import com.steadings.features.resident.domain.entities.MannerEntity;
@@ -36,7 +35,7 @@ import org.junit.jupiter.api.Test;
 
 class LandmarkDatapackMapperTest {
     private static Map<String, byte[]> files(
-            SurfaceHeightmap heightmap, Map<String, ResidentEntity> residents) {
+            PlaceOn surface, Map<String, ResidentEntity> residents) {
         LandmarkEntity landmark =
                 new LandmarkEntity(
                         "hut",
@@ -46,18 +45,11 @@ class LandmarkDatapackMapperTest {
                                 new VariantEntity("any.nbt", 3, PositionsEntity.NONE)),
                         List.of("minecraft:plains", "#minecraft:is_forest"),
                         20,
-                        4,
-                        7,
-                        0.5F,
-                        TerrainAdaptation.NONE,
-                        heightmap,
+                        place(surface),
+                        TerrainShaping.NONE,
                         3,
-                        6,
-                        false,
-                        5,
                         residents,
                         Map.of(),
-                        Optional.empty(),
                         com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                         AnchorSettingsEntity.NONE,
                         BuildingEntity.DEFAULT);
@@ -75,6 +67,10 @@ class LandmarkDatapackMapperTest {
                                         Map.of())),
                         Map.of(),
                         List.of()));
+    }
+
+    private static PlaceOnEntity place(PlaceOn surface) {
+        return surface == PlaceOn.FIXED ? PlaceOnEntity.fixed(40) : PlaceOnEntity.of(surface);
     }
 
     private static JsonObject json(Map<String, byte[]> files, String path) {
@@ -116,14 +112,17 @@ class LandmarkDatapackMapperTest {
         }
 
         @Test
-        void filesWritesTheStepAndTheLakeMargin() {
-            var structure = structureOf("\"step\": \"top_layer_modification\", \"lakeMargin\": 0");
+        void filesWritesTheStep() {
+            var structure = structureOf("\"step\": \"top_layer_modification\"");
 
             assertEquals("top_layer_modification", structure.get("step").getAsString());
-            assertEquals(0, structure.get("lake_margin").getAsInt());
         }
 
         private JsonObject structureOf(String fields) {
+            return filesOf(fields, "worldgen/structure/hut.json");
+        }
+
+        private JsonObject filesOf(String fields, String file) {
             var landmark =
                     new LandmarkParser(snbt -> Set.of())
                             .parse(
@@ -142,7 +141,7 @@ class LandmarkDatapackMapperTest {
                                     List.of(new LoadedLandmarkEntity(landmark, Map.of(), Map.of())),
                                     Map.of(),
                                     List.of())),
-                    "worldgen/structure/hut.json");
+                    file);
         }
 
         @Test
@@ -204,7 +203,7 @@ class LandmarkDatapackMapperTest {
 
         @Test
         void filesTurnsALandmarkIntoADatapack() {
-            Map<String, byte[]> files = files(SurfaceHeightmap.WORLD_SURFACE_WG, Map.of());
+            Map<String, byte[]> files = files(PlaceOn.GROUND, Map.of());
 
             assertEquals(
                     Set.of(
@@ -223,25 +222,73 @@ class LandmarkDatapackMapperTest {
             assertEquals(
                     "[{\"template\":\"steadings:hut/any\",\"weight\":3},{\"template\":\"steadings:hut/old/ruin\",\"weight\":1}]",
                     structure.getAsJsonArray("variants").toString());
-            assertEquals("WORLD_SURFACE_WG", structure.get("heightmap").getAsString());
+            assertEquals("ground", structure.get("place_on").getAsString());
+            assertFalse(structure.has("height"));
             assertEquals(3, structure.get("y_offset").getAsInt());
-            assertEquals(6, structure.get("max_height_difference").getAsInt());
-            assertFalse(structure.get("allow_water").getAsBoolean());
-            assertEquals(5, structure.get("min_distance").getAsInt());
             JsonObject placement =
                     json(files, "worldgen/structure_set/hut.json").getAsJsonObject("placement");
-            assertEquals(20, placement.get("spacing").getAsInt());
-            assertEquals(4, placement.get("separation").getAsInt());
-            assertEquals(7, placement.get("salt").getAsInt());
-            assertEquals(0.5F, placement.get("frequency").getAsFloat());
+            // A square of 30 chunks, its spot at least 20 from the next square's.
+            assertEquals(30, placement.get("spacing").getAsInt());
+            assertEquals(19, placement.get("separation").getAsInt());
+            assertEquals("hut".hashCode() & Integer.MAX_VALUE, placement.get("salt").getAsInt());
+            assertFalse(placement.has("frequency"));
+        }
+
+        @Test
+        void filesKeepsAGridWiderThanItsSeparationAtTheSmallestSpacing() {
+            JsonObject placement =
+                    filesOf("\"spacing\": 1", "worldgen/structure_set/hut.json")
+                            .getAsJsonObject("placement");
+
+            assertEquals(1, placement.get("spacing").getAsInt());
+            assertEquals(0, placement.get("separation").getAsInt());
+        }
+
+        @Test
+        void filesRoundsTheGridDownForAnOddSpacingAndStaysInsideMinecraftsLimit() {
+            Map.of(3, 4, 2730, 4095)
+                    .forEach((spacing, grid) -> {
+                        JsonObject placement =
+                                filesOf(
+                                                "\"spacing\": " + spacing,
+                                                "worldgen/structure_set/hut.json")
+                                        .getAsJsonObject("placement");
+
+                        assertEquals(grid, placement.get("spacing").getAsInt());
+                        assertEquals(spacing - 1, placement.get("separation").getAsInt());
+                    });
+        }
+
+        @Test
+        void filesNamesTheSurfaceAndLeavesTheGroundUnderADockAlone() {
+            Map.of("water", "none", "sea_floor", "beard_thin")
+                    .forEach((surface, adaptation) -> {
+                        JsonObject structure =
+                                filesOf(
+                                        "\"placeOn\": \"" + surface + "\"",
+                                        "worldgen/structure/hut.json");
+
+                        assertEquals(surface, structure.get("place_on").getAsString());
+                        assertEquals(adaptation, structure.get("terrain_adaptation").getAsString());
+                    });
+        }
+
+        @Test
+        void filesWritesWhatIsClearedOnlyWhenSomethingIsAsked() {
+            assertEquals(
+                    "{\"above\":30,\"below\":0,\"sides\":4}",
+                    filesOf(
+                                    "\"clear\": {\"above\": 30, \"sides\": 4}",
+                                    "worldgen/structure/hut.json")
+                            .get("clear")
+                            .toString());
+            assertFalse(filesOf("\"clear\": {}", "worldgen/structure/hut.json").has("clear"));
         }
 
         @Test
         void filesMakesEveryBiomeEntryOptional() {
             var values =
-                    json(
-                                    files(SurfaceHeightmap.NONE, Map.of()),
-                                    "tags/worldgen/biome/landmark/hut.json")
+                    json(files(PlaceOn.FIXED, Map.of()), "tags/worldgen/biome/landmark/hut.json")
                             .getAsJsonArray("values");
 
             assertEquals(2, values.size());
@@ -250,17 +297,28 @@ class LandmarkDatapackMapperTest {
         }
 
         @Test
-        void filesMakesTheHeightAbsoluteWithoutAHeightmap() {
-            assertFalse(
-                    json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json")
-                            .has("heightmap"));
+        void filesWritesTheHeightOnlyForAFixedOne() {
+            JsonObject structure =
+                    json(files(PlaceOn.FIXED, Map.of()), "worldgen/structure/hut.json");
+
+            assertEquals("fixed", structure.get("place_on").getAsString());
+            assertEquals(40, structure.get("height").getAsInt());
+        }
+
+        @Test
+        void filesWritesSmoothTerrainAsMinecraftsThinBeard() {
+            assertEquals(
+                    "beard_thin",
+                    filesOf("\"spacing\": 8", "worldgen/structure/hut.json")
+                            .get("terrain_adaptation")
+                            .getAsString());
         }
 
         @Test
         void filesPutsTheResidentsWithTheStructure() {
             var files =
                     files(
-                            SurfaceHeightmap.NONE,
+                            PlaceOn.FIXED,
                             Map.of(
                                     "a",
                                     new ResidentEntity(
@@ -322,18 +380,11 @@ class LandmarkDatapackMapperTest {
                             List.of(new VariantEntity("any.nbt", 1, PositionsEntity.NONE)),
                             List.of("minecraft:plains"),
                             20,
-                            4,
-                            1,
-                            1.0F,
-                            TerrainAdaptation.BEARD_BOX,
-                            SurfaceHeightmap.OCEAN_FLOOR_WG,
+                            PlaceOnEntity.of(PlaceOn.SEA_FLOOR),
+                            TerrainShaping.SMOOTH,
                             0,
-                            10,
-                            true,
-                            4,
                             Map.of(),
                             Map.of(),
-                            Optional.empty(),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
                             BuildingEntity.DEFAULT);
@@ -344,18 +395,11 @@ class LandmarkDatapackMapperTest {
                             List.of(new VariantEntity("any.nbt", 1, PositionsEntity.NONE)),
                             List.of("minecraft:desert"),
                             30,
-                            4,
-                            2,
-                            1.0F,
-                            TerrainAdaptation.BURY,
-                            SurfaceHeightmap.NONE,
-                            0,
-                            ANY_TERRAIN,
-                            true,
+                            PlaceOnEntity.fixed(40),
+                            TerrainShaping.BURY,
                             0,
                             Map.of(),
                             Map.of(),
-                            Optional.of(new ExclusionZoneEntity("minecraft:villages", 6)),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
                             BuildingEntity.DEFAULT);
@@ -378,7 +422,7 @@ class LandmarkDatapackMapperTest {
 
             assertEquals(8, files.size());
             assertEquals(
-                    "beard_box",
+                    "beard_thin",
                     json(files, "worldgen/structure/a.json")
                             .get("terrain_adaptation")
                             .getAsString());
@@ -388,16 +432,6 @@ class LandmarkDatapackMapperTest {
                             .get("terrain_adaptation")
                             .getAsString());
             assertArrayEquals(new byte[] {2}, files.get("structure/b/any.nbt"));
-            assertFalse(
-                    json(files, "worldgen/structure_set/a.json")
-                            .getAsJsonObject("placement")
-                            .has("exclusion_zone"));
-            JsonObject zone =
-                    json(files, "worldgen/structure_set/b.json")
-                            .getAsJsonObject("placement")
-                            .getAsJsonObject("exclusion_zone");
-            assertEquals("minecraft:villages", zone.get("other_set").getAsString());
-            assertEquals(6, zone.get("chunk_count").getAsInt());
         }
 
         @Test
@@ -409,14 +443,8 @@ class LandmarkDatapackMapperTest {
                             List.of(new VariantEntity("any.nbt", 1, PositionsEntity.NONE)),
                             List.of("minecraft:plains"),
                             20,
-                            4,
-                            1,
-                            1.0F,
-                            TerrainAdaptation.NONE,
-                            SurfaceHeightmap.NONE,
-                            0,
-                            ANY_TERRAIN,
-                            true,
+                            PlaceOnEntity.fixed(40),
+                            TerrainShaping.NONE,
                             0,
                             Map.of(),
                             Map.of(
@@ -424,7 +452,6 @@ class LandmarkDatapackMapperTest {
                                     "minecraft:chests/simple_dungeon",
                                     "supplies",
                                     "steadings:camp/supplies"),
-                            Optional.empty(),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
                             BuildingEntity.DEFAULT);
@@ -445,7 +472,7 @@ class LandmarkDatapackMapperTest {
                     "{\"supplies\":\"steadings:camp/supplies\",\"treasure\":\"minecraft:chests/simple_dungeon\"}",
                     json(files, "worldgen/structure/a.json").getAsJsonObject("loot").toString());
             assertFalse(
-                    json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json")
+                    json(files(PlaceOn.FIXED, Map.of()), "worldgen/structure/hut.json")
                             .has("loot"));
         }
 
@@ -473,7 +500,7 @@ class LandmarkDatapackMapperTest {
         @Test
         void filesAddsReactionsOnlyWhenThereAreSome() {
             assertFalse(
-                    json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json")
+                    json(files(PlaceOn.FIXED, Map.of()), "worldgen/structure/hut.json")
                             .has("reactions"));
 
             var reactions =
@@ -489,18 +516,11 @@ class LandmarkDatapackMapperTest {
                             List.of(new VariantEntity("any.nbt", 1, PositionsEntity.NONE)),
                             List.of("minecraft:plains"),
                             20,
-                            4,
-                            7,
-                            1.0F,
-                            TerrainAdaptation.NONE,
-                            SurfaceHeightmap.NONE,
-                            0,
-                            -1,
-                            true,
+                            PlaceOnEntity.fixed(40),
+                            TerrainShaping.NONE,
                             0,
                             Map.of(),
                             Map.of(),
-                            Optional.empty(),
                             reactions,
                             AnchorSettingsEntity.NONE,
                             BuildingEntity.DEFAULT);
@@ -524,7 +544,7 @@ class LandmarkDatapackMapperTest {
         @Test
         void filesAddsAnchorSettingsOnlyWhenThereAreSome() {
             assertFalse(
-                    json(files(SurfaceHeightmap.NONE, Map.of()), "worldgen/structure/hut.json")
+                    json(files(PlaceOn.FIXED, Map.of()), "worldgen/structure/hut.json")
                             .has("anchor"));
 
             AnchorSettingsEntity anchor =
@@ -539,18 +559,11 @@ class LandmarkDatapackMapperTest {
                             List.of(new VariantEntity("any.nbt", 1, PositionsEntity.NONE)),
                             List.of("minecraft:plains"),
                             20,
-                            4,
-                            7,
-                            1.0F,
-                            TerrainAdaptation.NONE,
-                            SurfaceHeightmap.NONE,
-                            0,
-                            -1,
-                            true,
+                            PlaceOnEntity.fixed(40),
+                            TerrainShaping.NONE,
                             0,
                             Map.of(),
                             Map.of(),
-                            Optional.empty(),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             anchor,
                             BuildingEntity.DEFAULT);

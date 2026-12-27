@@ -1,18 +1,22 @@
 package com.steadings.features.landmark.game.structures;
 
-import static com.steadings.core.constants.Constants.Generation.LAKE_MARGIN;
+import static com.steadings.core.constants.Constants.Generation.MAX_DROP;
 import static com.steadings.core.constants.Constants.Generation.MAX_KNOWN_HEIGHTS;
+import static com.steadings.core.constants.Constants.Generation.OCEAN_CORNERS_REFUSED;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.steadings.core.constants.Enums.GenerationRefusal;
+import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.features.landmark.LandmarkSlice;
 import com.steadings.features.landmark.data.models.BuildingVariantModel;
+import com.steadings.features.landmark.data.models.ClearModel;
 import com.steadings.features.landmark.domain.caches.HeightCache;
 import com.steadings.features.landmark.domain.calculators.PlacementCalculator;
 import com.steadings.features.landmark.domain.calculators.SpacingCalculator;
 import com.steadings.features.landmark.domain.entities.CandidateEntity;
+import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.FootprintEntity;
 import com.steadings.features.landmark.domain.entities.SpanEntity;
 import com.steadings.features.landmark.game.dtos.BuildingDrawDto;
@@ -20,32 +24,46 @@ import com.steadings.features.landmark.game.dtos.GenerationAttemptDto;
 import com.steadings.features.landmark.game.dtos.RefusedGenerationDto;
 import com.steadings.features.landmark.game.dtos.SiteGenerationDto;
 import com.steadings.features.landmark.game.elements.ResidentElement;
+import com.steadings.features.landmark.game.services.ClearingService;
+import com.steadings.features.landmark.game.services.FoundationService;
 import com.steadings.features.resident.data.mappers.ResidentMapper;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.WeakHashMap;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
@@ -74,24 +92,27 @@ public final class LandmarkStructure extends Structure {
                                     Codec.unboundedMap(Codec.STRING, ResidentMapper.CODEC)
                                             .fieldOf("residents")
                                             .forGetter(structure -> structure.residents),
-                                    Heightmap.Types.CODEC
-                                            .optionalFieldOf("heightmap")
-                                            .forGetter(structure -> structure.heightmap),
+                                    Codec.STRING
+                                            .xmap(
+                                                    name ->
+                                                            PlaceOn.valueOf(
+                                                                    name.toUpperCase(Locale.ROOT)),
+                                                    surface ->
+                                                            surface.name().toLowerCase(Locale.ROOT))
+                                            .fieldOf("place_on")
+                                            .forGetter(structure -> structure.placeOn),
+                                    Codec.INT
+                                            .optionalFieldOf("height", 0)
+                                            .forGetter(structure -> structure.height),
                                     Codec.INT
                                             .fieldOf("y_offset")
                                             .forGetter(structure -> structure.yOffset),
-                                    Codec.INT
-                                            .fieldOf("max_height_difference")
-                                            .forGetter(structure -> structure.maxHeightDifference),
-                                    Codec.BOOL
-                                            .fieldOf("allow_water")
-                                            .forGetter(structure -> structure.allowWater),
-                                    ExtraCodecs.NON_NEGATIVE_INT
-                                            .fieldOf("min_distance")
-                                            .forGetter(structure -> structure.minDistance),
                                     Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
                                             .optionalFieldOf("loot", Map.of())
                                             .forGetter(structure -> structure.loot),
+                                    ClearModel.CODEC
+                                            .optionalFieldOf("clear", ClearEntity.NONE)
+                                            .forGetter(structure -> structure.clear),
                                     Codec.STRING
                                             .optionalFieldOf("reactions", "")
                                             .forGetter(structure -> structure.reactions),
@@ -100,10 +121,7 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.anchor),
                                     Codec.intRange(0, 3)
                                             .optionalFieldOf("quarter_turns")
-                                            .forGetter(structure -> structure.quarterTurns),
-                                    Codec.INT
-                                            .optionalFieldOf("lake_margin", LAKE_MARGIN)
-                                            .forGetter(structure -> structure.lakeMargin))
+                                            .forGetter(structure -> structure.quarterTurns))
                             .apply(i, LandmarkStructure::new));
 
     /** The buildings it can generate as. */
@@ -112,23 +130,20 @@ public final class LandmarkStructure extends Structure {
     /** Who lives there, by slot name. */
     private final Map<String, ResidentEntity> residents;
 
-    /** The surface it stands on, when it follows one. */
-    private final Optional<Heightmap.Types> heightmap;
+    /** What it stands on. */
+    private final PlaceOn placeOn;
+
+    /** Its height when it stands on no surface. */
+    private final int height;
 
     /** How far up or down it is moved from that surface. */
     private final int yOffset;
 
-    /** How uneven the ground under it may be. */
-    private final int maxHeightDifference;
-
-    /** Whether it may stand on water or lava. */
-    private final boolean allowWater;
-
-    /** The least chunks to a different landmark's start. */
-    private final int minDistance;
-
     /** The loot table of each named container. */
     private final Map<String, ResourceLocation> loot;
+
+    /** What is emptied around the building once placed. */
+    private final ClearEntity clear;
 
     /** The reaction rules as the text they are saved as. */
     private final String reactions;
@@ -139,9 +154,6 @@ public final class LandmarkStructure extends Structure {
     /** The one way it is turned, or empty when drawn for each place. */
     private final Optional<Integer> quarterTurns;
 
-    /** Blocks kept between it and lakes; below zero lakes are not kept off. */
-    private final int lakeMargin;
-
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
@@ -150,34 +162,25 @@ public final class LandmarkStructure extends Structure {
             StructureSettings settings,
             List<BuildingVariantModel> variants,
             Map<String, ResidentEntity> residents,
-            Optional<Heightmap.Types> heightmap,
+            PlaceOn placeOn,
+            int height,
             int yOffset,
-            int maxHeightDifference,
-            boolean allowWater,
-            int minDistance,
             Map<String, ResourceLocation> loot,
+            ClearEntity clear,
             String reactions,
             String anchor,
-            Optional<Integer> quarterTurns,
-            int lakeMargin) {
+            Optional<Integer> quarterTurns) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
-        this.heightmap = heightmap;
+        this.placeOn = placeOn;
+        this.height = height;
         this.yOffset = yOffset;
-        this.maxHeightDifference = maxHeightDifference;
-        this.allowWater = allowWater;
-        this.minDistance = minDistance;
         this.loot = Map.copyOf(loot);
+        this.clear = clear;
         this.reactions = reactions;
         this.anchor = anchor;
         this.quarterTurns = quarterTurns;
-        this.lakeMargin = lakeMargin;
-    }
-
-    /** Blocks kept between this landmark and lakes; below zero lakes are not kept off. */
-    public int lakeMargin() {
-        return lakeMargin;
     }
 
     /**
@@ -194,7 +197,7 @@ public final class LandmarkStructure extends Structure {
         Registry<Structure> structures =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE);
         String id = structures.getKey(this).toString();
-        return attempt(context, structures, id) instanceof SiteGenerationDto site
+        return attempt(context, structures, id, heights(context)) instanceof SiteGenerationDto site
                 ? Optional.of(
                         new GenerationStub(site.centre(), pieces -> pieces.addPiece(site.piece())))
                 : Optional.empty();
@@ -207,7 +210,24 @@ public final class LandmarkStructure extends Structure {
     public Optional<GenerationRefusal> refusal(GenerationContext context) {
         Registry<Structure> structures =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        return attempt(context, structures, structures.getKey(this).toString())
+        return attempt(context, structures, structures.getKey(this).toString(), heights(context))
+                        instanceof RefusedGenerationDto no
+                ? Optional.of(no.reason())
+                : Optional.empty();
+    }
+
+    /**
+     * The same answer with no height remembered from before, so that timing it measures the work a
+     * spot costs in unexplored land.
+     */
+    public Optional<GenerationRefusal> refusalFromNothing(GenerationContext context) {
+        Registry<Structure> structures =
+                context.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return attempt(
+                                context,
+                                structures,
+                                structures.getKey(this).toString(),
+                                new HeightCache<>(MAX_KNOWN_HEIGHTS))
                         instanceof RefusedGenerationDto no
                 ? Optional.of(no.reason())
                 : Optional.empty();
@@ -223,8 +243,10 @@ public final class LandmarkStructure extends Structure {
 
     /** The site, or the first rule that keeps it from being used, other landmarks included. */
     private GenerationAttemptDto attempt(
-            GenerationContext context, Registry<Structure> structures, String id) {
-        HeightCache<Heightmap.Types> heights = heights(context);
+            GenerationContext context,
+            Registry<Structure> structures,
+            String id,
+            HeightCache<Heightmap.Types> heights) {
         GenerationAttemptDto attempt = site(context, id, heights);
         if (attempt instanceof SiteGenerationDto site
                 && crowded(
@@ -242,6 +264,39 @@ public final class LandmarkStructure extends Structure {
     private static HeightCache<Heightmap.Types> heights(GenerationContext context) {
         return HEIGHTS.computeIfAbsent(
                 context.randomState(), state -> new HeightCache<>(MAX_KNOWN_HEIGHTS));
+    }
+
+    /**
+     * Once a chunk's part is placed: clears what the file asks around the building, sloping the
+     * ground beside it, and fills the gaps under one on ground or sea floor with blended terrain.
+     */
+    @Override
+    public void afterPlace(
+            WorldGenLevel level,
+            StructureManager structures,
+            ChunkGenerator generator,
+            RandomSource random,
+            BoundingBox writable,
+            ChunkPos chunk,
+            PiecesContainer pieces) {
+        List<BoundingBox> own =
+                pieces.pieces().stream().map(StructurePiece::getBoundingBox).toList();
+        if (!clear.equals(ClearEntity.NONE)) {
+            List<BoundingBox> others =
+                    structures
+                            .startsForStructure(
+                                    chunk, structure -> structure instanceof LandmarkStructure)
+                            .stream()
+                            .flatMap(start -> start.getPieces().stream())
+                            .map(StructurePiece::getBoundingBox)
+                            .filter(box -> !own.contains(box))
+                            .toList();
+            own.forEach(box -> ClearingService.clear(level, box, writable, clear, others));
+        }
+        // A gap asked for under the floor is not filled again.
+        if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN || clear.below() > 0) return;
+        if (placeOn != PlaceOn.GROUND && placeOn != PlaceOn.SEA_FLOOR) return;
+        own.forEach(box -> FoundationService.fill(level, box, writable));
     }
 
     @Override
@@ -269,14 +324,25 @@ public final class LandmarkStructure extends Structure {
         FootprintEntity footprint = draw.footprint();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();
-        // The height is slow to work out on unexplored ground, so a place that suits at none is
-        // refused first. A fixed height costs nothing.
-        if (heightmap.isPresent() && !anyHeightSuits(context, x, z)) {
+        Optional<Heightmap.Types> surface = surface();
+        // The height is slow to work out on unexplored ground, so what the biomes alone settle is
+        // asked first. A fixed height costs nothing.
+        if (surface.isPresent() && !anyHeightSuits(context, x, z)) {
             return new RefusedGenerationDto(GenerationRefusal.BIOME);
         }
-        // The template's bottom layer replaces the top block of the ground under the middle.
-        int bottom =
-                yOffset + heightmap.map(type -> ground(heights, context, type, x, z)).orElse(-1);
+        if (placeOn == PlaceOn.GROUND && atSea(context, footprint)) {
+            return new RefusedGenerationDto(GenerationRefusal.WATER);
+        }
+        // The template's bottom layer replaces the top block of the ground it stands at.
+        int bottom = yOffset + height - 1;
+        if (surface.isPresent()) {
+            OptionalInt floor =
+                    footprint.floor(
+                            placeOn == PlaceOn.WATER ? Integer.MAX_VALUE : MAX_DROP,
+                            (column, row) -> ground(heights, context, surface.get(), column, row));
+            if (floor.isEmpty()) return new RefusedGenerationDto(GenerationRefusal.TERRAIN);
+            bottom = yOffset + floor.getAsInt();
+        }
         if (bottom < context.heightAccessor().getMinBuildHeight()
                 || bottom + size.getY() > context.heightAccessor().getMaxBuildHeight()) {
             return new RefusedGenerationDto(GenerationRefusal.HEIGHT);
@@ -285,16 +351,9 @@ public final class LandmarkStructure extends Structure {
         if (!suits(context, x, QuartPos.fromBlock(bottom + 1), z)) {
             return new RefusedGenerationDto(GenerationRefusal.BIOME);
         }
-        if (maxHeightDifference >= 0
-                && heightmap.isPresent()
-                && !footprint.level(
-                        maxHeightDifference,
-                        (column, row) -> ground(heights, context, heightmap.get(), column, row))) {
-            return new RefusedGenerationDto(GenerationRefusal.TERRAIN);
-        }
         // The two heightmaps differ exactly where there is fluid above the ground.
-        if (!allowWater
-                && !footprint.dry(
+        if (placeOn == PlaceOn.GROUND
+                && !footprint.dryMiddle(
                         (column, row) ->
                                 ground(
                                         heights,
@@ -329,6 +388,35 @@ public final class LandmarkStructure extends Structure {
                         element.getBoundingBox(
                                 context.structureTemplateManager(), origin, rotation),
                         JigsawStructure.DEFAULT_LIQUID_SETTINGS));
+    }
+
+    /** The heightmap it takes its height from, or empty for a fixed height. */
+    private Optional<Heightmap.Types> surface() {
+        return switch (placeOn) {
+            case GROUND, WATER -> Optional.of(Heightmap.Types.WORLD_SURFACE_WG);
+            case SEA_FLOOR -> Optional.of(Heightmap.Types.OCEAN_FLOOR_WG);
+            case FIXED -> Optional.empty();
+        };
+    }
+
+    /**
+     * Whether too many corners lie in an ocean the landmark does not ask for, which the biomes say
+     * without a height being worked out.
+     */
+    private static boolean atSea(GenerationContext context, FootprintEntity footprint) {
+        int sea = QuartPos.fromBlock(context.chunkGenerator().getSeaLevel());
+        int corners =
+                footprint.corners((x, z) -> {
+                    Holder<Biome> biome =
+                            context.biomeSource()
+                                    .getNoiseBiome(
+                                            QuartPos.fromBlock(x),
+                                            sea,
+                                            QuartPos.fromBlock(z),
+                                            context.randomState().sampler());
+                    return biome.is(BiomeTags.IS_OCEAN) && !context.validBiome().test(biome);
+                });
+        return corners >= OCEAN_CORNERS_REFUSED;
     }
 
     /** Whether the biome at one height of a column, counted in quarts, is one of the landmark's. */
@@ -441,7 +529,6 @@ public final class LandmarkStructure extends Structure {
                 id,
                 chunk.x,
                 chunk.z,
-                minDistance,
                 PlacementCalculator.priority(context.seed(), id, chunk.x, chunk.z),
                 footprint(
                         chunk,
@@ -477,9 +564,7 @@ public final class LandmarkStructure extends Structure {
                                     heights);
                     return there instanceof SiteGenerationDto theirs
                             && SpacingCalculator.clashes(
-                                    self,
-                                    rival,
-                                    heightmap.isPresent() && heightmap.equals(other.heightmap),
+                                    surface().isPresent() && surface().equals(other.surface()),
                                     span(site),
                                     span(theirs));
                 });
@@ -508,11 +593,7 @@ public final class LandmarkStructure extends Structure {
                 .flatMap(other -> {
                     String id = structures.getKey(other).toString();
                     // Buildings centred on their chunks can meet only this many chunks apart.
-                    int reach = (self.footprint().longestSide() + other.longestSide(context)) / 32;
-                    // Copies of one landmark are kept apart by their structure set.
-                    if (!id.equals(self.landmark()))
-                        reach = Math.max(reach, Math.max(minDistance, other.minDistance) - 1);
-                    int within = reach;
+                    int within = (self.footprint().longestSide() + other.longestSide(context)) / 32;
                     return SpacingCalculator.cells(self.chunkX(), within, spread.spacing())
                             .boxed()
                             .flatMap(cellX ->
@@ -522,9 +603,6 @@ public final class LandmarkStructure extends Structure {
                                                             context.seed(),
                                                             cellX * spread.spacing(),
                                                             cellZ * spread.spacing())))
-                            .filter(chunk ->
-                                    spread.applyAdditionalChunkRestrictions(
-                                            chunk.x, chunk.z, context.seed()))
                             // Asked before the building is worked out, which a loser never needs.
                             .filter(chunk ->
                                     self.outrankedBy(

@@ -12,6 +12,7 @@ import com.steadings.features.resident.domain.entities.MannerEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.tools.domain.entities.TimedSpotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
 import java.util.Map;
@@ -225,9 +226,8 @@ class ToolReportFormatterTest {
             Map.of(
                             GenerationRefusal.HEIGHT, "yOffset",
                             GenerationRefusal.BIOME, "biomes",
-                            GenerationRefusal.TERRAIN, "maxHeightDifference",
-                            GenerationRefusal.WATER, "allowWater",
-                            GenerationRefusal.CROWDED, "minDistance")
+                            GenerationRefusal.TERRAIN, "placeOn",
+                            GenerationRefusal.WATER, "placeOn")
                     .forEach((reason, field) ->
                             assertTrue(
                                     ToolReportFormatter.explain(reason)
@@ -264,6 +264,51 @@ class ToolReportFormatterTest {
             assertEquals(
                     List.of("a", "... and 2 more"),
                     ToolReportFormatter.capped(List.of("a", "b", "c"), 1));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method timing() behaves correctly")
+    class Timing {
+        @Test
+        @DisplayName("timing() of no spots says none is offered")
+        void empty() {
+            assertEquals(
+                    List.of("No spot is offered around here."),
+                    ToolReportFormatter.timing(List.of()));
+        }
+
+        @Test
+        @DisplayName("timing() of several spots totals them and counts each refusal")
+        void totals() {
+            var spots =
+                    List.of(
+                            new TimedSpotEntity(1_000_000, Optional.of(GenerationRefusal.WATER)),
+                            new TimedSpotEntity(9_000_000, Optional.empty()),
+                            new TimedSpotEntity(2_000_000, Optional.of(GenerationRefusal.BIOME)),
+                            new TimedSpotEntity(4_000_000, Optional.of(GenerationRefusal.WATER)));
+
+            assertEquals(
+                    List.of(
+                            "4 spots checked, 1 would generate",
+                            "Time for a spot: median 3.0 ms, slowest 9.0 ms, all 16.0 ms",
+                            "Refused by biome: 1",
+                            "Refused by water: 2"),
+                    ToolReportFormatter.timing(spots));
+        }
+
+        @Test
+        @DisplayName("timing() of an odd count takes the middle time as the median")
+        void odd() {
+            var spots =
+                    List.of(
+                            new TimedSpotEntity(5_000_000, Optional.empty()),
+                            new TimedSpotEntity(1_000_000, Optional.empty()),
+                            new TimedSpotEntity(2_000_000, Optional.empty()));
+
+            assertEquals(
+                    "Time for a spot: median 2.0 ms, slowest 5.0 ms, all 8.0 ms",
+                    ToolReportFormatter.timing(spots).get(1));
         }
     }
 }

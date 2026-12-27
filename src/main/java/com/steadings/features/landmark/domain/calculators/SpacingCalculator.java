@@ -7,9 +7,9 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Which of two landmarks gets the place when they are too close or would overlap. A candidate
- * yields to any higher ranked one that could generate there, so nothing generated is remembered and
- * order does not matter; the cost is a place now and then left empty.
+ * Which of two landmarks gets the place when their buildings would overlap. A candidate yields to
+ * any higher ranked one that could generate there, so nothing generated is remembered and order
+ * does not matter; the cost is a place now and then left empty.
  */
 public final class SpacingCalculator {
     /** No instances: only static members. */
@@ -33,12 +33,8 @@ public final class SpacingCalculator {
      * whether both take their height from the same surface.
      */
     public static boolean clashes(
-            CandidateEntity self,
-            CandidateEntity rival,
-            boolean sameGround,
-            SpanEntity selfHeights,
-            SpanEntity rivalHeights) {
-        return self.keptApart(rival) || sameGround || selfHeights.meets(rivalHeights);
+            boolean sameGround, SpanEntity selfHeights, SpanEntity rivalHeights) {
+        return sameGround || selfHeights.meets(rivalHeights);
     }
 
     /**

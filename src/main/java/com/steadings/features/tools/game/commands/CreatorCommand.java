@@ -6,9 +6,11 @@ import static com.steadings.core.constants.Constants.Tools.CHECK_ARGUMENT;
 import static com.steadings.core.constants.Constants.Tools.LOOK_DISTANCE;
 import static com.steadings.core.constants.Constants.Tools.MAX_REPORT_LINES;
 import static com.steadings.core.constants.Constants.Tools.POSITION_ARGUMENT;
+import static com.steadings.core.constants.Constants.Tools.TIMING_SPOTS_PER_SIDE;
 import static com.steadings.core.constants.Constants.Tools.TOOLS_PERMISSION;
 import static com.steadings.core.constants.Constants.Tools.VALIDATE_PROPERTY;
 
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -22,6 +24,7 @@ import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.game.structures.LandmarkStructure;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.tools.domain.dtos.LandmarkValidationDto;
+import com.steadings.features.tools.domain.entities.TimedSpotEntity;
 import com.steadings.features.tools.domain.formatters.ToolReportFormatter;
 import com.steadings.features.tools.game.parsers.LandmarkIdParser;
 import com.steadings.shared.domain.entities.PointEntity;
@@ -55,6 +58,7 @@ import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -62,8 +66,8 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import org.apache.logging.log4j.LogManager;
 
 /**
- * `/steadings validate`, `list`, `info` and `check`: what a creator needs to find out why a
- * landmark does not behave. All of them only read; nothing is placed, changed or generated.
+ * `/steadings validate`, `list`, `info`, `check` and `timing`: what a creator needs to find out why
+ * a landmark does not behave. All of them only read; nothing is placed, changed or generated.
  */
 public final class CreatorCommand {
 
@@ -151,20 +155,11 @@ public final class CreatorCommand {
                                 .then(
                                         Commands.literal("check")
                                                 .requires(CreatorCommand::allowed)
-                                                .then(
-                                                        Commands.argument(
-                                                                        CHECK_ARGUMENT,
-                                                                        ResourceLocationArgument
-                                                                                .id())
-                                                                .suggests((context, builder) ->
-                                                                        SharedSuggestionProvider
-                                                                                .suggestResource(
-                                                                                        LandmarkIdParser
-                                                                                                .in(
-                                                                                                        context.getSource()
-                                                                                                                .getLevel()),
-                                                                                        builder))
-                                                                .executes(this::check)))
+                                                .then(landmarkArgument().executes(this::check)))
+                                .then(
+                                        Commands.literal("timing")
+                                                .requires(CreatorCommand::allowed)
+                                                .then(landmarkArgument().executes(this::timing)))
                                 .then(
                                         Commands.literal("position")
                                                 .requires(CreatorCommand::allowed)
@@ -182,6 +177,15 @@ public final class CreatorCommand {
                                                                                                 .getBlockPos(
                                                                                                         context,
                                                                                                         POSITION_ARGUMENT)))))));
+    }
+
+    /** The argument that names a loaded landmark. */
+    private static RequiredArgumentBuilder<CommandSourceStack, ResourceLocation>
+            landmarkArgument() {
+        return Commands.argument(CHECK_ARGUMENT, ResourceLocationArgument.id())
+                .suggests((context, builder) ->
+                        SharedSuggestionProvider.suggestResource(
+                                LandmarkIdParser.in(context.getSource().getLevel()), builder));
     }
 
     /** The block a player is looking at, within reach of a long look. */
@@ -361,14 +365,8 @@ public final class CreatorCommand {
     private int check(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation id =
-                LandmarkIdParser.meant(ResourceLocationArgument.getId(context, CHECK_ARGUMENT));
-        Holder<Structure> holder =
-                level.registryAccess()
-                        .registryOrThrow(Registries.STRUCTURE)
-                        .getHolder(ResourceKey.create(Registries.STRUCTURE, id))
-                        .filter(found -> found.value() instanceof LandmarkStructure)
-                        .orElseThrow(() -> UNKNOWN.create(id.toString()));
+        Holder<Structure> holder = named(context);
+        ResourceLocation id = holder.unwrapKey().orElseThrow().location();
         LandmarkStructure landmark = (LandmarkStructure) holder.value();
         ChunkPos chunk = new ChunkPos(BlockPos.containing(source.getPosition()));
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
@@ -384,18 +382,7 @@ public final class CreatorCommand {
         boolean offered =
                 placements.stream()
                         .anyMatch(placement -> placement.isStructureChunk(state, chunk.x, chunk.z));
-        ChunkGenerator generator = level.getChunkSource().getGenerator();
-        var here =
-                new Structure.GenerationContext(
-                        level.registryAccess(),
-                        generator,
-                        generator.getBiomeSource(),
-                        level.getChunkSource().randomState(),
-                        level.getStructureManager(),
-                        level.getSeed(),
-                        chunk,
-                        level,
-                        landmark.biomes()::contains);
+        var here = generation(level, landmark, chunk);
         var refusal = landmark.refusal(here);
         say(source, id + " in chunk " + chunk.x + ", " + chunk.z + ":");
         say(source, ToolReportFormatter.template(Optional.of(landmark.template(here).toString())));
@@ -403,12 +390,77 @@ public final class CreatorCommand {
                 source,
                 offered
                         ? "Spacing: this chunk is one it is tried in."
-                        : "Spacing: this chunk is not one it is tried in (\"spacing\", \"frequency\","
-                                + " \"exclusionZone\"). Use /steadings locate.");
+                        : "Spacing: this chunk is not one it is tried in (\"spacing\"). Use"
+                                + " /steadings locate.");
         say(
                 source,
                 refusal.map(reason -> "Ground: " + ToolReportFormatter.explain(reason) + ".")
                         .orElse("Ground: it could generate here."));
         return offered && refusal.isEmpty() ? 1 : 0;
+    }
+
+    /** The landmark the command names, which this world has. */
+    private static Holder<Structure> named(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        ResourceLocation id =
+                LandmarkIdParser.meant(ResourceLocationArgument.getId(context, CHECK_ARGUMENT));
+        return context.getSource()
+                .getLevel()
+                .registryAccess()
+                .registryOrThrow(Registries.STRUCTURE)
+                .getHolder(ResourceKey.create(Registries.STRUCTURE, id))
+                .filter(found -> found.value() instanceof LandmarkStructure)
+                .orElseThrow(() -> UNKNOWN.create(id.toString()));
+    }
+
+    /** What generation would ask a landmark about one chunk. */
+    private static Structure.GenerationContext generation(
+            ServerLevel level, LandmarkStructure landmark, ChunkPos chunk) {
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        return new Structure.GenerationContext(
+                level.registryAccess(),
+                generator,
+                generator.getBiomeSource(),
+                level.getChunkSource().randomState(),
+                level.getStructureManager(),
+                level.getSeed(),
+                chunk,
+                level,
+                landmark.biomes()::contains);
+    }
+
+    /**
+     * How long the possible spots around whoever asks take to check, and why they are refused. The
+     * server waits for it.
+     */
+    private int timing(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerLevel level = source.getLevel();
+        Holder<Structure> holder = named(context);
+        LandmarkStructure landmark = (LandmarkStructure) holder.value();
+        ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
+        ChunkPos from = new ChunkPos(BlockPos.containing(source.getPosition()));
+        List<TimedSpotEntity> spots = new ArrayList<>();
+        state.getPlacementsForStructure(holder).stream()
+                .filter(RandomSpreadStructurePlacement.class::isInstance)
+                .map(RandomSpreadStructurePlacement.class::cast)
+                .findFirst()
+                .ifPresent(placement -> {
+                    for (int x = 0; x < TIMING_SPOTS_PER_SIDE; x++) {
+                        for (int z = 0; z < TIMING_SPOTS_PER_SIDE; z++) {
+                            ChunkPos chunk =
+                                    placement.getPotentialStructureChunk(
+                                            state.getLevelSeed(),
+                                            from.x + placement.spacing() * x,
+                                            from.z + placement.spacing() * z);
+                            var there = generation(level, landmark, chunk);
+                            long start = System.nanoTime();
+                            var refusal = landmark.refusalFromNothing(there);
+                            spots.add(new TimedSpotEntity(System.nanoTime() - start, refusal));
+                        }
+                    }
+                });
+        ToolReportFormatter.timing(spots).forEach(line -> say(source, line));
+        return spots.size();
     }
 }
