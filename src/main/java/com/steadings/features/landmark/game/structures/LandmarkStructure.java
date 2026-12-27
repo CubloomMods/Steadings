@@ -267,8 +267,8 @@ public final class LandmarkStructure extends Structure {
     }
 
     /**
-     * Once a chunk's part is placed: empties what the file asks to have emptied above the building,
-     * and fills the gaps under one on the ground or the sea floor whose terrain is blended.
+     * Once a chunk's part is placed: clears what the file asks around the building, sloping the
+     * ground beside it, and fills the gaps under one on ground or sea floor with blended terrain.
      */
     @Override
     public void afterPlace(

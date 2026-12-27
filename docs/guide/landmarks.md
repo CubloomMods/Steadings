@@ -97,7 +97,8 @@ With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `gro
 | `below` | `0` to `32` | Under the floor. The gaps under the building are then not filled |
 | `sides` | `0` to `12` | Lowers the ground that far around the walls into an uneven slope, two blocks up for each block out, with grass and soil on top |
 
-- Water, lava and the blocks holding them back are left. Another landmark keeps the ground under it and a ledge 3 blocks wide.
+- Water, lava, the blocks holding them back and what stands under those are left. Another landmark keeps the ground under it and a ledge 3 blocks wide.
+- Over the building only `above` blocks are emptied, while `sides` takes the hill down around it. Set `above` high enough for your hills, or the top can be left floating.
 - With `"terrain": "none"`, `sides` may stop at the edge of the chunks the building stands in.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
@@ -125,13 +126,7 @@ The numbers add up: ten landmarks give up to ten times as many buildings.
 3. Otherwise, lower `spacing`. On one test world a 96×96 building at `13` was closer to find than a 9×9 one at `16`.
 4. Keep `spacing` at about twice the building's width in chunks or more, so that its copies have room: `12` for a building 96 blocks wide.
 
-Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Measured with six landmarks on one machine:
-
-| `spacing` | Generating a new area of 256 chunks |
-| --- | --- |
-| `8` | About 1.3 times as long as without landmarks; larger values cost less |
-| `4` | About twice as long |
-| `1` | About 7 times as long, enough to make a server's watchdog stop it. Do not use it with several landmarks. |
+Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Do not use `1` with several landmarks: it can be slow enough for a server's watchdog to stop it.
 
 ### Same seed, same places
 With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.

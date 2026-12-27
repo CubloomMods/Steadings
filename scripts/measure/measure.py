@@ -252,6 +252,12 @@ def main():
     for name, value in machine.items():
         print(f"{name}: {value}", flush=True)
     commits = {name: git("rev-parse", commit) for name, commit in sides.items()}
+    # The landmark files written here are in the format that has "placeOn".
+    old = [name for name, commit in commits.items()
+           if '"placeOn"' not in git(
+               "show", f"{commit}:src/main/java/com/steadings/core/constants/Constants.java")]
+    if old:
+        sys.exit(f"Too old to compare: {', '.join(old)} cannot read the landmark files this writes")
     work = Path(tempfile.mkdtemp(prefix="steadings-measure-"))
     sources, results = {}, {}
     arguments.out.parent.mkdir(parents=True, exist_ok=True)

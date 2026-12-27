@@ -130,6 +130,9 @@ public final class Constants {
          */
         public static final int MAX_DROP = 24;
 
+        /** The columns a building's height is taken from: its middle and four corners. */
+        public static final int GROUND_SAMPLES = 5;
+
         /** How many corners in an ocean refuse a building on the ground. */
         public static final int OCEAN_CORNERS_REFUSED = 2;
 

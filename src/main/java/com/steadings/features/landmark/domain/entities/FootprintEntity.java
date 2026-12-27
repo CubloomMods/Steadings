@@ -1,5 +1,7 @@
 package com.steadings.features.landmark.domain.entities;
 
+import static com.steadings.core.constants.Constants.Generation.GROUND_SAMPLES;
+
 import java.util.Arrays;
 import java.util.OptionalInt;
 import java.util.function.BiPredicate;
@@ -8,9 +10,6 @@ import java.util.stream.Stream;
 
 /** The ground a building covers, in blocks, both ends included. */
 public record FootprintEntity(int minX, int minZ, int maxX, int maxZ) {
-
-    /** How many columns are looked at: the middle and the four corners. */
-    private static final int SAMPLES = 5;
 
     /** A template of sizeX by sizeZ blocks, turned by quarter turns and centred on a column. */
     public static FootprintEntity centred(int x, int z, int sizeX, int sizeZ, int quarterTurns) {
@@ -37,7 +36,7 @@ public record FootprintEntity(int minX, int minZ, int maxX, int maxZ) {
      * corners, or empty when they differ by more than allowed. Stops once that is certain.
      */
     public OptionalInt floor(int allowedDrop, IntBinaryOperator height) {
-        int[] heights = new int[SAMPLES];
+        int[] heights = new int[GROUND_SAMPLES];
         int[] range = {Integer.MAX_VALUE, Integer.MIN_VALUE};
         int[] taken = {0};
         boolean level =
@@ -51,7 +50,7 @@ public record FootprintEntity(int minX, int minZ, int maxX, int maxZ) {
                         });
         if (!level) return OptionalInt.empty();
         Arrays.sort(heights);
-        return OptionalInt.of(heights[SAMPLES / 2]);
+        return OptionalInt.of(heights[GROUND_SAMPLES / 2]);
     }
 
     /**
