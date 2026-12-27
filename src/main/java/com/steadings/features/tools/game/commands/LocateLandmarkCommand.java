@@ -1,8 +1,14 @@
 package com.steadings.features.tools.game.commands;
 
+import static com.steadings.core.constants.Constants.Locate.DIMENSION_KEY;
+import static com.steadings.core.constants.Constants.Locate.FOUND_KEY;
+import static com.steadings.core.constants.Constants.Locate.LANDMARK_KEY;
 import static com.steadings.core.constants.Constants.Locate.LOCATE_ARGUMENT;
 import static com.steadings.core.constants.Constants.Locate.LOCATE_PERMISSION;
 import static com.steadings.core.constants.Constants.Locate.LOCATE_RINGS;
+import static com.steadings.core.constants.Constants.Locate.STORAGE_PATH;
+import static com.steadings.core.constants.Constants.Locate.X_KEY;
+import static com.steadings.core.constants.Constants.Locate.Z_KEY;
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.mojang.brigadier.context.CommandContext;
@@ -26,6 +32,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -46,7 +53,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * `/steadings locate <landmark>`: /locate for landmarks that still stand. It searches as /locate
  * does and passes over the places the landmark state knows as destroyed, so it finds unexplored
- * ones too and leaves the game's structure records alone.
+ * ones too and leaves the game's structure records alone. The result is also command data.
  */
 public final class LocateLandmarkCommand {
 
@@ -90,11 +97,16 @@ public final class LocateLandmarkCommand {
                                                                                 ::locate))));
     }
 
-    /** Finds the nearest standing landmark and answers as {@code /locate} does. */
+    /**
+     * Finds the nearest standing landmark and answers as {@code /locate} does. Also overwrites the
+     * command storage {@code steadings:locate}, with {@code found} false when it finds none.
+     */
     private static int locate(CommandContext<CommandSourceStack> context)
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
+        // Stored before the search can fail, so that no failure leaves an earlier position behind.
+        store(source, notFound());
         ResourceLocation id =
                 LandmarkIdParser.meant(ResourceLocationArgument.getId(context, LOCATE_ARGUMENT));
         Registry<Structure> structures =
@@ -108,7 +120,35 @@ public final class LocateLandmarkCommand {
         BlockPos found =
                 nearest(level, id, landmark, from)
                         .orElseThrow(() -> NOT_FOUND.create(id.toString()));
+        store(source, result(level, id, found));
         return report(source, id, from, found);
+    }
+
+    /** The stored result of a search without a position. */
+    private static CompoundTag notFound() {
+        CompoundTag result = new CompoundTag();
+        result.putBoolean(FOUND_KEY, false);
+        return result;
+    }
+
+    /** The stored result of a successful search; it has no height, as locating gives none. */
+    private static CompoundTag result(ServerLevel level, ResourceLocation id, BlockPos found) {
+        CompoundTag result = new CompoundTag();
+        result.putBoolean(FOUND_KEY, true);
+        result.putString(LANDMARK_KEY, id.toString());
+        result.putString(DIMENSION_KEY, level.dimension().location().toString());
+        result.putInt(X_KEY, found.getX());
+        result.putInt(Z_KEY, found.getZ());
+        return result;
+    }
+
+    /**
+     * Replaces what {@code /data get storage steadings:locate} reads; it is saved with the world.
+     */
+    private static void store(CommandSourceStack source, CompoundTag result) {
+        source.getServer()
+                .getCommandStorage()
+                .set(ResourceLocation.fromNamespaceAndPath(MOD_ID, STORAGE_PATH), result);
     }
 
     /** Searches the rings of each placement, passing over destroyed landmarks. */

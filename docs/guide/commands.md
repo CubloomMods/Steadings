@@ -10,8 +10,31 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 | `/steadings check <landmark>` | The template the chunk you are in would get, and why it would or would not generate there. |
 | `/steadings locate <landmark>` | Where the nearest landmark that has not been destroyed is. |
 
-- All of them only read. Nothing is placed or changed.
+- Nothing is placed or changed. `locate` also saves its result as [command data](#reading-what-locate-found).
 - `list` and `info` know only landmarks in the current dimension that have been generated and loaded.
+
+## Reading what locate found
+Each `/steadings locate` overwrites the command storage `steadings:locate`, for datapacks and other mods.
+
+```
+/data get storage steadings:locate
+{found: 1b, landmark: "steadings:church", dimension: "minecraft:overworld", x: 1234, z: -560}
+```
+
+| Key | Holds |
+| --- | --- |
+| `found` | `1b` when a landmark was found, `0b` otherwise. |
+| `landmark` | The landmark's id. |
+| `dimension` | The dimension searched. |
+| `x`, `z` | The position the chat answer gives. There is no height. |
+
+- A search that finds nothing, or names no landmark, leaves only `{found: 0b}`.
+- There is one result for the whole server, so read it right after running the command.
+- A command Minecraft rejects, for its syntax or a missing permission, leaves the earlier result. Check that it succeeded:
+
+```
+execute store success score <holder> <objective> run steadings locate church
+```
 
 ## After editing a file
 1. Run `/steadings validate`.
