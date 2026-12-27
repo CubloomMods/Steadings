@@ -8,9 +8,10 @@ Only what a Minecraft NeoForge mod forces, where compatible with its Minecraft a
 - Clean Architecture is feature-first, not as top-level presentation/domain/data folders.
 - Put the features of FEAT-001 under `features/`, reusable independent capabilities/infrastructure under `shared/`, and composition/entry points at `app/` or an equivalent mod root.
 - Each implemented feature groups its domain rules, data/persistence adapters, platform integration or API only as needed.
-- Every feature, and every folder inside one that is a part of it, uses `domain/`, `data/`, `game/` and `client/`, however small.
+- A feature holds only `domain/`, `data/`, `game/`, `client/` and its `Slice`, however small.
+- A feature has no parts. A folder that needs its own layers is a feature, listed in the FEAT-001 table.
 - Inside them, files sit in the folders of JAVA-007 and NEOFORGE-014.
-- The `Slice` of a feature or part sits at its root.
+- The `Slice` of a feature sits at its root.
 - `domain/` holds plain objects and their logic without Minecraft. `game/` holds what talks to the game.
 - Respect dependency direction into business contracts.
 - Avoid cyclic feature imports.
@@ -41,10 +42,11 @@ src/main/java/com/example/mod/
       game/
         handlers/
           LandmarkLoadHandler.java
-      resident/
-        domain/
-        data/
-        game/
+    resident/
+      ResidentSlice.java
+      domain/
+      data/
+      game/
   core/
     constants/
   shared/
@@ -135,6 +137,9 @@ These add to JAVA-007.
 | --- | --- |
 | `Item`, `Block`, `Command` | The game thing of that name |
 | `Payload` | A network message |
-| `Slice` | Registers one feature or part |
+| `Slice` | Registers one feature |
+| `Menu` | The game's inventory menu |
+| `Codec` | How something is saved or sent |
+| `Registry` | Registers things, or holds what others add |
 | `Screen`, `Widget`, `Renderer` | What the player sees |
 | `Mixin`, `Accessor` | Code injected into the game's classes |
