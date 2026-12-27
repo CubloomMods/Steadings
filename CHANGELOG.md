@@ -4,6 +4,7 @@
 
 ### Added
 - `/steadings locate` saves its result in command storage `steadings:locate`, for datapacks and other mods.
+- `locateRadius` server setting: how far a player's `/steadings locate` searches, 10000 blocks by default.
 - `"block": "keep"` makes a block already in the building the anchor.
 - `template` can name a building shipped by an installed mod or datapack, without copying it.
 - `/steadings info` and `check` name the template a landmark uses.
@@ -14,6 +15,7 @@
 - Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
 
 ### Changed
+- A player's `/steadings locate` searches over several ticks and returns `1`, not the distance.
 - Searching for landmarks limited to few biomes is faster; they generate in the same places.
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
 - `loot` entries give a `table` and container positions; renamed chests no longer count.

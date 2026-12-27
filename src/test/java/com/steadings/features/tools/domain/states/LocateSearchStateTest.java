@@ -2,6 +2,7 @@ package com.steadings.features.tools.domain.states;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,6 +106,50 @@ class LocateSearchStateTest {
             assertEquals(Optional.empty(), search(1, Map.of("2,0", 7L)));
             assertEquals(Optional.of(7L), search(2, Map.of("2,0", 7L)));
             assertEquals(Optional.empty(), search(3));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method found() behaves correctly")
+    class FoundMethod {
+        @Test
+        void foundGivesNothingUntilTheRingIsFinished() {
+            LocateSearchState<String, Long> state =
+                    new LocateSearchState<>(
+                            0,
+                            List.of("first", "second"),
+                            (placement, x, z) -> Optional.of(1L),
+                            Long::longValue);
+
+            state.advance();
+            assertEquals(Optional.empty(), state.found());
+            state.advance();
+
+            assertEquals(Optional.of(1L), state.found());
+        }
+    }
+
+    @Nested
+    @DisplayName("Method done() behaves correctly")
+    class DoneMethod {
+        @Test
+        void doneStaysAndNoFurtherCellIsLookedAt() {
+            List<String> asked = new ArrayList<>();
+            LocateSearchState<String, Long> state =
+                    new LocateSearchState<>(
+                            0,
+                            List.of("only"),
+                            (placement, x, z) -> {
+                                asked.add(x + "," + z);
+                                return Optional.empty();
+                            },
+                            Long::longValue);
+
+            state.advance();
+            state.advance();
+
+            assertTrue(state.done());
+            assertEquals(List.of("0,0"), asked);
         }
     }
 }

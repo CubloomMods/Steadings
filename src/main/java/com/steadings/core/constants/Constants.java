@@ -390,6 +390,18 @@ public final class Constants {
         /** Name of the locate command's landmark argument. */
         public static final String LOCATE_ARGUMENT = "landmark";
 
+        /** Blocks a player's search reaches unless the server sets another radius. */
+        public static final int DEFAULT_RADIUS = 10_000;
+
+        /** The largest radius that can be set: the width of the world's half. */
+        public static final int MAX_RADIUS = 30_000_000;
+
+        /** Name of the radius in the server's config file. */
+        public static final String RADIUS_SETTING = "locateRadius";
+
+        /** Key of a player's entry while their search runs. */
+        public static final String PENDING_KEY = "pending";
+
         /** Path, under the mod's id, of the command storage holding the last result. */
         public static final String STORAGE_PATH = "locate";
 

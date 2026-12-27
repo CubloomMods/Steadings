@@ -33,6 +33,6 @@ public final class Steadings {
         landmarks.register(
                 modBus, NeoForge.EVENT_BUS, mod.getModInfo().getVersion().toString(), residents);
         reactions.register(NeoForge.EVENT_BUS);
-        ToolsSlice.register(NeoForge.EVENT_BUS);
+        ToolsSlice.register(NeoForge.EVENT_BUS, mod);
     }
 }

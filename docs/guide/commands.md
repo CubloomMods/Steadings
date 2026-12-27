@@ -13,28 +13,41 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 - Nothing is placed or changed. `locate` also saves its result as [command data](#reading-what-locate-found).
 - `list` and `info` know only landmarks in the current dimension that have been generated and loaded.
 
+## How locate searches
+
+Run by a player, `locate` returns at once and searches in the time each server tick has left. The answer comes in chat when it is found.
+
+- A player has one search: a new one replaces it, and leaving ends it.
+- Several players' searches take turns.
+- A search reaches 10000 blocks, and never further than `/locate`. Set `locateRadius` in `config/steadings-server.toml` to change it.
+- From the console or a command block it searches all at once, as far as `/locate`, and the server waits for it.
+
 ## Reading what locate found
-Each `/steadings locate` overwrites the command storage `steadings:locate`, for datapacks and other mods.
+
+Each `/steadings locate` writes the command storage `steadings:locate`, for datapacks and other mods. A player's result is under their UUID:
 
 ```
 /data get storage steadings:locate
-{found: 1b, landmark: "steadings:church", dimension: "minecraft:overworld", x: 1234, z: -560}
+{"380df991-f603-344c-a090-369bad2a924a": {found: 1b, landmark: "steadings:church", dimension: "minecraft:overworld", x: 1234, z: -560}}
 ```
 
 | Key | Holds |
 | --- | --- |
+| `pending` | `1b` while the search runs, with no other key. |
 | `found` | `1b` when a landmark was found, `0b` otherwise. |
 | `landmark` | The landmark's id. |
 | `dimension` | The dimension searched. |
 | `x`, `z` | The position the chat answer gives. There is no height. |
 
-- A search that finds nothing, or names no landmark, leaves only `{found: 0b}`.
-- There is one result for the whole server, so read it right after running the command.
+- A search that finds nothing, names no landmark or is cut short leaves only `{found: 0b}`.
+- A run without a player writes these keys at the top level, not under a UUID, and keeps the players' entries.
 - A command Minecraft rejects, for its syntax or a missing permission, leaves the earlier result. Check that it succeeded:
 
 ```
 execute store success score <holder> <objective> run steadings locate church
 ```
+
+- A player's run returns `1`, not the distance. Success means the search started.
 
 ## After editing a file
 1. Run `/steadings validate`.
