@@ -53,7 +53,9 @@ public final class ClearingService {
                                     building.minY(),
                                     distance,
                                     SlopeCalculator.wobble(level.getSeed(), x, z));
-                    lower(level, pos, Math.max(ceiling, support(others, x, z)));
+                    int height = Math.max(ceiling, support(others, x, z));
+                    if (kept(others, x, z, height)) continue;
+                    lower(level, pos, height);
                 }
             }
         }
@@ -74,16 +76,24 @@ public final class ClearingService {
                 .orElse(Integer.MIN_VALUE);
     }
 
+    /** Whether another landmark's building is in the way of lowering a column to a height. */
+    private static boolean kept(List<BoundingBox> others, int x, int z, int height) {
+        return others.stream()
+                .anyMatch(box -> SlopeCalculator.keeps(footprint(box), box.maxY(), x, z, height));
+    }
+
     /** Takes a column down to a height and lays its own top blocks on what is left. */
     private static void lower(WorldGenLevel level, BlockPos.MutableBlockPos pos, int height) {
-        int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, pos.getX(), pos.getZ()) - 1;
+        // Not the _WG heightmap, which Minecraft stops updating before trees and buildings.
+        int highest = level.getHeight(Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ()) - 1;
+        int top = highest;
         while (top > height && tree(level.getBlockState(pos.setY(top)))) top--;
         if (top <= height) return;
         BlockState[] layers = new BlockState[SURFACE_LAYERS];
         for (int down = 0; down < SURFACE_LAYERS; down++) {
             layers[down] = level.getBlockState(pos.setY(top - down));
         }
-        empty(level, pos, height + 1, top + 1);
+        empty(level, pos, height + 1, highest + 1);
         // A column still standing higher holds back a fluid, so its surface is left alone.
         if (!level.isEmptyBlock(pos.setY(height + 1))) return;
         for (int down = 0; down < SURFACE_LAYERS; down++) {

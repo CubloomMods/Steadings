@@ -28,6 +28,14 @@ public final class SlopeCalculator {
         return floor - Math.max(0, distance - NEIGHBOUR_LEDGE) * SLOPE_RISE;
     }
 
+    /**
+     * Whether a column must be left because another landmark, reaching up to a height, stands on it
+     * and rises above where the ground would be lowered to.
+     */
+    public static boolean keeps(FootprintEntity other, int otherTop, int x, int z, int height) {
+        return otherTop > height && distance(other, x, z) == 0;
+    }
+
     /** From -1 to 2, changing gently from column to column; the same for a seed every time. */
     public static int wobble(long seed, int x, int z) {
         int cellX = Math.floorDiv(x, WOBBLE_CELL);

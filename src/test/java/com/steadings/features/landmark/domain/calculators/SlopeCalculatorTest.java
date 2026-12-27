@@ -1,6 +1,7 @@
 package com.steadings.features.landmark.domain.calculators;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.features.landmark.domain.entities.FootprintEntity;
@@ -49,6 +50,28 @@ class SlopeCalculatorTest {
             assertEquals(80, SlopeCalculator.support(80, 0));
             assertEquals(80, SlopeCalculator.support(80, 3));
             assertEquals(78, SlopeCalculator.support(80, 4));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method keeps() behaves correctly")
+    class KeepsMethod {
+        private final FootprintEntity other = new FootprintEntity(0, 0, 9, 9);
+
+        @Test
+        void keepsAColumnUnderABuildingThatRisesAboveTheNewGround() {
+            assertTrue(SlopeCalculator.keeps(other, 70, 0, 9, 69));
+        }
+
+        @Test
+        void keepsNothingUnderABuildingThatEndsAtOrBelowTheNewGround() {
+            assertFalse(SlopeCalculator.keeps(other, 70, 5, 5, 70));
+            assertFalse(SlopeCalculator.keeps(other, 20, 5, 5, 70));
+        }
+
+        @Test
+        void keepsNothingBesideTheBuilding() {
+            assertFalse(SlopeCalculator.keeps(other, 70, 10, 5, 60));
         }
     }
 
