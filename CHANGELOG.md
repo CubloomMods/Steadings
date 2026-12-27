@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `/steadings locate` saves its result in command storage `steadings:locate`, for datapacks and other mods.
 - `"block": "keep"` makes a block already in the building the anchor.
 - `template` can name a building shipped by an installed mod or datapack, without copying it.
 - `/steadings info` and `check` name the template a landmark uses.

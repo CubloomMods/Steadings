@@ -387,6 +387,24 @@ public final class Constants {
         /** Name of the locate command's landmark argument. */
         public static final String LOCATE_ARGUMENT = "landmark";
 
+        /** Path, under the mod's id, of the command storage holding the last result. */
+        public static final String STORAGE_PATH = "locate";
+
+        /** Key of the stored result: whether the search found a landmark. */
+        public static final String FOUND_KEY = "found";
+
+        /** Key of the stored result: the id of the landmark found. */
+        public static final String LANDMARK_KEY = "landmark";
+
+        /** Key of the stored result: the dimension searched. */
+        public static final String DIMENSION_KEY = "dimension";
+
+        /** Key of the stored result: the east-west block coordinate. */
+        public static final String X_KEY = "x";
+
+        /** Key of the stored result: the north-south block coordinate. */
+        public static final String Z_KEY = "z";
+
         /** No instances: only static members. */
         private Locate() {}
     }

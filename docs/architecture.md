@@ -37,7 +37,7 @@ The mapping is saved with the generated structure's processors. The creator's ta
 
 `tools` also owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearchCalculator over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
 
-No mixin, no change to structure records and no new state.
+No mixin and no change to structure records. The one thing it writes is its result, to the command storage `steadings:locate`, which Minecraft saves with the world.
 
 `landmark` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks build height, biome, water and terrain (FootprintEntity), then spacing against other landmarks and overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
