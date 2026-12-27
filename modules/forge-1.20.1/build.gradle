@@ -1,0 +1,39 @@
+apply plugin: 'net.neoforged.moddev.legacyforge'
+
+base { archivesName = "${mod_id}-forge-1.20.1" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets.main {
+    java.srcDir rootProject.file('modules/common/src/main/java')
+    resources.srcDir rootProject.file('modules/common/src/main/resources')
+}
+
+legacyForge {
+    version = "1.20.1-${forge_version}"
+    runs {
+        // Its own game folder: a 1.20.1 game cannot share worlds or templates with 1.21.1.
+        client {
+            client()
+            gameDirectory = rootProject.file('run-forge')
+        }
+        server {
+            server()
+            gameDirectory = rootProject.file('run-forge')
+        }
+        validate {
+            server()
+            gameDirectory = project.file('build/validate')
+            systemProperty 'steadings.validate', 'true'
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') { expand props }
+}

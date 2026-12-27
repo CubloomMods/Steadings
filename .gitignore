@@ -2,6 +2,7 @@
 .gradle/
 build/
 run/
+run-forge/
 runs/
 # IDE
 .idea/
