@@ -3,8 +3,8 @@
 Rules that only Steadings has. The shared rules are in `ai/standards/`.
 
 **STEAD-001 — Verified platform (MUST).**
-- Target Minecraft 1.21.1 and NeoForge 21.1.x.
-- Check the exact versions in `gradle.properties` and the actual APIs before implementing.
+- Target Minecraft 1.21.1 with NeoForge 21.1.x, and Minecraft 1.20.1 with Forge 47.x.
+- Check the exact versions in `gradle.properties` and the actual APIs of both before implementing.
 
 **STEAD-002 — Native first (MUST).**
 - Use registries, codecs, structure placement, entity AI, persistence and NeoForge events before custom equivalents.
@@ -39,3 +39,9 @@ Rules that only Steadings has. The shared rules are in `ai/standards/`.
 - Do not push, merge, tag, release or create issues without the owner's approval.
 - A pull request does not change the mod version.
 - Keep `README.md` written for players and modpack creators.
+
+**STEAD-008 — Two game versions (MUST).**
+- The shared NeoForge rules also apply to the Forge module, with Forge's own classes where they name NeoForge's.
+- Code that does not use Minecraft goes in `common/`, which compiles for Java 17.
+- A value that differs between versions is a parameter. Behaviour that differs is an interface in `common/`, or a class in each version.
+- A feature change reaches both versions in the same pull request, or its task says why not.
