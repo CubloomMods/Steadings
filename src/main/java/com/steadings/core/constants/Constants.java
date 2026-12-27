@@ -381,6 +381,9 @@ public final class Constants {
         /** The same reach and permission as /locate. */
         public static final int LOCATE_RINGS = 100;
 
+        /** Blocks along one side of a chunk. */
+        public static final int CHUNK_BLOCKS = 16;
+
         /** Permission level needed to run the locate command. */
         public static final int LOCATE_PERMISSION = 2;
 

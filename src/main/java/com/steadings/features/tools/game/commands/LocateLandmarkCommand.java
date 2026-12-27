@@ -18,7 +18,7 @@ import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.states.LandmarkIndexState;
 import com.steadings.features.landmark.game.structures.LandmarkStructure;
-import com.steadings.features.tools.domain.calculators.RingSearchCalculator;
+import com.steadings.features.tools.domain.states.LocateSearchState;
 import com.steadings.features.tools.game.parsers.LandmarkIdParser;
 import java.util.List;
 import java.util.Optional;
@@ -163,25 +163,29 @@ public final class LocateLandmarkCommand {
         LandmarkIndexState known = SavedLandmarkRepository.of(level).index();
         int chunkX = SectionPos.blockToSectionCoord(from.getX());
         int chunkZ = SectionPos.blockToSectionCoord(from.getZ());
-        return RingSearchCalculator.first(
-                LOCATE_RINGS,
-                placements,
-                (placement, cellX, cellZ) -> {
-                    ChunkPos chunk =
-                            placement.getPotentialStructureChunk(
-                                    state.getLevelSeed(),
-                                    chunkX + placement.spacing() * cellX,
-                                    chunkZ + placement.spacing() * cellZ);
-                    // Asked first: a destroyed place is known, so there is nothing to look up for
-                    // it.
-                    if (known.get(id.toString(), chunk.toLong())
-                            .filter(LandmarkRecordEntity::destroyed)
-                            .isPresent()) return Optional.empty();
-                    return generates(level, landmark.value(), placement, chunk)
-                            ? Optional.of(placement.getLocatePos(chunk))
-                            : Optional.empty();
-                },
-                found -> (long) from.distSqr(found));
+        LocateSearchState<RandomSpreadStructurePlacement, BlockPos> search =
+                new LocateSearchState<>(
+                        LOCATE_RINGS,
+                        placements,
+                        (placement, cellX, cellZ) -> {
+                            ChunkPos chunk =
+                                    placement.getPotentialStructureChunk(
+                                            state.getLevelSeed(),
+                                            chunkX + placement.spacing() * cellX,
+                                            chunkZ + placement.spacing() * cellZ);
+                            // Asked first: a destroyed place is known, so there is nothing to look
+                            // up for
+                            // it.
+                            if (known.get(id.toString(), chunk.toLong())
+                                    .filter(LandmarkRecordEntity::destroyed)
+                                    .isPresent()) return Optional.empty();
+                            return generates(level, landmark.value(), placement, chunk)
+                                    ? Optional.of(placement.getLocatePos(chunk))
+                                    : Optional.empty();
+                        },
+                        found -> (long) from.distSqr(found));
+        while (!search.done()) search.advance();
+        return search.found();
     }
 
     /**
