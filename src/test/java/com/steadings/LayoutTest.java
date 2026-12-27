@@ -21,7 +21,7 @@ class LayoutTest {
 
     /** The features already laid out; the rest join as they move. */
     private static final List<String> CONVERTED =
-            List.of("loot", "anchor", "resident", "reaction", "landmark");
+            List.of("loot", "anchor", "resident", "reaction", "landmark", "tools");
 
     /** The features others build on, which may import only each other. */
     private static final Set<String> BASE =
@@ -171,6 +171,23 @@ class LayoutTest {
                                             .filter(name -> name.startsWith("features."))
                                             .anyMatch(name -> !BASE.contains(name.split("\\.")[1])))
                             .toList());
+        }
+
+        @Test
+        void featuresAreThoseTheArchitectureLists() throws IOException {
+            String table =
+                    Files.readString(Path.of("docs/architecture.md"))
+                            .split("## Features")[1]
+                            .split("\n## ")[0];
+            try (Stream<Path> folders = Files.list(ROOT.resolve("features"))) {
+                assertEquals(
+                        table.lines()
+                                .filter(line -> line.startsWith("| `"))
+                                .map(line -> line.split("`")[1])
+                                .sorted()
+                                .toList(),
+                        folders.map(folder -> folder.getFileName().toString()).sorted().toList());
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.steadings.features.tools;
+package com.steadings.features.tools.domain.formatters;
 
 import static com.steadings.core.constants.Constants.Generation.ROTATIONS;
 import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
@@ -14,23 +14,23 @@ import java.util.List;
 import java.util.Optional;
 
 /** What the commands for creators say, worked out without the game. */
-final class ToolReports {
+public final class ToolReportFormatter {
     /** No instances: only static members. */
-    private ToolReports() {}
+    private ToolReportFormatter() {}
 
     /** The landmark closest to a column, destroyed ones included. */
-    static Optional<LandmarkRecordEntity> closest(
+    public static Optional<LandmarkRecordEntity> closest(
             Collection<LandmarkRecordEntity> records, int x, int z) {
         return records.stream().min(Comparator.comparingDouble(record -> distance(record, x, z)));
     }
 
     /** Blocks over the ground from a column to a landmark. */
-    static double distance(LandmarkRecordEntity record, int x, int z) {
+    public static double distance(LandmarkRecordEntity record, int x, int z) {
         return Math.hypot((double) record.position().x() - x, (double) record.position().z() - z);
     }
 
     /** What a resident slot is doing at a game time. */
-    static String state(ResidentSlotEntity slot, long now) {
+    public static String state(ResidentSlotEntity slot, long now) {
         if (slot.departed()) return "left for good";
         if (slot.alive()) return "resident alive";
         if (!slot.pending()) return "empty for good";
@@ -56,14 +56,14 @@ final class ToolReports {
      * Whether a validation found that something will not generate: a landmark left out or switched
      * off, or a folder that could not be read at all.
      */
-    static boolean failed(List<String> problems, int switchedOff) {
+    public static boolean failed(List<String> problems, int switchedOff) {
         return switchedOff > 0
                 || skipped(problems) > 0
                 || problems.stream().anyMatch(problem -> problem.startsWith("could not "));
     }
 
     /** The first line of a validation. */
-    static String summary(int loaded, List<String> problems) {
+    public static String summary(int loaded, List<String> problems) {
         return loaded
                 + " landmark(s) can load, "
                 + skipped(problems)
@@ -73,7 +73,7 @@ final class ToolReports {
     }
 
     /** Why a landmark does not generate, with what a creator can change. */
-    static String explain(GenerationRefusal reason) {
+    public static String explain(GenerationRefusal reason) {
         return switch (reason) {
             case SUSPENDED -> "it is switched off in this world, see the log from when it loaded";
             case HEIGHT -> "the building would not fit in the world's height, change \"yOffset\"";
@@ -86,7 +86,7 @@ final class ToolReports {
     }
 
     /** The first lines, and how many more there are. */
-    static List<String> capped(List<String> lines, int most) {
+    public static List<String> capped(List<String> lines, int most) {
         if (lines.size() <= most) return lines;
         List<String> shown = new ArrayList<>(lines.subList(0, most));
         shown.add("... and " + (lines.size() - most) + " more");
@@ -97,7 +97,7 @@ final class ToolReports {
      * A block counted from a building's corner before it was turned, given how far from that corner
      * it now is and by how many quarter turns clockwise the building was turned.
      */
-    static PointEntity unturned(PointEntity fromCorner, int quarterTurns) {
+    public static PointEntity unturned(PointEntity fromCorner, int quarterTurns) {
         int x = fromCorner.x();
         int z = fromCorner.z();
         return switch (Math.floorMod(quarterTurns, ROTATIONS)) {
@@ -109,12 +109,12 @@ final class ToolReports {
     }
 
     /** The line that names a building's template. */
-    static String template(Optional<String> id) {
+    public static String template(Optional<String> id) {
         return "Template: " + id.orElse("unknown");
     }
 
     /** A position as a landmark file writes it. */
-    static String text(PointEntity point) {
+    public static String text(PointEntity point) {
         return "[" + point.x() + ", " + point.y() + ", " + point.z() + "]";
     }
 }

@@ -1,4 +1,4 @@
-package com.steadings.features.tools;
+package com.steadings.features.tools.game.commands;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
@@ -21,6 +21,9 @@ import com.steadings.features.landmark.domain.entities.TemplateReportEntity;
 import com.steadings.features.landmark.generation.game.elements.ResidentElement;
 import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.tools.domain.dtos.LandmarkValidationDto;
+import com.steadings.features.tools.domain.formatters.ToolReportFormatter;
+import com.steadings.features.tools.game.parsers.LandmarkIdParser;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
@@ -62,7 +65,7 @@ import org.apache.logging.log4j.LogManager;
  * `/steadings validate`, `list`, `info` and `check`: what a creator needs to find out why a
  * landmark does not behave. All of them only read; nothing is placed, changed or generated.
  */
-public final class CreatorCommands {
+public final class CreatorCommand {
 
     /** The error for a landmark the world does not have. */
     private static final DynamicCommandExceptionType UNKNOWN =
@@ -85,7 +88,7 @@ public final class CreatorCommands {
      * Builds the commands from what reads the config folder, finds missing names and checks
      * installed templates.
      */
-    public CreatorCommands(
+    public CreatorCommand(
             Supplier<LandmarkSnapshotEntity> loader,
             BiFunction<LandmarkEntity, Registry<Biome>, List<String>> missing,
             BiFunction<MinecraftServer, LoadedLandmarkEntity, TemplateReportEntity> installed) {
@@ -102,7 +105,7 @@ public final class CreatorCommands {
     public void validateAndExit(ServerAboutToStartEvent event) {
         if (!Boolean.getBoolean(VALIDATE_PROPERTY) || !event.getServer().isDedicatedServer())
             return;
-        LandmarkValidation validation = validation(event.getServer());
+        LandmarkValidationDto validation = validation(event.getServer());
         List<String> switchedOff =
                 event
                         .getServer()
@@ -120,9 +123,9 @@ public final class CreatorCommands {
         switchedOff.forEach(id -> LOG.warn("{} is switched off", id));
         LOG.info(
                 "Validation: {}, {} switched off",
-                ToolReports.summary(validation.loaded(), validation.problems()),
+                ToolReportFormatter.summary(validation.loaded(), validation.problems()),
                 switchedOff.size());
-        boolean failed = ToolReports.failed(validation.problems(), switchedOff.size());
+        boolean failed = ToolReportFormatter.failed(validation.problems(), switchedOff.size());
         LogManager.shutdown();
         // Not System.exit: the server's shutdown hook would wait for this very thread.
         Runtime.getRuntime().halt(failed ? 1 : 0);
@@ -135,19 +138,19 @@ public final class CreatorCommands {
                         Commands.literal(MOD_ID)
                                 .then(
                                         Commands.literal("validate")
-                                                .requires(CreatorCommands::allowed)
+                                                .requires(CreatorCommand::allowed)
                                                 .executes(this::validate))
                                 .then(
                                         Commands.literal("list")
-                                                .requires(CreatorCommands::allowed)
+                                                .requires(CreatorCommand::allowed)
                                                 .executes(this::list))
                                 .then(
                                         Commands.literal("info")
-                                                .requires(CreatorCommands::allowed)
+                                                .requires(CreatorCommand::allowed)
                                                 .executes(this::info))
                                 .then(
                                         Commands.literal("check")
-                                                .requires(CreatorCommands::allowed)
+                                                .requires(CreatorCommand::allowed)
                                                 .then(
                                                         Commands.argument(
                                                                         CHECK_ARGUMENT,
@@ -156,7 +159,7 @@ public final class CreatorCommands {
                                                                 .suggests((context, builder) ->
                                                                         SharedSuggestionProvider
                                                                                 .suggestResource(
-                                                                                        LandmarkIds
+                                                                                        LandmarkIdParser
                                                                                                 .in(
                                                                                                         context.getSource()
                                                                                                                 .getLevel()),
@@ -164,7 +167,7 @@ public final class CreatorCommands {
                                                                 .executes(this::check)))
                                 .then(
                                         Commands.literal("position")
-                                                .requires(CreatorCommands::allowed)
+                                                .requires(CreatorCommand::allowed)
                                                 .executes(context ->
                                                         position(context, looked(context)))
                                                 .then(
@@ -205,7 +208,7 @@ public final class CreatorCommands {
             say(source, pos.toShortString() + " is not loaded, so go there first.");
             return 0;
         }
-        for (ResourceLocation id : LandmarkIds.in(level)) {
+        for (ResourceLocation id : LandmarkIdParser.in(level)) {
             Structure structure =
                     level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id);
             StructureStart start = level.structureManager().getStructureWithPieceAt(pos, structure);
@@ -215,7 +218,7 @@ public final class CreatorCommands {
                         && piece.getBoundingBox().isInside(pos)) {
                     BlockPos from = pos.subtract(element.getPosition());
                     PointEntity at =
-                            ToolReports.unturned(
+                            ToolReportFormatter.unturned(
                                     new PointEntity(from.getX(), from.getY(), from.getZ()),
                                     element.getRotation().ordinal());
                     copyable(
@@ -225,7 +228,7 @@ public final class CreatorCommands {
                                     + building.templateId()
                                             .map(ResourceLocation::toString)
                                             .orElse("?"),
-                            ToolReports.text(at));
+                            ToolReportFormatter.text(at));
                     return 1;
                 }
             }
@@ -263,17 +266,17 @@ public final class CreatorCommands {
      */
     private int validate(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        LandmarkValidation validation = validation(source.getServer());
+        LandmarkValidationDto validation = validation(source.getServer());
         validation.problems().forEach(problem -> LOG.warn("{}", problem));
-        say(source, ToolReports.summary(validation.loaded(), validation.problems()));
-        ToolReports.capped(validation.problems(), MAX_REPORT_LINES)
+        say(source, ToolReportFormatter.summary(validation.loaded(), validation.problems()));
+        ToolReportFormatter.capped(validation.problems(), MAX_REPORT_LINES)
                 .forEach(line -> say(source, line));
         say(source, "Changes to the files take effect when the world is opened again.");
         return validation.loaded();
     }
 
     /** What reading the config folder now finds, with what this game does not have. */
-    LandmarkValidation validation(MinecraftServer server) {
+    LandmarkValidationDto validation(MinecraftServer server) {
         LandmarkSnapshotEntity snapshot = loader.get();
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
         List<String> problems = new ArrayList<>(snapshot.problems());
@@ -285,7 +288,7 @@ public final class CreatorCommands {
             problems.addAll(report.warnings());
             if (report.fatal().isEmpty()) usable++;
         }
-        return new LandmarkValidation(usable, problems);
+        return new LandmarkValidationDto(usable, problems);
     }
 
     /** The landmarks this world loaded, with how many of each are known in this dimension. */
@@ -295,7 +298,7 @@ public final class CreatorCommands {
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         var known = SavedLandmarkRepository.of(level).index().all();
-        List<ResourceLocation> ids = LandmarkIds.in(level);
+        List<ResourceLocation> ids = LandmarkIdParser.in(level);
         say(source, ids.size() + " landmark(s) loaded");
         for (ResourceLocation id : ids) {
             List<LandmarkRecordEntity> found =
@@ -321,7 +324,7 @@ public final class CreatorCommands {
         ServerLevel level = source.getLevel();
         BlockPos from = BlockPos.containing(source.getPosition());
         Optional<LandmarkRecordEntity> closest =
-                ToolReports.closest(
+                ToolReportFormatter.closest(
                         SavedLandmarkRepository.of(level).index().all(), from.getX(), from.getZ());
         if (closest.isEmpty()) {
             say(source, "No landmark is known in this dimension yet.");
@@ -334,10 +337,10 @@ public final class CreatorCommands {
                         + " at "
                         + PointMapper.blockPos(record.position()).toShortString()
                         + ", "
-                        + (int) ToolReports.distance(record, from.getX(), from.getZ())
+                        + (int) ToolReportFormatter.distance(record, from.getX(), from.getZ())
                         + " blocks away, "
                         + (record.destroyed() ? "destroyed" : "standing"));
-        say(source, ToolReports.template(record.template()));
+        say(source, ToolReportFormatter.template(record.template()));
         if (source.getPlayer() != null) {
             say(source, "Your standing: " + record.memory().standing(source.getPlayer().getUUID()));
         }
@@ -348,9 +351,9 @@ public final class CreatorCommands {
                             + " at "
                             + PointMapper.blockPos(slot.position()).toShortString()
                             + ": "
-                            + ToolReports.state(slot, level.getGameTime()));
+                            + ToolReportFormatter.state(slot, level.getGameTime()));
         }
-        ToolReports.capped(slots, MAX_REPORT_LINES).forEach(line -> say(source, line));
+        ToolReportFormatter.capped(slots, MAX_REPORT_LINES).forEach(line -> say(source, line));
         return 1;
     }
 
@@ -359,7 +362,7 @@ public final class CreatorCommands {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
         ResourceLocation id =
-                LandmarkIds.meant(ResourceLocationArgument.getId(context, CHECK_ARGUMENT));
+                LandmarkIdParser.meant(ResourceLocationArgument.getId(context, CHECK_ARGUMENT));
         Holder<Structure> holder =
                 level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
@@ -395,7 +398,7 @@ public final class CreatorCommands {
                         landmark.biomes()::contains);
         var refusal = landmark.refusal(here);
         say(source, id + " in chunk " + chunk.x + ", " + chunk.z + ":");
-        say(source, ToolReports.template(Optional.of(landmark.template(here).toString())));
+        say(source, ToolReportFormatter.template(Optional.of(landmark.template(here).toString())));
         say(
                 source,
                 offered
@@ -404,7 +407,7 @@ public final class CreatorCommands {
                                 + " \"exclusionZone\"). Use /steadings locate.");
         say(
                 source,
-                refusal.map(reason -> "Ground: " + ToolReports.explain(reason) + ".")
+                refusal.map(reason -> "Ground: " + ToolReportFormatter.explain(reason) + ".")
                         .orElse("Ground: it could generate here."));
         return offered && refusal.isEmpty() ? 1 : 0;
     }

@@ -1,4 +1,4 @@
-package com.steadings.features.tools;
+package com.steadings.features.tools.domain.formatters;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -22,7 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class ToolReportsTest {
+class ToolReportFormatterTest {
     private static LandmarkRecordEntity at(int x, int z) {
         return new LandmarkRecordEntity(
                 "s:a",
@@ -58,8 +58,8 @@ class ToolReportsTest {
         void unturnedCountsTurnsPastAFullCircleAndBackwards() {
             var turned = new PointEntity(-3, 5, 2);
 
-            assertEquals(new PointEntity(2, 5, 3), ToolReports.unturned(turned, 5));
-            assertEquals(new PointEntity(2, 5, 3), ToolReports.unturned(turned, -3));
+            assertEquals(new PointEntity(2, 5, 3), ToolReportFormatter.unturned(turned, 5));
+            assertEquals(new PointEntity(2, 5, 3), ToolReportFormatter.unturned(turned, -3));
         }
 
         @Test
@@ -75,7 +75,7 @@ class ToolReportsTest {
             for (int turns = 0; turns < turned.size(); turns++) {
                 assertEquals(
                         new PointEntity(2, 5, 3),
-                        ToolReports.unturned(turned.get(turns), turns),
+                        ToolReportFormatter.unturned(turned.get(turns), turns),
                         "turns " + turns);
             }
         }
@@ -95,14 +95,14 @@ class ToolReportsTest {
 
             assertEquals(
                     "1 landmark(s) can load, 2 skipped, 4 message(s)",
-                    ToolReports.summary(1, problems));
+                    ToolReportFormatter.summary(1, problems));
         }
 
         @Test
         void summarySaysZeroSkippedWithoutProblems() {
             assertEquals(
                     "3 landmark(s) can load, 0 skipped, 0 message(s)",
-                    ToolReports.summary(3, List.of()));
+                    ToolReportFormatter.summary(3, List.of()));
         }
     }
 
@@ -111,16 +111,18 @@ class ToolReportsTest {
     class FailedMethod {
         @Test
         void failedIsTrueForASkippedOrSwitchedOffLandmarkOrAnUnreadableFolder() {
-            assertTrue(ToolReports.failed(List.of("landmarks/a.json: landmark skipped"), 0));
-            assertTrue(ToolReports.failed(List.of(), 1));
-            assertTrue(ToolReports.failed(List.of("could not use the config folder x"), 0));
-            assertTrue(ToolReports.failed(List.of("could not read the loot tables in x"), 0));
+            assertTrue(
+                    ToolReportFormatter.failed(List.of("landmarks/a.json: landmark skipped"), 0));
+            assertTrue(ToolReportFormatter.failed(List.of(), 1));
+            assertTrue(ToolReportFormatter.failed(List.of("could not use the config folder x"), 0));
+            assertTrue(
+                    ToolReportFormatter.failed(List.of("could not read the loot tables in x"), 0));
         }
 
         @Test
         void failedIsFalseForWarningsOnly() {
             assertFalse(
-                    ToolReports.failed(
+                    ToolReportFormatter.failed(
                             List.of("landmarks/c.json: unknown field \"z\" is ignored"), 0));
         }
     }
@@ -132,7 +134,9 @@ class ToolReportsTest {
         void closestPicksTheLandmarkNearestOverTheGround() {
             LandmarkRecordEntity near = at(10, 0);
 
-            assertEquals(Optional.of(near), ToolReports.closest(List.of(at(100, 100), near), 0, 0));
+            assertEquals(
+                    Optional.of(near),
+                    ToolReportFormatter.closest(List.of(at(100, 100), near), 0, 0));
         }
 
         @Test
@@ -149,12 +153,12 @@ class ToolReportsTest {
 
             assertEquals(
                     Optional.of(destroyed),
-                    ToolReports.closest(List.of(at(100, 100), destroyed), 0, 0));
+                    ToolReportFormatter.closest(List.of(at(100, 100), destroyed), 0, 0));
         }
 
         @Test
         void closestOfNoLandmarksIsEmpty() {
-            assertEquals(Optional.empty(), ToolReports.closest(List.of(), 0, 0));
+            assertEquals(Optional.empty(), ToolReportFormatter.closest(List.of(), 0, 0));
         }
     }
 
@@ -163,7 +167,7 @@ class ToolReportsTest {
     class StateMethod {
         @Test
         void stateOfANewSlotIsWaitingToSpawn() {
-            assertTrue(ToolReports.state(slot(), 100).startsWith("waiting to spawn"));
+            assertTrue(ToolReportFormatter.state(slot(), 100).startsWith("waiting to spawn"));
         }
 
         @Test
@@ -173,7 +177,7 @@ class ToolReportsTest {
             slot.spawned(resident);
             slot.died(resident, 100, true);
 
-            assertTrue(ToolReports.state(slot, 300).startsWith("waiting to spawn"));
+            assertTrue(ToolReportFormatter.state(slot, 300).startsWith("waiting to spawn"));
         }
 
         @Test
@@ -181,7 +185,7 @@ class ToolReportsTest {
             ResidentSlotEntity slot = slot();
             slot.spawned(UUID.randomUUID());
 
-            assertEquals("resident alive", ToolReports.state(slot, 100));
+            assertEquals("resident alive", ToolReportFormatter.state(slot, 100));
         }
 
         @Test
@@ -191,7 +195,7 @@ class ToolReportsTest {
             slot.spawned(resident);
             slot.died(resident, 100, true);
 
-            assertEquals("respawns in 10 s", ToolReports.state(slot, 101));
+            assertEquals("respawns in 10 s", ToolReportFormatter.state(slot, 101));
         }
 
         @Test
@@ -201,7 +205,7 @@ class ToolReportsTest {
             slot.spawned(resident);
             slot.died(resident, 100, false);
 
-            assertEquals("empty for good", ToolReports.state(slot, 101));
+            assertEquals("empty for good", ToolReportFormatter.state(slot, 101));
         }
 
         @Test
@@ -209,7 +213,7 @@ class ToolReportsTest {
             ResidentSlotEntity slot = slot();
             slot.depart();
 
-            assertEquals("left for good", ToolReports.state(slot, 100));
+            assertEquals("left for good", ToolReportFormatter.state(slot, 100));
         }
     }
 
@@ -225,7 +229,9 @@ class ToolReportsTest {
                             GenerationRefusal.WATER, "allowWater",
                             GenerationRefusal.CROWDED, "minDistance")
                     .forEach((reason, field) ->
-                            assertTrue(ToolReports.explain(reason).contains("\"" + field + "\"")));
+                            assertTrue(
+                                    ToolReportFormatter.explain(reason)
+                                            .contains("\"" + field + "\"")));
         }
     }
 
@@ -236,12 +242,12 @@ class ToolReportsTest {
         void templateNamesTheTemplate() {
             assertEquals(
                     "Template: minecraft:igloo/top",
-                    ToolReports.template(Optional.of("minecraft:igloo/top")));
+                    ToolReportFormatter.template(Optional.of("minecraft:igloo/top")));
         }
 
         @Test
         void templateSaysUnknownWithoutOne() {
-            assertEquals("Template: unknown", ToolReports.template(Optional.empty()));
+            assertEquals("Template: unknown", ToolReportFormatter.template(Optional.empty()));
         }
     }
 
@@ -250,13 +256,14 @@ class ToolReportsTest {
     class CappedMethod {
         @Test
         void cappedKeepsAShortListAsItIs() {
-            assertEquals(List.of("a", "b"), ToolReports.capped(List.of("a", "b"), 2));
+            assertEquals(List.of("a", "b"), ToolReportFormatter.capped(List.of("a", "b"), 2));
         }
 
         @Test
         void cappedCountsWhatItLeavesOut() {
             assertEquals(
-                    List.of("a", "... and 2 more"), ToolReports.capped(List.of("a", "b", "c"), 1));
+                    List.of("a", "... and 2 more"),
+                    ToolReportFormatter.capped(List.of("a", "b", "c"), 1));
         }
     }
 }

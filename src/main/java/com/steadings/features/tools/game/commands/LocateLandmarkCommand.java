@@ -1,4 +1,4 @@
-package com.steadings.features.tools;
+package com.steadings.features.tools.game.commands;
 
 import static com.steadings.core.constants.Constants.Locate.LOCATE_ARGUMENT;
 import static com.steadings.core.constants.Constants.Locate.LOCATE_PERMISSION;
@@ -12,6 +12,8 @@ import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.states.LandmarkIndexState;
 import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
+import com.steadings.features.tools.domain.calculators.RingSearchCalculator;
+import com.steadings.features.tools.game.parsers.LandmarkIdParser;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -78,7 +80,7 @@ public final class LocateLandmarkCommand {
                                                                 .suggests((context, builder) ->
                                                                         SharedSuggestionProvider
                                                                                 .suggestResource(
-                                                                                        LandmarkIds
+                                                                                        LandmarkIdParser
                                                                                                 .in(
                                                                                                         context.getSource()
                                                                                                                 .getLevel()),
@@ -94,7 +96,7 @@ public final class LocateLandmarkCommand {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
         ResourceLocation id =
-                LandmarkIds.meant(ResourceLocationArgument.getId(context, LOCATE_ARGUMENT));
+                LandmarkIdParser.meant(ResourceLocationArgument.getId(context, LOCATE_ARGUMENT));
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         Holder<Structure> landmark =
@@ -121,7 +123,7 @@ public final class LocateLandmarkCommand {
         LandmarkIndexState known = SavedLandmarkRepository.of(level).index();
         int chunkX = SectionPos.blockToSectionCoord(from.getX());
         int chunkZ = SectionPos.blockToSectionCoord(from.getZ());
-        return RingSearch.first(
+        return RingSearchCalculator.first(
                 LOCATE_RINGS,
                 placements,
                 (placement, cellX, cellZ) -> {

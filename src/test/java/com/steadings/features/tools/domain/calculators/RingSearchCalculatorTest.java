@@ -1,4 +1,4 @@
-package com.steadings.features.tools;
+package com.steadings.features.tools.domain.calculators;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -11,11 +11,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class RingSearchTest {
+class RingSearchCalculatorTest {
     /** A placement is a map from "x,z" to the distance of what stands in that cell. */
     @SafeVarargs
     private static Optional<Long> search(int rings, Map<String, Long>... placements) {
-        return RingSearch.first(
+        return RingSearchCalculator.first(
                 rings,
                 List.of(placements),
                 (placement, x, z) -> Optional.ofNullable(placement.get(x + "," + z)),
@@ -29,7 +29,7 @@ class RingSearchTest {
         void firstWalksRingsOutwardsInTheOrderOfLocate() {
             List<String> asked = new ArrayList<>();
 
-            RingSearch.first(
+            RingSearchCalculator.first(
                     1,
                     List.of("only"),
                     (placement, x, z) -> {
@@ -47,7 +47,7 @@ class RingSearchTest {
         void firstWalksAWiderRingWholeAndOnce() {
             List<String> asked = new ArrayList<>();
 
-            RingSearch.first(
+            RingSearchCalculator.first(
                     3,
                     List.of("only"),
                     (placement, x, z) -> {

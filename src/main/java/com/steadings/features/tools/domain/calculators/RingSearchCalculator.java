@@ -1,5 +1,6 @@
-package com.steadings.features.tools;
+package com.steadings.features.tools.domain.calculators;
 
+import com.steadings.features.tools.domain.gateways.RingCellGateway;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.ToLongFunction;
@@ -9,17 +10,20 @@ import java.util.function.ToLongFunction;
  * outwards from the searcher's. Within a ring each placement gives its first hit, the closest of
  * those wins, and no later ring is looked at.
  */
-final class RingSearch {
+public final class RingSearchCalculator {
 
     /** No instances: only static members. */
-    private RingSearch() {}
+    private RingSearchCalculator() {}
 
     /**
      * The nearest match on the closest ring of cells that has one, or nothing within that many
      * rings.
      */
-    static <P, T> Optional<T> first(
-            int rings, List<P> placements, RingCells<P, T> cells, ToLongFunction<T> distance) {
+    public static <P, T> Optional<T> first(
+            int rings,
+            List<P> placements,
+            RingCellGateway<P, T> cells,
+            ToLongFunction<T> distance) {
         for (int ring = 0; ring <= rings; ring++) {
             T best = null;
             for (P placement : placements) {
@@ -37,7 +41,7 @@ final class RingSearch {
     }
 
     /** The first match on the edge of one square ring of cells. */
-    private static <P, T> Optional<T> onRing(int ring, P placement, RingCells<P, T> cells) {
+    private static <P, T> Optional<T> onRing(int ring, P placement, RingCellGateway<P, T> cells) {
         for (int x = -ring; x <= ring; x++) {
             // The two outer columns are whole; of the others only the ends belong to the ring.
             int step = Math.abs(x) == ring ? 1 : 2 * ring;

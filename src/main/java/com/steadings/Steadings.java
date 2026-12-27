@@ -25,8 +25,8 @@ import com.steadings.features.landmark.reaction.game.handlers.ReactionHandler;
 import com.steadings.features.landmark.reaction.game.handlers.ReinforcementHandler;
 import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
 import com.steadings.features.loot.game.processors.LootContainerProcessor;
-import com.steadings.features.tools.CreatorCommands;
-import com.steadings.features.tools.LocateLandmarkCommand;
+import com.steadings.features.tools.game.commands.CreatorCommand;
+import com.steadings.features.tools.game.commands.LocateLandmarkCommand;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
@@ -153,8 +153,8 @@ public final class Steadings {
         EVENTS.register(NeoForge.EVENT_BUS);
         new ReinforcementHandler().register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
-        CreatorCommands creators =
-                new CreatorCommands(
+        CreatorCommand creators =
+                new CreatorCommand(
                         () -> loader().load(),
                         LandmarkStartupHandler::missing,
                         InstalledTemplateService::check);
