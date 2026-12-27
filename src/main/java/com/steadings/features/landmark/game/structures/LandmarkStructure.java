@@ -11,10 +11,12 @@ import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.features.landmark.LandmarkSlice;
 import com.steadings.features.landmark.data.models.BuildingVariantModel;
+import com.steadings.features.landmark.data.models.ClearModel;
 import com.steadings.features.landmark.domain.caches.HeightCache;
 import com.steadings.features.landmark.domain.calculators.PlacementCalculator;
 import com.steadings.features.landmark.domain.calculators.SpacingCalculator;
 import com.steadings.features.landmark.domain.entities.CandidateEntity;
+import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.FootprintEntity;
 import com.steadings.features.landmark.domain.entities.SpanEntity;
 import com.steadings.features.landmark.game.dtos.BuildingDrawDto;
@@ -22,6 +24,7 @@ import com.steadings.features.landmark.game.dtos.GenerationAttemptDto;
 import com.steadings.features.landmark.game.dtos.RefusedGenerationDto;
 import com.steadings.features.landmark.game.dtos.SiteGenerationDto;
 import com.steadings.features.landmark.game.elements.ResidentElement;
+import com.steadings.features.landmark.game.services.ClearingService;
 import com.steadings.features.landmark.game.services.FoundationService;
 import com.steadings.features.resident.data.mappers.ResidentMapper;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -56,6 +59,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
@@ -106,6 +110,9 @@ public final class LandmarkStructure extends Structure {
                                     Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
                                             .optionalFieldOf("loot", Map.of())
                                             .forGetter(structure -> structure.loot),
+                                    ClearModel.CODEC
+                                            .optionalFieldOf("clear", ClearEntity.NONE)
+                                            .forGetter(structure -> structure.clear),
                                     Codec.STRING
                                             .optionalFieldOf("reactions", "")
                                             .forGetter(structure -> structure.reactions),
@@ -135,6 +142,9 @@ public final class LandmarkStructure extends Structure {
     /** The loot table of each named container. */
     private final Map<String, ResourceLocation> loot;
 
+    /** What is emptied around the building once placed. */
+    private final ClearEntity clear;
+
     /** The reaction rules as the text they are saved as. */
     private final String reactions;
 
@@ -156,6 +166,7 @@ public final class LandmarkStructure extends Structure {
             int height,
             int yOffset,
             Map<String, ResourceLocation> loot,
+            ClearEntity clear,
             String reactions,
             String anchor,
             Optional<Integer> quarterTurns) {
@@ -166,6 +177,7 @@ public final class LandmarkStructure extends Structure {
         this.height = height;
         this.yOffset = yOffset;
         this.loot = Map.copyOf(loot);
+        this.clear = clear;
         this.reactions = reactions;
         this.anchor = anchor;
         this.quarterTurns = quarterTurns;
@@ -255,8 +267,8 @@ public final class LandmarkStructure extends Structure {
     }
 
     /**
-     * Fills the gaps under a building that stands on the ground or the sea floor, unless its
-     * terrain is left alone or buries it.
+     * Once a chunk's part is placed: empties what the file asks to have emptied above the building,
+     * and fills the gaps under one on the ground or the sea floor whose terrain is blended.
      */
     @Override
     public void afterPlace(
@@ -267,10 +279,24 @@ public final class LandmarkStructure extends Structure {
             BoundingBox writable,
             ChunkPos chunk,
             PiecesContainer pieces) {
-        if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN) return;
+        List<BoundingBox> own =
+                pieces.pieces().stream().map(StructurePiece::getBoundingBox).toList();
+        if (!clear.equals(ClearEntity.NONE)) {
+            List<BoundingBox> others =
+                    structures
+                            .startsForStructure(
+                                    chunk, structure -> structure instanceof LandmarkStructure)
+                            .stream()
+                            .flatMap(start -> start.getPieces().stream())
+                            .map(StructurePiece::getBoundingBox)
+                            .filter(box -> !own.contains(box))
+                            .toList();
+            own.forEach(box -> ClearingService.clear(level, box, writable, clear, others));
+        }
+        // A gap asked for under the floor is not filled again.
+        if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN || clear.below() > 0) return;
         if (placeOn != PlaceOn.GROUND && placeOn != PlaceOn.SEA_FLOOR) return;
-        pieces.pieces()
-                .forEach(piece -> FoundationService.fill(level, piece.getBoundingBox(), writable));
+        own.forEach(box -> FoundationService.fill(level, box, writable));
     }
 
     @Override

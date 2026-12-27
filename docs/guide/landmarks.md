@@ -14,6 +14,7 @@ Every setting of a landmark file and where landmarks generate.
 | `terrain` | `smooth` | `smooth` blends the ground to the building, `none` leaves it alone, `bury` covers it. `none` is the default on `water` |
 | `placeOn` | `ground` | `ground`, `water` (docks and ships), `sea_floor`, or a height as a whole number |
 | `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground, see below. With a height in `placeOn` the bottom layer is at that height plus `yOffset`, minus 1 |
+| `clear` | nothing | Blocks emptied around the building once placed: `{"above": 30, "below": 0, "sides": 4}`, see below |
 | `rotation` | `random` | Which way the building's front (its north side as saved) faces: `random`, `north`, `east`, `south` or `west` |
 | `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
@@ -86,6 +87,18 @@ On `ground`, a pond, a river or one corner in the ocean is allowed, and the grou
 | a number | That height | Allowed | Allowed |
 
 With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `ground` and `sea_floor`, gaps of up to 24 blocks left under the building's solid blocks are then filled with the ground below them, dirt under grass. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
+
+### Clearing around a building
+`clear` empties more than the template's own space, for a building dug into a hill.
+
+| Field | Range | Empties |
+| --- | --- | --- |
+| `above` | `0` to `64` | Over the building, so that no hill hangs over it |
+| `below` | `0` to `32` | Under the floor. The gaps under the building are then not filled |
+| `sides` | `0` to `12` | A ring around the walls, from one block over the floor up to the height of `above` |
+
+- Water, lava, the blocks holding them back and the columns of other landmarks are left.
+- With `"terrain": "none"`, `sides` may stop at the edge of the chunks the building stands in.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 

@@ -274,6 +274,18 @@ class LandmarkDatapackMapperTest {
         }
 
         @Test
+        void filesWritesWhatIsClearedOnlyWhenSomethingIsAsked() {
+            assertEquals(
+                    "{\"above\":30,\"below\":0,\"sides\":4}",
+                    filesOf(
+                                    "\"clear\": {\"above\": 30, \"sides\": 4}",
+                                    "worldgen/structure/hut.json")
+                            .get("clear")
+                            .toString());
+            assertFalse(filesOf("\"clear\": {}", "worldgen/structure/hut.json").has("clear"));
+        }
+
+        @Test
         void filesMakesEveryBiomeEntryOptional() {
             var values =
                     json(files(PlaceOn.FIXED, Map.of()), "tags/worldgen/biome/landmark/hut.json")

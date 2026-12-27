@@ -8,8 +8,11 @@ public record BuildingEntity(
         /** Which way its front faces. */
         BuildingRotation rotation,
         /** The point of world generation it is built at. */
-        DecorationStep step) {
+        DecorationStep step,
+        /** What is emptied around it once placed. */
+        ClearEntity clear) {
     /** What a landmark file that says nothing gets. */
     public static final BuildingEntity DEFAULT =
-            new BuildingEntity(BuildingRotation.RANDOM, DecorationStep.SURFACE_STRUCTURES);
+            new BuildingEntity(
+                    BuildingRotation.RANDOM, DecorationStep.SURFACE_STRUCTURES, ClearEntity.NONE);
 }

@@ -17,6 +17,7 @@ import com.steadings.core.errors.failures.InvalidFailure;
 import com.steadings.core.errors.failures.UnreadableFailure;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
+import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
@@ -122,19 +123,29 @@ class LandmarkParserTest {
                     parse(
                                     "hut",
                                     MINIMAL
-                                            + ", \"rotation\": \"east\", \"step\": \"underground_structures\"")
+                                            + ", \"rotation\": \"east\", \"step\": \"underground_structures\", \"clear\": {\"above\": 30, \"below\": 2, \"sides\": 4}")
                             .landmark()
                             .orElseThrow();
 
             assertEquals(
                     new BuildingEntity(
-                            BuildingRotation.EAST, DecorationStep.UNDERGROUND_STRUCTURES),
+                            BuildingRotation.EAST,
+                            DecorationStep.UNDERGROUND_STRUCTURES,
+                            new ClearEntity(30, 2, 4)),
                     landmark.building());
         }
 
         @Test
         void parseRejectsAWrongBuildingSetting() {
-            for (String field : List.of("\"rotation\": \"up\"", "\"step\": \"later\"")) {
+            for (String field :
+                    List.of(
+                            "\"rotation\": \"up\"",
+                            "\"step\": \"later\"",
+                            "\"clear\": 3",
+                            "\"clear\": {\"above\": -1}",
+                            "\"clear\": {\"above\": 65}",
+                            "\"clear\": {\"below\": 33}",
+                            "\"clear\": {\"sides\": 13}")) {
                 assertTrue(parse("hut", MINIMAL + ", " + field).landmark().isEmpty(), field);
             }
         }

@@ -136,6 +136,15 @@ public final class Constants {
         /** The deepest gap under a building that is filled; a deeper one is left open. */
         public static final int MAX_FOUNDATION = 24;
 
+        /** The most blocks a landmark file may ask to have cleared above its building. */
+        public static final int MAX_CLEAR_ABOVE = 64;
+
+        /** The most blocks it may ask to have cleared below the floor. */
+        public static final int MAX_CLEAR_BELOW = 32;
+
+        /** The widest ring it may ask to have cleared around the walls. */
+        public static final int MAX_CLEAR_SIDES = 12;
+
         /** Tells the random draw for the variant apart from the other draws. */
         public static final int VARIANT = 1;
 
@@ -274,6 +283,9 @@ public final class Constants {
         /** The block a position holds when its template lists none there. */
         public static final String AIR = "minecraft:air";
 
+        /** The fields of "clear". */
+        public static final Set<String> CLEAR_FIELDS = Set.of("above", "below", "sides");
+
         /** The fields of a landmark file. */
         public static final Set<String> LANDMARK_FIELDS =
                 Set.of(
@@ -290,6 +302,7 @@ public final class Constants {
                         "reactions",
                         "anchor",
                         "rotation",
+                        "clear",
                         "step");
 
         /** The fields of one entry of "variants". */

@@ -8,6 +8,7 @@ import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
+import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
 import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
@@ -177,6 +178,14 @@ public final class LandmarkDatapackMapper {
         structure.addProperty("step", name(landmark.building().step()));
         if (landmark.building().rotation() != BuildingRotation.RANDOM)
             structure.addProperty("quarter_turns", quarterTurns(landmark.building().rotation()));
+        ClearEntity clear = landmark.building().clear();
+        if (!clear.equals(ClearEntity.NONE)) {
+            JsonObject distances = new JsonObject();
+            distances.addProperty("above", clear.above());
+            distances.addProperty("below", clear.below());
+            distances.addProperty("sides", clear.sides());
+            structure.add("clear", distances);
+        }
         structure.add("spawn_overrides", new JsonObject());
         structure.addProperty("terrain_adaptation", adaptation(landmark.terrain()));
         structure.add("variants", variants(namespace, landmark));

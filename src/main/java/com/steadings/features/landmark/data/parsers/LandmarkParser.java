@@ -1,6 +1,10 @@
 package com.steadings.features.landmark.data.parsers;
 
+import static com.steadings.core.constants.Constants.Generation.MAX_CLEAR_ABOVE;
+import static com.steadings.core.constants.Constants.Generation.MAX_CLEAR_BELOW;
+import static com.steadings.core.constants.Constants.Generation.MAX_CLEAR_SIDES;
 import static com.steadings.core.constants.Constants.Landmark.AT_FIELDS;
+import static com.steadings.core.constants.Constants.Landmark.CLEAR_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.DEFAULT_SPACING;
 import static com.steadings.core.constants.Constants.Landmark.DOT_SEGMENT;
 import static com.steadings.core.constants.Constants.Landmark.FLEE_FIELDS;
@@ -40,6 +44,7 @@ import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
+import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
@@ -123,7 +128,8 @@ public final class LandmarkParser {
                             anchor(root, problems),
                             new BuildingEntity(
                                     option(root, "rotation", BuildingRotation.RANDOM),
-                                    option(root, "step", DecorationStep.SURFACE_STRUCTURES)));
+                                    option(root, "step", DecorationStep.SURFACE_STRUCTURES),
+                                    clear(root, problems)));
             return new ParsedLandmarkDto(Optional.of(landmark), problems, Optional.empty());
         } catch (IllegalArgumentException invalid) {
             Failure failure = FailureException.of(invalid);
@@ -399,6 +405,21 @@ public final class LandmarkParser {
                             + "path of lower case letters, digits, '_', '-', '.' and '/'");
         }
         return text.get();
+    }
+
+    /** Reads the optional {@code clear}: how far to empty above, below and around. */
+    private static ClearEntity clear(JsonObject root, List<String> problems) {
+        JsonElement value = root.get("clear");
+        if (value == null) return ClearEntity.NONE;
+        if (!value.isJsonObject())
+            throw FailureException.invalid(
+                    "\"clear\" must be {\"above\": blocks, \"below\": blocks, \"sides\": blocks}");
+        JsonObject clear = value.getAsJsonObject();
+        unknownFields("clear: ", clear, CLEAR_FIELDS, problems);
+        return new ClearEntity(
+                integer(clear, "above", 0, 0, MAX_CLEAR_ABOVE),
+                integer(clear, "below", 0, 0, MAX_CLEAR_BELOW),
+                integer(clear, "sides", 0, 0, MAX_CLEAR_SIDES));
     }
 
     /** Reads {@code placeOn}: a surface by name, or a height. */
