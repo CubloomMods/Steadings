@@ -6,7 +6,7 @@ import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.landmark.data.datasources.LandmarkConfigDataSource;
 import com.steadings.features.landmark.data.parsers.LandmarkParser;
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.game.datasources.StructureSetDataSource;
 import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
@@ -16,10 +16,10 @@ import com.steadings.features.landmark.game.packsources.LandmarkPackSource;
 import com.steadings.features.landmark.game.parsers.SnbtKeyParser;
 import com.steadings.features.landmark.game.parsers.TemplateParser;
 import com.steadings.features.landmark.game.structures.LandmarkStructure;
-import com.steadings.features.landmark.reaction.game.handlers.ReactionHandler;
-import com.steadings.features.landmark.reaction.game.handlers.ReinforcementHandler;
 import com.steadings.features.resident.ResidentSlice;
+import java.util.function.BiConsumer;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
@@ -54,15 +54,17 @@ public final class LandmarkSlice {
             RESIDENT_ELEMENT =
                     POOL_ELEMENTS.register("resident_element", () -> () -> ResidentElement.CODEC);
 
-    /** Answers landmark events. */
-    private final ReactionHandler reactions = new ReactionHandler(SavedLandmarkRepository::of);
+    /** What happens to landmarks, handed to whoever answers it. */
+    private final LandmarkEventHandler events;
 
-    /** What happens to landmarks, handed to their reactions. */
-    private final LandmarkEventHandler events =
-            new LandmarkEventHandler((server, event) -> {
-                LOG.debug("{}", event);
-                reactions.react(server, event);
-            });
+    /** Landmarks whose events are answered by {@code answer}. */
+    public LandmarkSlice(BiConsumer<MinecraftServer, LandmarkEventEntity> answer) {
+        events =
+                new LandmarkEventHandler((server, event) -> {
+                    LOG.debug("{}", event);
+                    answer.accept(server, event);
+                });
+    }
 
     /** What landmark events go through, for the parts that report them. */
     public LandmarkEventHandler events() {
@@ -90,7 +92,6 @@ public final class LandmarkSlice {
         new LandmarkLifecycleHandler(residents.lifecycle(), events).register(gameBus);
         residents.register(gameBus);
         events.register(gameBus);
-        new ReinforcementHandler(SavedLandmarkRepository::of).register(gameBus);
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         gameBus.addListener(
                 (ServerAboutToStartEvent event) -> LandmarkStartupHandler.check(event.getServer()));

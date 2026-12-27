@@ -1,14 +1,14 @@
-package com.steadings.features.landmark.reaction.game.services;
+package com.steadings.features.reaction.game.services;
 
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
-import com.steadings.features.landmark.reaction.game.gateways.GameReinforcementGateway;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.entities.SpawnActionEntity;
 import com.steadings.features.reaction.domain.entities.StepEntity;
 import com.steadings.features.reaction.domain.usecases.SpawnReinforcementsParams;
 import com.steadings.features.reaction.domain.usecases.SpawnReinforcementsUseCase;
+import com.steadings.features.reaction.game.gateways.GameReinforcementGateway;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

@@ -1,13 +1,13 @@
-package com.steadings.features.landmark.reaction.game.handlers;
+package com.steadings.features.reaction.game.handlers;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
-import com.steadings.features.landmark.reaction.game.gateways.GameReactionGateway;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.usecases.RunReactionsParams;
 import com.steadings.features.reaction.domain.usecases.RunReactionsUseCase;
+import com.steadings.features.reaction.game.gateways.GameReactionGateway;
 import com.steadings.shared.game.services.DimensionService;
 import java.util.Optional;
 import java.util.function.Function;

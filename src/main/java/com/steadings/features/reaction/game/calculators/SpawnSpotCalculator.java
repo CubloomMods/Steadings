@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.reaction.game.calculators;
+package com.steadings.features.reaction.game.calculators;
 
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;

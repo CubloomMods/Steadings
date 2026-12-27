@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.reaction.game.handlers;
+package com.steadings.features.reaction.game.handlers;
 
 import static com.steadings.core.constants.Constants.Reaction.REINFORCEMENT_TAG;
 

@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.reaction.game.gateways;
+package com.steadings.features.reaction.game.gateways;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
@@ -12,7 +12,6 @@ import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
-import com.steadings.features.landmark.reaction.game.services.ReinforcementSpawnService;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.dtos.TriggerDto;
 import com.steadings.features.reaction.domain.entities.ActionEntity;
@@ -26,6 +25,7 @@ import com.steadings.features.reaction.domain.entities.StepEntity;
 import com.steadings.features.reaction.domain.entities.TargetsEntity;
 import com.steadings.features.reaction.domain.formatters.CommandFormatter;
 import com.steadings.features.reaction.domain.gateways.ReactionGateway;
+import com.steadings.features.reaction.game.services.ReinforcementSpawnService;
 import com.steadings.features.resident.domain.entities.GrudgeEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.resident.game.services.DepartureService;

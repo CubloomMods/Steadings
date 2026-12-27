@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.reaction.game.gateways;
+package com.steadings.features.reaction.game.gateways;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
@@ -6,15 +6,15 @@ import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
-import com.steadings.features.landmark.reaction.game.calculators.SpawnSpotCalculator;
-import com.steadings.features.landmark.reaction.game.handlers.ReinforcementHandler;
-import com.steadings.features.landmark.reaction.game.services.ReinforcementSpawnService;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.entities.LimitsEntity;
 import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
 import com.steadings.features.reaction.domain.entities.SpawnActionEntity;
 import com.steadings.features.reaction.domain.gateways.ArrivalGateway;
 import com.steadings.features.reaction.domain.gateways.ReinforcementGateway;
+import com.steadings.features.reaction.game.calculators.SpawnSpotCalculator;
+import com.steadings.features.reaction.game.handlers.ReinforcementHandler;
+import com.steadings.features.reaction.game.services.ReinforcementSpawnService;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.resident.game.services.EntityService;
 import com.steadings.shared.game.mappers.PointMapper;

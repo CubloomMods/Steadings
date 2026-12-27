@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.reaction.game.gateways;
+package com.steadings.features.reaction.game.gateways;
 
 import com.steadings.features.reaction.domain.gateways.ArrivalGateway;
 import java.util.UUID;
