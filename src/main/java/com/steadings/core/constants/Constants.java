@@ -381,11 +381,35 @@ public final class Constants {
         /** The same reach and permission as /locate. */
         public static final int LOCATE_RINGS = 100;
 
+        /** Blocks along one side of a chunk. */
+        public static final int CHUNK_BLOCKS = 16;
+
         /** Permission level needed to run the locate command. */
         public static final int LOCATE_PERMISSION = 2;
 
         /** Name of the locate command's landmark argument. */
         public static final String LOCATE_ARGUMENT = "landmark";
+
+        /** Blocks a player's search reaches unless the server sets another radius. */
+        public static final int DEFAULT_RADIUS = 10_000;
+
+        /** The largest radius that can be set: the width of the world's half. */
+        public static final int MAX_RADIUS = 30_000_000;
+
+        /** Name of the radius in the server's config file. */
+        public static final String RADIUS_SETTING = "locateRadius";
+
+        /** Milliseconds of one tick searches take unless the server sets another limit. */
+        public static final int DEFAULT_TICK_MILLIS = 25;
+
+        /** The largest limit that can be set: a whole tick. */
+        public static final int MAX_TICK_MILLIS = 50;
+
+        /** Name of that limit in the server's config file. */
+        public static final String TICK_SETTING = "locateTickMillis";
+
+        /** Key of a player's entry while their search runs. */
+        public static final String PENDING_KEY = "pending";
 
         /** Path, under the mod's id, of the command storage holding the last result. */
         public static final String STORAGE_PATH = "locate";

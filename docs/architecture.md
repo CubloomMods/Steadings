@@ -35,7 +35,9 @@ The mapping is saved with the generated structure's processors. The creator's ta
 
 `tools` owns the creator commands `validate`, `list`, `info`, `check` and `position`. `position` turns a block of a generated building back into the position a landmark file writes. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
 
-`tools` also owns `/steadings locate`. It asks what `/locate` asks, in the same order (RingSearchCalculator over each `random_spread` placement, 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
+`tools` also owns `/steadings locate`. It asks what `/locate` asks, in the same order (LocateSearchState over each `random_spread` placement, at most 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
+
+A player's search runs on the server thread through NeoForge's WorldWorkerManager, one cell for each player in turn (LocateSearchHandler, LocateQueueState), out to the server config's radius, for at most its milliseconds in each tick (LocateBudgetState). A cell that needs a chunk cannot be split, so one step can overrun a tick.
 
 No mixin and no change to structure records. The one thing it writes is its result, to the command storage `steadings:locate`, which Minecraft saves with the world.
 
