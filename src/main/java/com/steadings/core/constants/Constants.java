@@ -161,6 +161,9 @@ public final class Constants {
         /** The widest margin a landmark file may ask lakes to keep. */
         public static final int MAX_LAKE_MARGIN = 16;
 
+        /** How far out, in chunks, Minecraft has structure starts ready while it digs lakes. */
+        public static final int LAKE_SEARCH_CHUNKS = 8;
+
         /** No instances: only static members. */
         private Generation() {}
     }

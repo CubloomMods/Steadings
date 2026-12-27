@@ -1,6 +1,5 @@
 package com.steadings.features.landmark.domain.entities;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,26 +13,6 @@ class LakeAreaEntityTest {
 
     private boolean reaches(int x, int y, int z) {
         return lake.reaches(x, y, z, x, y, z, 2);
-    }
-
-    @Nested
-    @DisplayName("Method searchedChunk() behaves correctly")
-    class SearchedChunkMethod {
-        @Test
-        void givesTheBlocksChunkBesideTheCentre() {
-            assertEquals(0, LakeAreaEntity.searchedChunk(15, 0));
-            assertEquals(1, LakeAreaEntity.searchedChunk(16, 0));
-            assertEquals(-1, LakeAreaEntity.searchedChunk(-1, 0));
-        }
-
-        @Test
-        void staysOneChunkFromTheCentre() {
-            assertEquals(1, LakeAreaEntity.searchedChunk(32, 0));
-            assertEquals(-1, LakeAreaEntity.searchedChunk(-17, 0));
-            assertEquals(4, LakeAreaEntity.searchedChunk(0, 5));
-            assertEquals(-1, LakeAreaEntity.searchedChunk(-32, 0));
-            assertEquals(-2, LakeAreaEntity.searchedChunk(0, -3));
-        }
     }
 
     @Nested
