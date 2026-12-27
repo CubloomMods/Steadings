@@ -162,6 +162,21 @@ class LayoutTest {
         }
 
         @Test
+        void featuresHoldNoParts() throws IOException {
+            try (Stream<Path> found = Files.walk(ROOT.resolve("features"), 2)) {
+                assertEquals(
+                        List.of(),
+                        found.filter(Files::isDirectory)
+                                .filter(path -> ROOT.relativize(path).getNameCount() == 3)
+                                .filter(path ->
+                                        !path.getFileName()
+                                                .toString()
+                                                .matches("domain|data|game|client"))
+                                .toList());
+            }
+        }
+
+        @Test
         void classNamesEndWithTheTypeOfTheirFolder() {
             assertEquals(
                     List.of(),

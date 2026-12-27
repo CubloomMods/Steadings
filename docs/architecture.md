@@ -7,32 +7,25 @@ How the parts of Steadings fit together.
 | Feature | What it does | Base | Builds on |
 | --- | --- | --- | --- |
 | `landmark` | Configures, generates, remembers and runs landmarks | Yes | `anchor`, `loot`, `resident`, `reaction` |
-| `anchor` | The block that marks a landmark, how it behaves and how it is lost | Yes | none |
-| `resident` | Who lives in a landmark, how they behave and come back | Yes | none |
+| `anchor` | The block that marks a landmark, how it behaves and how it is lost | Yes | `landmark` |
+| `resident` | Who lives in a landmark, how they behave and come back | Yes | `landmark` |
 | `loot` | Fills a landmark's containers | Yes | none |
-| `reaction` | What a landmark does when attacked or destroyed | Yes | none |
+| `reaction` | What a landmark does when attacked or destroyed | Yes | `landmark`, `resident` |
 | `tools` | Commands for modpack creators | No | `landmark`, `resident` |
 
-## Parts
+## Layout
 
 Code is in `com.steadings.features.<name>`, one folder for each feature above. The entry points `Steadings` and `SteadingsClient` and the public `api` package stay at the root. `shared` holds what would work in another mod, and `core` the constants, enums and failure types.
 
-Every feature, and every part of one, has `domain`, `data`, `game` and `client` folders as it needs them. Inside, each folder is named after the type of its classes, such as `calculators` or `handlers`. `domain` has no Minecraft imports, and `LayoutTest` enforces the layout.
+A feature has `domain`, `data`, `game` and `client` folders as it needs them, and its `Slice`, with no parts inside. Inside a layer folder, each folder is named after the type of its classes, such as `calculators` or `handlers`. `domain` has no Minecraft imports, and `LayoutTest` enforces the layout.
 
 Each feature registers what it adds in its `Slice`, and the entry point only connects the slices. The order of those calls is the order the game bus runs their listeners in.
 
-`anchor`, `loot`, `resident` and `reaction` own their rules and import no other feature except each other. `landmark` composes them, and has four parts for what needs a landmark's record:
-
-| Part | What it does |
-| --- | --- |
-| `landmark/generation` | Decides where a landmark generates, and keeps lakes off it |
-| `landmark/anchor` | Watches the anchors that are ordinary blocks |
-| `landmark/resident` | Spawns and steers residents |
-| `landmark/reaction` | Runs reactions and counts reinforcements |
+`landmark` and the features it builds on import each other: `anchor`, `resident` and `reaction` hold the code that needs a landmark's record, so that each is read in one place. They reach it through `LandmarkRepository` and `LandmarkReportHandler`, which their slices are given.
 
 Ores and other later world generation can overwrite an anchor's spot. The first time the spot of a new landmark is loaded, its block is put back before anything can be taken for destroyed.
 
-`landmark` turns config files into world generation definitions. LandmarkConfigDataSource reads and validates definitions and templates into one snapshot; LandmarkDatapackMapper writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. ResidentElement, in `landmark/generation`, is the pool element that carries residents.
+`landmark` turns config files into world generation definitions. LandmarkConfigDataSource reads and validates definitions and templates into one snapshot; LandmarkDatapackMapper writes it as template, `steadings:landmark` structure, `random_spread` structure set and biome tag files; LandmarkPackSource offers them as a required in-memory datapack. ResidentElement, in `landmark`, is the pool element that carries residents.
 
 A variant may name an installed template instead of a file. The loader cannot read it, so InstalledTemplateService checks it when a server starts, with the loader's rules, and suspends a landmark it cannot use.
 
@@ -46,9 +39,9 @@ The mapping is saved with the generated structure's processors. The creator's ta
 
 No mixin, no change to structure records and no new state.
 
-`landmark/generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks build height, biome, water and terrain (FootprintEntity), then spacing against other landmarks and overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
+`landmark` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks build height, biome, water and terrain (FootprintEntity), then spacing against other landmarks and overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
-`landmark/generation` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks around the lake, never further than one chunk from the one being generated, so chunk order does not matter.
+`landmark` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks around the lake, never further than one chunk from the one being generated, so chunk order does not matter.
 
 Each landmark's margin is saved with its structure; below zero the lake is not refused.
 
