@@ -11,12 +11,14 @@
 - `/steadings info` and `check` name the template a landmark uses.
 - `/steadings timing` says how long a landmark's spots take to check and why they are refused.
 - `/steadings position` gives a block's position in a landmark, ready for the landmark file.
-- `rotation`, `step` and `lakeMargin` settings for a landmark's building.
+- `rotation` and `step` settings for a landmark's building.
 - Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
 - Reaction limits for where reinforcements appear, how many live and the standing range.
 - Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
 
 ### Changed
+- `spacing` is now the least distance between copies, `16` chunks by default, and the only rarity setting.
+- Different landmarks are only kept from overlapping.
 - A player's `/steadings locate` searches over several ticks and returns `1`, not the distance.
 - Searching for landmarks limited to few biomes is faster; they generate in the same places.
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
@@ -69,6 +71,7 @@
 - Templates up to 240 blocks wide generate whole (was 128).
 
 ### Removed
+- `separation`, `frequency`, `minDistance`, `exclusionZone` and `salt` settings.
 - Jigsaw expansion: jigsaw blocks in a template no longer attach further pieces.
 
 ## 0.2.0 - 2026-12-23

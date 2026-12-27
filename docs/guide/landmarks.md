@@ -10,11 +10,7 @@ Every setting of a landmark file and where landmarks generate.
 | `variants` | one of the two | Several templates with weights, see below |
 | `biomes` | required | Biome ids and `#tags`. Missing ones are skipped and named in the log |
 | `enabled` | `true` | `false` stops it generating |
-| `spacing` | `32` | Average distance between landmarks, in chunks (1 to 4096) |
-| `separation` | `8` | Least distance between copies of this landmark, in chunks; smaller than `spacing` |
-| `minDistance` | `4` | Least distance to a different Steadings landmark, in chunks (0 to 16), see below |
-| `salt` | from the id | Number that shuffles positions, `0` or more |
-| `frequency` | `1.0` | Chance (0 to 1) that a possible spot is used |
+| `spacing` | `16` | How rare it is: the least distance between two copies, in chunks (1 to 2730) |
 | `terrainAdaptation` | `beard_thin` | `none`, `beard_thin`, `beard_box`, `bury` or `encapsulate` |
 | `heightmap` | `world_surface_wg` | `world_surface_wg`, `ocean_floor_wg`, or `none` |
 | `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground under its middle. With `none` the bottom layer is at height `yOffset - 1` |
@@ -22,11 +18,9 @@ Every setting of a landmark file and where landmarks generate.
 | `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
 | `rotation` | `random` | Which way the building's front (its north side as saved) faces: `random`, `north`, `east`, `south` or `west` |
 | `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
-| `lakeMargin` | `2` | Blocks kept between it and Minecraft's lakes, `0` to `16`. `-1` lets lakes cut into it. Next to a building close to 240 blocks wide, a large margin is not always kept. |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
 | `loot` | none | Loot table and container positions by name, see [Loot](loot.md#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](reactions.md#reactions) |
-| `exclusionZone` | none | Keep away from one other structure set, see below |
 | `anchor` | none | Where the anchor is, which block it is and how it behaves, see [What the anchor is](anchor.md#what-the-anchor-is) |
 
 `nbt` is SNBT text, as in `/summon`. It is applied after the game's own spawn setup, so it wins over random equipment or variants. `id`, `UUID`, `Pos`, `Motion`, `Rotation`, `OnGround`, `Passengers`, `PersistenceRequired` and leashes belong to Steadings and are ignored.
@@ -77,27 +71,29 @@ One landmark can look different from place to place:
 A landmark is centred on its chunk. A spot Minecraft offers is left empty when:
 
 - the biome under its middle is not in `biomes`;
-- there is water or lava where it would stand, unless `allowWater` is `true`. Minecraft's lava lakes are kept off the building; lava that other mods add in their own way is not. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
+- there is water or lava where it would stand, unless `allowWater` is `true`. Minecraft's lava lakes are kept 2 blocks off the building; lava that other mods add in their own way is not. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
 - the ground is too uneven: the highest and lowest ground sampled under the building, after rotation, differ by more than `maxHeightDifference`. Samples are about 8 blocks apart, at most 5 to a side, so a narrow ravine between them goes unnoticed. Raise the number or use `-1` for buildings meant to stand on cliffs;
 - the building would not fit between the bottom and the top of the world;
-- another Steadings landmark has the better claim to it, see [Other structures and density](#other-structures-and-density).
+- another Steadings building would overlap it and has the better claim, see [Other structures and density](#other-structures-and-density).
 
 Nothing is flattened to make room; `terrainAdaptation` shapes the edges as for any structure. `maxHeightDifference` does not apply with `"heightmap": "none"`. In the Nether the surface heightmaps measure the roof, so use `"heightmap": "none"` there.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
 ## Other structures and density
-`spacing` and `separation` space copies of **the same** landmark. `minDistance` keeps different Steadings landmarks apart and does nothing between copies of one.
+`spacing` is the only setting that makes a landmark rarer, apart from where it is allowed: `biomes` and the ground.
 
-Separately, no two Steadings buildings are placed overlapping, copies of one landmark included. One underground and one on the surface may share the same spot, since they do not touch.
+- Each landmark gets one possible spot in every square of chunks one and a half times `spacing` wide. At `16` that is one per 384 × 384 blocks.
+- Two copies are never closer than `spacing`, and are about one and a half times that apart on average.
+- `spacing` says nothing about **other** landmarks. Four landmarks with `spacing` 1000 can still stand side by side.
 
-- Two different landmarks do not start closer than the larger of their `minDistance` values, measured in chunks as a square. `0` on both turns it off.
-- When two could, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.
-- The loser does not generate, even in the rare case where the winner itself then loses to a third, or is kept out by its own `exclusionZone`. A few spots stay empty.
-- `minDistance` compares starting chunks. Overlap compares the ground each template covers, so large buildings take room on their own and need no larger number for that.
-- It does not look at villages or other mods' structures.
+No two Steadings buildings are placed overlapping, copies of one landmark included. One underground and one on the surface may share the same spot, since they do not touch.
 
-The numbers add up. Each landmark has one possible spot in every `spacing` × `spacing` chunks (at `32`, one per 512 × 512 blocks, before biomes, terrain and `frequency`), so ten such landmarks are up to ten times as many buildings.
+- When two would overlap, one of them wins, picked from the world seed and the two positions. It does not matter which was explored first.
+- The loser does not generate, even in the rare case where the winner itself then loses to a third. A few spots stay empty.
+- Villages and other mods' structures are not looked at.
+
+The numbers add up: ten landmarks give up to ten times as many buildings.
 
 Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Measured with six landmarks on one machine:
 
@@ -109,16 +105,6 @@ Very small `spacing` makes world generation slow, because each chunk checks the 
 
 ### Same seed, same places
 With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.
-
-Minecraft's exclusion zone can keep a landmark away from **one** structure set:
-
-```json
-"exclusionZone": { "otherSet": "minecraft:villages", "chunkCount": 10 }
-```
-
-- No landmark starts within `chunkCount` chunks (1 to 16, in a square) of a spot where that set could start, even if nothing generated there.
-- It compares starting chunks only, not the size of either building, and makes the landmark rarer.
-- The set must come from Minecraft or from an installed mod, under that mod's id. Anything else, including other Steadings landmarks (use `minDistance`) and datapack-only sets, is ignored with a warning, because a missing set would stop the world from loading.
 
 ## Good to know
 - A ship or dock on water needs `"allowWater": true` and `"terrainAdaptation": "none"`. The default, `beard_thin`, builds an island under it.

@@ -176,7 +176,6 @@ public final class LandmarkDatapackMapper {
         structure.addProperty("step", name(landmark.building().step()));
         if (landmark.building().rotation() != BuildingRotation.RANDOM)
             structure.addProperty("quarter_turns", quarterTurns(landmark.building().rotation()));
-        structure.addProperty("lake_margin", landmark.building().lakeMargin());
         structure.add("spawn_overrides", new JsonObject());
         structure.addProperty("terrain_adaptation", name(landmark.terrainAdaptation()));
         structure.add("variants", variants(namespace, landmark));
@@ -198,7 +197,6 @@ public final class LandmarkDatapackMapper {
         structure.addProperty("y_offset", landmark.yOffset());
         structure.addProperty("max_height_difference", landmark.maxHeightDifference());
         structure.addProperty("allow_water", landmark.allowWater());
-        structure.addProperty("min_distance", landmark.minDistance());
         return structure;
     }
 
@@ -221,17 +219,12 @@ public final class LandmarkDatapackMapper {
         structures.add(entry);
         JsonObject placement = new JsonObject();
         placement.addProperty("type", "minecraft:random_spread");
-        placement.addProperty("spacing", landmark.spacing());
-        placement.addProperty("separation", landmark.separation());
-        placement.addProperty("salt", landmark.salt());
-        placement.addProperty("frequency", landmark.frequency());
-        landmark.exclusionZone()
-                .ifPresent(zone -> {
-                    JsonObject exclusion = new JsonObject();
-                    exclusion.addProperty("other_set", zone.otherSet());
-                    exclusion.addProperty("chunk_count", zone.chunkCount());
-                    placement.add("exclusion_zone", exclusion);
-                });
+        // One spot in each square of the grid, at least "spacing" chunks from the next square's,
+        // so copies end up about one and a half times that apart.
+        placement.addProperty("spacing", landmark.spacing() + landmark.spacing() / 2);
+        placement.addProperty("separation", landmark.spacing() - 1);
+        // From the id, so that landmarks with the same spacing are not offered the same chunks.
+        placement.addProperty("salt", landmark.id().hashCode() & Integer.MAX_VALUE);
         JsonObject set = new JsonObject();
         set.add("structures", structures);
         set.add("placement", placement);

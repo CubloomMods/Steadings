@@ -105,18 +105,16 @@ def configure(scenario, folder):
     if scenario.startswith("spacing"):
         spacing = int(scenario.removeprefix("spacing"))
         for i in range(6):
-            landmark(folder, f"d{i}", variants=two, spacing=spacing,
-                     separation=spacing // 4, minDistance=4)
+            landmark(folder, f"d{i}", variants=two, spacing=spacing)
     elif scenario.startswith("large"):
         spacing = int(scenario.removeprefix("large"))
-        flat = dict(minDistance=0, maxHeightDifference=-1, allowWater=True)
-        landmark(folder, "big", template="big.nbt", spacing=spacing, separation=spacing // 4, **flat)
-        landmark(folder, "small", template="red.nbt", spacing=8, separation=2, **flat)
+        flat = dict(maxHeightDifference=-1, allowWater=True)
+        landmark(folder, "big", template="big.nbt", spacing=spacing, **flat)
+        landmark(folder, "small", template="red.nbt", spacing=8, **flat)
     elif scenario.endswith("many"):
         for i in range(50):
             spacing = 10 if i % 2 == 0 else 16
-            landmark(folder, f"m{i:02}", variants=two, spacing=spacing,
-                     separation=spacing // 4, minDistance=1)
+            landmark(folder, f"m{i:02}", variants=two, spacing=spacing)
     if scenario.startswith("locate"):
         shutil.copytree(ROOT / "examples" / "outpost", folder, dirs_exist_ok=True)
 

@@ -41,11 +41,9 @@ A player's search runs on the server thread through NeoForge's WorldWorkerManage
 
 No mixin and no change to structure records. The one thing it writes is its result, to the command storage `steadings:locate`, which Minecraft saves with the world.
 
-`landmark` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks build height, biome, water and terrain (FootprintEntity), then spacing against other landmarks and overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
+`landmark` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks build height, biome, water and terrain (FootprintEntity), then overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
 `landmark` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the structure starts of every chunk within 8 of the one being generated, which Minecraft has ready by then, so chunk order does not matter.
-
-Each landmark's margin is saved with its structure; below zero the lake is not refused.
 
 `landmark` also owns what has generated: one `SavedData` per dimension (SavedLandmarkRepository over the game-free LandmarkIndexState). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
@@ -105,18 +103,18 @@ Lasting attack and flee are grudges on a resident slot. Two goals, added to resi
 
 Reinforcements carry their landmark in persistent data; a place is saved before the entity is added and freed by refusal, death or removal, and a stale entry is dropped once its last chunk is loaded without it.
 
+- `spacing` is the least distance between copies. LandmarkDatapackMapper writes it as a `random_spread` grid one and a half times as wide, with a separation one below it, and a salt from the id.
 - One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
 - Generation is a pure function of seed, registries, biome source and terrain noise. It reads no chunk and keeps no state, so chunk order, threads and restarts cannot matter. The one cache holds ground heights, up to a limit and per dimension of the running world; a height never differs, so the cache changes only the time taken.
 - Vanilla's per-chunk structure random is not used, because every structure starting in a chunk shares it.
-- Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival that is eligible by biome, height and terrain and is either a different landmark within range or any landmark whose building would overlap, copies of its own included. Overlap counts columns for buildings on the same surface, and heights too otherwise.
-- Eligibility never asks about the rival's own neighbours, so there is no recursion. A rival's `exclusionZone` is not evaluated, because a structure cannot reach the generator state it needs.
+- Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival that is eligible by biome, height and terrain and whose building would overlap, copies of its own included. Overlap counts columns for buildings on the same surface, and heights too otherwise.
+- Eligibility never asks about the rival's own neighbours, so there is no recursion.
 - The chosen variant is saved in the structure piece (its template id), named after the template file. Variants are written sorted by that name, so reordering them in the file changes nothing.
 - Own (`steadings:`) tables with no readable file skip the landmark at load. Whether Minecraft accepts a table is known only after the world generation files are built, so LootStartupService, before any chunk generates, sets an unsaved flag on that world's LandmarkStructure to keep it from generating or competing for space.
 - Hoppers and crafters are refused as loot containers: a hopper unpacks its table when it ticks, a crafter never does when read.
 - Resident settings are fields of the pool element, so they load with the world generation that uses them and are saved with generated structure starts.
 - The pack declares a known-pack identity, as mod datapacks do, so it does not mark the world's settings experimental. Loose datapacks still do.
 - Clients do not have the pack. Known-pack syncing is per pack on NeoForge and this pack holds no synced registry entries, so joining is unaffected.
-- A reference to a missing structure set stops the world from loading and cyclic exclusion zones overflow the stack, so an exclusion zone may only name a set shipped by Minecraft or an installed mod.
 - Biome entries are optional tag entries, because an unknown biome in a structure would stop the world from loading.
 
 ## Design rules

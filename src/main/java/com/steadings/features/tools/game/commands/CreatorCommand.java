@@ -390,8 +390,8 @@ public final class CreatorCommand {
                 source,
                 offered
                         ? "Spacing: this chunk is one it is tried in."
-                        : "Spacing: this chunk is not one it is tried in (\"spacing\", \"frequency\","
-                                + " \"exclusionZone\"). Use /steadings locate.");
+                        : "Spacing: this chunk is not one it is tried in (\"spacing\"). Use"
+                                + " /steadings locate.");
         say(
                 source,
                 refusal.map(reason -> "Ground: " + ToolReportFormatter.explain(reason) + ".")

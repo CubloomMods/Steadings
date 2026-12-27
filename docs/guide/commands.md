@@ -73,8 +73,8 @@ A dedicated server started with `-Dsteadings.validate=true` validates the files 
 ## When a landmark does not show up
 Stand where you expected it and run `/steadings check <landmark>`. It answers two things:
 
-- **Spacing:** whether this chunk is one the landmark is tried in (`spacing`, `frequency`, `exclusionZone`).
-- **Ground:** the first rule that keeps it out: biome, water, terrain, world height or `minDistance`.
+- **Spacing:** whether this chunk is one the landmark is tried in (`spacing`).
+- **Ground:** the first rule that keeps it out: biome, water, terrain, world height or an overlapping building.
 
 To see one in a new place, use `/steadings locate`. Minecraft's `/place structure` builds the template but does not make it a landmark: it has no residents and is not tracked.
 

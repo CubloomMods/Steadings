@@ -227,8 +227,7 @@ class ToolReportFormatterTest {
                             GenerationRefusal.HEIGHT, "yOffset",
                             GenerationRefusal.BIOME, "biomes",
                             GenerationRefusal.TERRAIN, "maxHeightDifference",
-                            GenerationRefusal.WATER, "allowWater",
-                            GenerationRefusal.CROWDED, "minDistance")
+                            GenerationRefusal.WATER, "allowWater")
                     .forEach((reason, field) ->
                             assertTrue(
                                     ToolReportFormatter.explain(reason)

@@ -1,6 +1,5 @@
 package com.steadings.features.landmark.game.structures;
 
-import static com.steadings.core.constants.Constants.Generation.LAKE_MARGIN;
 import static com.steadings.core.constants.Constants.Generation.MAX_KNOWN_HEIGHTS;
 
 import com.mojang.serialization.Codec;
@@ -86,9 +85,6 @@ public final class LandmarkStructure extends Structure {
                                     Codec.BOOL
                                             .fieldOf("allow_water")
                                             .forGetter(structure -> structure.allowWater),
-                                    ExtraCodecs.NON_NEGATIVE_INT
-                                            .fieldOf("min_distance")
-                                            .forGetter(structure -> structure.minDistance),
                                     Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC)
                                             .optionalFieldOf("loot", Map.of())
                                             .forGetter(structure -> structure.loot),
@@ -100,10 +96,7 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.anchor),
                                     Codec.intRange(0, 3)
                                             .optionalFieldOf("quarter_turns")
-                                            .forGetter(structure -> structure.quarterTurns),
-                                    Codec.INT
-                                            .optionalFieldOf("lake_margin", LAKE_MARGIN)
-                                            .forGetter(structure -> structure.lakeMargin))
+                                            .forGetter(structure -> structure.quarterTurns))
                             .apply(i, LandmarkStructure::new));
 
     /** The buildings it can generate as. */
@@ -124,9 +117,6 @@ public final class LandmarkStructure extends Structure {
     /** Whether it may stand on water or lava. */
     private final boolean allowWater;
 
-    /** The least chunks to a different landmark's start. */
-    private final int minDistance;
-
     /** The loot table of each named container. */
     private final Map<String, ResourceLocation> loot;
 
@@ -138,9 +128,6 @@ public final class LandmarkStructure extends Structure {
 
     /** The one way it is turned, or empty when drawn for each place. */
     private final Optional<Integer> quarterTurns;
-
-    /** Blocks kept between it and lakes; below zero lakes are not kept off. */
-    private final int lakeMargin;
 
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
@@ -154,12 +141,10 @@ public final class LandmarkStructure extends Structure {
             int yOffset,
             int maxHeightDifference,
             boolean allowWater,
-            int minDistance,
             Map<String, ResourceLocation> loot,
             String reactions,
             String anchor,
-            Optional<Integer> quarterTurns,
-            int lakeMargin) {
+            Optional<Integer> quarterTurns) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -167,17 +152,10 @@ public final class LandmarkStructure extends Structure {
         this.yOffset = yOffset;
         this.maxHeightDifference = maxHeightDifference;
         this.allowWater = allowWater;
-        this.minDistance = minDistance;
         this.loot = Map.copyOf(loot);
         this.reactions = reactions;
         this.anchor = anchor;
         this.quarterTurns = quarterTurns;
-        this.lakeMargin = lakeMargin;
-    }
-
-    /** Blocks kept between this landmark and lakes; below zero lakes are not kept off. */
-    public int lakeMargin() {
-        return lakeMargin;
     }
 
     /**
@@ -460,7 +438,6 @@ public final class LandmarkStructure extends Structure {
                 id,
                 chunk.x,
                 chunk.z,
-                minDistance,
                 PlacementCalculator.priority(context.seed(), id, chunk.x, chunk.z),
                 footprint(
                         chunk,
@@ -496,8 +473,6 @@ public final class LandmarkStructure extends Structure {
                                     heights);
                     return there instanceof SiteGenerationDto theirs
                             && SpacingCalculator.clashes(
-                                    self,
-                                    rival,
                                     heightmap.isPresent() && heightmap.equals(other.heightmap),
                                     span(site),
                                     span(theirs));
@@ -527,11 +502,7 @@ public final class LandmarkStructure extends Structure {
                 .flatMap(other -> {
                     String id = structures.getKey(other).toString();
                     // Buildings centred on their chunks can meet only this many chunks apart.
-                    int reach = (self.footprint().longestSide() + other.longestSide(context)) / 32;
-                    // Copies of one landmark are kept apart by their structure set.
-                    if (!id.equals(self.landmark()))
-                        reach = Math.max(reach, Math.max(minDistance, other.minDistance) - 1);
-                    int within = reach;
+                    int within = (self.footprint().longestSide() + other.longestSide(context)) / 32;
                     return SpacingCalculator.cells(self.chunkX(), within, spread.spacing())
                             .boxed()
                             .flatMap(cellX ->
@@ -541,9 +512,6 @@ public final class LandmarkStructure extends Structure {
                                                             context.seed(),
                                                             cellX * spread.spacing(),
                                                             cellZ * spread.spacing())))
-                            .filter(chunk ->
-                                    spread.applyAdditionalChunkRestrictions(
-                                            chunk.x, chunk.z, context.seed()))
                             // Asked before the building is worked out, which a loser never needs.
                             .filter(chunk ->
                                     self.outrankedBy(

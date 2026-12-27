@@ -11,7 +11,6 @@ import com.google.gson.JsonParser;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.data.parsers.LandmarkParser;
-import com.steadings.features.landmark.domain.entities.ExclusionZoneEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
 import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
@@ -34,7 +33,6 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -52,25 +50,18 @@ public final class LandmarkConfigDataSource {
     /** Looks into the bytes of a template. */
     private final Function<byte[], TemplateCheckEntity> inspector;
 
-    /** Whether a structure set is certain to exist in any world. */
-    private final Predicate<String> structureSets;
-
     /** Drops the anchor settings this game cannot show, saying which. */
     private final BiFunction<AnchorSettingsEntity, Consumer<String>, AnchorSettingsEntity> anchors;
 
-    /**
-     * Reads with game checks: template contents, certain structure sets and what an anchor may ask.
-     */
+    /** Reads with game checks: template contents and what an anchor may ask. */
     public LandmarkConfigDataSource(
             Path directory,
             LandmarkParser parser,
             Function<byte[], TemplateCheckEntity> inspector,
-            Predicate<String> structureSets,
             BiFunction<AnchorSettingsEntity, Consumer<String>, AnchorSettingsEntity> anchors) {
         this.directory = directory;
         this.parser = parser;
         this.inspector = inspector;
-        this.structureSets = structureSets;
         this.anchors = anchors;
     }
 
@@ -129,8 +120,7 @@ public final class LandmarkConfigDataSource {
             problems.add(where + "landmark skipped");
         } else if (parsed.landmark().get().enabled()
                 && ownTablesExist(parsed.landmark().get(), lootTables, where, problems)) {
-            LandmarkEntity usable =
-                    anchor(exclusion(parsed.landmark().get(), where, problems), where, problems);
+            LandmarkEntity usable = anchor(parsed.landmark().get(), where, problems);
             templates(usable, where, problems).ifPresent(landmarks::add);
         }
     }
@@ -159,20 +149,6 @@ public final class LandmarkConfigDataSource {
                                 + LOOT_TABLES_FOLDER
                                 + "/, landmark skipped"));
         return missing.isEmpty();
-    }
-
-    /**
-     * Drops an exclusion zone whose structure set nothing ships, because the world would not load.
-     */
-    private LandmarkEntity exclusion(LandmarkEntity landmark, String where, List<String> problems) {
-        Optional<ExclusionZoneEntity> zone = landmark.exclusionZone();
-        if (zone.isEmpty() || structureSets.test(zone.get().otherSet())) return landmark;
-        problems.add(
-                where
-                        + "exclusion zone ignored: no installed mod or Minecraft ships the structure set '"
-                        + zone.get().otherSet()
-                        + "'");
-        return landmark.withoutExclusionZone();
     }
 
     /** Drops what an anchor asks for that this game does not have. */

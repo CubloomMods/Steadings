@@ -18,16 +18,16 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class SpacingCalculatorTest {
-    private static CandidateEntity at(
-            String landmark, int x, int z, int minDistance, long priority) {
-        return building(landmark, x, z, minDistance, priority, 1);
+    /** A candidate whose building covers one column. */
+    private static CandidateEntity at(String landmark, int x, int z, long priority) {
+        return building(landmark, x, z, priority, 1);
     }
 
     /** A candidate with a square building of the given side, centred on its chunk. */
     private static CandidateEntity building(
-            String landmark, int x, int z, int minDistance, long priority, int side) {
+            String landmark, int x, int z, long priority, int side) {
         FootprintEntity footprint = FootprintEntity.centred(x * 16 + 7, z * 16 + 7, side, side, 0);
-        return new CandidateEntity(landmark, x, z, minDistance, priority, footprint);
+        return new CandidateEntity(landmark, x, z, priority, footprint);
     }
 
     private static boolean yields(CandidateEntity self, CandidateEntity... rivals) {
@@ -45,49 +45,36 @@ class SpacingCalculatorTest {
     @DisplayName("Method yields() behaves correctly")
     class YieldsMethod {
         @Test
-        void yieldsForTheLowerPriorityOfTwoCloseCandidates() {
-            CandidateEntity low = at("a", 0, 0, 4, 1);
-            CandidateEntity high = at("b", 3, -3, 4, 2);
+        void yieldsForTheLowerPriorityOfTwoOverlappingBuildings() {
+            CandidateEntity low = building("a", 0, 0, 1, 40);
+            CandidateEntity high = building("b", 2, 0, 2, 40);
 
             assertTrue(yields(low, high));
             assertFalse(yields(high, low));
         }
 
         @Test
-        void yieldsUsesTheLargerWishAndTakesTheDistanceAsFarEnough() {
-            assertFalse(yields(at("a", 0, 0, 4, 1), at("b", 4, 0, 4, 2)));
-            assertTrue(yields(at("a", 0, 0, 0, 1), at("b", 5, 5, 6, 2)));
-            assertTrue(yields(at("a", 0, 0, 6, 1), at("b", 5, 5, 0, 2)));
-            assertFalse(yields(at("a", 0, 0, 0, 1), at("b", 1, 0, 0, 2)));
+        void yieldsForAnOverlappingCopyOfItsOwn() {
+            assertTrue(yields(building("a", 0, 0, 1, 40), building("a", 2, 0, 2, 40)));
         }
 
         @Test
-        void yieldsForOverlappingBuildingsWhateverTheDistanceWishes() {
-            CandidateEntity self = building("a", 0, 0, 0, 1, 40);
-
-            assertTrue(yields(self, building("b", 2, 0, 0, 2, 40)));
-            assertTrue(yields(self, building("a", 2, 0, 0, 2, 40)));
-            assertFalse(yields(self, building("b", 3, 0, 0, 2, 40)));
-            assertFalse(yields(self, building("b", 2, 0, 0, 0, 40)));
-        }
-
-        @Test
-        void yieldsNeverForCopiesOfOneLandmarkAndDoesNotEvaluateThem() {
-            CandidateEntity self = at("a", 0, 0, 4, 1);
+        void yieldsNeverForNeighboursThatShareNoColumnAndDoesNotEvaluateThem() {
             List<CandidateEntity> asked = new ArrayList<>();
 
             assertFalse(
                     SpacingCalculator.yields(
-                            self,
-                            List.of(at("a", 1, 0, 4, 2), at("a", 0, 0, 4, 3)).stream(),
+                            building("a", 0, 0, 1, 16),
+                            List.of(building("b", 1, 0, 2, 16), building("a", 0, 1, 3, 16))
+                                    .stream(),
                             asked::add));
             assertEquals(List.of(), asked);
         }
 
         @Test
         void yieldsNeverToItselfOrToOneThatCannotGenerate() {
-            CandidateEntity self = at("a", 0, 0, 4, 1);
-            CandidateEntity stronger = at("b", 1, 0, 4, 2);
+            CandidateEntity self = building("a", 0, 0, 1, 40);
+            CandidateEntity stronger = building("b", 1, 0, 2, 40);
 
             assertFalse(yields(self, self));
             assertFalse(SpacingCalculator.yields(self, List.of(stronger).stream(), rival -> false));
@@ -95,9 +82,9 @@ class SpacingCalculatorTest {
 
         @Test
         void yieldsToAWinnerThatItselfYields() {
-            CandidateEntity low = at("a", 0, 0, 4, 1);
-            CandidateEntity middle = at("b", 3, 0, 4, 2);
-            CandidateEntity high = at("c", 6, 0, 4, 3);
+            CandidateEntity low = building("a", 0, 0, 1, 40);
+            CandidateEntity middle = building("b", 2, 0, 2, 40);
+            CandidateEntity high = building("c", 4, 0, 3, 40);
 
             assertTrue(yields(middle, low, high));
             assertTrue(yields(low, middle, high));
@@ -105,41 +92,42 @@ class SpacingCalculatorTest {
 
         @Test
         void yieldsAsksOnlyRivalsThatWouldWinWhetherTheyCouldGenerate() {
-            CandidateEntity self = at("b", 0, 0, 4, 5);
+            CandidateEntity self = building("b", 0, 0, 5, 40);
+            CandidateEntity winner = building("e", 2, 0, 9, 40);
             List<CandidateEntity> asked = new ArrayList<>();
 
             SpacingCalculator.yields(
                     self,
-                    List.of(self, at("c", 1, 0, 4, 1), at("d", 40, 0, 4, 9), at("e", 2, 0, 4, 9))
+                    List.of(self, building("c", 1, 0, 1, 40), building("d", 40, 0, 9, 40), winner)
                             .stream(),
                     asked::add);
 
-            assertEquals(List.of(at("e", 2, 0, 4, 9)), asked);
+            assertEquals(List.of(winner), asked);
         }
 
         @Test
         void yieldsLeavesOneWinnerForEqualPriorities() {
-            CandidateEntity first = at("a", 0, 0, 4, 5);
+            CandidateEntity first = at("a", 0, 0, 5);
 
             for (CandidateEntity other :
-                    List.of(at("b", 0, 0, 4, 5), at("a", 1, 0, 4, 5), at("a", 0, 1, 4, 5))) {
+                    List.of(at("b", 0, 0, 5), at("a", 1, 0, 5), at("a", 0, 1, 5))) {
                 assertTrue(first.outranks(other));
                 assertFalse(other.outranks(first));
             }
         }
 
         @Test
-        void yieldsGivesTheSameWinnersInAnyOrderAndNeverTooClose() {
+        void yieldsGivesTheSameWinnersInAnyOrderAndNoneThatOverlap() {
             Random random = new Random(7);
             List<CandidateEntity> field = new ArrayList<>();
             for (int i = 0; i < 300; i++) {
                 field.add(
-                        at(
+                        building(
                                 "landmark" + i % 5,
                                 random.nextInt(80),
                                 random.nextInt(80),
-                                i % 5 + 2,
-                                random.nextLong()));
+                                random.nextLong(),
+                                48));
             }
             Set<CandidateEntity> winners = winners(field, field);
 
@@ -150,7 +138,7 @@ class SpacingCalculatorTest {
             for (CandidateEntity one : winners) {
                 for (CandidateEntity other : winners)
                     assertTrue(
-                            one.landmark().equals(other.landmark()) || !one.tooClose(other),
+                            one.samePlace(other) || !one.footprint().overlaps(other.footprint()),
                             one + " " + other);
             }
         }
@@ -159,28 +147,18 @@ class SpacingCalculatorTest {
     @Nested
     @DisplayName("Method clashes() behaves correctly")
     class ClashesMethod {
-        private final CandidateEntity self = building("a", 0, 0, 0, 1, 40);
-        private final CandidateEntity rival = building("b", 1, 0, 0, 2, 40);
         private final SpanEntity surface = new SpanEntity(64, 70);
         private final SpanEntity cellar = new SpanEntity(-40, -30);
 
         @Test
         void clashesLetsBuildingsAtDifferentHeightsShareColumns() {
-            assertFalse(SpacingCalculator.clashes(self, rival, false, surface, cellar));
-            assertTrue(
-                    SpacingCalculator.clashes(self, rival, false, surface, new SpanEntity(70, 80)));
+            assertFalse(SpacingCalculator.clashes(false, surface, cellar));
+            assertTrue(SpacingCalculator.clashes(false, surface, new SpanEntity(70, 80)));
         }
 
         @Test
         void clashesCountsColumnsAloneForBuildingsOnTheSameGround() {
-            assertTrue(SpacingCalculator.clashes(self, rival, true, surface, cellar));
-        }
-
-        @Test
-        void clashesKeepsDifferentLandmarksApartAtAnyHeight() {
-            CandidateEntity wanting = building("a", 0, 0, 4, 1, 40);
-
-            assertTrue(SpacingCalculator.clashes(wanting, rival, false, surface, cellar));
+            assertTrue(SpacingCalculator.clashes(true, surface, cellar));
         }
     }
 

@@ -158,9 +158,6 @@ public final class Constants {
         /** Blocks kept between a lake's box and a landmark, as lava sets nearby wood on fire. */
         public static final int LAKE_MARGIN = 2;
 
-        /** The widest margin a landmark file may ask lakes to keep. */
-        public static final int MAX_LAKE_MARGIN = 16;
-
         /** How far out, in chunks, Minecraft has structure starts ready while it digs lakes. */
         public static final int LAKE_SEARCH_CHUNKS = 8;
 
@@ -221,6 +218,12 @@ public final class Constants {
 
     /** Named values of the landmark code. */
     public static final class Landmark {
+        /** The least chunks between two copies when a landmark file gives none. */
+        public static final int DEFAULT_SPACING = 16;
+
+        /** The widest spacing: Minecraft's placement grid, half as wide again, ends at 4096. */
+        public static final int MAX_SPACING = 2730;
+
         /** Config folder of the landmark files. */
         public static final String LANDMARKS_FOLDER = "landmarks";
 
@@ -229,15 +232,6 @@ public final class Constants {
 
         /** File ending of landmark files and loot tables. */
         public static final String JSON_EXTENSION = ".json";
-
-        /** Spacing in chunks when a landmark file gives none. */
-        public static final int DEFAULT_SPACING = 32;
-
-        /** Separation in chunks when a landmark file gives none. */
-        public static final int DEFAULT_SEPARATION = 8;
-
-        /** Largest spacing or separation in chunks. */
-        public static final int MAX_SPACING = 4096;
 
         /** Largest distance a landmark may be moved up or down. */
         public static final int MAX_Y_OFFSET = 2000;
@@ -251,9 +245,6 @@ public final class Constants {
         /** Largest home radius in blocks. */
         public static final int MAX_HOME_RADIUS = 128;
 
-        /** Widest exclusion zone in chunks. */
-        public static final int MAX_EXCLUSION_CHUNKS = 16; // Minecraft's limit
-
         /** Largest weight of a variant. */
         public static final int MAX_WEIGHT = 10_000;
 
@@ -262,13 +253,6 @@ public final class Constants {
 
         /** Largest height difference a landmark file may allow. */
         public static final int MAX_HEIGHT_DIFFERENCE = 384;
-
-        /** Least distance in chunks to another landmark when a file does not say. */
-        public static final int DEFAULT_MIN_DISTANCE = 4;
-
-        /** Largest minimum distance in chunks. Each chunk more widens the search for neighbours. */
-        public static final int MAX_MIN_DISTANCE =
-                16; // each chunk more widens the search for neighbours
 
         /** Config folder of the creator's loot tables. */
         public static final String LOOT_TABLES_FOLDER = "loot_tables";
@@ -302,23 +286,17 @@ public final class Constants {
                         "variants",
                         "biomes",
                         "spacing",
-                        "separation",
-                        "salt",
-                        "frequency",
                         "terrainAdaptation",
                         "heightmap",
                         "yOffset",
                         "maxHeightDifference",
                         "allowWater",
-                        "minDistance",
                         "residents",
                         "loot",
-                        "exclusionZone",
                         "reactions",
                         "anchor",
                         "rotation",
-                        "step",
-                        "lakeMargin");
+                        "step");
 
         /** The fields of one entry of "variants". */
         public static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");
@@ -328,9 +306,6 @@ public final class Constants {
 
         /** The fields of one "loot" entry. */
         public static final Set<String> LOOT_FIELDS = Set.of("table", "at");
-
-        /** The fields of "exclusionZone". */
-        public static final Set<String> EXCLUSION_ZONE_FIELDS = Set.of("otherSet", "chunkCount");
 
         /** The fields of one "residents" entry. */
         public static final Set<String> RESIDENT_FIELDS =

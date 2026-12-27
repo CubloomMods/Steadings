@@ -37,7 +37,6 @@ class LandmarkConfigDataSourceTest {
                                 bytes.length > 0 && bytes[0] == 'x'
                                         ? TemplateCheckEntity.unusable("broken")
                                         : TemplateCheckEntity.usable(),
-                        "minecraft:villages"::equals,
                         (anchor, warnings) -> {
                             if (anchor.block().filter("mod:gone"::equals).isEmpty()) return anchor;
                             warnings.accept("no such block");
@@ -89,7 +88,6 @@ class LandmarkConfigDataSourceTest {
                                                                 "minecraft:barrel",
                                                         new PointEntity(2, 0, 0),
                                                                 "minecraft:decorated_pot")),
-                        set -> false,
                         (anchor, warnings) -> anchor)
                 .load();
     }
@@ -132,7 +130,6 @@ class LandmarkConfigDataSourceTest {
                                                             Map.of(
                                                                     new PointEntity(0, 0, 0),
                                                                     "steadings:anchor")),
-                                    set -> false,
                                     (anchor, warnings) -> anchor)
                             .load();
 
@@ -254,7 +251,6 @@ class LandmarkConfigDataSourceTest {
                                         bytes ->
                                                 TemplateCheckEntity.usable()
                                                         .sized(new PointEntity(3, 4, 5)),
-                                        set -> false,
                                         (anchor, warnings) -> anchor)
                                 .load();
 
@@ -321,23 +317,6 @@ class LandmarkConfigDataSourceTest {
 
             assertEquals(List.of(), snapshot.landmarks());
             assertEquals(1, snapshot.problems().size());
-        }
-
-        @Test
-        void loadKeepsAnExclusionZoneOnlyWhenItsStructureSetExists() throws IOException {
-            write("templates/a.nbt", "ok");
-            String zone =
-                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"], \"exclusionZone\": {\"chunkCount\": 8, \"otherSet\": ";
-            write("landmarks/known.json", zone + "\"minecraft:villages\"}}");
-            write("landmarks/unknown.json", zone + "\"nomod:towns\"}}");
-
-            LandmarkSnapshotEntity snapshot = load();
-
-            assertEquals(List.of("known", "unknown"), ids(snapshot));
-            assertTrue(snapshot.landmarks().get(0).landmark().exclusionZone().isPresent());
-            assertTrue(snapshot.landmarks().get(1).landmark().exclusionZone().isEmpty());
-            assertEquals(1, snapshot.problems().size());
-            assertTrue(snapshot.problems().get(0).contains("nomod:towns"));
         }
 
         @Test

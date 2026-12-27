@@ -100,8 +100,8 @@ class SavedNamesTest {
                     set(
                             "allow_water anchor at chaseRange combat containers dropLoot entity"
                                     + " facing fleeAway fleeNear fleeSpeed heightmap homeRadius"
-                                    + " homeSpeed lake_margin loot max_height_difference"
-                                    + " min_distance nbt protectFrom quarter_turns reactions"
+                                    + " homeSpeed loot max_height_difference"
+                                    + " nbt protectFrom quarter_turns reactions"
                                     + " residents respawnSeconds table template variants weight"
                                     + " y_offset"),
                     names("Codec", "[fF]ieldOf\\(\\s*\"(\\w+)\""));

@@ -42,8 +42,7 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 {
   "template": "watchtower.nbt",
   "biomes": ["#minecraft:is_forest", "minecraft:plains"],
-  "spacing": 24,
-  "separation": 8,
+  "spacing": 16,
   "residents": {
     "trainer": { "entity": "minecraft:villager", "nbt": "{CustomName:'\"Trainer\"'}", "at": [[4, 1, 2]] }
   }
