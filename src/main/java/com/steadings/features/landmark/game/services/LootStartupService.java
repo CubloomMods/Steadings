@@ -3,9 +3,9 @@ package com.steadings.features.landmark.game.services;
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
-import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
+import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
 import com.steadings.features.loot.domain.parsers.LootTableIdParser;
 import com.steadings.features.loot.game.calculators.LootContainerCalculator;
 import java.util.Map;
