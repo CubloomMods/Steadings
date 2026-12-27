@@ -25,7 +25,7 @@
 - A building stands at the middle height of its middle and corners, and refuses drops over 24 blocks.
 - Ponds, rivers and one ocean corner no longer refuse a building on the ground.
 - A player's `/steadings locate` searches over several ticks and returns `1`, not the distance.
-- Searching for landmarks limited to few biomes is faster; they generate in the same places.
+- Searching for landmarks limited to few biomes is faster.
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.
 - `loot` entries give a `table` and container positions; renamed chests no longer count.
 - The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
@@ -37,6 +37,9 @@
 - A lake next to a landmark is refused across a chunk edge too.
 - One unreadable saved landmark no longer loses the state of the others.
 - A landmark or loot table that fails to load no longer crashes the server.
+
+### Removed
+- `separation`, `frequency`, `minDistance`, `exclusionZone` and `salt` settings.
 
 ## 0.3.0 - 2026-12-25
 
@@ -76,7 +79,6 @@
 - Templates up to 240 blocks wide generate whole (was 128).
 
 ### Removed
-- `separation`, `frequency`, `minDistance`, `exclusionZone` and `salt` settings.
 - Jigsaw expansion: jigsaw blocks in a template no longer attach further pieces.
 
 ## 0.2.0 - 2026-12-23

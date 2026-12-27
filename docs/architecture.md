@@ -105,7 +105,7 @@ Reinforcements carry their landmark in persistent data; a place is saved before 
 
 - `spacing` is the least distance between copies. LandmarkDatapackMapper writes it as a `random_spread` grid one and a half times as wide, with a separation one below it, and a salt from the id.
 - One snapshot per world load: Minecraft creates a new pack repository, and with it a new source, for each world it opens. Nothing is read during generation and `/reload` changes nothing.
-- Generation is a pure function of seed, registries, biome source and terrain noise. It reads no chunk and keeps no state, so chunk order, threads and restarts cannot matter. The one cache holds ground heights, up to a limit and per dimension of the running world; a height never differs, so the cache changes only the time taken.
+- Choosing a place is a pure function of seed, registries, biome source and terrain noise. It reads no chunk and keeps no state, so chunk order, threads and restarts cannot matter. The one cache holds ground heights, up to a limit and per dimension of the running world; a height never differs, so the cache changes only the time taken.
 - Vanilla's per-chunk structure random is not used, because every structure starting in a chunk shares it.
 - Rivals come from the structure set registry, not from static state. A candidate yields to any higher-priority rival that is eligible by biome, height and terrain and whose building would overlap, copies of its own included. Overlap counts columns for buildings on the same surface, and heights too otherwise.
 - Eligibility never asks about the rival's own neighbours, so there is no recursion.

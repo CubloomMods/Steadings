@@ -129,7 +129,7 @@ The numbers add up: ten landmarks give up to ten times as many buildings.
 Very small `spacing` makes world generation slow, because each chunk checks the ground for every landmark and its neighbours. Do not use `1` with several landmarks: it can be slow enough for a server's watchdog to stop it.
 
 ### Same seed, same places
-With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.
+With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable. `clear` works on the blocks already there, so the edges of what it removes can differ with the order of exploring.
 
 ## Good to know
 - A ship or dock on water needs `"placeOn": "water"`. Its `terrain` is then `none`, since `smooth` would raise an island under it.

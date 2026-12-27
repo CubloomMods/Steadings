@@ -6,7 +6,10 @@ Steadings is a data-driven framework for inhabited landmarks, for modpack creato
 
 ## What it does
 
-- Generates the landmarks a creator configures, from their templates and settings, with weighted variants, terrain suitability and spacing.
+- Generates the landmarks a creator configures, from their templates and settings, with weighted variants.
+- Lets `spacing` set how rare a landmark is, and keeps two Steadings buildings from overlapping.
+- Places a building on land, on water, on the sea floor or at a fixed height.
+- Fills the gaps under a building, and on request clears and slopes the ground around it.
 - Uses templates the creator saved, or ones an installed mod or datapack ships.
 - Places residents, loot and the anchor by position, and fills the containers from loot tables.
 - Gives each landmark a persistent identity, dimension, location and anchor.

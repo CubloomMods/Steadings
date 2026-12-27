@@ -17,6 +17,7 @@ Only when asked, and with the machine left alone:
 
 - `python scripts/measure/measure.py --side before=main --side after=HEAD` runs every scenario three times a side.
 - `--only spacing4,locate-one` limits the scenarios; `--runs` changes the count.
+- It compares only commits whose landmark files have `placeOn`, and stops on older ones.
 - Results go under `## Performance` in the task's file in [tasks](tasks.md). The one with the latest date is the baseline.
 
 Use disposable worlds for runtime verification. Check dedicated-server compatibility when adding common/server code.

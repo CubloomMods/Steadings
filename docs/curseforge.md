@@ -29,6 +29,8 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 ## What you can configure
 
 - **Buildings:** your own templates, or ones another installed mod ships, without copying them.
+- **Where they appear:** biomes, one `spacing` setting for how rare, and land, water, sea floor or a fixed height.
+- **The ground around them:** blended to the building, and cleared and sloped for one dug into a hill.
 - **Residents:** any mob, including modded ones, with respawning, a home area and protection. Some mods' custom AI may not follow every setting.
 - **Loot:** chests filled from your own loot tables.
 - **Reactions:** speak, attack, flee, call reinforcements or run a command when players act.
