@@ -18,9 +18,15 @@ public final class FailureException extends IllegalArgumentException {
         this.failure = failure;
     }
 
+    /** Keeps the failure's message as the exception's own. */
+    private FailureException(Failure failure) {
+        super(failure.message());
+        this.failure = failure;
+    }
+
     /** A value that cannot be used. */
     public static FailureException invalid(String message) {
-        return new FailureException(new InvalidFailure(message), null);
+        return new FailureException(new InvalidFailure(message));
     }
 
     /** Text that cannot be read at all. */

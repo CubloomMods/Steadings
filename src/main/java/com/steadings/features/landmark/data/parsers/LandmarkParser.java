@@ -221,7 +221,7 @@ public final class LandmarkParser {
 
     /** Whether a JSON value is a string. */
     private static boolean isString(JsonElement value) {
-        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
+        return value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
     }
 
     /** "template" is the short form of one variant. */
@@ -240,7 +240,7 @@ public final class LandmarkParser {
                                     residentPositions(root),
                                     lootPositions(root),
                                     anchorPosition(root)));
-            return List.of(new VariantEntity(template("", single), 1, at));
+            return List.of(new VariantEntity(template("", Optional.of(single)), 1, at));
         }
         rejectSharedPositions(root);
         String message =
@@ -253,14 +253,16 @@ public final class LandmarkParser {
             String where = "variant " + (variants.size() + 1) + ": ";
             JsonObject object = entry.getAsJsonObject();
             unknownFields(where, object, VARIANT_FIELDS, problems);
-            String template = template(where, object.get("template"));
+            String template = template(where, Optional.ofNullable(object.get("template")));
             int weight;
             try {
                 weight = integer(object, "weight", 1, 1, MAX_WEIGHT);
             } catch (IllegalArgumentException invalid) {
                 throw FailureException.within(where, invalid);
             }
-            PositionsEntity at = positions(where, object.get("at"), slots, tables, problems);
+            PositionsEntity at =
+                    positions(
+                            where, Optional.ofNullable(object.get("at")), slots, tables, problems);
             if (variants.put(template, new VariantEntity(template, weight, at)) != null) {
                 throw FailureException.invalid(
                         where
@@ -319,11 +321,12 @@ public final class LandmarkParser {
     /** A variant's "at": where its residents and containers are. */
     private static PositionsEntity positions(
             String where,
-            JsonElement value,
+            Optional<JsonElement> written,
             Set<String> slots,
             Set<String> tables,
             List<String> problems) {
-        if (value == null) return PositionsEntity.NONE;
+        if (written.isEmpty()) return PositionsEntity.NONE;
+        JsonElement value = written.get();
         if (!(value instanceof JsonObject at)) throw FailureException.invalid(atForm(where));
         unknownFields(where + "at: ", at, AT_FIELDS, problems);
         return apart(
@@ -417,21 +420,23 @@ public final class LandmarkParser {
     }
 
     /** Checks that a variant names a template file by a safe relative path. */
-    private static String template(String where, JsonElement value) {
-        if (isString(value)) {
-            String named = value.getAsString();
+    private static String template(String where, Optional<JsonElement> value) {
+        Optional<String> text =
+                value.filter(LandmarkParser::isString).map(JsonElement::getAsString);
+        if (text.isPresent()) {
+            String named = text.get();
             if (RESOURCE_ID.matcher(named).matches()
                     && !named.endsWith(TEMPLATE_EXTENSION)
                     && !DOT_SEGMENT.matcher(named).find()) return named;
         }
-        if (!isString(value) || !TEMPLATE_PATH.matcher(value.getAsString()).matches()) {
+        if (text.isEmpty() || !TEMPLATE_PATH.matcher(text.get()).matches()) {
             throw FailureException.invalid(
                     where
                             + "\"template\" must be an installed template's id, such as \"minecraft:igloo/top\","
                             + " or an .nbt file in the templates folder, with a relative "
                             + "path of lower case letters, digits, '_', '-', '.' and '/'");
         }
-        return value.getAsString();
+        return text.get();
     }
 
     /** The height difference allowed, which does not apply without a surface heightmap. */
@@ -499,7 +504,8 @@ public final class LandmarkParser {
         JsonObject zone = value.getAsJsonObject();
         unknownFields("exclusionZone: ", zone, EXCLUSION_ZONE_FIELDS, problems);
         JsonElement otherSet = zone.get("otherSet");
-        if (!isString(otherSet)
+        if (otherSet == null
+                || !isString(otherSet)
                 || !RESOURCE_ID.matcher(otherSet.getAsString()).matches()
                 || !zone.has("chunkCount")) {
             throw FailureException.invalid(message);
@@ -544,7 +550,9 @@ public final class LandmarkParser {
             JsonObject resident = entry.getValue().getAsJsonObject();
             unknownFields(where, resident, RESIDENT_FIELDS, problems);
             JsonElement entity = resident.get("entity");
-            if (!isString(entity) || !RESOURCE_ID.matcher(entity.getAsString()).matches()) {
+            if (entity == null
+                    || !isString(entity)
+                    || !RESOURCE_ID.matcher(entity.getAsString()).matches()) {
                 throw FailureException.invalid(
                         where + "\"entity\" must be an id such as \"minecraft:villager\"");
             }
@@ -552,7 +560,7 @@ public final class LandmarkParser {
                     slot,
                     new ResidentEntity(
                             entity.getAsString(),
-                            nbt(where, resident.get("nbt"), problems),
+                            nbt(where, Optional.ofNullable(resident.get("nbt")), problems),
                             respawnSeconds(where, resident),
                             policy(where, resident, problems)));
         }
@@ -578,7 +586,9 @@ public final class LandmarkParser {
                 throw FailureException.invalid(where + "needs an object such as " + form);
             unknownFields(where, container, LOOT_FIELDS, problems);
             JsonElement table = container.get("table");
-            if (!isString(table) || !RESOURCE_ID.matcher(table.getAsString()).matches()) {
+            if (table == null
+                    || !isString(table)
+                    || !RESOURCE_ID.matcher(table.getAsString()).matches()) {
                 throw FailureException.invalid(
                         where
                                 + "\"table\" must be a loot table id such as \"minecraft:chests/simple_dungeon\"");
@@ -673,8 +683,10 @@ public final class LandmarkParser {
     }
 
     /** Checks that a resident's nbt can be read, and warns about keys that are ignored. */
-    private Optional<String> nbt(String where, JsonElement value, List<String> problems) {
-        if (value == null) return Optional.empty();
+    private Optional<String> nbt(
+            String where, Optional<JsonElement> written, List<String> problems) {
+        if (written.isEmpty()) return Optional.empty();
+        JsonElement value = written.get();
         if (!isString(value))
             throw FailureException.invalid(
                     where + "\"nbt\" must be SNBT text, such as \"{NoGravity:1b}\"");

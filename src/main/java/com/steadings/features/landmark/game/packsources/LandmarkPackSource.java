@@ -33,8 +33,8 @@ public final class LandmarkPackSource implements RepositorySource {
     /** Reads the config folder. */
     private final Supplier<LandmarkSnapshotEntity> loader;
 
-    /** What was read, null until the pack is first opened. */
-    private LandmarkSnapshotEntity snapshot;
+    /** What was read, empty until the pack is first opened. */
+    private Optional<LandmarkSnapshotEntity> snapshot = Optional.empty();
 
     /** Offers the landmarks that {@code loader} reads as a datapack. */
     public LandmarkPackSource(
@@ -78,11 +78,12 @@ public final class LandmarkPackSource implements RepositorySource {
 
     /** Loads the landmarks once for each world, and logs the problems. */
     private synchronized LandmarkSnapshotEntity snapshot() {
-        if (snapshot == null) {
-            snapshot = loader.get();
-            LOG.info("Loaded {} landmark(s)", snapshot.landmarks().size());
-            snapshot.problems().forEach(problem -> LOG.warn("{}", problem));
+        if (snapshot.isEmpty()) {
+            LandmarkSnapshotEntity read = loader.get();
+            LOG.info("Loaded {} landmark(s)", read.landmarks().size());
+            read.problems().forEach(problem -> LOG.warn("{}", problem));
+            snapshot = Optional.of(read);
         }
-        return snapshot;
+        return snapshot.get();
     }
 }

@@ -10,6 +10,6 @@ public final class LootNameCalculator {
 
     /** Whether a name may name a loot entry. */
     public static boolean validName(String name) {
-        return name != null && LOOT_NAME.matcher(name).matches();
+        return LOOT_NAME.matcher(name).matches();
     }
 }

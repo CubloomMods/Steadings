@@ -54,7 +54,7 @@ public final class AnchorBlock extends Block {
                 explosion.getIndirectSourceEntity(),
                 () -> {
                     super.onBlockExploded(state, level, pos, explosion);
-                    return null;
+                    return true;
                 });
     }
 

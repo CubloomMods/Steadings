@@ -10,6 +10,6 @@ public final class SlotNameCalculator {
 
     /** Whether a name may name a resident slot. */
     public static boolean validSlot(String slot) {
-        return slot != null && SLOT_NAME.matcher(slot).matches();
+        return SLOT_NAME.matcher(slot).matches();
     }
 }

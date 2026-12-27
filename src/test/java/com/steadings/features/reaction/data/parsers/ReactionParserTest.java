@@ -255,4 +255,57 @@ class ReactionParserTest {
             assertThrows(IllegalArgumentException.class, () -> ReactionParser.stored("{"));
         }
     }
+
+    @Nested
+    @DisplayName("Method parse() behaves correctly when a field is missing")
+    class ParseMissingFields {
+        @Test
+        void parseNamesWhatAMissingFieldNeeds() {
+            for (String[] missing :
+                    new String[][] {
+                        {
+                            "'if': {}",
+                            "reactions, died rule 1: \"then\" must be a list of 1 to 8 actions"
+                        },
+                        {
+                            "'then': [{}]",
+                            "reactions, died rule 1: action 1: \"do\" must be text of at most 32 characters"
+                        },
+                        {
+                            "'then': [{'do': 'say'}]",
+                            "reactions, died rule 1: action 1: \"text\" must be text of at most 256 characters"
+                        },
+                        {
+                            "'then': [{'do': 'leave'}]",
+                            "reactions, died rule 1: action 1: needs \"who\": a slot name, a list, \"*\" or \"self\""
+                        },
+                        {
+                            "'then': [{'do': 'flee'}]",
+                            "reactions, died rule 1: action 1: needs \"who\": a slot name, a list, \"*\" or \"self\""
+                        },
+                        {
+                            "'then': [{'do': 'attack'}]",
+                            "reactions, died rule 1: action 1: needs \"who\": a slot name, a list, \"*\" or \"self\""
+                        },
+                        {
+                            "'then': [{'do': 'spawn'}]",
+                            "reactions, died rule 1: action 1: \"entity\" must be text of at most 256 characters"
+                        },
+                        {
+                            "'then': [{'do': 'command'}]",
+                            "reactions, died rule 1: action 1: \"command\" must be text of at most 1000 characters"
+                        },
+                    }) {
+                assertEquals(missing[1], refused("died", missing[0]), missing[0]);
+            }
+        }
+
+        @Test
+        void parseGivesTheDefaultsForARuleWithOnlyItsActions() {
+            RuleEntity bare = rule("died", FAVOR);
+
+            assertEquals(ConditionEntity.NONE, bare.condition());
+            assertTrue(bare.of().isEmpty());
+        }
+    }
 }

@@ -896,4 +896,53 @@ class LandmarkParserTest {
             assertTrue(parsed.problems().get(0).contains("light"));
         }
     }
+
+    @Nested
+    @DisplayName("Method parse() behaves correctly when a field is missing")
+    class ParseMissingFields {
+        @Test
+        void parseNamesWhatAMissingFieldNeeds() {
+            String biomes = "\"biomes\": [\"minecraft:plains\"]";
+            for (String[] missing :
+                    new String[][] {
+                        {biomes, "set either \"template\" or \"variants\""},
+                        {
+                            biomes + ", \"variants\": [{}]",
+                            "variant 1: \"template\" must be an installed template's id, such as \"minecraft:igloo/top\", or an .nbt file in the templates folder, with a relative path of lower case letters, digits, '_', '-', '.' and '/'"
+                        },
+                        {
+                            "\"template\": \"a.nbt\"",
+                            "\"biomes\" must be a list of biome ids or #tags, such as [\"minecraft:plains\", \"#minecraft:is_forest\"]"
+                        },
+                        {
+                            MINIMAL + ", \"residents\": {\"guard\": {}}",
+                            "resident 'guard': \"entity\" must be an id such as \"minecraft:villager\""
+                        },
+                        {
+                            MINIMAL + ", \"loot\": {\"chest\": {}}",
+                            "loot 'chest': \"table\" must be a loot table id such as \"minecraft:chests/simple_dungeon\""
+                        },
+                        {
+                            MINIMAL + ", \"exclusionZone\": {\"chunkCount\": 2}",
+                            "\"exclusionZone\" must be {\"otherSet\": \"minecraft:villages\", \"chunkCount\": 1 to 16}"
+                        },
+                    }) {
+                assertEquals(
+                        missing[1],
+                        String.join(" | ", parse("hut", missing[0]).problems()),
+                        missing[0]);
+            }
+        }
+
+        @Test
+        void parseKeepsALandmarkWhoseOptionalFieldsAreAllMissing() {
+            var parsed = resident("");
+
+            assertTrue(parsed.landmark().isPresent());
+            assertEquals(List.of(), parsed.problems());
+            assertEquals(
+                    Optional.empty(),
+                    parsed.landmark().orElseThrow().residents().get("guard").nbt());
+        }
+    }
 }

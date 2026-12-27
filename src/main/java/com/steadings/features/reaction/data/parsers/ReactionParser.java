@@ -21,6 +21,7 @@ import static com.steadings.core.constants.Constants.Reaction.STANDING_BOUND;
 import static com.steadings.core.constants.Constants.Reaction.STANDING_FIELDS;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
@@ -170,7 +171,7 @@ public final class ReactionParser {
                         where + "\"of\" does not apply, no resident is destroyed");
             of = slotNames(where, "of", rule.get("of"));
         }
-        List<ActionEntity> actions = actions(where, kind, rule.get("then"));
+        List<ActionEntity> actions = actions(where, kind, Optional.ofNullable(rule.get("then")));
         boolean spawns = actions.stream().anyMatch(SpawnActionEntity.class::isInstance);
         Optional<Scope> once =
                 rule.has("once")
@@ -218,7 +219,7 @@ public final class ReactionParser {
         }
         return new RuleEntity(
                 of,
-                condition(where, kind, rule.get("if")),
+                condition(where, kind, Optional.ofNullable(rule.get("if"))),
                 once,
                 cooldown,
                 cooldownPer,
@@ -227,9 +228,10 @@ public final class ReactionParser {
     }
 
     /** Reads the {@code if} part of a rule. */
-    private ConditionEntity condition(String where, LandmarkEventKind kind, JsonElement value) {
-        if (value == null) return ConditionEntity.NONE;
-        JsonObject condition = object(where + "\"if\": ", value);
+    private ConditionEntity condition(
+            String where, LandmarkEventKind kind, Optional<JsonElement> written) {
+        if (written.isEmpty()) return ConditionEntity.NONE;
+        JsonObject condition = object(where + "\"if\": ", written.get());
         known(where + "\"if\": ", condition, CONDITION_FIELDS);
         Optional<Integer> atLeast = Optional.empty();
         Optional<Integer> atMost = Optional.empty();
@@ -273,9 +275,10 @@ public final class ReactionParser {
     }
 
     /** Reads the actions of a rule. */
-    private List<ActionEntity> actions(String where, LandmarkEventKind kind, JsonElement value) {
-        if (value == null
-                || !value.isJsonArray()
+    private List<ActionEntity> actions(
+            String where, LandmarkEventKind kind, Optional<JsonElement> written) {
+        JsonElement value = written.orElse(JsonNull.INSTANCE);
+        if (!value.isJsonArray()
                 || value.getAsJsonArray().isEmpty()
                 || value.getAsJsonArray().size() > MAX_ACTIONS) {
             throw FailureException.invalid(
@@ -314,7 +317,8 @@ public final class ReactionParser {
             }
             case "leave" -> {
                 known(where, action, Set.of("do", "who"));
-                return new LeaveActionEntity(targets(where, kind, action.get("who")));
+                return new LeaveActionEntity(
+                        targets(where, kind, Optional.ofNullable(action.get("who"))));
             }
             case "command" -> {
                 known(where, action, Set.of("do", "command"));
@@ -329,12 +333,15 @@ public final class ReactionParser {
                             where + "\"ignoreHome\" needs \"permanent\": true");
                 }
                 return new AttackActionEntity(
-                        targets(where, kind, action.get("who")), seconds, ignoreHome);
+                        targets(where, kind, Optional.ofNullable(action.get("who"))),
+                        seconds,
+                        ignoreHome);
             }
             case "flee" -> {
                 known(where, action, Set.of("do", "who", "seconds", "permanent"));
                 return new FleeActionEntity(
-                        targets(where, kind, action.get("who")), duration(where, action));
+                        targets(where, kind, Optional.ofNullable(action.get("who"))),
+                        duration(where, action));
             }
             default ->
                     throw FailureException.invalid(
@@ -382,10 +389,12 @@ public final class ReactionParser {
     }
 
     /** Reads {@code who}: slot names, every resident, or the one it happened to. */
-    private TargetsEntity targets(String where, LandmarkEventKind kind, JsonElement value) {
-        if (value == null)
+    private TargetsEntity targets(
+            String where, LandmarkEventKind kind, Optional<JsonElement> written) {
+        if (written.isEmpty())
             throw FailureException.invalid(
                     where + "needs \"who\": a slot name, a list, \"*\" or \"self\"");
+        JsonElement value = written.get();
         Set<String> named = new LinkedHashSet<>();
         boolean all = false;
         boolean self = false;
@@ -441,8 +450,7 @@ public final class ReactionParser {
 
     /** Requires a JSON object. */
     private static JsonObject object(String where, JsonElement value) {
-        if (value == null || !value.isJsonObject())
-            throw FailureException.invalid(where + "must be an object");
+        if (!value.isJsonObject()) throw FailureException.invalid(where + "must be an object");
         return value.getAsJsonObject();
     }
 
@@ -456,13 +464,14 @@ public final class ReactionParser {
 
     /** Whether a JSON value is a string. */
     private static boolean isString(JsonElement value) {
-        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
+        return value.isJsonPrimitive() && value.getAsJsonPrimitive().isString();
     }
 
     /** A required text field with a longest length. */
     private static String text(String where, JsonObject object, String field, int max) {
         JsonElement value = object.get(field);
-        if (!isString(value)
+        if (value == null
+                || !isString(value)
                 || value.getAsString().isBlank()
                 || value.getAsString().length() > max) {
             throw FailureException.invalid(

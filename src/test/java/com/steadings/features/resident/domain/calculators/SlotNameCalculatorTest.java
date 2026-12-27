@@ -15,7 +15,7 @@ class SlotNameCalculatorTest {
         @Test
         void validSlotAcceptsLowerCaseWordsOnly() {
             assertTrue(SlotNameCalculator.validSlot("a_1"));
-            for (String name : new String[] {null, "", "A", "a b", "a:b"})
+            for (String name : new String[] {"", "A", "a b", "a:b"})
                 assertFalse(SlotNameCalculator.validSlot(name), name);
         }
     }

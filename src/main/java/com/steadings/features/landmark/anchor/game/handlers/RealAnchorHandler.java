@@ -229,7 +229,7 @@ public final class RealAnchorHandler {
                 player,
                 () -> {
                     events.anchorLost(level, pos);
-                    return null;
+                    return true;
                 });
     }
 

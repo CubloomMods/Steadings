@@ -15,7 +15,7 @@ class LootNameCalculatorTest {
         @Test
         void validNameAcceptsLowerCaseLettersDigitsAndUnderscores() {
             assertTrue(LootNameCalculator.validName("rare_2"));
-            for (String name : new String[] {null, "", "Rare", "a b", "a-b", "a:b"})
+            for (String name : new String[] {"", "Rare", "a b", "a-b", "a:b"})
                 assertFalse(LootNameCalculator.validName(name), name);
         }
     }
