@@ -17,10 +17,11 @@ import com.steadings.features.anchor.game.handlers.RealSpotSyncHandler;
 import com.steadings.features.landmark.anchor.domain.usecases.SettleFallenAnchorParams;
 import com.steadings.features.landmark.anchor.domain.usecases.SettleFallenAnchorUseCase;
 import com.steadings.features.landmark.anchor.game.gateways.GameAnchorSpotGateway;
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
-import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
+import com.steadings.features.landmark.game.handlers.LandmarkReportHandler;
 import com.steadings.shared.domain.caches.ShortMemoryCache;
+import com.steadings.shared.game.mappers.PlayerMapper;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -81,7 +83,7 @@ public final class RealAnchorHandler {
     private final SettleFallenAnchorUseCase settleFallenAnchor = new SettleFallenAnchorUseCase();
 
     /** Where landmark events go. */
-    private final LandmarkEventHandler events;
+    private final LandmarkReportHandler events;
 
     /** Who broke or blew up a block this tick, by the position. */
     private final Map<ResourceKey<Level>, Map<BlockPos, Entity>> culprits = new HashMap<>();
@@ -90,8 +92,13 @@ public final class RealAnchorHandler {
     private final ShortMemoryCache<GlobalPos, Entity> undermined =
             new ShortMemoryCache<>(UNDERMINED_TICKS);
 
+    /** The landmarks of each dimension. */
+    private final Function<ServerLevel, LandmarkRepository> repositories;
+
     /** Watches real anchors and reports their loss to the events. */
-    public RealAnchorHandler(LandmarkEventHandler events) {
+    public RealAnchorHandler(
+            LandmarkReportHandler events, Function<ServerLevel, LandmarkRepository> repositories) {
+        this.repositories = repositories;
         this.events = events;
     }
 
@@ -117,7 +124,7 @@ public final class RealAnchorHandler {
     /** Each tick, checks what became of every real anchor in a loaded chunk. */
     private void tick(ServerTickEvent.Post event) {
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            SavedLandmarkRepository data = SavedLandmarkRepository.of(level);
+            LandmarkRepository data = repositories.apply(level);
             List<LandmarkRecordEntity> anchored = data.index().realLoaded();
             for (LandmarkRecordEntity record : anchored) {
                 RealAnchorEntity real = record.real().orElseThrow();
@@ -142,8 +149,8 @@ public final class RealAnchorHandler {
      * Tells the mixins where this dimension's real anchors are that need them, relights what
      * changed and tells who sees it.
      */
-    private static void spots(ServerLevel level) {
-        List<LandmarkRecordEntity> loaded = SavedLandmarkRepository.of(level).index().realLoaded();
+    private void spots(ServerLevel level) {
+        List<LandmarkRecordEntity> loaded = repositories.apply(level).index().realLoaded();
         Map<Long, AnchorSettingsEntity> spots = asked(loaded);
         Set<Long> changed = RealSpotState.SERVER.set(level.dimension(), spots);
         if (changed.isEmpty()) return;
@@ -163,7 +170,8 @@ public final class RealAnchorHandler {
     private void sent(ChunkWatchEvent.Sent event) {
         Map<Long, AnchorSettingsEntity> spots =
                 asked(
-                        SavedLandmarkRepository.of(event.getLevel())
+                        repositories
+                                .apply(event.getLevel())
                                 .index()
                                 .anchoredIn(event.getPos().toLong()));
         if (!spots.isEmpty())
@@ -197,8 +205,7 @@ public final class RealAnchorHandler {
      * crash saved the two apart. It is there, or on the first thing below; otherwise it is gone.
      * Nothing is judged, or loaded, while that chunk or its entities are not.
      */
-    private void recover(
-            ServerLevel level, SavedLandmarkRepository data, LandmarkRecordEntity record) {
+    private void recover(ServerLevel level, LandmarkRepository data, LandmarkRecordEntity record) {
         RealAnchorEntity real = record.real().orElseThrow();
         if (level.getEntity(real.falling().orElseThrow()) != null) {
             real.missed(false);
@@ -318,7 +325,7 @@ public final class RealAnchorHandler {
                 .filter(record ->
                         record.real().orElseThrow().block().equals(id(falling.getBlockState())))
                 .ifPresent(record -> {
-                    SavedLandmarkRepository data = SavedLandmarkRepository.of(level);
+                    LandmarkRepository data = repositories.apply(level);
                     data.index()
                             .fall(
                                     record,
@@ -326,8 +333,7 @@ public final class RealAnchorHandler {
                                     PointMapper.point(falling.blockPosition()));
                     record.real()
                             .orElseThrow()
-                            .setOffBy(
-                                    underminer(level, from).flatMap(LandmarkEventHandler::player));
+                            .setOffBy(underminer(level, from).flatMap(PlayerMapper::player));
                     data.setDirty();
                 });
     }
@@ -339,7 +345,7 @@ public final class RealAnchorHandler {
     private void moved(EntityEvent.EnteringSection event) {
         if (!(event.getEntity() instanceof FallingBlockEntity falling)
                 || !(falling.level() instanceof ServerLevel level)) return;
-        SavedLandmarkRepository data = SavedLandmarkRepository.of(level);
+        LandmarkRepository data = repositories.apply(level);
         data.index()
                 .falling(falling.getUUID())
                 .ifPresent(record -> {
@@ -359,7 +365,7 @@ public final class RealAnchorHandler {
         boolean away = reason == Entity.RemovalReason.CHANGED_DIMENSION;
         if (reason == null || !away && !reason.shouldDestroy())
             return; // Unloaded: it falls on when it is loaded again.
-        SavedLandmarkRepository data = SavedLandmarkRepository.of(level);
+        LandmarkRepository data = repositories.apply(level);
         data.index()
                 .falling(falling.getUUID())
                 .ifPresent(record -> {
@@ -377,7 +383,7 @@ public final class RealAnchorHandler {
     /** Settles a fallen anchor, and reports its loss when it broke. */
     private void landed(
             ServerLevel level,
-            SavedLandmarkRepository data,
+            LandmarkRepository data,
             LandmarkRecordEntity record,
             BlockPos where) {
         BlockPos start = PointMapper.blockPos(record.anchor().orElseThrow());
@@ -477,8 +483,8 @@ public final class RealAnchorHandler {
     }
 
     /** The standing landmark whose real anchor is at a position. */
-    private static Optional<LandmarkRecordEntity> at(ServerLevel level, BlockPos pos) {
-        return SavedLandmarkRepository.of(level).index().realAt(PointMapper.point(pos));
+    private Optional<LandmarkRecordEntity> at(ServerLevel level, BlockPos pos) {
+        return repositories.apply(level).index().realAt(PointMapper.point(pos));
     }
 
     /** Remembers who is about to remove the block at a position. */

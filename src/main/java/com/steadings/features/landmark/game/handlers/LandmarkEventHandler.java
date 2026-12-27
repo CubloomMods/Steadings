@@ -3,11 +3,12 @@ package com.steadings.features.landmark.game.handlers;
 import static com.steadings.core.constants.Constants.Log.LOG;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.anchor.game.handlers.AnchorRemovalHandler;
 import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.queues.PendingEventQueue;
+import com.steadings.shared.game.mappers.PlayerMapper;
+import com.steadings.shared.game.services.DimensionService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,10 +20,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -31,7 +30,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * with reactions is handed over only once its mark is on disk, so it can be lost but never
  * repeated; without reactions the mark waits for Minecraft's next save.
  */
-public final class LandmarkEventHandler implements AnchorRemovalHandler {
+public final class LandmarkEventHandler implements LandmarkReportHandler {
     /** The events waiting to be delivered. */
     private final PendingEventQueue pending = new PendingEventQueue();
 
@@ -58,17 +57,8 @@ public final class LandmarkEventHandler implements AnchorRemovalHandler {
         bus.addListener((ServerStoppedEvent event) -> stopped());
     }
 
-    /**
-     * The player an entity stands for: a real one. A fake player is a machine and nobody is
-     * responsible through it.
-     */
-    public static Optional<UUID> player(Entity entity) {
-        return entity instanceof ServerPlayer player && !(player instanceof FakePlayer)
-                ? Optional.of(player.getUUID())
-                : Optional.empty();
-    }
-
     /** Queues an event for delivery. One published off the server thread is logged and dropped. */
+    @Override
     public void publish(MinecraftServer server, LandmarkEventEntity event) {
         if (!server.isSameThread()) {
             LOG.error("Dropped a landmark event published off the server thread: {}", event);
@@ -80,6 +70,7 @@ public final class LandmarkEventHandler implements AnchorRemovalHandler {
     /**
      * Takes back a death that has not been delivered: the one who died turned into something else.
      */
+    @Override
     public void withdrawDeath(UUID entity) {
         pending.withdrawDeath(entity);
     }
@@ -91,13 +82,14 @@ public final class LandmarkEventHandler implements AnchorRemovalHandler {
     @Override
     public <T> T removingAnchor(
             ServerLevel level, BlockPos pos, Entity culprit, Supplier<T> removal) {
-        return removingAnchor(level, pos, player(culprit), removal);
+        return removingAnchor(level, pos, PlayerMapper.player(culprit), removal);
     }
 
     /**
      * As the other, for one who is known only by their id, such as whoever set off what has only
      * now come down.
      */
+    @Override
     public <T> T removingAnchor(
             ServerLevel level, BlockPos pos, Optional<UUID> player, Supplier<T> removal) {
         GlobalPos at = GlobalPos.of(level.dimension(), pos.immutable());
@@ -119,6 +111,7 @@ public final class LandmarkEventHandler implements AnchorRemovalHandler {
     }
 
     /** Destroys whatever is anchored at a block that no longer holds its anchor, and says so. */
+    @Override
     public void anchorLost(ServerLevel level, BlockPos pos) {
         Optional<UUID> player =
                 Optional.ofNullable(removing.get(GlobalPos.of(level.dimension(), pos.immutable())));
@@ -150,7 +143,7 @@ public final class LandmarkEventHandler implements AnchorRemovalHandler {
 
     /** Whether the landmark an event happened to has rules that could answer it. */
     private static boolean hasReactions(MinecraftServer server, LandmarkEventEntity event) {
-        return SavedLandmarkRepository.level(server, event.dimension())
+        return DimensionService.level(server, event.dimension())
                 .flatMap(level ->
                         SavedLandmarkRepository.of(level)
                                 .index()
@@ -162,8 +155,8 @@ public final class LandmarkEventHandler implements AnchorRemovalHandler {
     /** Writes a dimension's landmark state to disk now, and says whether that worked. */
     private static boolean commit(MinecraftServer server, String dimension) {
         boolean saved =
-                SavedLandmarkRepository.level(server, dimension)
-                        .filter(level -> SavedLandmarkRepository.of(level).commit(level))
+                DimensionService.level(server, dimension)
+                        .filter(level -> SavedLandmarkRepository.of(level).commit())
                         .isPresent();
         if (!saved)
             LOG.error("Landmark state of {} was not saved, so its events are dropped", dimension);

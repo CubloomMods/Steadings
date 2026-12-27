@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.resident.game.gateways;
 
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.resident.game.dtos.SlotRefDto;
 import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
 import com.steadings.features.landmark.resident.game.handlers.ResidentPolicyHandler;
@@ -8,6 +8,7 @@ import com.steadings.features.landmark.resident.game.services.ResidentSpawnServi
 import com.steadings.features.resident.domain.gateways.SlotGateway;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
@@ -23,8 +24,15 @@ public final class GameSlotGateway implements SlotGateway {
     /** The resident just spawned, if any. */
     private Optional<Entity> spawned = Optional.empty();
 
+    /** The landmarks of each dimension. */
+    private final Function<ServerLevel, LandmarkRepository> repositories;
+
     /** Works on one slot in one dimension. */
-    public GameSlotGateway(ServerLevel level, SlotRefDto ref) {
+    public GameSlotGateway(
+            ServerLevel level,
+            SlotRefDto ref,
+            Function<ServerLevel, LandmarkRepository> repositories) {
+        this.repositories = repositories;
         this.level = level;
         this.ref = ref;
     }
@@ -61,6 +69,6 @@ public final class GameSlotGateway implements SlotGateway {
 
     @Override
     public void changed() {
-        SavedLandmarkRepository.of(level).setDirty();
+        repositories.apply(level).setDirty();
     }
 }

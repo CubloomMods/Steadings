@@ -6,6 +6,7 @@ import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.landmark.data.datasources.LandmarkConfigDataSource;
 import com.steadings.features.landmark.data.parsers.LandmarkParser;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.game.datasources.StructureSetDataSource;
 import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
@@ -54,7 +55,7 @@ public final class LandmarkSlice {
                     POOL_ELEMENTS.register("resident_element", () -> () -> ResidentElement.CODEC);
 
     /** Answers landmark events. */
-    private final ReactionHandler reactions = new ReactionHandler();
+    private final ReactionHandler reactions = new ReactionHandler(SavedLandmarkRepository::of);
 
     /** What happens to landmarks, handed to their reactions. */
     private final LandmarkEventHandler events =
@@ -85,11 +86,12 @@ public final class LandmarkSlice {
     public void register(IEventBus modBus, IEventBus gameBus, String version) {
         STRUCTURE_TYPES.register(modBus);
         POOL_ELEMENTS.register(modBus);
-        ResidentLifecycleHandler residents = new ResidentLifecycleHandler(events);
+        ResidentLifecycleHandler residents =
+                new ResidentLifecycleHandler(events, SavedLandmarkRepository::of);
         new LandmarkLifecycleHandler(residents, events).register(gameBus);
         residents.register(gameBus);
         events.register(gameBus);
-        new ReinforcementHandler().register(gameBus);
+        new ReinforcementHandler(SavedLandmarkRepository::of).register(gameBus);
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         gameBus.addListener(
                 (ServerAboutToStartEvent event) -> LandmarkStartupHandler.check(event.getServer()));

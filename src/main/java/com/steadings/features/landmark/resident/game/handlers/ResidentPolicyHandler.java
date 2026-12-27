@@ -17,6 +17,7 @@ import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -46,17 +47,22 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  */
 public final class ResidentPolicyHandler {
 
-    /** No instances: only static members. */
-    private ResidentPolicyHandler() {}
+    /** The slot an entity holds, if it is a resident. */
+    private final Function<Entity, Optional<SlotRefDto>> held;
+
+    /** Applies the policy of whichever slot {@code held} says an entity holds. */
+    ResidentPolicyHandler(Function<Entity, Optional<SlotRefDto>> held) {
+        this.held = held;
+    }
 
     /** Listens for what a resident's policy changes. */
-    static void register(IEventBus bus) {
-        bus.addListener(ResidentPolicyHandler::joined);
+    void register(IEventBus bus) {
+        bus.addListener(this::joined);
         // Last, so that no other mod puts a target back afterwards.
-        bus.addListener(EventPriority.LOWEST, ResidentPolicyHandler::targeting);
-        bus.addListener(ResidentPolicyHandler::damaged);
-        bus.addListener(ResidentPolicyHandler::dropping);
-        bus.addListener(ResidentPolicyHandler::droppingExperience);
+        bus.addListener(EventPriority.LOWEST, this::targeting);
+        bus.addListener(this::damaged);
+        bus.addListener(this::dropping);
+        bus.addListener(this::droppingExperience);
     }
 
     /**
@@ -141,9 +147,9 @@ public final class ResidentPolicyHandler {
     }
 
     /** Sets up a resident that joins a world, or removes one that has left for good. */
-    private static void joined(EntityJoinLevelEvent event) {
+    private void joined(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel)) return;
-        ResidentLifecycleHandler.held(event.getEntity())
+        held.apply(event.getEntity())
                 .ifPresent(ref -> {
                     if (!ref.slot().departed()) {
                         setUp(event.getEntity(), ref);
@@ -156,13 +162,13 @@ public final class ResidentPolicyHandler {
     }
 
     /** Refuses or forces a target according to the resident's combat mode and grudges. */
-    private static void targeting(LivingChangeTargetEvent event) {
+    private void targeting(LivingChangeTargetEvent event) {
         LivingEntity candidate = event.getNewAboutToBeSetTarget();
         if (candidate == null || !(event.getEntity() instanceof Mob mob)) return;
-        ResidentLifecycleHandler.held(mob)
-                .ifPresent(held -> {
+        held.apply(mob)
+                .ifPresent(holder -> {
                     Optional<GrudgeEntity> grudge =
-                            held.slot()
+                            holder.slot()
                                     .grudge(candidate.getUUID())
                                     .filter(kept ->
                                             kept.active(mob.getServer().overworld().getGameTime()));
@@ -173,7 +179,7 @@ public final class ResidentPolicyHandler {
                             event.setNewAboutToBeSetTarget(null);
                         return;
                     }
-                    CombatMode mode = held.slot().resident().policy().combat();
+                    CombatMode mode = holder.slot().resident().policy().combat();
                     if (mode.mayTarget(
                             candidate == mob.getTarget(), candidate == mob.getLastHurtByMob()))
                         return;
@@ -185,14 +191,14 @@ public final class ResidentPolicyHandler {
     }
 
     /** Stops damage the resident is protected from. */
-    private static void damaged(LivingIncomingDamageEvent event) {
+    private void damaged(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         // The void, /kill and creative players stay able to remove anyone.
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.isCreativePlayer()) return;
         LivingEntity entity = event.getEntity();
-        ResidentLifecycleHandler.held(entity)
-                .ifPresent(held -> {
-                    ResidentEntity resident = held.slot().resident();
+        held.apply(entity)
+                .ifPresent(holder -> {
+                    ResidentEntity resident = holder.slot().resident();
                     // Only while it is what the creator configured: a zombie villager must not stay
                     // unharmable.
                     if (!BuiltInRegistries.ENTITY_TYPE
@@ -210,19 +216,19 @@ public final class ResidentPolicyHandler {
     }
 
     /** Drops no items when the policy says so. */
-    private static void dropping(LivingDropsEvent event) {
+    private void dropping(LivingDropsEvent event) {
         if (dropsNothing(event.getEntity())) event.setCanceled(true);
     }
 
     /** Drops no experience when the policy says so. */
-    private static void droppingExperience(LivingExperienceDropEvent event) {
+    private void droppingExperience(LivingExperienceDropEvent event) {
         if (dropsNothing(event.getEntity())) event.setCanceled(true);
     }
 
     /** Whether the landmark says this resident drops nothing. */
-    private static boolean dropsNothing(Entity entity) {
-        return ResidentLifecycleHandler.held(entity)
-                .filter(held -> !held.slot().resident().policy().dropLoot())
+    private boolean dropsNothing(Entity entity) {
+        return held.apply(entity)
+                .filter(holder -> !holder.slot().resident().policy().dropLoot())
                 .isPresent();
     }
 }

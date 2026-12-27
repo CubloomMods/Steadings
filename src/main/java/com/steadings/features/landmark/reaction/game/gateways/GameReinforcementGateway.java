@@ -2,10 +2,10 @@ package com.steadings.features.landmark.reaction.game.gateways;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.reaction.game.calculators.SpawnSpotCalculator;
 import com.steadings.features.landmark.reaction.game.handlers.ReinforcementHandler;
 import com.steadings.features.landmark.reaction.game.services.ReinforcementSpawnService;
@@ -18,6 +18,7 @@ import com.steadings.features.reaction.domain.gateways.ReinforcementGateway;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.resident.game.services.EntityService;
 import com.steadings.shared.game.mappers.PointMapper;
+import com.steadings.shared.game.services.DimensionService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +39,7 @@ public final class GameReinforcementGateway implements ReinforcementGateway {
     private final ServerLevel level;
 
     /** The dimension's landmark state. */
-    private final SavedLandmarkRepository data;
+    private final LandmarkRepository data;
 
     /** The landmark. */
     private final LandmarkRecordEntity record;
@@ -82,7 +83,7 @@ public final class GameReinforcementGateway implements ReinforcementGateway {
     /** Gone when the chunk it was last seen in is loaded with its entities and it is nowhere. */
     @Override
     public boolean vanished(ReinforcementEntity one) {
-        Optional<ServerLevel> where = SavedLandmarkRepository.level(server, one.dimension());
+        Optional<ServerLevel> where = DimensionService.level(server, one.dimension());
         if (where.filter(seen -> seen.areEntitiesLoaded(one.chunk())).isEmpty()) return false;
         boolean found = false;
         for (ServerLevel any : server.getAllLevels()) found |= any.getEntity(one.id()) != null;

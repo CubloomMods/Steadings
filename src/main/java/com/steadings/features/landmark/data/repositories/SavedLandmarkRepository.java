@@ -8,6 +8,7 @@ import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
 import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.domain.states.LandmarkIndexState;
 import com.steadings.features.reaction.data.parsers.ReactionParser;
 import com.steadings.features.reaction.domain.entities.LandmarkMemoryEntity;
@@ -28,15 +29,11 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -44,10 +41,13 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.IOUtilities;
 
 /** The landmark state of one dimension, saved with the world. */
-public final class SavedLandmarkRepository extends SavedData {
+public final class SavedLandmarkRepository extends SavedData implements LandmarkRepository {
     /** How Minecraft creates or loads this state. */
     private static final Factory<SavedLandmarkRepository> FACTORY =
             new Factory<>(SavedLandmarkRepository::new, SavedLandmarkRepository::load);
+
+    /** The dimension this state belongs to, set by {@link #of}. */
+    private ServerLevel level;
 
     /** The landmarks held. */
     private final LandmarkIndexState index = new LandmarkIndexState();
@@ -57,15 +57,12 @@ public final class SavedLandmarkRepository extends SavedData {
      */
     private final List<CompoundTag> unreadable = new ArrayList<>();
 
-    /** The loaded dimension a saved id names, if the server has it. */
-    public static Optional<ServerLevel> level(MinecraftServer server, String dimension) {
-        return Optional.ofNullable(ResourceLocation.tryParse(dimension))
-                .map(id -> server.getLevel(ResourceKey.create(Registries.DIMENSION, id)));
-    }
-
     /** The landmark state of a dimension, created empty when it has none. Server thread only. */
     public static SavedLandmarkRepository of(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(FACTORY, SAVED_DATA_NAME);
+        SavedLandmarkRepository found =
+                level.getDataStorage().computeIfAbsent(FACTORY, SAVED_DATA_NAME);
+        found.level = level;
+        return found;
     }
 
     /**
@@ -79,7 +76,7 @@ public final class SavedLandmarkRepository extends SavedData {
                                 && entry.getLong("start") == startChunk);
     }
 
-    /** The landmarks of this dimension. */
+    @Override
     public LandmarkIndexState index() {
         return index;
     }
@@ -115,7 +112,8 @@ public final class SavedLandmarkRepository extends SavedData {
      *
      * @return whether it reached the disk; on failure it stays dirty and the cause is logged
      */
-    public boolean commit(ServerLevel level) {
+    @Override
+    public boolean commit() {
         File file =
                 DimensionType.getStorageFolder(
                                 level.dimension(),

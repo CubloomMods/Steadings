@@ -8,10 +8,10 @@ import static com.steadings.core.constants.Constants.Resident.FOREVER;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.core.constants.Enums.GrudgeStance;
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.reaction.game.services.ReinforcementSpawnService;
 import com.steadings.features.landmark.resident.game.services.DepartureService;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
@@ -56,7 +56,7 @@ public final class GameReactionGateway implements ReactionGateway {
     private final ServerLevel level;
 
     /** The dimension's landmark state. */
-    private final SavedLandmarkRepository data;
+    private final LandmarkRepository data;
 
     /** The landmark. */
     private final LandmarkRecordEntity record;
@@ -74,7 +74,7 @@ public final class GameReactionGateway implements ReactionGateway {
     public GameReactionGateway(
             MinecraftServer server,
             ServerLevel level,
-            SavedLandmarkRepository data,
+            LandmarkRepository data,
             LandmarkRecordEntity record,
             LandmarkEventEntity event,
             SpawnOrderCache spawnOrder) {
@@ -128,7 +128,7 @@ public final class GameReactionGateway implements ReactionGateway {
 
     @Override
     public boolean save() {
-        boolean saved = data.commit(level);
+        boolean saved = data.commit();
         if (!saved) {
             LOG.error(
                     "Landmark '{}': its state could not be saved, so its reactions to this {} do not run",

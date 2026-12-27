@@ -1,8 +1,8 @@
 package com.steadings.features.landmark.reaction.game.services;
 
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.reaction.game.gateways.GameReinforcementGateway;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.entities.SpawnActionEntity;
@@ -27,7 +27,7 @@ public final class ReinforcementSpawnService {
     public final ServerLevel level;
 
     /** The dimension's landmark state. */
-    public final SavedLandmarkRepository data;
+    public final LandmarkRepository data;
 
     /** The landmark. */
     public final LandmarkRecordEntity record;
@@ -48,7 +48,7 @@ public final class ReinforcementSpawnService {
     public ReinforcementSpawnService(
             MinecraftServer server,
             ServerLevel level,
-            SavedLandmarkRepository data,
+            LandmarkRepository data,
             LandmarkRecordEntity record,
             LandmarkEventEntity event,
             SpawnOrderCache order) {

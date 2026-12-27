@@ -4,11 +4,11 @@ import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Resident.RESIDENT_TAG;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
-import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
+import com.steadings.features.landmark.game.handlers.LandmarkReportHandler;
 import com.steadings.features.landmark.resident.game.dtos.CarriedSlotDto;
 import com.steadings.features.landmark.resident.game.dtos.SlotRefDto;
 import com.steadings.features.landmark.resident.game.gateways.GameSlotGateway;
@@ -19,8 +19,11 @@ import com.steadings.features.resident.domain.usecases.FillSlotResult;
 import com.steadings.features.resident.domain.usecases.FillSlotUseCase;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.domain.queues.DueQueue;
+import com.steadings.shared.game.mappers.PlayerMapper;
 import com.steadings.shared.game.mappers.PointMapper;
+import com.steadings.shared.game.services.DimensionService;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -49,10 +52,15 @@ public final class ResidentLifecycleHandler {
     private final FillSlotUseCase fillSlot = new FillSlotUseCase();
 
     /** Where landmark events go. */
-    private final LandmarkEventHandler events;
+    private final LandmarkReportHandler events;
+
+    /** The landmarks of each dimension. */
+    private final Function<ServerLevel, LandmarkRepository> repositories;
 
     /** Fills resident slots and reports attacks and deaths to the events. */
-    public ResidentLifecycleHandler(LandmarkEventHandler events) {
+    public ResidentLifecycleHandler(
+            LandmarkReportHandler events, Function<ServerLevel, LandmarkRepository> repositories) {
+        this.repositories = repositories;
         this.events = events;
     }
 
@@ -62,7 +70,7 @@ public final class ResidentLifecycleHandler {
         bus.addListener(EventPriority.LOWEST, this::died);
         bus.addListener(this::converted);
         bus.addListener(this::damaged);
-        ResidentPolicyHandler.register(bus);
+        new ResidentPolicyHandler(this::held).register(bus);
         bus.addListener(this::tick);
         bus.addListener((ServerStoppedEvent event) -> queue.clear());
     }
@@ -97,7 +105,7 @@ public final class ResidentLifecycleHandler {
                                 slot,
                                 ref.record().destroyed(),
                                 now,
-                                new GameSlotGateway(level, ref)));
+                                new GameSlotGateway(level, ref, repositories)));
         result.again().ifPresent(due -> queue.add(due, ref));
         if (result.gaveUp()) {
             LOG.warn(
@@ -136,7 +144,7 @@ public final class ResidentLifecycleHandler {
     private void damaged(LivingDamageEvent.Post event) {
         Entity entity = event.getEntity();
         Entity culprit = event.getSource().getEntity();
-        if (LandmarkEventHandler.player(culprit).isEmpty()
+        if (PlayerMapper.player(culprit).isEmpty()
                 || !AttackCalculator.counts(
                         event.getNewDamage(),
                         event.getReduction(DamageContainer.Reduction.ABSORPTION),
@@ -179,7 +187,7 @@ public final class ResidentLifecycleHandler {
                         Optional.of(
                                 new ResidentRefEntity(
                                         slot.name(), slot.position(), resident.getUUID())),
-                        LandmarkEventHandler.player(culprit),
+                        PlayerMapper.player(culprit),
                         ref.record().destroyed()));
     }
 
@@ -200,24 +208,23 @@ public final class ResidentLifecycleHandler {
     }
 
     /** The slot an entity holds right now: carrying the data of one is not enough. */
-    static Optional<SlotRefDto> held(Entity entity) {
+    private Optional<SlotRefDto> held(Entity entity) {
         return slotOf(entity)
                 .map(CarriedSlotDto::ref)
                 .filter(ref -> ref.slot().occupant().filter(entity.getUUID()::equals).isPresent());
     }
 
     /** The slot an entity's data names, whether or not it still holds it. */
-    private static Optional<CarriedSlotDto> slotOf(Entity entity) {
+    private Optional<CarriedSlotDto> slotOf(Entity entity) {
         MinecraftServer server = entity.getServer();
         if (server == null || !entity.getPersistentData().contains(RESIDENT_TAG))
             return Optional.empty();
         CompoundTag tag = entity.getPersistentData().getCompound(RESIDENT_TAG);
         int[] saved = tag.getIntArray("marker");
-        Optional<ServerLevel> found =
-                SavedLandmarkRepository.level(server, tag.getString("dimension"));
+        Optional<ServerLevel> found = DimensionService.level(server, tag.getString("dimension"));
         if (found.isEmpty() || saved.length != 3) return Optional.empty();
         ServerLevel home = found.get();
-        SavedLandmarkRepository data = SavedLandmarkRepository.of(home);
+        LandmarkRepository data = repositories.apply(home);
         return data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .flatMap(record ->

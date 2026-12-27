@@ -2,12 +2,14 @@ package com.steadings.features.landmark.reaction.game.handlers;
 
 import static com.steadings.core.constants.Constants.Reaction.REINFORCEMENT_TAG;
 
-import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.resident.game.goals.GrudgeAttackGoal;
 import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
+import com.steadings.shared.game.services.DimensionService;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -24,6 +26,13 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /** Counts reinforcements and frees their places when they are gone. */
 public final class ReinforcementHandler {
+    /** The landmarks of each dimension. */
+    private final Function<ServerLevel, LandmarkRepository> repositories;
+
+    /** Counts against the landmarks of each dimension. */
+    public ReinforcementHandler(Function<ServerLevel, LandmarkRepository> repositories) {
+        this.repositories = repositories;
+    }
 
     /** Listens for reinforcements joining, leaving, dying and turning into other mobs. */
     public void register(IEventBus bus) {
@@ -117,7 +126,7 @@ public final class ReinforcementHandler {
     }
 
     /** Counts a reinforcement that the landmark does not know yet. */
-    private void list(Entity entity, SavedLandmarkRepository data, LandmarkRecordEntity record) {
+    private void list(Entity entity, LandmarkRepository data, LandmarkRecordEntity record) {
         if (record.memory().reinforcement(entity.getUUID()).isPresent()) return;
         CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
         record.memory()
@@ -134,21 +143,18 @@ public final class ReinforcementHandler {
     }
 
     /** Frees a reinforcement's place. */
-    private static void forget(
-            Entity entity, SavedLandmarkRepository data, LandmarkRecordEntity record) {
+    private void forget(Entity entity, LandmarkRepository data, LandmarkRecordEntity record) {
         if (record.memory().forget(entity.getUUID())) data.setDirty();
     }
 
     /** Runs with the landmark an entity's data names, if it is a reinforcement. */
-    private static void with(
-            Entity entity, BiConsumer<SavedLandmarkRepository, LandmarkRecordEntity> action) {
+    private void with(Entity entity, BiConsumer<LandmarkRepository, LandmarkRecordEntity> action) {
         MinecraftServer server = entity.getServer();
         if (server == null || !entity.getPersistentData().contains(REINFORCEMENT_TAG)) return;
         CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
-        Optional<ServerLevel> home =
-                SavedLandmarkRepository.level(server, tag.getString("dimension"));
+        Optional<ServerLevel> home = DimensionService.level(server, tag.getString("dimension"));
         if (home.isEmpty()) return;
-        SavedLandmarkRepository data = SavedLandmarkRepository.of(home.get());
+        LandmarkRepository data = repositories.apply(home.get());
         data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .ifPresent(record -> action.accept(data, record));
