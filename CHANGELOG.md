@@ -20,6 +20,7 @@
 - A resident's death forces a save only when its landmark has reactions, and only Steadings' data.
 
 ### Fixed
+- A `drops` table that lists `steadings:anchor` now drops the anchor item.
 - One unreadable saved landmark no longer loses the state of the others.
 - A landmark or loot table that fails to load no longer crashes the server.
 
