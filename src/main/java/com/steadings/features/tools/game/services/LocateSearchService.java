@@ -10,6 +10,7 @@ import com.steadings.features.tools.game.dtos.LocateSearchDto;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
@@ -34,11 +35,12 @@ public final class LocateSearchService {
      * passes over what lies further; it never goes past the rings of /locate.
      */
     public static LocateSearchDto search(
-            ServerLevel level,
+            CommandSourceStack source,
             ResourceLocation id,
             Holder<Structure> landmark,
             BlockPos from,
             OptionalInt radius) {
+        ServerLevel level = source.getLevel();
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         List<RandomSpreadStructurePlacement> placements =
                 state.getPlacementsForStructure(landmark).stream()
@@ -88,7 +90,7 @@ public final class LocateSearchService {
                                     : Optional.empty();
                         },
                         found -> (long) from.distSqr(found));
-        return new LocateSearchDto(id, level, from, search);
+        return new LocateSearchDto(source, id, level, from, search);
     }
 
     /**

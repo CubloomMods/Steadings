@@ -9,7 +9,6 @@ import com.steadings.features.tools.game.formatters.LocateMessageFormatter;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.WorldWorkerManager;
@@ -19,8 +18,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * Runs players' searches in the time each server tick has left, one cell for each player in turn,
- * and answers in chat and command storage when one ends.
+ * Runs players' searches in the time each server tick has left, one cell for each player in turn.
+ * An ended one is written to command storage and answered to whoever ran the command.
  */
 public final class LocateSearchHandler {
     /** Reports a search that failed. */
@@ -97,7 +96,7 @@ public final class LocateSearchHandler {
                         LOGGER.error("Searching for {} failed", search.landmark(), e);
                         queue.remove(player);
                         results.notFound(server, Optional.of(player));
-                        tell(server, player, LocateMessageFormatter.notFound(search.landmark()));
+                        fail(search);
                         return;
                     }
                     if (search.search().done()) finish(server, player, search);
@@ -117,25 +116,24 @@ public final class LocateSearchHandler {
                                     search.landmark(),
                                     search.level().dimension(),
                                     place);
-                            tell(
-                                    server,
-                                    player,
-                                    LocateMessageFormatter.found(
-                                            search.landmark(), search.from(), place));
+                            search.source()
+                                    .sendSuccess(
+                                            () ->
+                                                    LocateMessageFormatter.found(
+                                                            search.landmark(),
+                                                            search.from(),
+                                                            place),
+                                            false);
                         },
                         () -> {
                             results.notFound(server, Optional.of(player));
-                            tell(
-                                    server,
-                                    player,
-                                    LocateMessageFormatter.notFound(search.landmark()));
+                            fail(search);
                         });
     }
 
-    /** Sends a player a line of chat; they may be another entity than when they asked. */
-    private static void tell(MinecraftServer server, UUID id, Component message) {
-        ServerPlayer player = server.getPlayerList().getPlayer(id);
-        if (player != null) player.sendSystemMessage(message);
+    /** Says that a search has no answer, unless its command was run with its output hidden. */
+    private static void fail(LocateSearchDto search) {
+        search.source().sendFailure(LocateMessageFormatter.notFound(search.landmark()));
     }
 
     /** What NeoForge calls in the time a tick has left. */

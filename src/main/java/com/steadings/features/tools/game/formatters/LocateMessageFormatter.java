@@ -49,7 +49,6 @@ public final class LocateMessageFormatter {
 
     /** That a search ended without one. */
     public static Component notFound(ResourceLocation id) {
-        return Component.translatableEscape("commands.locate.structure.not_found", id.toString())
-                .withStyle(ChatFormatting.RED);
+        return Component.translatableEscape("commands.locate.structure.not_found", id.toString());
     }
 }

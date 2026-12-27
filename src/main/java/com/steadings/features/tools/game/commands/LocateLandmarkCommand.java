@@ -121,11 +121,11 @@ public final class LocateLandmarkCommand {
             searches.start(
                     player,
                     LocateSearchService.search(
-                            level, id, landmark, from, OptionalInt.of(config.radius())));
+                            source, id, landmark, from, OptionalInt.of(config.radius())));
             return 1;
         }
         LocateSearchDto search =
-                LocateSearchService.search(level, id, landmark, from, OptionalInt.empty());
+                LocateSearchService.search(source, id, landmark, from, OptionalInt.empty());
         while (!search.search().done()) search.search().advance();
         BlockPos found = search.search().found().orElseThrow(() -> NOT_FOUND.create(id.toString()));
         results.found(source.getServer(), owner, id, level.dimension(), found);
