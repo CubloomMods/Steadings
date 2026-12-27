@@ -55,19 +55,17 @@ public record FootprintEntity(int minX, int minZ, int maxX, int maxZ) {
     }
 
     /**
-     * Whether neither the middle nor a corner has anything above its solid ground: the surface and
-     * the floor under fluids are the same height.
+     * Whether the middle has nothing above its solid ground: the surface and the floor under fluids
+     * are the same height.
      */
-    public boolean dry(IntBinaryOperator surface, IntBinaryOperator floor) {
-        return samples()
-                .allMatch(column ->
-                        surface.applyAsInt(column[0], column[1])
-                                == floor.applyAsInt(column[0], column[1]));
+    public boolean dryMiddle(IntBinaryOperator surface, IntBinaryOperator floor) {
+        int[] middle = samples().findFirst().orElseThrow();
+        return surface.applyAsInt(middle[0], middle[1]) == floor.applyAsInt(middle[0], middle[1]);
     }
 
-    /** Whether any corner is as asked. */
-    public boolean anyCorner(BiPredicate<Integer, Integer> column) {
-        return samples().skip(1).anyMatch(corner -> column.test(corner[0], corner[1]));
+    /** How many corners are as asked. */
+    public int corners(BiPredicate<Integer, Integer> column) {
+        return (int) samples().skip(1).filter(corner -> column.test(corner[0], corner[1])).count();
     }
 
     /** The middle and then the four corners, each as x and z. */

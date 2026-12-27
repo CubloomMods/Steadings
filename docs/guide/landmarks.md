@@ -71,21 +71,21 @@ A landmark is centred on its chunk. The ground is looked at in five places: unde
 A spot Minecraft offers is left empty when:
 
 - the biome under its middle is not in `biomes`;
-- on `ground`, a corner is in an ocean or a river that is not in `biomes`, or there is water or lava at one of the five places;
-- on `ground` or `sea_floor`, the highest and lowest of the five differ by more than 10 blocks;
+- on `ground`, there is water or lava under the middle, or two or more corners are in an ocean that is not in `biomes`;
+- on `ground` or `sea_floor`, the highest and lowest of the five differ by more than 24 blocks;
 - the building would not fit between the bottom and the top of the world;
 - another Steadings building would overlap it and has the better claim, see [Other structures and density](#other-structures-and-density).
 
-A narrow stream or ravine between those five places goes unnoticed. Minecraft's lava lakes are kept 2 blocks off the building; lava that other mods add in their own way is not.
+On `ground`, a pond, a river or one corner in the ocean is allowed, and the ground is raised and filled under it. A bay or ravine between those five places goes unnoticed. Minecraft's lava lakes are kept 2 blocks off the building; lava that other mods add in their own way is not.
 
 | `placeOn` | Stands on | Water under it | Uneven ground |
 | --- | --- | --- | --- |
-| `ground` | The top of the land | Refused | Up to 10 blocks |
+| `ground` | The top of the land | Small water allowed, the sea refused | Up to 24 blocks |
 | `water` | The top of the water or land | Allowed | Allowed |
-| `sea_floor` | The ground below any water | Allowed | Up to 10 blocks |
+| `sea_floor` | The ground below any water | Allowed | Up to 24 blocks |
 | a number | That height | Allowed | Allowed |
 
-With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `ground` and `sea_floor`, gaps of up to 16 blocks left under the building's solid blocks are then filled with the ground below them, dirt under grass. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
+With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `ground` and `sea_floor`, gaps of up to 24 blocks left under the building's solid blocks are then filled with the ground below them, dirt under grass. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 

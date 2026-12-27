@@ -2,6 +2,7 @@ package com.steadings.features.landmark.game.structures;
 
 import static com.steadings.core.constants.Constants.Generation.MAX_DROP;
 import static com.steadings.core.constants.Constants.Generation.MAX_KNOWN_HEIGHTS;
+import static com.steadings.core.constants.Constants.Generation.OCEAN_CORNERS_REFUSED;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -303,7 +304,7 @@ public final class LandmarkStructure extends Structure {
         if (surface.isPresent() && !anyHeightSuits(context, x, z)) {
             return new RefusedGenerationDto(GenerationRefusal.BIOME);
         }
-        if (placeOn == PlaceOn.GROUND && wetCorner(context, footprint)) {
+        if (placeOn == PlaceOn.GROUND && atSea(context, footprint)) {
             return new RefusedGenerationDto(GenerationRefusal.WATER);
         }
         // The template's bottom layer replaces the top block of the ground it stands at.
@@ -326,7 +327,7 @@ public final class LandmarkStructure extends Structure {
         }
         // The two heightmaps differ exactly where there is fluid above the ground.
         if (placeOn == PlaceOn.GROUND
-                && !footprint.dry(
+                && !footprint.dryMiddle(
                         (column, row) ->
                                 ground(
                                         heights,
@@ -373,22 +374,23 @@ public final class LandmarkStructure extends Structure {
     }
 
     /**
-     * Whether a corner lies in an ocean or a river the landmark does not ask for, which the biomes
-     * say without a height being worked out.
+     * Whether too many corners lie in an ocean the landmark does not ask for, which the biomes say
+     * without a height being worked out.
      */
-    private static boolean wetCorner(GenerationContext context, FootprintEntity footprint) {
+    private static boolean atSea(GenerationContext context, FootprintEntity footprint) {
         int sea = QuartPos.fromBlock(context.chunkGenerator().getSeaLevel());
-        return footprint.anyCorner((x, z) -> {
-            Holder<Biome> biome =
-                    context.biomeSource()
-                            .getNoiseBiome(
-                                    QuartPos.fromBlock(x),
-                                    sea,
-                                    QuartPos.fromBlock(z),
-                                    context.randomState().sampler());
-            return (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER))
-                    && !context.validBiome().test(biome);
-        });
+        int corners =
+                footprint.corners((x, z) -> {
+                    Holder<Biome> biome =
+                            context.biomeSource()
+                                    .getNoiseBiome(
+                                            QuartPos.fromBlock(x),
+                                            sea,
+                                            QuartPos.fromBlock(z),
+                                            context.randomState().sampler());
+                    return biome.is(BiomeTags.IS_OCEAN) && !context.validBiome().test(biome);
+                });
+        return corners >= OCEAN_CORNERS_REFUSED;
     }
 
     /** Whether the biome at one height of a column, counted in quarts, is one of the landmark's. */

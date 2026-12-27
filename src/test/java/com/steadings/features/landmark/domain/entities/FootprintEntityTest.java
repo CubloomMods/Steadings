@@ -100,31 +100,37 @@ class FootprintEntityTest {
     }
 
     @Nested
-    @DisplayName("Method dry() behaves correctly")
-    class DryMethod {
-        @Test
-        void dryIsFalseWhenACornerOrTheMiddleHasFluidAboveItsGround() {
-            FootprintEntity footprint = new FootprintEntity(0, 0, 16, 16);
+    @DisplayName("Method dryMiddle() behaves correctly")
+    class DryMiddleMethod {
+        private final FootprintEntity footprint = new FootprintEntity(0, 0, 16, 16);
 
-            assertTrue(footprint.dry((x, z) -> 63, (x, z) -> 63));
-            assertFalse(footprint.dry((x, z) -> 63, (x, z) -> x == 16 && z == 16 ? 60 : 63));
-            assertFalse(footprint.dry((x, z) -> 63, (x, z) -> x == 8 && z == 8 ? 60 : 63));
+        @Test
+        void dryMiddleIsFalseWithFluidAboveTheMiddle() {
+            assertTrue(footprint.dryMiddle((x, z) -> 63, (x, z) -> 63));
+            assertFalse(footprint.dryMiddle((x, z) -> 63, (x, z) -> x == 8 && z == 8 ? 60 : 63));
+        }
+
+        @Test
+        void dryMiddleDoesNotLookAtTheCorners() {
+            assertTrue(footprint.dryMiddle((x, z) -> 63, (x, z) -> x == 8 && z == 8 ? 63 : 60));
         }
     }
 
     @Nested
-    @DisplayName("Method anyCorner() behaves correctly")
-    class AnyCornerMethod {
+    @DisplayName("Method corners() behaves correctly")
+    class CornersMethod {
         private final FootprintEntity footprint = new FootprintEntity(0, 0, 16, 16);
 
         @Test
-        void anyCornerIsTrueForOneCorner() {
-            assertTrue(footprint.anyCorner((x, z) -> x == 16 && z == 0));
+        void cornersCountsEachCornerThatMatches() {
+            assertEquals(4, footprint.corners((x, z) -> true));
+            assertEquals(2, footprint.corners((x, z) -> x == 16));
+            assertEquals(1, footprint.corners((x, z) -> x == 0 && z == 0));
         }
 
         @Test
-        void anyCornerDoesNotAskAboutTheMiddle() {
-            assertFalse(footprint.anyCorner((x, z) -> x == 8 && z == 8));
+        void cornersDoesNotAskAboutTheMiddle() {
+            assertEquals(0, footprint.corners((x, z) -> x == 8 && z == 8));
         }
     }
 

@@ -128,10 +128,13 @@ public final class Constants {
         /**
          * The most, in blocks, the ground may drop between the middle and corners of a building.
          */
-        public static final int MAX_DROP = 10;
+        public static final int MAX_DROP = 24;
+
+        /** How many corners in an ocean refuse a building on the ground. */
+        public static final int OCEAN_CORNERS_REFUSED = 2;
 
         /** The deepest gap under a building that is filled; a deeper one is left open. */
-        public static final int MAX_FOUNDATION = 16;
+        public static final int MAX_FOUNDATION = 24;
 
         /** Tells the random draw for the variant apart from the other draws. */
         public static final int VARIANT = 1;
