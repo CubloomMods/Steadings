@@ -675,6 +675,12 @@ public final class Constants {
         /** The most problems or slots one command writes to chat. */
         public static final int MAX_REPORT_LINES = 20;
 
+        /** How many possible spots a side the timing command checks. */
+        public static final int TIMING_SPOTS_PER_SIDE = 8;
+
+        /** Nanoseconds in a millisecond. */
+        public static final double NANOS_PER_MILLI = 1_000_000.0;
+
         /** Name of the check command's landmark argument. */
         public static final String CHECK_ARGUMENT = "landmark";
 

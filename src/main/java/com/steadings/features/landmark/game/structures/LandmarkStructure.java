@@ -194,7 +194,7 @@ public final class LandmarkStructure extends Structure {
         Registry<Structure> structures =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE);
         String id = structures.getKey(this).toString();
-        return attempt(context, structures, id) instanceof SiteGenerationDto site
+        return attempt(context, structures, id, heights(context)) instanceof SiteGenerationDto site
                 ? Optional.of(
                         new GenerationStub(site.centre(), pieces -> pieces.addPiece(site.piece())))
                 : Optional.empty();
@@ -207,7 +207,24 @@ public final class LandmarkStructure extends Structure {
     public Optional<GenerationRefusal> refusal(GenerationContext context) {
         Registry<Structure> structures =
                 context.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        return attempt(context, structures, structures.getKey(this).toString())
+        return attempt(context, structures, structures.getKey(this).toString(), heights(context))
+                        instanceof RefusedGenerationDto no
+                ? Optional.of(no.reason())
+                : Optional.empty();
+    }
+
+    /**
+     * The same answer with no height remembered from before, so that timing it measures the work a
+     * spot costs in unexplored land.
+     */
+    public Optional<GenerationRefusal> refusalFromNothing(GenerationContext context) {
+        Registry<Structure> structures =
+                context.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return attempt(
+                                context,
+                                structures,
+                                structures.getKey(this).toString(),
+                                new HeightCache<>(MAX_KNOWN_HEIGHTS))
                         instanceof RefusedGenerationDto no
                 ? Optional.of(no.reason())
                 : Optional.empty();
@@ -223,8 +240,10 @@ public final class LandmarkStructure extends Structure {
 
     /** The site, or the first rule that keeps it from being used, other landmarks included. */
     private GenerationAttemptDto attempt(
-            GenerationContext context, Registry<Structure> structures, String id) {
-        HeightCache<Heightmap.Types> heights = heights(context);
+            GenerationContext context,
+            Registry<Structure> structures,
+            String id,
+            HeightCache<Heightmap.Types> heights) {
         GenerationAttemptDto attempt = site(context, id, heights);
         if (attempt instanceof SiteGenerationDto site
                 && crowded(

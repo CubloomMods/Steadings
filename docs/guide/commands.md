@@ -8,6 +8,7 @@ Commands for checking your landmarks in game. All need permission level 2 (opera
 | `/steadings list` | Which landmarks this world loaded, and how many of each are standing or destroyed. |
 | `/steadings info` | The nearest known landmark: position, template, your standing and every resident slot. |
 | `/steadings check <landmark>` | The template the chunk you are in would get, and why it would or would not generate there. |
+| `/steadings timing <landmark>` | How long 64 possible spots around you take to check, how many suit and why the rest are refused. The server waits for it. |
 | `/steadings locate <landmark>` | Where the nearest landmark that has not been destroyed is. |
 
 - Nothing is placed or changed. `locate` also saves its result as [command data](#reading-what-locate-found).

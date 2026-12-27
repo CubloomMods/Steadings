@@ -2,16 +2,22 @@ package com.steadings.features.tools.domain.formatters;
 
 import static com.steadings.core.constants.Constants.Generation.ROTATIONS;
 import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
+import static com.steadings.core.constants.Constants.Tools.NANOS_PER_MILLI;
 
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.tools.domain.entities.TimedSpotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /** What the commands for creators say, worked out without the game. */
 public final class ToolReportFormatter {
@@ -83,6 +89,36 @@ public final class ToolReportFormatter {
             case CROWDED ->
                     "another landmark has the better claim: its building would overlap, or see \"minDistance\"";
         };
+    }
+
+    /** What timing some possible spots found: how many suit, how long they took and why not. */
+    public static List<String> timing(List<TimedSpotEntity> spots) {
+        if (spots.isEmpty()) return List.of("No spot is offered around here.");
+        long[] nanos = spots.stream().mapToLong(TimedSpotEntity::nanos).sorted().toArray();
+        int middle = nanos.length / 2;
+        double median =
+                nanos.length % 2 == 0 ? (nanos[middle - 1] + nanos[middle]) / 2.0 : nanos[middle];
+        Map<GenerationRefusal, Integer> refused = new TreeMap<>();
+        spots.forEach(
+                spot -> spot.refusal().ifPresent(reason -> refused.merge(reason, 1, Integer::sum)));
+        int suited = spots.size() - refused.values().stream().mapToInt(Integer::intValue).sum();
+        List<String> lines = new ArrayList<>();
+        lines.add(spots.size() + " spots checked, " + suited + " would generate");
+        lines.add(
+                "Time for a spot: median "
+                        + millis(median)
+                        + ", slowest "
+                        + millis(nanos[nanos.length - 1])
+                        + ", all "
+                        + millis(Arrays.stream(nanos).sum()));
+        refused.forEach((reason, count) ->
+                lines.add("Refused by " + reason.name().toLowerCase(Locale.ROOT) + ": " + count));
+        return lines;
+    }
+
+    /** Nanoseconds written as milliseconds. */
+    private static String millis(double nanos) {
+        return String.format(Locale.ROOT, "%.1f ms", nanos / NANOS_PER_MILLI);
     }
 
     /** The first lines, and how many more there are. */
