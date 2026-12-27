@@ -8,6 +8,7 @@ import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
+import com.steadings.features.landmark.data.dtos.PackFoldersDto;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
@@ -37,17 +38,19 @@ public final class LandmarkDatapackMapper {
     private LandmarkDatapackMapper() {}
 
     /** The datapack files of the loaded landmarks, by path under the namespace's data folder. */
-    public static Map<String, byte[]> files(String namespace, LandmarkSnapshotEntity snapshot) {
+    public static Map<String, byte[]> files(
+            String namespace, LandmarkSnapshotEntity snapshot, PackFoldersDto folders) {
         Map<String, byte[]> files = new LinkedHashMap<>();
-        // Minecraft's folder is "loot_table", whatever the config folder is called.
+        // The game's folder names, whatever the config folders are called.
         snapshot.lootTables()
-                .forEach((path, bytes) -> files.put("loot_table/" + path + ".json", bytes));
+                .forEach((path, bytes) ->
+                        files.put(folders.lootTables() + "/" + path + ".json", bytes));
         for (LoadedLandmarkEntity loaded : snapshot.landmarks()) {
             LandmarkEntity landmark = loaded.landmark();
             String id = landmark.id();
             loaded.templates()
                     .forEach((template, bytes) ->
-                            files.put("structure/" + id + "/" + template, bytes));
+                            files.put(folders.structures() + "/" + id + "/" + template, bytes));
             files.put("tags/worldgen/biome/landmark/" + id + ".json", json(biomeTag(landmark)));
             files.put("worldgen/structure/" + id + ".json", json(structure(namespace, landmark)));
             files.put("worldgen/structure_set/" + id + ".json", json(set(namespace, landmark)));

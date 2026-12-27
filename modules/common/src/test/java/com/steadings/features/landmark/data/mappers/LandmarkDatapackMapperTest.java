@@ -13,6 +13,7 @@ import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
+import com.steadings.features.landmark.data.dtos.PackFoldersDto;
 import com.steadings.features.landmark.data.parsers.LandmarkParser;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
@@ -34,6 +35,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class LandmarkDatapackMapperTest {
+    /** The mapper with 1.21.1's folder names. */
+    private static Map<String, byte[]> files(String namespace, LandmarkSnapshotEntity snapshot) {
+        return LandmarkDatapackMapper.files(
+                namespace, snapshot, new PackFoldersDto("loot_table", "structure"));
+    }
+
     private static Map<String, byte[]> files(
             PlaceOn surface, Map<String, ResidentEntity> residents) {
         LandmarkEntity landmark =
@@ -53,7 +60,7 @@ class LandmarkDatapackMapperTest {
                         com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                         AnchorSettingsEntity.NONE,
                         BuildingEntity.DEFAULT);
-        return LandmarkDatapackMapper.files(
+        return files(
                 "steadings",
                 new LandmarkSnapshotEntity(
                         List.of(
@@ -135,7 +142,7 @@ class LandmarkDatapackMapperTest {
                             .landmark()
                             .orElseThrow();
             return json(
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(new LoadedLandmarkEntity(landmark, Map.of(), Map.of())),
@@ -156,7 +163,7 @@ class LandmarkDatapackMapperTest {
                             .landmark()
                             .orElseThrow();
             var files =
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(new LoadedLandmarkEntity(parsed, Map.of(), Map.of())),
@@ -186,7 +193,7 @@ class LandmarkDatapackMapperTest {
                             .landmark()
                             .orElseThrow();
             var files =
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(new LoadedLandmarkEntity(parsed, Map.of(), Map.of())),
@@ -405,7 +412,7 @@ class LandmarkDatapackMapperTest {
                             BuildingEntity.DEFAULT);
 
             var files =
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(
@@ -457,7 +464,7 @@ class LandmarkDatapackMapperTest {
                             BuildingEntity.DEFAULT);
 
             var files =
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(
@@ -479,7 +486,7 @@ class LandmarkDatapackMapperTest {
         @Test
         void filesPutsLootTablesWhereMinecraftLooksEvenWithoutALandmark() {
             var files =
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(), Map.of("camp/supplies", new byte[] {7}), List.of()));
@@ -492,9 +499,7 @@ class LandmarkDatapackMapperTest {
         void filesMakesNothingWithoutLandmarks() {
             assertEquals(
                     Map.of(),
-                    LandmarkDatapackMapper.files(
-                            "steadings",
-                            new LandmarkSnapshotEntity(List.of(), Map.of(), List.of())));
+                    files("steadings", new LandmarkSnapshotEntity(List.of(), Map.of(), List.of())));
         }
 
         @Test
@@ -525,7 +530,7 @@ class LandmarkDatapackMapperTest {
                             AnchorSettingsEntity.NONE,
                             BuildingEntity.DEFAULT);
             var files =
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(
@@ -568,7 +573,7 @@ class LandmarkDatapackMapperTest {
                             anchor,
                             BuildingEntity.DEFAULT);
             var files =
-                    LandmarkDatapackMapper.files(
+                    files(
                             "steadings",
                             new LandmarkSnapshotEntity(
                                     List.of(

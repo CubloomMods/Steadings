@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.game.packresources;
 
+import com.steadings.features.landmark.data.dtos.PackFoldersDto;
 import com.steadings.features.landmark.data.mappers.LandmarkDatapackMapper;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
 import java.io.ByteArrayInputStream;
@@ -17,6 +18,9 @@ import net.minecraft.server.packs.resources.IoSupplier;
 /** A datapack held in memory: the files of one snapshot under one namespace. */
 public final class LandmarkPackResources extends AbstractPackResources {
     /** The namespace the files are under. */
+    /** The names 1.21.1 reads. */
+    private static final PackFoldersDto FOLDERS = new PackFoldersDto("loot_table", "structure");
+
     private final String namespace;
 
     /** The pack.mcmeta bytes. */
@@ -63,7 +67,7 @@ public final class LandmarkPackResources extends AbstractPackResources {
                 location,
                 namespace,
                 packFormat,
-                LandmarkDatapackMapper.files(namespace, snapshot),
+                LandmarkDatapackMapper.files(namespace, snapshot, FOLDERS),
                 Optional.of(snapshot));
     }
 
