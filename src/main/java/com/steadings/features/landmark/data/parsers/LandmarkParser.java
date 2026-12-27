@@ -1,15 +1,12 @@
 package com.steadings.features.landmark.data.parsers;
 
-import static com.steadings.core.constants.Constants.Landmark.ANY_TERRAIN;
 import static com.steadings.core.constants.Constants.Landmark.AT_FIELDS;
-import static com.steadings.core.constants.Constants.Landmark.DEFAULT_MAX_HEIGHT_DIFFERENCE;
 import static com.steadings.core.constants.Constants.Landmark.DEFAULT_SPACING;
 import static com.steadings.core.constants.Constants.Landmark.DOT_SEGMENT;
 import static com.steadings.core.constants.Constants.Landmark.FLEE_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_ID;
 import static com.steadings.core.constants.Constants.Landmark.LOOT_FIELDS;
-import static com.steadings.core.constants.Constants.Landmark.MAX_HEIGHT_DIFFERENCE;
 import static com.steadings.core.constants.Constants.Landmark.MAX_HOME_RADIUS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_RESPAWN_SECONDS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_SPACING;
@@ -33,9 +30,9 @@ import com.google.gson.JsonPrimitive;
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
+import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
-import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.core.errors.exceptions.FailureException;
 import com.steadings.core.errors.failures.Failure;
 import com.steadings.core.errors.failures.InvalidFailure;
@@ -44,6 +41,7 @@ import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
+import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
 import com.steadings.features.landmark.domain.entities.VariantEntity;
 import com.steadings.features.loot.domain.calculators.LootNameCalculator;
@@ -100,8 +98,7 @@ public final class LandmarkParser {
         try {
             unknownFields("", root, LANDMARK_FIELDS, problems);
             int spacing = integer(root, "spacing", DEFAULT_SPACING, 1, MAX_SPACING);
-            SurfaceHeightmap heightmap =
-                    option(root, "heightmap", SurfaceHeightmap.WORLD_SURFACE_WG);
+            PlaceOnEntity placeOn = placeOn(root);
             Map<String, ResidentEntity> residents = residents(root, problems);
             Map<String, String> loot = loot(root, problems);
             LandmarkEntity landmark =
@@ -111,11 +108,15 @@ public final class LandmarkParser {
                             variants(root, residents.keySet(), loot.keySet(), problems),
                             biomes(root),
                             spacing,
-                            option(root, "terrainAdaptation", TerrainAdaptation.BEARD_THIN),
-                            heightmap,
+                            placeOn,
+                            option(
+                                    root,
+                                    "terrain",
+                                    // Blending under a dock or a ship would raise an island.
+                                    placeOn.surface() == PlaceOn.WATER
+                                            ? TerrainShaping.NONE
+                                            : TerrainShaping.SMOOTH),
                             integer(root, "yOffset", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET),
-                            maxHeightDifference(root, heightmap, problems),
-                            allowWater(root, heightmap, problems),
                             residents,
                             loot,
                             reactions(root, residents.keySet(), problems),
@@ -400,34 +401,20 @@ public final class LandmarkParser {
         return text.get();
     }
 
-    /** The height difference allowed, which does not apply without a surface heightmap. */
-    private static int maxHeightDifference(
-            JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
-        int difference =
-                integer(
-                        root,
-                        "maxHeightDifference",
-                        DEFAULT_MAX_HEIGHT_DIFFERENCE,
-                        ANY_TERRAIN,
-                        MAX_HEIGHT_DIFFERENCE);
-        if (heightmap != SurfaceHeightmap.NONE) return difference;
-        if (root.has("maxHeightDifference")) {
-            problems.add(
-                    "\"maxHeightDifference\" is ignored: with \"heightmap\": \"none\" the height does not follow the ground");
+    /** Reads {@code placeOn}: a surface by name, or a height. */
+    private static PlaceOnEntity placeOn(JsonObject root) {
+        JsonElement value = root.get("placeOn");
+        if (value == null) return PlaceOnEntity.GROUND;
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+            return PlaceOnEntity.fixed(integer(root, "placeOn", 0, -MAX_Y_OFFSET, MAX_Y_OFFSET));
+        for (PlaceOn surface : PlaceOn.values()) {
+            if (surface != PlaceOn.FIXED
+                    && isString(value)
+                    && value.getAsString().equals(surface.name().toLowerCase(Locale.ROOT)))
+                return PlaceOnEntity.of(surface);
         }
-        return ANY_TERRAIN;
-    }
-
-    /** Whether water is allowed, which only applies with the surface heightmap. */
-    private static boolean allowWater(
-            JsonObject root, SurfaceHeightmap heightmap, List<String> problems) {
-        boolean allowed = bool(root, "allowWater", false);
-        if (heightmap == SurfaceHeightmap.WORLD_SURFACE_WG) return allowed;
-        if (root.has("allowWater")) {
-            problems.add(
-                    "\"allowWater\" is ignored: it only applies with \"heightmap\": \"world_surface_wg\"");
-        }
-        return true;
+        throw FailureException.invalid(
+                "\"placeOn\" must be ground, water, sea_floor or a height as a whole number");
     }
 
     /** Reads {@code biomes}: at least one biome id or tag. */

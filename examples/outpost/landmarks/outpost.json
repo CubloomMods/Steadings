@@ -2,7 +2,6 @@
   "template": "outpost.nbt",
   "biomes": ["minecraft:plains", "#minecraft:is_forest"],
   "spacing": 16,
-  "maxHeightDifference": 4,
   "residents": {
     "keeper": {
       "at": [[5, 1, 9]],

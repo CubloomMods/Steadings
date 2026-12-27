@@ -5,7 +5,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
+import com.steadings.core.constants.Enums.PlaceOn;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
@@ -177,7 +178,7 @@ public final class LandmarkDatapackMapper {
         if (landmark.building().rotation() != BuildingRotation.RANDOM)
             structure.addProperty("quarter_turns", quarterTurns(landmark.building().rotation()));
         structure.add("spawn_overrides", new JsonObject());
-        structure.addProperty("terrain_adaptation", name(landmark.terrainAdaptation()));
+        structure.addProperty("terrain_adaptation", adaptation(landmark.terrain()));
         structure.add("variants", variants(namespace, landmark));
         JsonObject residents = new JsonObject();
         new TreeMap<>(landmark.residents())
@@ -188,16 +189,24 @@ public final class LandmarkDatapackMapper {
             new TreeMap<>(landmark.loot()).forEach(loot::addProperty);
             structure.add("loot", loot);
         }
-        if (landmark.heightmap() != SurfaceHeightmap.NONE)
-            structure.addProperty("heightmap", landmark.heightmap().name());
+        structure.addProperty("place_on", name(landmark.placeOn().surface()));
+        if (landmark.placeOn().surface() == PlaceOn.FIXED)
+            structure.addProperty("height", landmark.placeOn().height());
         if (!landmark.reactions().isEmpty())
             structure.addProperty("reactions", landmark.reactions().source());
         if (!landmark.anchor().isEmpty())
             structure.addProperty("anchor", AnchorSettingsFormatter.json(landmark.anchor()));
         structure.addProperty("y_offset", landmark.yOffset());
-        structure.addProperty("max_height_difference", landmark.maxHeightDifference());
-        structure.addProperty("allow_water", landmark.allowWater());
         return structure;
+    }
+
+    /** Minecraft's name for the way its terrain is shaped. */
+    private static String adaptation(TerrainShaping terrain) {
+        return switch (terrain) {
+            case SMOOTH -> "beard_thin";
+            case NONE -> "none";
+            case BURY -> "bury";
+        };
     }
 
     /** How many quarter turns clockwise put a building's front that way. */

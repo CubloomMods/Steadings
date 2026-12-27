@@ -1,14 +1,16 @@
 package com.steadings.features.landmark.domain.entities;
 
-import static com.steadings.core.constants.Constants.Generation.MAX_SAMPLES_PER_SIDE;
-import static com.steadings.core.constants.Constants.Generation.SAMPLE_STEP;
-
+import java.util.Arrays;
+import java.util.OptionalInt;
 import java.util.function.BiPredicate;
 import java.util.function.IntBinaryOperator;
-import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** The ground a building covers, in blocks, both ends included. */
 public record FootprintEntity(int minX, int minZ, int maxX, int maxZ) {
+
+    /** How many columns are looked at: the middle and the four corners. */
+    private static final int SAMPLES = 5;
 
     /** A template of sizeX by sizeZ blocks, turned by quarter turns and centred on a column. */
     public static FootprintEntity centred(int x, int z, int sizeX, int sizeZ, int quarterTurns) {
@@ -31,42 +33,50 @@ public record FootprintEntity(int minX, int minZ, int maxX, int maxZ) {
     }
 
     /**
-     * Whether the ground differs by no more than allowed between the sampled columns. Stops at the
-     * first column that settles the answer.
+     * The height a building stands at here: the middle value of the heights under its middle and
+     * corners, or empty when they differ by more than allowed. Stops once that is certain.
      */
-    public boolean level(int allowedDifference, IntBinaryOperator height) {
+    public OptionalInt floor(int allowedDrop, IntBinaryOperator height) {
+        int[] heights = new int[SAMPLES];
         int[] range = {Integer.MAX_VALUE, Integer.MIN_VALUE};
-        return everySample((x, z) -> {
-            int ground = height.applyAsInt(x, z);
-            range[0] = Math.min(range[0], ground);
-            range[1] = Math.max(range[1], ground);
-            return range[1] - range[0] <= allowedDifference;
-        });
+        int[] taken = {0};
+        boolean level =
+                samples()
+                        .allMatch(column -> {
+                            int ground = height.applyAsInt(column[0], column[1]);
+                            heights[taken[0]++] = ground;
+                            range[0] = Math.min(range[0], ground);
+                            range[1] = Math.max(range[1], ground);
+                            return (long) range[1] - range[0] <= allowedDrop;
+                        });
+        if (!level) return OptionalInt.empty();
+        Arrays.sort(heights);
+        return OptionalInt.of(heights[SAMPLES / 2]);
     }
 
     /**
-     * Whether no sampled column has anything above its solid ground: the surface and the floor
-     * under fluids are the same height.
+     * Whether neither the middle nor a corner has anything above its solid ground: the surface and
+     * the floor under fluids are the same height.
      */
     public boolean dry(IntBinaryOperator surface, IntBinaryOperator floor) {
-        return everySample((x, z) -> surface.applyAsInt(x, z) == floor.applyAsInt(x, z));
+        return samples()
+                .allMatch(column ->
+                        surface.applyAsInt(column[0], column[1])
+                                == floor.applyAsInt(column[0], column[1]));
     }
 
-    /**
-     * A grid with both edges, about every {@value #SAMPLE_STEP} blocks and at most {@value
-     * #MAX_SAMPLES_PER_SIDE} to a side. A narrow gap between samples goes unseen.
-     */
-    private boolean everySample(BiPredicate<Integer, Integer> column) {
-        return samples(minX, maxX)
-                .allMatch(x -> samples(minZ, maxZ).allMatch(z -> column.test(x, z)));
+    /** Whether any corner is as asked. */
+    public boolean anyCorner(BiPredicate<Integer, Integer> column) {
+        return samples().skip(1).anyMatch(corner -> column.test(corner[0], corner[1]));
     }
 
-    /** Where to sample along one side: both ends and evenly between them. */
-    private static IntStream samples(int min, int max) {
-        int length = max - min;
-        int gaps = Math.min(MAX_SAMPLES_PER_SIDE - 1, Math.ceilDiv(length, SAMPLE_STEP));
-        return gaps == 0
-                ? IntStream.of(min)
-                : IntStream.rangeClosed(0, gaps).map(i -> min + length * i / gaps);
+    /** The middle and then the four corners, each as x and z. */
+    private Stream<int[]> samples() {
+        return Stream.of(
+                new int[] {Math.floorDiv(minX + maxX + 1, 2), Math.floorDiv(minZ + maxZ + 1, 2)},
+                new int[] {minX, minZ},
+                new int[] {maxX, maxZ},
+                new int[] {minX, maxZ},
+                new int[] {maxX, minZ});
     }
 }

@@ -226,8 +226,8 @@ class ToolReportFormatterTest {
             Map.of(
                             GenerationRefusal.HEIGHT, "yOffset",
                             GenerationRefusal.BIOME, "biomes",
-                            GenerationRefusal.TERRAIN, "maxHeightDifference",
-                            GenerationRefusal.WATER, "allowWater")
+                            GenerationRefusal.TERRAIN, "placeOn",
+                            GenerationRefusal.WATER, "placeOn")
                     .forEach((reason, field) ->
                             assertTrue(
                                     ToolReportFormatter.explain(reason)

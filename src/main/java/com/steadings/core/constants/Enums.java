@@ -181,16 +181,19 @@ public final class Enums {
         }
     }
 
-    /** What a landmark's height is measured from. With NONE the y offset is an absolute height. */
-    public enum SurfaceHeightmap {
-        /** The top of the ground or water. */
-        WORLD_SURFACE_WG,
+    /** What a landmark stands on. */
+    public enum PlaceOn {
+        /** Dry land. */
+        GROUND,
+
+        /** The top of the water or the ground, for docks and ships. */
+        WATER,
 
         /** The ground below any water. */
-        OCEAN_FLOOR_WG,
+        SEA_FLOOR,
 
-        /** No surface: the height is absolute. */
-        NONE
+        /** No surface: the height is written in the file. */
+        FIXED
     }
 
     /** Which way the front of a building faces; its place in the list after RANDOM is its turns. */
@@ -262,22 +265,16 @@ public final class Enums {
         TOP_LAYER_MODIFICATION
     }
 
-    /** How the terrain is shaped around a landmark; the names are Minecraft's own. */
-    public enum TerrainAdaptation {
+    /** How the terrain is shaped around a landmark. */
+    public enum TerrainShaping {
+        /** The ground is blended to meet the building. */
+        SMOOTH,
+
         /** The terrain is left as it is. */
         NONE,
 
-        /** A thin layer of ground is shaped to meet the building. */
-        BEARD_THIN,
-
-        /** Ground is shaped around the building as a box. */
-        BEARD_BOX,
-
         /** The building is buried. */
-        BURY,
-
-        /** The building is enclosed in ground. */
-        ENCAPSULATE
+        BURY
     }
 
     /** Why a landmark does not generate in a chunk that its structure set offers. */

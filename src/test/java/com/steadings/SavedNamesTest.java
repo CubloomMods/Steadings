@@ -98,10 +98,10 @@ class SavedNamesTest {
         void codecsKeepTheirFieldNames() {
             assertEquals(
                     set(
-                            "allow_water anchor at chaseRange combat containers dropLoot entity"
-                                    + " facing fleeAway fleeNear fleeSpeed heightmap homeRadius"
-                                    + " homeSpeed loot max_height_difference"
-                                    + " nbt protectFrom quarter_turns reactions"
+                            "anchor at chaseRange combat containers dropLoot entity"
+                                    + " facing fleeAway fleeNear fleeSpeed height homeRadius"
+                                    + " homeSpeed loot"
+                                    + " nbt place_on protectFrom quarter_turns reactions"
                                     + " residents respawnSeconds table template variants weight"
                                     + " y_offset"),
                     names("Codec", "[fF]ieldOf\\(\\s*\"(\\w+)\""));

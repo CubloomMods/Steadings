@@ -1,7 +1,6 @@
 package com.steadings.features.landmark.domain.entities;
 
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
-import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -21,16 +20,9 @@ public record LandmarkEntity(
         List<String> biomes,
         /** The least chunks between two copies of it. */
         int spacing,
-        TerrainAdaptation terrainAdaptation,
-        SurfaceHeightmap heightmap,
+        PlaceOnEntity placeOn,
+        TerrainShaping terrain,
         int yOffset,
-        /** How uneven, in blocks, the ground may be; {@link #ANY_TERRAIN} skips the check. */
-        int maxHeightDifference,
-        /**
-         * Whether it may stand on liquid; only false with {@link
-         * SurfaceHeightmap#WORLD_SURFACE_WG}.
-         */
-        boolean allowWater,
         Map<String, ResidentEntity> residents,
         /** Loot table ids by the name of the containers that get them. */
         Map<String, String> loot,
@@ -51,20 +43,7 @@ public record LandmarkEntity(
     /** This landmark with other anchor settings. */
     public LandmarkEntity withAnchor(AnchorSettingsEntity changed) {
         return new LandmarkEntity(
-                id,
-                enabled,
-                variants,
-                biomes,
-                spacing,
-                terrainAdaptation,
-                heightmap,
-                yOffset,
-                maxHeightDifference,
-                allowWater,
-                residents,
-                loot,
-                reactions,
-                changed,
-                building);
+                id, enabled, variants, biomes, spacing, placeOn, terrain, yOffset, residents, loot,
+                reactions, changed, building);
     }
 }

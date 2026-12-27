@@ -11,11 +11,9 @@ Every setting of a landmark file and where landmarks generate.
 | `biomes` | required | Biome ids and `#tags`. Missing ones are skipped and named in the log |
 | `enabled` | `true` | `false` stops it generating |
 | `spacing` | `16` | How rare it is: the least distance between two copies, in chunks (1 to 2730) |
-| `terrainAdaptation` | `beard_thin` | `none`, `beard_thin`, `beard_box`, `bury` or `encapsulate` |
-| `heightmap` | `world_surface_wg` | `world_surface_wg`, `ocean_floor_wg`, or `none` |
-| `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground under its middle. With `none` the bottom layer is at height `yOffset - 1` |
-| `maxHeightDifference` | `10` | How uneven, in blocks, the ground under it may be (0 to 384). `-1` allows anything, see below |
-| `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
+| `terrain` | `smooth` | `smooth` blends the ground to the building, `none` leaves it alone, `bury` covers it. `none` is the default on `water` |
+| `placeOn` | `ground` | `ground`, `water` (docks and ships), `sea_floor`, or a height as a whole number |
+| `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground, see below. With a height in `placeOn` the bottom layer is at that height plus `yOffset`, minus 1 |
 | `rotation` | `random` | Which way the building's front (its north side as saved) faces: `random`, `north`, `east`, `south` or `west` |
 | `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
@@ -68,15 +66,26 @@ One landmark can look different from place to place:
 - Entities saved in the template appear with the building, as Minecraft places them. They are not residents: no settings, respawning or reactions.
 
 ### Where it generates
-A landmark is centred on its chunk. A spot Minecraft offers is left empty when:
+A landmark is centred on its chunk. The ground is looked at in five places: under the middle and the four corners of the building, after rotation. It stands at the middle value of those five heights.
+
+A spot Minecraft offers is left empty when:
 
 - the biome under its middle is not in `biomes`;
-- there is water or lava where it would stand, unless `allowWater` is `true`. Minecraft's lava lakes are kept 2 blocks off the building; lava that other mods add in their own way is not. The same samples as below are looked at, so a narrow stream between them goes unnoticed. With `"heightmap": "ocean_floor_wg"` it stands on the sea floor and this does not apply;
-- the ground is too uneven: the highest and lowest ground sampled under the building, after rotation, differ by more than `maxHeightDifference`. Samples are about 8 blocks apart, at most 5 to a side, so a narrow ravine between them goes unnoticed. Raise the number or use `-1` for buildings meant to stand on cliffs;
+- on `ground`, a corner is in an ocean or a river that is not in `biomes`, or there is water or lava at one of the five places;
+- on `ground` or `sea_floor`, the highest and lowest of the five differ by more than 10 blocks;
 - the building would not fit between the bottom and the top of the world;
 - another Steadings building would overlap it and has the better claim, see [Other structures and density](#other-structures-and-density).
 
-Nothing is flattened to make room; `terrainAdaptation` shapes the edges as for any structure. `maxHeightDifference` does not apply with `"heightmap": "none"`. In the Nether the surface heightmaps measure the roof, so use `"heightmap": "none"` there.
+A narrow stream or ravine between those five places goes unnoticed. Minecraft's lava lakes are kept 2 blocks off the building; lava that other mods add in their own way is not.
+
+| `placeOn` | Stands on | Water under it | Uneven ground |
+| --- | --- | --- | --- |
+| `ground` | The top of the land | Refused | Up to 10 blocks |
+| `water` | The top of the water or land | Allowed | Allowed |
+| `sea_floor` | The ground below any water | Allowed | Up to 10 blocks |
+| a number | That height | Allowed | Allowed |
+
+With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 
@@ -107,7 +116,7 @@ Very small `spacing` makes world generation slow, because each chunk checks the 
 With the same world seed, landmark files, templates, loot tables, installed mods and datapacks, the same places generate the same way, whatever order the world is explored in and however often the server restarts. Changing any of those, including adding one landmark, can change what generates in **new** chunks. A mod or datapack that replaces the terrain generator is only covered as far as its height and biome answers are themselves repeatable.
 
 ## Good to know
-- A ship or dock on water needs `"allowWater": true` and `"terrainAdaptation": "none"`. The default, `beard_thin`, builds an island under it.
+- A ship or dock on water needs `"placeOn": "water"`. Its `terrain` is then `none`, since `smooth` would raise an island under it.
 - A superflat world generates only the structure sets it lists, by default villages and strongholds, so no landmarks. Add `steadings:<id>` to `structure_overrides` to get them.
 - The template's **north side is its front**: residents face that way, however the landmark is rotated.
 - Changes to landmark files, templates and your loot tables need a restart or reopening the world. `/reload` does not apply them.

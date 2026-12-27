@@ -84,8 +84,10 @@ public final class ToolReportFormatter {
             case SUSPENDED -> "it is switched off in this world, see the log from when it loaded";
             case HEIGHT -> "the building would not fit in the world's height, change \"yOffset\"";
             case BIOME -> "the biome here is not in \"biomes\"";
-            case TERRAIN -> "the ground is too uneven, raise \"maxHeightDifference\"";
-            case WATER -> "there is water or lava under it, set \"allowWater\" to allow that";
+            case TERRAIN ->
+                    "the ground drops too far under it, see \"placeOn\" for buildings meant for that";
+            case WATER ->
+                    "there is water or lava under it, or an ocean or river at a corner, see \"placeOn\"";
             case CROWDED -> "another landmark has the better claim: its building would overlap";
         };
     }

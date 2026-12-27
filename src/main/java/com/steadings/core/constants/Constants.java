@@ -125,11 +125,10 @@ public final class Constants {
 
     /** Named values of the generation code. */
     public static final class Generation {
-        /** About how many blocks lie between two ground samples. */
-        public static final int SAMPLE_STEP = 8;
-
-        /** Most ground samples along one side of a building. */
-        public static final int MAX_SAMPLES_PER_SIDE = 5;
+        /**
+         * The most, in blocks, the ground may drop between the middle and corners of a building.
+         */
+        public static final int MAX_DROP = 10;
 
         /** Tells the random draw for the variant apart from the other draws. */
         public static final int VARIANT = 1;
@@ -248,17 +247,8 @@ public final class Constants {
         /** Largest weight of a variant. */
         public static final int MAX_WEIGHT = 10_000;
 
-        /** How uneven the ground may be when a landmark file does not say. */
-        public static final int DEFAULT_MAX_HEIGHT_DIFFERENCE = 10;
-
-        /** Largest height difference a landmark file may allow. */
-        public static final int MAX_HEIGHT_DIFFERENCE = 384;
-
         /** Config folder of the creator's loot tables. */
         public static final String LOOT_TABLES_FOLDER = "loot_tables";
-
-        /** The height difference that means the ground is not checked. */
-        public static final int ANY_TERRAIN = -1;
 
         /** File ending of structure templates. */
         public static final String TEMPLATE_EXTENSION = ".nbt";
@@ -286,11 +276,9 @@ public final class Constants {
                         "variants",
                         "biomes",
                         "spacing",
-                        "terrainAdaptation",
-                        "heightmap",
+                        "terrain",
+                        "placeOn",
                         "yOffset",
-                        "maxHeightDifference",
-                        "allowWater",
                         "residents",
                         "loot",
                         "reactions",

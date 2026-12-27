@@ -19,6 +19,8 @@
 ### Changed
 - `spacing` is now the least distance between copies, `16` chunks by default, and the only rarity setting.
 - Different landmarks are only kept from overlapping.
+- `placeOn` and `terrain` replace `heightmap`, `allowWater`, `terrainAdaptation` and `maxHeightDifference`.
+- A building stands at the middle height of its middle and corners, and refuses drops over 10 blocks.
 - A player's `/steadings locate` searches over several ticks and returns `1`, not the distance.
 - Searching for landmarks limited to few biomes is faster; they generate in the same places.
 - Residents are placed with `at` positions in the landmark file, not with structure block markers.

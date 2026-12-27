@@ -108,7 +108,7 @@ def configure(scenario, folder):
             landmark(folder, f"d{i}", variants=two, spacing=spacing)
     elif scenario.startswith("large"):
         spacing = int(scenario.removeprefix("large"))
-        flat = dict(maxHeightDifference=-1, allowWater=True)
+        flat = dict(placeOn="water", terrain="smooth")
         landmark(folder, "big", template="big.nbt", spacing=spacing, **flat)
         landmark(folder, "small", template="red.nbt", spacing=8, **flat)
     elif scenario.endswith("many"):

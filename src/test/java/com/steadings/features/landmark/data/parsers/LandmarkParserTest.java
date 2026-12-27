@@ -1,8 +1,6 @@
 package com.steadings.features.landmark.data.parsers;
 
-import static com.steadings.core.constants.Constants.Landmark.ANY_TERRAIN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,15 +9,16 @@ import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
 import com.steadings.core.constants.Enums.Facing;
+import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
-import com.steadings.core.constants.Enums.SurfaceHeightmap;
-import com.steadings.core.constants.Enums.TerrainAdaptation;
+import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.core.errors.exceptions.FailureException;
 import com.steadings.core.errors.failures.InvalidFailure;
 import com.steadings.core.errors.failures.UnreadableFailure;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
+import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
 import com.steadings.features.landmark.domain.entities.VariantEntity;
 import com.steadings.features.resident.domain.entities.MannerEntity;
@@ -381,14 +380,12 @@ class LandmarkParserTest {
             assertEquals(List.of(), parsed.problems());
             assertTrue(landmark.enabled());
             assertEquals(16, landmark.spacing());
-            assertEquals(TerrainAdaptation.BEARD_THIN, landmark.terrainAdaptation());
-            assertEquals(SurfaceHeightmap.WORLD_SURFACE_WG, landmark.heightmap());
+            assertEquals(TerrainShaping.SMOOTH, landmark.terrain());
+            assertEquals(PlaceOnEntity.GROUND, landmark.placeOn());
             assertEquals(0, landmark.yOffset());
             assertEquals(
                     List.of(new VariantEntity("a.nbt", 1, PositionsEntity.NONE)),
                     landmark.variants());
-            assertEquals(10, landmark.maxHeightDifference());
-            assertFalse(landmark.allowWater());
             assertTrue(landmark.residents().isEmpty());
             assertTrue(landmark.loot().isEmpty());
         }
@@ -400,15 +397,15 @@ class LandmarkParserTest {
                                     "hut",
                                     MINIMAL
                                             + ", \"enabled\": false, \"spacing\": 10, "
-                                            + " \"terrainAdaptation\": \"bury\", \"heightmap\": \"none\", \"yOffset\": -20,"
+                                            + " \"terrain\": \"bury\", \"placeOn\": 40, \"yOffset\": -20,"
                                             + " \"residents\": {\"trainer\": {\"entity\": \"mod:npc\", \"nbt\": \"{Age:1}\"}}")
                             .landmark()
                             .orElseThrow();
 
             assertEquals(false, landmark.enabled());
             assertEquals(10, landmark.spacing());
-            assertEquals(TerrainAdaptation.BURY, landmark.terrainAdaptation());
-            assertEquals(SurfaceHeightmap.NONE, landmark.heightmap());
+            assertEquals(TerrainShaping.BURY, landmark.terrain());
+            assertEquals(PlaceOnEntity.fixed(40), landmark.placeOn());
             assertEquals(-20, landmark.yOffset());
             assertEquals("mod:npc", landmark.residents().get("trainer").entity());
             assertEquals(Optional.of("{Age:1}"), landmark.residents().get("trainer").nbt());
@@ -422,8 +419,11 @@ class LandmarkParserTest {
                 {"spacing", "\"spacing\": \"9\""},
                 {"spacing", "\"spacing\": 2731"},
                 {"enabled", "\"enabled\": \"yes\""},
-                {"terrainAdaptation", "\"terrainAdaptation\": \"flat\""},
-                {"heightmap", "\"heightmap\": 3"},
+                {"terrain", "\"terrain\": \"flat\""},
+                {"placeOn", "\"placeOn\": \"air\""},
+                {"placeOn", "\"placeOn\": \"fixed\""},
+                {"placeOn", "\"placeOn\": 9000"},
+                {"placeOn", "\"placeOn\": 1.5"},
                 {"yOffset", "\"yOffset\": 9000"},
                 {"residents", "\"residents\": []"},
                 {"Trainer", "\"residents\": {\"Trainer\": {\"entity\": \"a:b\"}}"},
@@ -578,58 +578,43 @@ class LandmarkParserTest {
         }
 
         @Test
-        void parseReadsAndBoundsTheTerrainRule() {
-            LandmarkEntity landmark =
-                    parse("hut", MINIMAL + ", \"maxHeightDifference\": -1")
-                            .landmark()
-                            .orElseThrow();
+        void parseReadsEverySurfaceAndLeavesTheGroundUnderWaterAlone() {
+            for (PlaceOn surface : List.of(PlaceOn.GROUND, PlaceOn.WATER, PlaceOn.SEA_FLOOR)) {
+                String name = surface.name().toLowerCase(java.util.Locale.ROOT);
+                LandmarkEntity landmark =
+                        parse("hut", MINIMAL + ", \"placeOn\": \"" + name + "\"")
+                                .landmark()
+                                .orElseThrow();
 
-            assertEquals(ANY_TERRAIN, landmark.maxHeightDifference());
-            assertTrue(
-                    parse("hut", MINIMAL + ", \"maxHeightDifference\": 384")
-                            .landmark()
-                            .isPresent());
-            for (String bad :
-                    new String[] {"\"maxHeightDifference\": -2", "\"maxHeightDifference\": 385"}) {
-                assertTrue(parse("hut", MINIMAL + ", " + bad).landmark().isEmpty(), bad);
+                assertEquals(PlaceOnEntity.of(surface), landmark.placeOn(), name);
+                assertEquals(
+                        surface == PlaceOn.WATER ? TerrainShaping.NONE : TerrainShaping.SMOOTH,
+                        landmark.terrain(),
+                        name);
             }
         }
 
         @Test
-        void parseDropsTheTerrainCheckWithoutAHeightmap() {
+        void parseKeepsAChosenTerrainOnWater() {
             assertEquals(
-                    ANY_TERRAIN,
-                    parse("hut", MINIMAL + ", \"heightmap\": \"none\"")
+                    TerrainShaping.BURY,
+                    parse("hut", MINIMAL + ", \"placeOn\": \"water\", \"terrain\": \"bury\"")
                             .landmark()
                             .orElseThrow()
-                            .maxHeightDifference());
-
-            ParsedLandmarkDto asked =
-                    parse("hut", MINIMAL + ", \"heightmap\": \"none\", \"maxHeightDifference\": 3");
-
-            assertEquals(ANY_TERRAIN, asked.landmark().orElseThrow().maxHeightDifference());
-            assertEquals(1, asked.problems().size());
+                            .terrain());
         }
 
         @Test
-        void parseSkipsWaterUnlessAllowedAndOnlyForTheSurfaceHeightmap() {
-            assertTrue(
-                    parse("hut", MINIMAL + ", \"allowWater\": true")
-                            .landmark()
-                            .orElseThrow()
-                            .allowWater());
-            assertTrue(parse("hut", MINIMAL + ", \"allowWater\": 1").landmark().isEmpty());
-            for (String heightmap : new String[] {"ocean_floor_wg", "none"}) {
-                ParsedLandmarkDto asked =
-                        parse(
-                                "hut",
-                                MINIMAL
-                                        + ", \"heightmap\": \""
-                                        + heightmap
-                                        + "\", \"allowWater\": false");
-
-                assertTrue(asked.landmark().orElseThrow().allowWater(), heightmap);
-                assertEquals(1, asked.problems().size(), heightmap);
+        void parseReportsARemovedPlacementFieldAsUnknown() {
+            for (String field :
+                    List.of(
+                            "terrainAdaptation",
+                            "heightmap",
+                            "maxHeightDifference",
+                            "allowWater")) {
+                assertEquals(
+                        List.of("unknown field \"" + field + "\" is ignored"),
+                        parse("hut", MINIMAL + ", \"" + field + "\": 1").problems());
             }
         }
 
