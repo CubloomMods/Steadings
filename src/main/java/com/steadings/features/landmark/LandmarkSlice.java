@@ -18,7 +18,7 @@ import com.steadings.features.landmark.game.parsers.TemplateParser;
 import com.steadings.features.landmark.game.structures.LandmarkStructure;
 import com.steadings.features.landmark.reaction.game.handlers.ReactionHandler;
 import com.steadings.features.landmark.reaction.game.handlers.ReinforcementHandler;
-import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
+import com.steadings.features.resident.ResidentSlice;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -83,12 +83,11 @@ public final class LandmarkSlice {
      * Listens in the order a tick needs: landmarks confirm anchors before residents spawn, and
      * events are delivered after what noticed them.
      */
-    public void register(IEventBus modBus, IEventBus gameBus, String version) {
+    public void register(
+            IEventBus modBus, IEventBus gameBus, String version, ResidentSlice residents) {
         STRUCTURE_TYPES.register(modBus);
         POOL_ELEMENTS.register(modBus);
-        ResidentLifecycleHandler residents =
-                new ResidentLifecycleHandler(events, SavedLandmarkRepository::of);
-        new LandmarkLifecycleHandler(residents, events).register(gameBus);
+        new LandmarkLifecycleHandler(residents.lifecycle(), events).register(gameBus);
         residents.register(gameBus);
         events.register(gameBus);
         new ReinforcementHandler(SavedLandmarkRepository::of).register(gameBus);

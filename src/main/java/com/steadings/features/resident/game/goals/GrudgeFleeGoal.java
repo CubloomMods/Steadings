@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.resident.game.goals;
+package com.steadings.features.resident.game.goals;
 
 import static com.steadings.core.constants.Constants.Resident.BRAIN_SPEED;
 import static com.steadings.core.constants.Constants.Resident.FLEE_AWAY_HEIGHT;

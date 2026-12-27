@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.resident.game.handlers;
+package com.steadings.features.resident.game.handlers;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Resident.RESIDENT_TAG;
@@ -9,14 +9,14 @@ import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.game.handlers.LandmarkReportHandler;
-import com.steadings.features.landmark.resident.game.dtos.CarriedSlotDto;
-import com.steadings.features.landmark.resident.game.dtos.SlotRefDto;
-import com.steadings.features.landmark.resident.game.gateways.GameSlotGateway;
 import com.steadings.features.resident.domain.calculators.AttackCalculator;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.resident.domain.usecases.FillSlotParams;
 import com.steadings.features.resident.domain.usecases.FillSlotResult;
 import com.steadings.features.resident.domain.usecases.FillSlotUseCase;
+import com.steadings.features.resident.game.dtos.CarriedSlotDto;
+import com.steadings.features.resident.game.dtos.SlotRefDto;
+import com.steadings.features.resident.game.gateways.GameSlotGateway;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.domain.queues.DueQueue;
 import com.steadings.shared.game.mappers.PlayerMapper;

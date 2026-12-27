@@ -6,6 +6,7 @@ import com.steadings.features.anchor.AnchorSlice;
 import com.steadings.features.landmark.LandmarkSlice;
 import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.loot.LootSlice;
+import com.steadings.features.resident.ResidentSlice;
 import com.steadings.features.tools.ToolsSlice;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -25,7 +26,10 @@ public final class Steadings {
         // Before the events, so that what it notices is delivered in the same tick.
         AnchorSlice.register(
                 modBus, NeoForge.EVENT_BUS, landmarks.events(), SavedLandmarkRepository::of);
-        landmarks.register(modBus, NeoForge.EVENT_BUS, mod.getModInfo().getVersion().toString());
+        ResidentSlice residents =
+                new ResidentSlice(landmarks.events(), SavedLandmarkRepository::of);
+        landmarks.register(
+                modBus, NeoForge.EVENT_BUS, mod.getModInfo().getVersion().toString(), residents);
         ToolsSlice.register(NeoForge.EVENT_BUS);
     }
 }

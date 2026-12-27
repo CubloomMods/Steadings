@@ -4,8 +4,8 @@ import static com.steadings.core.constants.Constants.Reaction.REINFORCEMENT_TAG;
 
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
-import com.steadings.features.landmark.resident.game.goals.GrudgeAttackGoal;
 import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
+import com.steadings.features.resident.game.goals.GrudgeAttackGoal;
 import com.steadings.shared.game.services.DimensionService;
 import java.util.Optional;
 import java.util.function.BiConsumer;

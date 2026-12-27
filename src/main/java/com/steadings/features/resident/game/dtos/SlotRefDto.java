@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.resident.game.dtos;
+package com.steadings.features.resident.game.dtos;
 
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;

@@ -1,11 +1,11 @@
-package com.steadings.features.landmark.resident.game.gateways;
+package com.steadings.features.resident.game.gateways;
 
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
-import com.steadings.features.landmark.resident.game.dtos.SlotRefDto;
-import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
-import com.steadings.features.landmark.resident.game.handlers.ResidentPolicyHandler;
-import com.steadings.features.landmark.resident.game.services.ResidentSpawnService;
 import com.steadings.features.resident.domain.gateways.SlotGateway;
+import com.steadings.features.resident.game.dtos.SlotRefDto;
+import com.steadings.features.resident.game.handlers.ResidentLifecycleHandler;
+import com.steadings.features.resident.game.handlers.ResidentPolicyHandler;
+import com.steadings.features.resident.game.services.ResidentSpawnService;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;

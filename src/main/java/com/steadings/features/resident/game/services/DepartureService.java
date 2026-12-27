@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.resident.game.services;
+package com.steadings.features.resident.game.services;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;

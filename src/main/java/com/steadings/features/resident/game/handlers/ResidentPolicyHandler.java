@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.resident.game.handlers;
+package com.steadings.features.resident.game.handlers;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Resident.GRUDGE_PRIORITY;
@@ -7,14 +7,14 @@ import static com.steadings.core.constants.Constants.Resident.HOME_GOAL_PRIORITY
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.core.constants.Enums.Protection;
-import com.steadings.features.landmark.resident.game.dtos.SlotRefDto;
-import com.steadings.features.landmark.resident.game.goals.GrudgeAttackGoal;
-import com.steadings.features.landmark.resident.game.goals.GrudgeFleeGoal;
-import com.steadings.features.landmark.resident.game.services.DepartureService;
 import com.steadings.features.resident.domain.entities.GrudgeEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
+import com.steadings.features.resident.game.dtos.SlotRefDto;
+import com.steadings.features.resident.game.goals.GrudgeAttackGoal;
+import com.steadings.features.resident.game.goals.GrudgeFleeGoal;
+import com.steadings.features.resident.game.services.DepartureService;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import java.util.function.Function;

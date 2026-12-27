@@ -1,11 +1,10 @@
-package com.steadings.features.landmark.resident.game.services;
+package com.steadings.features.resident.game.services;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
-import com.steadings.features.resident.game.services.EntityService;
+import com.steadings.features.resident.game.handlers.ResidentLifecycleHandler;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
