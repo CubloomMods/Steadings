@@ -95,9 +95,9 @@ With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `gro
 | --- | --- | --- |
 | `above` | `0` to `64` | Over the building, so that no hill hangs over it |
 | `below` | `0` to `32` | Under the floor. The gaps under the building are then not filled |
-| `sides` | `0` to `12` | A ring around the walls, from one block over the floor up to the height of `above` |
+| `sides` | `0` to `12` | Lowers the ground that far around the walls into an uneven slope, two blocks up for each block out, with grass and soil on top |
 
-- Water, lava, the blocks holding them back and the columns of other landmarks are left.
+- Water, lava and the blocks holding them back are left. Another landmark keeps the ground under it and a ledge 3 blocks wide.
 - With `"terrain": "none"`, `sides` may stop at the edge of the chunks the building stands in.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.

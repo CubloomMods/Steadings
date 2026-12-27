@@ -145,6 +145,20 @@ public final class Constants {
         /** The widest ring it may ask to have cleared around the walls. */
         public static final int MAX_CLEAR_SIDES = 12;
 
+        /** Blocks a cleared slope rises for each block further from the walls. */
+        public static final int SLOPE_RISE = 2;
+
+        /** Blocks left at floor height around another landmark before the ground may drop. */
+        public static final int NEIGHBOUR_LEDGE = 3;
+
+        /** How many blocks wide the bumps of a cleared slope are. */
+        public static final int WOBBLE_CELL = 4;
+
+        /**
+         * How many blocks of a column's top are moved down with it: grass and the soil under it.
+         */
+        public static final int SURFACE_LAYERS = 4;
+
         /** Tells the random draw for the variant apart from the other draws. */
         public static final int VARIANT = 1;
 
