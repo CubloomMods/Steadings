@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.anchor.domain.usecases;
+package com.steadings.features.anchor.domain.usecases;
 
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.states.LandmarkIndexState;

@@ -3,12 +3,16 @@ package com.steadings.features.anchor;
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.steadings.features.anchor.game.blocks.AnchorBlock;
-import com.steadings.features.anchor.game.handlers.AnchorRemovalHandler;
 import com.steadings.features.anchor.game.handlers.QuicksandHandler;
+import com.steadings.features.anchor.game.handlers.RealAnchorHandler;
 import com.steadings.features.anchor.game.handlers.RealSpotSyncHandler;
 import com.steadings.features.anchor.game.processors.AnchorProcessor;
+import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
+import com.steadings.features.landmark.game.handlers.LandmarkReportHandler;
+import java.util.function.Function;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -49,10 +53,16 @@ public final class AnchorSlice {
     private AnchorSlice() {}
 
     /**
-     * Registers the block, its item and the processor, and keeps clients told of real anchors. The
-     * anchor item never drops and pistons cannot move the block.
+     * Registers the block, its item and the processor, watches real anchors and keeps clients told
+     * of them. The anchor block drops nothing by itself and pistons cannot move it.
      */
-    public static void register(IEventBus modBus, IEventBus gameBus, AnchorRemovalHandler events) {
+    public static void register(
+            IEventBus modBus,
+            IEventBus gameBus,
+            LandmarkReportHandler events,
+            Function<ServerLevel, LandmarkRepository> repositories) {
+        // Before the spots are sent, so that a client hears of a spot in the tick it appears.
+        new RealAnchorHandler(events, repositories).register(gameBus);
         BLOCKS.registerBlock(
                 "anchor",
                 properties -> new AnchorBlock(properties, events),

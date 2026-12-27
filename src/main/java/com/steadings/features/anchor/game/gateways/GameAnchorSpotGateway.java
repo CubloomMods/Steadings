@@ -1,9 +1,9 @@
-package com.steadings.features.landmark.anchor.game.gateways;
+package com.steadings.features.anchor.game.gateways;
 
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.anchor.domain.gateways.AnchorSpotGateway;
+import com.steadings.features.anchor.game.handlers.RealAnchorHandler;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
-import com.steadings.features.landmark.anchor.game.handlers.RealAnchorHandler;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.shared.game.mappers.PlayerMapper;
 import net.minecraft.core.BlockPos;

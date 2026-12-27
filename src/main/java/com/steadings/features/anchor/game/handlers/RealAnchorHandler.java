@@ -1,4 +1,4 @@
-package com.steadings.features.landmark.anchor.game.handlers;
+package com.steadings.features.anchor.game.handlers;
 
 import static com.steadings.core.constants.Constants.Instance.ANCHOR_TOUCH_MARGIN;
 import static com.steadings.core.constants.Constants.Instance.UNDERMINED_TICKS;
@@ -12,11 +12,9 @@ import com.steadings.features.anchor.domain.entities.TouchBoxEntity;
 import com.steadings.features.anchor.domain.states.RealSpotState;
 import com.steadings.features.anchor.domain.usecases.CheckRealAnchorParams;
 import com.steadings.features.anchor.domain.usecases.CheckRealAnchorUseCase;
-import com.steadings.features.anchor.game.handlers.ContactHandler;
-import com.steadings.features.anchor.game.handlers.RealSpotSyncHandler;
-import com.steadings.features.landmark.anchor.domain.usecases.SettleFallenAnchorParams;
-import com.steadings.features.landmark.anchor.domain.usecases.SettleFallenAnchorUseCase;
-import com.steadings.features.landmark.anchor.game.gateways.GameAnchorSpotGateway;
+import com.steadings.features.anchor.domain.usecases.SettleFallenAnchorParams;
+import com.steadings.features.anchor.domain.usecases.SettleFallenAnchorUseCase;
+import com.steadings.features.anchor.game.gateways.GameAnchorSpotGateway;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.game.handlers.LandmarkReportHandler;
