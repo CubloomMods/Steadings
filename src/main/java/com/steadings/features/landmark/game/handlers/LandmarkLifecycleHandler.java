@@ -9,7 +9,7 @@ import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
-import com.steadings.features.landmark.generation.game.elements.ResidentElement;
+import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
 import com.steadings.shared.game.mappers.PointMapper;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;

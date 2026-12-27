@@ -11,7 +11,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.states.LandmarkIndexState;
-import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
+import com.steadings.features.landmark.game.structures.LandmarkStructure;
 import com.steadings.features.tools.domain.calculators.RingSearchCalculator;
 import com.steadings.features.tools.game.parsers.LandmarkIdParser;
 import java.util.List;

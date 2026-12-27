@@ -5,7 +5,6 @@ import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 import com.steadings.features.anchor.AnchorSlice;
 import com.steadings.features.landmark.LandmarkSlice;
 import com.steadings.features.landmark.anchor.LandmarkAnchorSlice;
-import com.steadings.features.landmark.generation.LandmarkGenerationSlice;
 import com.steadings.features.loot.LootSlice;
 import com.steadings.features.tools.ToolsSlice;
 import net.neoforged.bus.api.IEventBus;
@@ -21,7 +20,6 @@ public final class Steadings {
      * the game bus runs their listeners in.
      */
     public Steadings(IEventBus modBus, ModContainer mod) {
-        LandmarkGenerationSlice.register(modBus);
         LootSlice.register(modBus);
         LandmarkSlice landmarks = new LandmarkSlice();
         // Before the events, so that what it notices is delivered in the same tick.

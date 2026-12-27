@@ -5,7 +5,7 @@ import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
-import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
+import com.steadings.features.landmark.game.structures.LandmarkStructure;
 import com.steadings.features.loot.domain.parsers.LootTableIdParser;
 import com.steadings.features.loot.game.calculators.LootContainerCalculator;
 import java.util.Map;

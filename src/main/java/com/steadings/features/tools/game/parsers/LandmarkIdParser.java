@@ -2,7 +2,7 @@ package com.steadings.features.tools.game.parsers;
 
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
-import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
+import com.steadings.features.landmark.game.structures.LandmarkStructure;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
