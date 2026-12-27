@@ -4,15 +4,16 @@ import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Resident.RESIDENT_TAG;
 
 import com.steadings.core.constants.Enums.LandmarkEventKind;
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
+import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
 import com.steadings.features.resident.domain.calculators.AttackCalculator;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.resident.domain.usecases.FillSlotParams;
 import com.steadings.features.resident.domain.usecases.FillSlotResult;
 import com.steadings.features.resident.domain.usecases.FillSlotUseCase;
-import com.steadings.features.world.domain.LandmarkEvent;
-import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.domain.queues.DueQueue;
 import com.steadings.shared.game.mappers.PointMapper;
@@ -45,10 +46,10 @@ public final class ResidentLifecycle {
     private final FillSlotUseCase fillSlot = new FillSlotUseCase();
 
     /** Where landmark events go. */
-    private final LandmarkEvents events;
+    private final LandmarkEventHandler events;
 
     /** Fills resident slots and reports attacks and deaths to the events. */
-    public ResidentLifecycle(LandmarkEvents events) {
+    public ResidentLifecycle(LandmarkEventHandler events) {
         this.events = events;
     }
 
@@ -67,7 +68,7 @@ public final class ResidentLifecycle {
      * Queues the slots of a landmark that wait for a resident and have their position in this
      * chunk.
      */
-    public void chunkLoaded(ServerLevel level, LandmarkRecord record, long chunk) {
+    public void chunkLoaded(ServerLevel level, LandmarkRecordEntity record, long chunk) {
         record.slots().stream()
                 .filter(slot -> slot.pending() && slot.position().chunk() == chunk)
                 .forEach(slot ->
@@ -107,7 +108,8 @@ public final class ResidentLifecycle {
     }
 
     /** What a resident carries to find its slot again, wherever it has gone since. */
-    static CompoundTag tag(ServerLevel level, LandmarkRecord record, ResidentSlotEntity slot) {
+    static CompoundTag tag(
+            ServerLevel level, LandmarkRecordEntity record, ResidentSlotEntity slot) {
         CompoundTag tag = new CompoundTag();
         tag.putString("dimension", level.dimension().location().toString());
         tag.putString("type", record.type());
@@ -131,7 +133,7 @@ public final class ResidentLifecycle {
     private void damaged(LivingDamageEvent.Post event) {
         Entity entity = event.getEntity();
         Entity culprit = event.getSource().getEntity();
-        if (LandmarkEvents.player(culprit).isEmpty()
+        if (LandmarkEventHandler.player(culprit).isEmpty()
                 || !AttackCalculator.counts(
                         event.getNewDamage(),
                         event.getReduction(DamageContainer.Reduction.ABSORPTION),
@@ -166,14 +168,15 @@ public final class ResidentLifecycle {
         ResidentSlotEntity slot = ref.slot();
         events.publish(
                 resident.getServer(),
-                new LandmarkEvent(
+                new LandmarkEventEntity(
                         kind,
                         ref.dimension().location().toString(),
                         ref.record().type(),
                         ref.record().startChunk(),
                         Optional.of(
-                                new ResidentRef(slot.name(), slot.position(), resident.getUUID())),
-                        LandmarkEvents.player(culprit),
+                                new ResidentRefEntity(
+                                        slot.name(), slot.position(), resident.getUUID())),
+                        LandmarkEventHandler.player(culprit),
                         ref.record().destroyed()));
     }
 
@@ -207,10 +210,11 @@ public final class ResidentLifecycle {
             return Optional.empty();
         CompoundTag tag = entity.getPersistentData().getCompound(RESIDENT_TAG);
         int[] saved = tag.getIntArray("marker");
-        Optional<ServerLevel> found = LandmarkSavedData.level(server, tag.getString("dimension"));
+        Optional<ServerLevel> found =
+                SavedLandmarkRepository.level(server, tag.getString("dimension"));
         if (found.isEmpty() || saved.length != 3) return Optional.empty();
         ServerLevel home = found.get();
-        LandmarkSavedData data = LandmarkSavedData.of(home);
+        SavedLandmarkRepository data = SavedLandmarkRepository.of(home);
         return data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .flatMap(record ->

@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
-import com.steadings.features.instance.LandmarkIndex;
-import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.states.LandmarkIndexState;
 import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.List;
@@ -21,9 +21,9 @@ class SettleFallenAnchorUseCaseTest {
     private static final PointEntity START = new PointEntity(1, 70, 1);
     private static final PointEntity LANDING = new PointEntity(1, 60, 1);
 
-    private final LandmarkIndex index = new LandmarkIndex();
-    private final LandmarkRecord record =
-            new LandmarkRecord(
+    private final LandmarkIndexState index = new LandmarkIndexState();
+    private final LandmarkRecordEntity record =
+            new LandmarkRecordEntity(
                     "s:sand",
                     PointEntity.chunkKey(0, 0),
                     START,

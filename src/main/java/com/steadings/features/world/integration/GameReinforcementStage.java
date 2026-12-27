@@ -2,8 +2,10 @@ package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.entities.LimitsEntity;
 import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
@@ -12,8 +14,6 @@ import com.steadings.features.reaction.domain.gateways.ArrivalGateway;
 import com.steadings.features.reaction.domain.gateways.ReinforcementGateway;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.features.resident.game.services.EntityService;
-import com.steadings.features.world.domain.LandmarkEvent;
-import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,13 +35,13 @@ final class GameReinforcementStage implements ReinforcementGateway {
     private final ServerLevel level;
 
     /** The dimension's landmark state. */
-    private final LandmarkSavedData data;
+    private final SavedLandmarkRepository data;
 
     /** The landmark. */
-    private final LandmarkRecord record;
+    private final LandmarkRecordEntity record;
 
     /** The event being answered. */
-    private final LandmarkEvent event;
+    private final LandmarkEventEntity event;
 
     /** The places to try. */
     private final SpawnOrderCache order;
@@ -79,7 +79,7 @@ final class GameReinforcementStage implements ReinforcementGateway {
     /** Gone when the chunk it was last seen in is loaded with its entities and it is nowhere. */
     @Override
     public boolean vanished(ReinforcementEntity one) {
-        Optional<ServerLevel> where = LandmarkSavedData.level(server, one.dimension());
+        Optional<ServerLevel> where = SavedLandmarkRepository.level(server, one.dimension());
         if (where.filter(seen -> seen.areEntitiesLoaded(one.chunk())).isEmpty()) return false;
         boolean found = false;
         for (ServerLevel any : server.getAllLevels()) found |= any.getEntity(one.id()) != null;
@@ -98,7 +98,7 @@ final class GameReinforcementStage implements ReinforcementGateway {
                         .or(() ->
                                 spawn.at().isPresent()
                                         ? Optional.empty()
-                                        : event.resident().map(ResidentRef::position))
+                                        : event.resident().map(ResidentRefEntity::position))
                         .map(PointMapper::blockPos)
                         .orElseGet(() -> PointMapper.blockPos(record.position()));
         // Not loaded, so nobody is there to see them and nothing is loaded for them.

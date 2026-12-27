@@ -3,7 +3,8 @@ package com.steadings.features.world.integration;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.anchor.domain.gateways.AnchorSpotGateway;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -18,7 +19,7 @@ final class GameAnchorSpot implements AnchorSpotGateway {
     private final ServerLevel level;
 
     /** The dimension's landmark state. */
-    private final LandmarkSavedData data;
+    private final SavedLandmarkRepository data;
 
     /** Where the anchor is. */
     private final BlockPos pos;
@@ -30,7 +31,7 @@ final class GameAnchorSpot implements AnchorSpotGateway {
     GameAnchorSpot(
             RealAnchors anchors,
             ServerLevel level,
-            LandmarkSavedData data,
+            SavedLandmarkRepository data,
             BlockPos pos,
             RealAnchorEntity real) {
         this.anchors = anchors;
@@ -75,6 +76,6 @@ final class GameAnchorSpot implements AnchorSpotGateway {
                 pos,
                 anchors.culprit(level, pos)
                         .or(() -> anchors.underminer(level, pos))
-                        .flatMap(LandmarkEvents::player));
+                        .flatMap(LandmarkEventHandler::player));
     }
 }

@@ -10,19 +10,19 @@ import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.anchor.game.processors.AnchorProcessor;
 import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.generation.integration.ResidentElement;
-import com.steadings.features.landmark.data.LandmarkLoader;
-import com.steadings.features.landmark.data.LandmarkParser;
-import com.steadings.features.landmark.integration.LandmarkPackSource;
-import com.steadings.features.landmark.integration.SnbtKeys;
-import com.steadings.features.landmark.integration.StructureSets;
-import com.steadings.features.landmark.integration.TemplateInspector;
+import com.steadings.features.landmark.data.datasources.LandmarkConfigDataSource;
+import com.steadings.features.landmark.data.parsers.LandmarkParser;
+import com.steadings.features.landmark.game.datasources.StructureSetDataSource;
+import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
+import com.steadings.features.landmark.game.handlers.LandmarkLifecycleHandler;
+import com.steadings.features.landmark.game.handlers.LandmarkStartupHandler;
+import com.steadings.features.landmark.game.packsources.LandmarkPackSource;
+import com.steadings.features.landmark.game.parsers.SnbtKeyParser;
+import com.steadings.features.landmark.game.parsers.TemplateParser;
+import com.steadings.features.landmark.game.services.InstalledTemplateService;
 import com.steadings.features.loot.game.processors.LootContainerProcessor;
 import com.steadings.features.tools.CreatorCommands;
 import com.steadings.features.tools.LocateLandmarkCommand;
-import com.steadings.features.world.integration.InstalledTemplates;
-import com.steadings.features.world.integration.LandmarkEvents;
-import com.steadings.features.world.integration.LandmarkLifecycle;
-import com.steadings.features.world.integration.LandmarkStartupCheck;
 import com.steadings.features.world.integration.ReactionRunner;
 import com.steadings.features.world.integration.RealAnchors;
 import com.steadings.features.world.integration.Reinforcements;
@@ -106,8 +106,8 @@ public final class Steadings {
     private static final ReactionRunner REACTIONS = new ReactionRunner();
 
     /** What happens to landmarks, handed to their reactions. */
-    private static final LandmarkEvents EVENTS =
-            new LandmarkEvents((server, event) -> {
+    private static final LandmarkEventHandler EVENTS =
+            new LandmarkEventHandler((server, event) -> {
                 LOG.debug("{}", event);
                 REACTIONS.react(server, event);
             });
@@ -146,7 +146,7 @@ public final class Steadings {
         // After the real anchors, so that a client hears of a spot in the tick it appears.
         new RealSpotSyncHandler().register(modBus, NeoForge.EVENT_BUS);
         QuicksandHandler.register(NeoForge.EVENT_BUS);
-        new LandmarkLifecycle(residents, EVENTS).register(NeoForge.EVENT_BUS);
+        new LandmarkLifecycleHandler(residents, EVENTS).register(NeoForge.EVENT_BUS);
         // After the landmarks, so that a tick confirms anchors before anyone spawns.
         residents.register(NeoForge.EVENT_BUS);
         // Last, so that what a tick noticed is delivered in that tick.
@@ -156,13 +156,13 @@ public final class Steadings {
         CreatorCommands creators =
                 new CreatorCommands(
                         () -> loader().load(),
-                        LandmarkStartupCheck::missing,
-                        InstalledTemplates::check);
+                        LandmarkStartupHandler::missing,
+                        InstalledTemplateService::check);
         NeoForge.EVENT_BUS.addListener(creators::register);
         String version = mod.getModInfo().getVersion().toString();
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         NeoForge.EVENT_BUS.addListener(
-                (ServerAboutToStartEvent event) -> LandmarkStartupCheck.check(event.getServer()));
+                (ServerAboutToStartEvent event) -> LandmarkStartupHandler.check(event.getServer()));
         // After the startup check, which is what switches a landmark off.
         NeoForge.EVENT_BUS.addListener(creators::validateAndExit);
     }
@@ -176,12 +176,12 @@ public final class Steadings {
     }
 
     /** The reader of the creator's config folder. */
-    private static LandmarkLoader loader() {
-        return new LandmarkLoader(
+    private static LandmarkConfigDataSource loader() {
+        return new LandmarkConfigDataSource(
                 FMLPaths.CONFIGDIR.get().resolve(MOD_ID),
-                new LandmarkParser(SnbtKeys::of),
-                TemplateInspector::inspect,
-                StructureSets::isShipped,
+                new LandmarkParser(SnbtKeyParser::of),
+                TemplateParser::inspect,
+                StructureSetDataSource::isShipped,
                 AnchorSettingsMapper::usable);
     }
 }

@@ -1,13 +1,13 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.entities.SpawnActionEntity;
 import com.steadings.features.reaction.domain.entities.StepEntity;
 import com.steadings.features.reaction.domain.usecases.SpawnReinforcementsParams;
 import com.steadings.features.reaction.domain.usecases.SpawnReinforcementsUseCase;
-import com.steadings.features.world.domain.LandmarkEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -26,13 +26,13 @@ final class ReinforcementSpawn {
     final ServerLevel level;
 
     /** The dimension's landmark state. */
-    final LandmarkSavedData data;
+    final SavedLandmarkRepository data;
 
     /** The landmark. */
-    final LandmarkRecord record;
+    final LandmarkRecordEntity record;
 
     /** The event being answered. */
-    final LandmarkEvent event;
+    final LandmarkEventEntity event;
 
     /** The places to try, shared between events so each area is sorted once. */
     final SpawnOrderCache order;
@@ -47,9 +47,9 @@ final class ReinforcementSpawn {
     ReinforcementSpawn(
             MinecraftServer server,
             ServerLevel level,
-            LandmarkSavedData data,
-            LandmarkRecord record,
-            LandmarkEvent event,
+            SavedLandmarkRepository data,
+            LandmarkRecordEntity record,
+            LandmarkEventEntity event,
             SpawnOrderCache order) {
         this.server = server;
         this.level = level;

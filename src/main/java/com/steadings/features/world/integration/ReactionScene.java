@@ -8,8 +8,10 @@ import static com.steadings.core.constants.Constants.Resident.FOREVER;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steadings.core.constants.Enums.GrudgeStance;
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.entities.ResidentRefEntity;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.dtos.TriggerDto;
 import com.steadings.features.reaction.domain.entities.ActionEntity;
@@ -25,8 +27,6 @@ import com.steadings.features.reaction.domain.formatters.CommandFormatter;
 import com.steadings.features.reaction.domain.gateways.ReactionGateway;
 import com.steadings.features.resident.domain.entities.GrudgeEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
-import com.steadings.features.world.domain.LandmarkEvent;
-import com.steadings.features.world.domain.ResidentRef;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.List;
 import java.util.Map;
@@ -54,13 +54,13 @@ final class ReactionScene implements ReactionGateway {
     private final ServerLevel level;
 
     /** The dimension's landmark state. */
-    private final LandmarkSavedData data;
+    private final SavedLandmarkRepository data;
 
     /** The landmark. */
-    private final LandmarkRecord record;
+    private final LandmarkRecordEntity record;
 
     /** The event being answered. */
-    private final LandmarkEvent event;
+    private final LandmarkEventEntity event;
 
     /** The responsible player, while online. */
     private final Optional<ServerPlayer> player;
@@ -72,9 +72,9 @@ final class ReactionScene implements ReactionGateway {
     ReactionScene(
             MinecraftServer server,
             ServerLevel level,
-            LandmarkSavedData data,
-            LandmarkRecord record,
-            LandmarkEvent event,
+            SavedLandmarkRepository data,
+            LandmarkRecordEntity record,
+            LandmarkEventEntity event,
             SpawnOrderCache spawnOrder) {
         this.server = server;
         this.level = level;
@@ -90,7 +90,7 @@ final class ReactionScene implements ReactionGateway {
     TriggerDto trigger() {
         return new TriggerDto(
                 event.kind(),
-                event.resident().map(ResidentRef::slot),
+                event.resident().map(ResidentRefEntity::slot),
                 event.player(),
                 player.map(online -> online.getGameProfile().getName())
                         .filter(CommandFormatter::safeName),
@@ -201,7 +201,7 @@ final class ReactionScene implements ReactionGateway {
 
     /** The slots an action names, in the landmark's order. */
     private List<ResidentSlotEntity> chosen(TargetsEntity who) {
-        Optional<ResidentRef> self = event.resident();
+        Optional<ResidentRefEntity> self = event.resident();
         return record.slots().stream()
                 .filter(slot ->
                         who.all()

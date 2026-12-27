@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.GenerationRefusal;
-import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.entities.MannerEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ToolReportsTest {
-    private static LandmarkRecord at(int x, int z) {
-        return new LandmarkRecord(
+    private static LandmarkRecordEntity at(int x, int z) {
+        return new LandmarkRecordEntity(
                 "s:a",
                 PointEntity.chunkKey(x >> 4, z >> 4),
                 new PointEntity(x, 64, z),
@@ -130,15 +130,15 @@ class ToolReportsTest {
     class ClosestMethod {
         @Test
         void closestPicksTheLandmarkNearestOverTheGround() {
-            LandmarkRecord near = at(10, 0);
+            LandmarkRecordEntity near = at(10, 0);
 
             assertEquals(Optional.of(near), ToolReports.closest(List.of(at(100, 100), near), 0, 0));
         }
 
         @Test
         void closestCountsADestroyedLandmark() {
-            LandmarkRecord destroyed =
-                    new LandmarkRecord(
+            LandmarkRecordEntity destroyed =
+                    new LandmarkRecordEntity(
                             "s:a",
                             0,
                             new PointEntity(1, 64, 1),

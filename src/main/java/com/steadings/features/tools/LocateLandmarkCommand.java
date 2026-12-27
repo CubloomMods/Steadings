@@ -9,9 +9,9 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.steadings.features.generation.integration.LandmarkStructure;
-import com.steadings.features.instance.LandmarkIndex;
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.states.LandmarkIndexState;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -118,7 +118,7 @@ public final class LocateLandmarkCommand {
                         .filter(RandomSpreadStructurePlacement.class::isInstance)
                         .map(RandomSpreadStructurePlacement.class::cast)
                         .toList();
-        LandmarkIndex known = LandmarkSavedData.of(level).index();
+        LandmarkIndexState known = SavedLandmarkRepository.of(level).index();
         int chunkX = SectionPos.blockToSectionCoord(from.getX());
         int chunkZ = SectionPos.blockToSectionCoord(from.getZ());
         return RingSearch.first(
@@ -133,7 +133,7 @@ public final class LocateLandmarkCommand {
                     // Asked first: a destroyed place is known, so there is nothing to look up for
                     // it.
                     if (known.get(id.toString(), chunk.toLong())
-                            .filter(LandmarkRecord::destroyed)
+                            .filter(LandmarkRecordEntity::destroyed)
                             .isPresent()) return Optional.empty();
                     return generates(level, landmark.value(), placement, chunk)
                             ? Optional.of(placement.getLocatePos(chunk))

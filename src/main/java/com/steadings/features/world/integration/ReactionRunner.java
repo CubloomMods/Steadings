@@ -2,11 +2,11 @@ package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.reaction.domain.caches.SpawnOrderCache;
 import com.steadings.features.reaction.domain.usecases.RunReactionsParams;
 import com.steadings.features.reaction.domain.usecases.RunReactionsUseCase;
-import com.steadings.features.world.domain.LandmarkEvent;
 import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -20,11 +20,11 @@ public final class ReactionRunner {
     private final SpawnOrderCache spawnOrder = new SpawnOrderCache();
 
     /** Runs the rules of the landmark an event belongs to. Server thread only. */
-    public void react(MinecraftServer server, LandmarkEvent event) {
-        Optional<ServerLevel> found = LandmarkSavedData.level(server, event.dimension());
+    public void react(MinecraftServer server, LandmarkEventEntity event) {
+        Optional<ServerLevel> found = SavedLandmarkRepository.level(server, event.dimension());
         if (found.isEmpty()) return;
         ServerLevel level = found.get();
-        LandmarkSavedData data = LandmarkSavedData.of(level);
+        SavedLandmarkRepository data = SavedLandmarkRepository.of(level);
         data.index()
                 .get(event.type(), event.startChunk())
                 .filter(record -> !record.reactions().isEmpty())

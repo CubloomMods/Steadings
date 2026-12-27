@@ -1,6 +1,6 @@
 package com.steadings.features.world.integration;
 
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.resident.domain.gateways.SlotGateway;
 import java.util.Optional;
 import java.util.UUID;
@@ -55,6 +55,6 @@ final class GameSlotStage implements SlotGateway {
 
     @Override
     public void changed() {
-        LandmarkSavedData.of(level).setDirty();
+        SavedLandmarkRepository.of(level).setDirty();
     }
 }

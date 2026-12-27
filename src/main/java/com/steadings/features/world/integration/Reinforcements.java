@@ -2,8 +2,8 @@ package com.steadings.features.world.integration;
 
 import static com.steadings.core.constants.Constants.Reaction.REINFORCEMENT_TAG;
 
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.reaction.domain.entities.ReinforcementEntity;
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -37,7 +37,7 @@ public final class Reinforcements {
     static void mark(
             Entity entity,
             ResourceKey<Level> home,
-            LandmarkRecord record,
+            LandmarkRecordEntity record,
             String group,
             Optional<java.util.UUID> target) {
         CompoundTag tag = new CompoundTag();
@@ -116,7 +116,7 @@ public final class Reinforcements {
     }
 
     /** Counts a reinforcement that the landmark does not know yet. */
-    private void list(Entity entity, LandmarkSavedData data, LandmarkRecord record) {
+    private void list(Entity entity, SavedLandmarkRepository data, LandmarkRecordEntity record) {
         if (record.memory().reinforcement(entity.getUUID()).isPresent()) return;
         CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
         record.memory()
@@ -133,18 +133,21 @@ public final class Reinforcements {
     }
 
     /** Frees a reinforcement's place. */
-    private static void forget(Entity entity, LandmarkSavedData data, LandmarkRecord record) {
+    private static void forget(
+            Entity entity, SavedLandmarkRepository data, LandmarkRecordEntity record) {
         if (record.memory().forget(entity.getUUID())) data.setDirty();
     }
 
     /** Runs with the landmark an entity's data names, if it is a reinforcement. */
-    private static void with(Entity entity, BiConsumer<LandmarkSavedData, LandmarkRecord> action) {
+    private static void with(
+            Entity entity, BiConsumer<SavedLandmarkRepository, LandmarkRecordEntity> action) {
         MinecraftServer server = entity.getServer();
         if (server == null || !entity.getPersistentData().contains(REINFORCEMENT_TAG)) return;
         CompoundTag tag = entity.getPersistentData().getCompound(REINFORCEMENT_TAG);
-        Optional<ServerLevel> home = LandmarkSavedData.level(server, tag.getString("dimension"));
+        Optional<ServerLevel> home =
+                SavedLandmarkRepository.level(server, tag.getString("dimension"));
         if (home.isEmpty()) return;
-        LandmarkSavedData data = LandmarkSavedData.of(home.get());
+        SavedLandmarkRepository data = SavedLandmarkRepository.of(home.get());
         data.index()
                 .get(tag.getString("type"), tag.getLong("start"))
                 .ifPresent(record -> action.accept(data, record));

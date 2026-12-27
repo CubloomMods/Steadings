@@ -14,12 +14,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.steadings.features.generation.integration.LandmarkStructure;
 import com.steadings.features.generation.integration.ResidentElement;
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
-import com.steadings.features.landmark.domain.Landmark;
-import com.steadings.features.landmark.domain.LandmarkSnapshot;
-import com.steadings.features.landmark.domain.LoadedLandmark;
-import com.steadings.features.landmark.domain.TemplateReport;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkEntity;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
+import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
+import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
+import com.steadings.features.landmark.domain.entities.TemplateReportEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.game.mappers.PointMapper;
@@ -73,22 +73,22 @@ public final class CreatorCommands {
                                     + "' in this world. Run /steadings validate"));
 
     /** Reads the config folder as it is now. */
-    private final Supplier<LandmarkSnapshot> loader;
+    private final Supplier<LandmarkSnapshotEntity> loader;
 
     /** What a landmark names that the world does not have. */
-    private final BiFunction<Landmark, Registry<Biome>, List<String>> missing;
+    private final BiFunction<LandmarkEntity, Registry<Biome>, List<String>> missing;
 
     /** What is wrong with the installed templates a landmark names. */
-    private final BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed;
+    private final BiFunction<MinecraftServer, LoadedLandmarkEntity, TemplateReportEntity> installed;
 
     /**
      * Builds the commands from what reads the config folder, finds missing names and checks
      * installed templates.
      */
     public CreatorCommands(
-            Supplier<LandmarkSnapshot> loader,
-            BiFunction<Landmark, Registry<Biome>, List<String>> missing,
-            BiFunction<MinecraftServer, LoadedLandmark, TemplateReport> installed) {
+            Supplier<LandmarkSnapshotEntity> loader,
+            BiFunction<LandmarkEntity, Registry<Biome>, List<String>> missing,
+            BiFunction<MinecraftServer, LoadedLandmarkEntity, TemplateReportEntity> installed) {
         this.loader = loader;
         this.missing = missing;
         this.installed = installed;
@@ -274,13 +274,13 @@ public final class CreatorCommands {
 
     /** What reading the config folder now finds, with what this game does not have. */
     LandmarkValidation validation(MinecraftServer server) {
-        LandmarkSnapshot snapshot = loader.get();
+        LandmarkSnapshotEntity snapshot = loader.get();
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
         List<String> problems = new ArrayList<>(snapshot.problems());
         int usable = 0;
-        for (LoadedLandmark loaded : snapshot.landmarks()) {
+        for (LoadedLandmarkEntity loaded : snapshot.landmarks()) {
             problems.addAll(missing.apply(loaded.landmark(), biomes));
-            TemplateReport report = installed.apply(server, loaded);
+            TemplateReportEntity report = installed.apply(server, loaded);
             problems.addAll(report.fatal());
             problems.addAll(report.warnings());
             if (report.fatal().isEmpty()) usable++;
@@ -294,13 +294,13 @@ public final class CreatorCommands {
         ServerLevel level = source.getLevel();
         Registry<Structure> structures =
                 level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var known = LandmarkSavedData.of(level).index().all();
+        var known = SavedLandmarkRepository.of(level).index().all();
         List<ResourceLocation> ids = LandmarkIds.in(level);
         say(source, ids.size() + " landmark(s) loaded");
         for (ResourceLocation id : ids) {
-            List<LandmarkRecord> found =
+            List<LandmarkRecordEntity> found =
                     known.stream().filter(record -> record.type().equals(id.toString())).toList();
-            long destroyed = found.stream().filter(LandmarkRecord::destroyed).count();
+            long destroyed = found.stream().filter(LandmarkRecordEntity::destroyed).count();
             boolean off = ((LandmarkStructure) structures.get(id)).suspended();
             say(
                     source,
@@ -320,14 +320,14 @@ public final class CreatorCommands {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
         BlockPos from = BlockPos.containing(source.getPosition());
-        Optional<LandmarkRecord> closest =
+        Optional<LandmarkRecordEntity> closest =
                 ToolReports.closest(
-                        LandmarkSavedData.of(level).index().all(), from.getX(), from.getZ());
+                        SavedLandmarkRepository.of(level).index().all(), from.getX(), from.getZ());
         if (closest.isEmpty()) {
             say(source, "No landmark is known in this dimension yet.");
             return 0;
         }
-        LandmarkRecord record = closest.get();
+        LandmarkRecordEntity record = closest.get();
         say(
                 source,
                 record.type()

@@ -4,7 +4,7 @@ import static com.steadings.core.constants.Constants.Generation.ROTATIONS;
 import static com.steadings.core.constants.Constants.Mod.TICKS_PER_SECOND;
 
 import com.steadings.core.constants.Enums.GenerationRefusal;
-import com.steadings.features.instance.LandmarkRecord;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.resident.domain.entities.ResidentSlotEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
@@ -19,12 +19,13 @@ final class ToolReports {
     private ToolReports() {}
 
     /** The landmark closest to a column, destroyed ones included. */
-    static Optional<LandmarkRecord> closest(Collection<LandmarkRecord> records, int x, int z) {
+    static Optional<LandmarkRecordEntity> closest(
+            Collection<LandmarkRecordEntity> records, int x, int z) {
         return records.stream().min(Comparator.comparingDouble(record -> distance(record, x, z)));
     }
 
     /** Blocks over the ground from a column to a landmark. */
-    static double distance(LandmarkRecord record, int x, int z) {
+    static double distance(LandmarkRecordEntity record, int x, int z) {
         return Math.hypot((double) record.position().x() - x, (double) record.position().z() - z);
     }
 

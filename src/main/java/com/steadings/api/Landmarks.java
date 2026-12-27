@@ -1,8 +1,8 @@
 package com.steadings.api;
 
 import com.steadings.api.PublicEnums.LandmarkStatus;
-import com.steadings.features.instance.LandmarkRecord;
-import com.steadings.features.instance.LandmarkSavedData;
+import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -27,7 +27,7 @@ public final class Landmarks {
     public static Optional<LandmarkInfo> findNearest(
             ServerLevel level, ResourceLocation type, BlockPos origin, int maxDistance) {
         if (maxDistance < 0) return Optional.empty();
-        return LandmarkSavedData.of(level)
+        return SavedLandmarkRepository.of(level)
                 .index()
                 .nearest(type.toString(), origin.getX(), origin.getZ(), maxDistance)
                 .map(record -> info(level, type, record));
@@ -40,7 +40,7 @@ public final class Landmarks {
     public static LandmarkStatus status(MinecraftServer server, LandmarkRef ref) {
         ServerLevel level = server.getLevel(ref.dimension());
         if (level == null) return LandmarkStatus.UNKNOWN;
-        return LandmarkSavedData.of(level)
+        return SavedLandmarkRepository.of(level)
                 .index()
                 .get(ref.type().toString(), ref.start().toLong())
                 .map(record ->
@@ -50,7 +50,7 @@ public final class Landmarks {
 
     /** Turns one stored landmark into what other mods are told about it. */
     private static LandmarkInfo info(
-            ServerLevel level, ResourceLocation type, LandmarkRecord record) {
+            ServerLevel level, ResourceLocation type, LandmarkRecordEntity record) {
         return new LandmarkInfo(
                 new LandmarkRef(level.dimension(), type, new ChunkPos(record.startChunk())),
                 PointMapper.blockPos(record.position()));
