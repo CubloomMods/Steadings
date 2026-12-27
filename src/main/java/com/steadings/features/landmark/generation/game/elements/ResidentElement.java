@@ -43,7 +43,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 /**
  * A single template like vanilla's that also carries the residents of its slots and where they
  * stand. Both are part of the element, so they are saved with the generated structure; residents
- * spawn later, on the server thread (see ResidentLifecycle).
+ * spawn later, on the server thread (see ResidentLifecycleHandler).
  */
 public class ResidentElement extends SinglePoolElement {
     /** How the pool element is read from and written to world generation files. */

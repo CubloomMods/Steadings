@@ -10,7 +10,7 @@ import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.generation.game.elements.ResidentElement;
-import com.steadings.features.world.integration.ResidentLifecycle;
+import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
 import com.steadings.shared.game.mappers.PointMapper;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
@@ -48,13 +48,14 @@ public final class LandmarkLifecycleHandler {
     private final Set<String> failed = new HashSet<>();
 
     /** The resident slots' lifecycle. */
-    private final ResidentLifecycle residents;
+    private final ResidentLifecycleHandler residents;
 
     /** Where landmark events go. */
     private final LandmarkEventHandler events;
 
     /** Hands new landmarks to the residents and reports destruction to the events. */
-    public LandmarkLifecycleHandler(ResidentLifecycle residents, LandmarkEventHandler events) {
+    public LandmarkLifecycleHandler(
+            ResidentLifecycleHandler residents, LandmarkEventHandler events) {
         this.residents = residents;
         this.events = events;
     }
@@ -123,7 +124,7 @@ public final class LandmarkLifecycleHandler {
      * the landmark was known).
      */
     private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecordEntity record) {
-        if (record.real().isPresent()) return; // RealAnchors looks after these.
+        if (record.real().isPresent()) return; // RealAnchorHandler looks after these.
         BlockPos anchor = PointMapper.blockPos(record.anchor().orElseThrow());
         if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get()))
             events.anchorLost(level, anchor);

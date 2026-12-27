@@ -8,6 +8,7 @@ import com.steadings.features.anchor.game.handlers.QuicksandHandler;
 import com.steadings.features.anchor.game.handlers.RealSpotSyncHandler;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.anchor.game.processors.AnchorProcessor;
+import com.steadings.features.landmark.anchor.game.handlers.RealAnchorHandler;
 import com.steadings.features.landmark.data.datasources.LandmarkConfigDataSource;
 import com.steadings.features.landmark.data.parsers.LandmarkParser;
 import com.steadings.features.landmark.game.datasources.StructureSetDataSource;
@@ -20,13 +21,12 @@ import com.steadings.features.landmark.game.parsers.TemplateParser;
 import com.steadings.features.landmark.game.services.InstalledTemplateService;
 import com.steadings.features.landmark.generation.game.elements.ResidentElement;
 import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
+import com.steadings.features.landmark.reaction.game.handlers.ReactionHandler;
+import com.steadings.features.landmark.reaction.game.handlers.ReinforcementHandler;
+import com.steadings.features.landmark.resident.game.handlers.ResidentLifecycleHandler;
 import com.steadings.features.loot.game.processors.LootContainerProcessor;
 import com.steadings.features.tools.CreatorCommands;
 import com.steadings.features.tools.LocateLandmarkCommand;
-import com.steadings.features.world.integration.ReactionRunner;
-import com.steadings.features.world.integration.RealAnchors;
-import com.steadings.features.world.integration.Reinforcements;
-import com.steadings.features.world.integration.ResidentLifecycle;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.BlockItem;
@@ -103,7 +103,7 @@ public final class Steadings {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
 
     /** Answers landmark events. */
-    private static final ReactionRunner REACTIONS = new ReactionRunner();
+    private static final ReactionHandler REACTIONS = new ReactionHandler();
 
     /** What happens to landmarks, handed to their reactions. */
     private static final LandmarkEventHandler EVENTS =
@@ -140,9 +140,9 @@ public final class Steadings {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS)
                 event.accept(ANCHOR_ITEM.get());
         });
-        ResidentLifecycle residents = new ResidentLifecycle(EVENTS);
+        ResidentLifecycleHandler residents = new ResidentLifecycleHandler(EVENTS);
         // Before the events, so that what it notices is delivered in the same tick.
-        new RealAnchors(EVENTS).register(NeoForge.EVENT_BUS);
+        new RealAnchorHandler(EVENTS).register(NeoForge.EVENT_BUS);
         // After the real anchors, so that a client hears of a spot in the tick it appears.
         new RealSpotSyncHandler().register(modBus, NeoForge.EVENT_BUS);
         QuicksandHandler.register(NeoForge.EVENT_BUS);
@@ -151,7 +151,7 @@ public final class Steadings {
         residents.register(NeoForge.EVENT_BUS);
         // Last, so that what a tick noticed is delivered in that tick.
         EVENTS.register(NeoForge.EVENT_BUS);
-        new Reinforcements().register(NeoForge.EVENT_BUS);
+        new ReinforcementHandler().register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LocateLandmarkCommand::register);
         CreatorCommands creators =
                 new CreatorCommands(
