@@ -5,7 +5,7 @@ import static com.steadings.core.constants.Constants.Log.LOG;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.steadings.Steadings;
+import com.steadings.features.anchor.AnchorSlice;
 import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
@@ -66,7 +66,7 @@ public final class AnchorProcessor extends StructureProcessor {
         BlockState block =
                 settings.block()
                         .flatMap(AnchorSettingsMapper::block)
-                        .orElseGet(() -> Steadings.ANCHOR.get().defaultBlockState());
+                        .orElseGet(() -> AnchorSlice.ANCHOR.get().defaultBlockState());
         return new StructureTemplate.StructureBlockInfo(
                 current.pos(), block.rotate(placement.getRotation()), null);
     }
@@ -83,6 +83,6 @@ public final class AnchorProcessor extends StructureProcessor {
 
     @Override
     protected StructureProcessorType<?> getType() {
-        return Steadings.ANCHOR_PROCESSOR.get();
+        return AnchorSlice.ANCHOR_PROCESSOR.get();
     }
 }

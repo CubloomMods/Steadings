@@ -3,7 +3,7 @@ package com.steadings.features.landmark.game.handlers;
 import static com.steadings.core.constants.Constants.Log.LOG;
 import static com.steadings.core.constants.Constants.Mod.MOD_ID;
 
-import com.steadings.Steadings;
+import com.steadings.features.anchor.AnchorSlice;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
@@ -126,7 +126,7 @@ public final class LandmarkLifecycleHandler {
     private void confirm(ServerLevel level, LevelChunk chunk, LandmarkRecordEntity record) {
         if (record.real().isPresent()) return; // RealAnchorHandler looks after these.
         BlockPos anchor = PointMapper.blockPos(record.anchor().orElseThrow());
-        if (!chunk.getBlockState(anchor).is(Steadings.ANCHOR.get()))
+        if (!chunk.getBlockState(anchor).is(AnchorSlice.ANCHOR.get()))
             events.anchorLost(level, anchor);
     }
 
@@ -207,7 +207,7 @@ public final class LandmarkLifecycleHandler {
             String block =
                     settings.block()
                             .map(named -> named.split("\\[")[0])
-                            .orElseGet(() -> Steadings.ANCHOR.getId().toString());
+                            .orElseGet(() -> AnchorSlice.ANCHOR.getId().toString());
             RealAnchorEntity real =
                     new RealAnchorEntity(settings, block, Optional.empty(), Optional.empty());
             // World generation goes on after the building: an ore vein can take the anchor's spot.

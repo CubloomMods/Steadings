@@ -122,6 +122,16 @@ class LayoutTest {
         }
 
         @Test
+        void noFeatureImportsTheEntryPoint() {
+            assertEquals(
+                    List.of(),
+                    files("features").stream()
+                            .filter(file ->
+                                    imports(file).anyMatch(name -> name.startsWith("Steadings")))
+                            .toList());
+        }
+
+        @Test
         void featuresHoldTheirFilesInLayerFoldersOrAsSlices() {
             assertEquals(
                     List.of(),

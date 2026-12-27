@@ -1,7 +1,7 @@
 package com.steadings.features.loot.game.processors;
 
 import com.mojang.serialization.MapCodec;
-import com.steadings.Steadings;
+import com.steadings.features.loot.LootSlice;
 import com.steadings.features.loot.data.models.ContainerTableModel;
 import com.steadings.features.loot.game.calculators.LootContainerCalculator;
 import java.util.List;
@@ -72,6 +72,6 @@ public final class LootContainerProcessor extends StructureProcessor {
 
     @Override
     protected StructureProcessorType<?> getType() {
-        return Steadings.LOOT_CONTAINER_PROCESSOR.get();
+        return LootSlice.LOOT_CONTAINER_PROCESSOR.get();
     }
 }

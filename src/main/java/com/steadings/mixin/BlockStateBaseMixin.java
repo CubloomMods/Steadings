@@ -1,7 +1,7 @@
 package com.steadings.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.steadings.Steadings;
+import com.steadings.features.anchor.AnchorSlice;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.game.calculators.MiningCalculator;
 import com.steadings.features.anchor.game.handlers.QuicksandHandler;
@@ -74,7 +74,7 @@ public abstract class BlockStateBaseMixin {
         return MiningCalculator.progress(
                 anchor,
                 state,
-                Steadings.ANCHOR.get().defaultBlockState(),
+                AnchorSlice.ANCHOR.get().defaultBlockState(),
                 state.getDestroySpeed(getter, pos),
                 player,
                 getter,

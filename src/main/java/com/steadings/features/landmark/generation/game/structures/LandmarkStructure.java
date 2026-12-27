@@ -6,8 +6,8 @@ import static com.steadings.core.constants.Constants.Generation.MAX_KNOWN_HEIGHT
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.steadings.Steadings;
 import com.steadings.core.constants.Enums.GenerationRefusal;
+import com.steadings.features.landmark.generation.LandmarkGenerationSlice;
 import com.steadings.features.landmark.generation.data.models.BuildingVariantModel;
 import com.steadings.features.landmark.generation.domain.caches.HeightCache;
 import com.steadings.features.landmark.generation.domain.calculators.PlacementCalculator;
@@ -245,7 +245,7 @@ public final class LandmarkStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
-        return Steadings.LANDMARK_STRUCTURE.get();
+        return LandmarkGenerationSlice.LANDMARK_STRUCTURE.get();
     }
 
     /** Whether a mistake found as the world loaded keeps this landmark from generating. */

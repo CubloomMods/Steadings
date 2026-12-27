@@ -4,7 +4,7 @@ import static com.steadings.core.constants.Constants.Anchor.PLANK_FLAMMABILITY;
 import static com.steadings.core.constants.Constants.Anchor.PLANK_SPREAD_SPEED;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.steadings.Steadings;
+import com.steadings.features.anchor.AnchorSlice;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.game.calculators.MiningCalculator;
 import com.steadings.features.anchor.game.services.RealAnchorService;
@@ -66,7 +66,7 @@ public interface BlockStateExtensionMixin {
         if (anchor == null || anchor.tool().isEmpty()) return own;
         BlockState mined =
                 MiningCalculator.minedAs(
-                        anchor, (BlockState) this, Steadings.ANCHOR.get().defaultBlockState());
+                        anchor, (BlockState) this, AnchorSlice.ANCHOR.get().defaultBlockState());
         return EventHooks.doPlayerHarvestCheck(player, mined, level, pos);
     }
 

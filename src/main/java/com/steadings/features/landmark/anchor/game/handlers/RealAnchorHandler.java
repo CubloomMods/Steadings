@@ -4,7 +4,7 @@ import static com.steadings.core.constants.Constants.Instance.ANCHOR_TOUCH_MARGI
 import static com.steadings.core.constants.Constants.Instance.UNDERMINED_TICKS;
 import static com.steadings.core.constants.Constants.Log.LOG;
 
-import com.steadings.Steadings;
+import com.steadings.features.anchor.AnchorSlice;
 import com.steadings.features.anchor.domain.calculators.TouchCalculator;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.domain.entities.ContactEntity;
@@ -453,7 +453,7 @@ public final class RealAnchorHandler {
                                             Registries.LOOT_TABLE, ResourceLocation.parse(table)))
                             .getRandomItems(params)
                             .stream()
-                            .filter(stack -> !stack.is(Steadings.ANCHOR.get().asItem()))
+                            .filter(stack -> !stack.is(AnchorSlice.ANCHOR.get().asItem()))
                             .toList());
         } catch (RuntimeException broken) {
             // The table can be another mod's, which must not stop the server.

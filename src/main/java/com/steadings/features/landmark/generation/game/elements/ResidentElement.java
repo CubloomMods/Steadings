@@ -4,9 +4,9 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.steadings.Steadings;
 import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.game.processors.AnchorProcessor;
+import com.steadings.features.landmark.generation.LandmarkGenerationSlice;
 import com.steadings.features.loot.game.processors.LootContainerProcessor;
 import com.steadings.features.resident.data.mappers.ResidentMapper;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -224,7 +224,7 @@ public class ResidentElement extends SinglePoolElement {
 
     @Override
     public StructurePoolElementType<?> getType() {
-        return Steadings.RESIDENT_ELEMENT.get();
+        return LandmarkGenerationSlice.RESIDENT_ELEMENT.get();
     }
 
     @Override
