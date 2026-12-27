@@ -399,6 +399,15 @@ public final class Constants {
         /** Name of the radius in the server's config file. */
         public static final String RADIUS_SETTING = "locateRadius";
 
+        /** Milliseconds of one tick searches take unless the server sets another limit. */
+        public static final int DEFAULT_TICK_MILLIS = 25;
+
+        /** The largest limit that can be set: a whole tick. */
+        public static final int MAX_TICK_MILLIS = 50;
+
+        /** Name of that limit in the server's config file. */
+        public static final String TICK_SETTING = "locateTickMillis";
+
         /** Key of a player's entry while their search runs. */
         public static final String PENDING_KEY = "pending";
 

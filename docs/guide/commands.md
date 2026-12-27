@@ -20,6 +20,7 @@ Run by a player, `locate` returns at once and searches in the time each server t
 - A player has one search: a new one replaces it, and leaving ends it.
 - Several players' searches take turns.
 - A search reaches 10000 blocks, and never further than `/locate`. Set `locateRadius` in `config/steadings-server.toml` to change it.
+- Searches take at most 25 ms of each tick. `locateTickMillis` in the same file changes it: more finishes sooner and can lag the server.
 - From the console or a command block it searches all at once, as far as `/locate`, and the server waits for it.
 
 ## Reading what locate found

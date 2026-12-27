@@ -5,6 +5,7 @@
 ### Added
 - `/steadings locate` saves its result in command storage `steadings:locate`, for datapacks and other mods.
 - `locateRadius` server setting: how far a player's `/steadings locate` searches, 10000 blocks by default.
+- `locateTickMillis` server setting: the most time searches take of each tick, 25 ms by default.
 - `"block": "keep"` makes a block already in the building the anchor.
 - `template` can name a building shipped by an installed mod or datapack, without copying it.
 - `/steadings info` and `check` name the template a landmark uses.

@@ -1,11 +1,14 @@
 package com.steadings.features.tools.game.handlers;
 
+import com.steadings.features.tools.data.datasources.LocateConfigDataSource;
 import com.steadings.features.tools.data.repositories.LocateResultRepository;
+import com.steadings.features.tools.domain.states.LocateBudgetState;
 import com.steadings.features.tools.domain.states.LocateQueueState;
 import com.steadings.features.tools.game.dtos.LocateSearchDto;
 import com.steadings.features.tools.game.formatters.LocateMessageFormatter;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,12 +32,19 @@ public final class LocateSearchHandler {
     /** Where results are written. */
     private final LocateResultRepository results;
 
+    /** How long searches may run in one tick. */
+    private final LocateConfigDataSource config;
+
+    /** The time used of the current tick. */
+    private final LocateBudgetState budget = new LocateBudgetState();
+
     /** The worker NeoForge runs for the queue now; an earlier one has no work. */
     private Worker worker;
 
-    /** A handler writing its results here. */
-    public LocateSearchHandler(LocateResultRepository results) {
+    /** A handler writing its results here, within the config's time. */
+    public LocateSearchHandler(LocateResultRepository results, LocateConfigDataSource config) {
         this.results = results;
+        this.config = config;
     }
 
     /** Starts a player's search in place of any they had, and marks their result as pending. */
@@ -43,7 +53,7 @@ public final class LocateSearchHandler {
         boolean idle = queue.isEmpty();
         queue.put(player.getUUID(), search);
         if (idle) {
-            worker = new Worker();
+            worker = new Worker(player.server);
             WorldWorkerManager.addWorker(worker);
         }
     }
@@ -62,6 +72,14 @@ public final class LocateSearchHandler {
     /** Ends every search before the world is saved for the last time. */
     public void onStopping(ServerStoppingEvent event) {
         queue.players().forEach(player -> cancel(event.getServer(), player));
+    }
+
+    /** Whether searches have time left in the tick the server is in. */
+    private boolean timeLeft(MinecraftServer server) {
+        return budget.allows(
+                server.getTickCount(),
+                System.nanoTime(),
+                TimeUnit.MILLISECONDS.toNanos(config.tickMillis()));
     }
 
     /** Looks at one cell for the player whose turn it is. */
@@ -122,6 +140,14 @@ public final class LocateSearchHandler {
 
     /** What NeoForge calls in the time a tick has left. */
     private final class Worker implements WorldWorkerManager.IWorker {
+        /** The server whose ticks the time is counted by. */
+        private final MinecraftServer server;
+
+        /** A worker for this server. */
+        private Worker(MinecraftServer server) {
+            this.server = server;
+        }
+
         @Override
         public boolean hasWork() {
             return worker == this && !queue.isEmpty();
@@ -129,8 +155,11 @@ public final class LocateSearchHandler {
 
         @Override
         public boolean doWork() {
-            if (hasWork()) step();
-            return true;
+            if (!hasWork()) return false;
+            // Asked before the step too, so that the tick's time counts from its first one.
+            timeLeft(server);
+            step();
+            return timeLeft(server);
         }
     }
 }

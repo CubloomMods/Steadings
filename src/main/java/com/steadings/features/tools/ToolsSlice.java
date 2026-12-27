@@ -25,7 +25,7 @@ public final class ToolsSlice {
         LocateConfigDataSource config = new LocateConfigDataSource();
         mod.registerConfig(ModConfig.Type.SERVER, config.spec());
         LocateResultRepository results = new LocateResultRepository();
-        LocateSearchHandler searches = new LocateSearchHandler(results);
+        LocateSearchHandler searches = new LocateSearchHandler(results, config);
         gameBus.addListener(searches::onLogout);
         gameBus.addListener(searches::onStopping);
         LocateLandmarkCommand locate = new LocateLandmarkCommand(searches, results, config);
