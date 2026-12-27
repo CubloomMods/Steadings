@@ -6,6 +6,14 @@ import static com.steadings.core.constants.Constants.Generation.LAKE_WIDTH;
 
 /** The blocks Minecraft's lake feature may change, worked out from the place it is asked at. */
 public record LakeAreaEntity(int x, int y, int z) {
+    /**
+     * The chunk to search for a block's structures, kept next to the chunk being generated, since
+     * chunks further away may not be ready to be read.
+     */
+    public static int searchedChunk(int block, int centreChunk) {
+        return Math.clamp(block >> 4, centreChunk - 1, centreChunk + 1);
+    }
+
     /** The westmost block the lake may change. */
     public int minX() {
         return x;

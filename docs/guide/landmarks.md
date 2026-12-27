@@ -22,7 +22,7 @@ Every setting of a landmark file and where landmarks generate.
 | `allowWater` | `false` | Whether it may generate on water or lava, for ships and docks; only with `world_surface_wg`, see below |
 | `rotation` | `random` | Which way the building's front (its north side as saved) faces: `random`, `north`, `east`, `south` or `west` |
 | `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
-| `lakeMargin` | `2` | Blocks kept between it and Minecraft's lakes, `0` to `16`. `-1` lets lakes cut into it |
+| `lakeMargin` | `2` | Blocks kept between it and Minecraft's lakes, `0` to `16`. `-1` lets lakes cut into it. With `terrainAdaptation` `none`, a lake can still come closer now and then |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
 | `loot` | none | Loot table and container positions by name, see [Loot](loot.md#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](reactions.md#reactions) |

@@ -1,5 +1,7 @@
 package com.steadings.features.landmark.generation.game.handlers;
 
+import static com.steadings.core.constants.Constants.Generation.MAX_LAKE_MARGIN;
+
 import com.steadings.features.landmark.generation.domain.entities.LakeAreaEntity;
 import com.steadings.features.landmark.generation.game.structures.LandmarkStructure;
 import net.minecraft.core.BlockPos;
@@ -12,7 +14,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 /**
  * Keeps Minecraft's lakes off landmarks. It asks for the structures Minecraft has already recorded
- * for the chunks the lake covers, so the answer does not depend on the order chunks are made in.
+ * for the chunks around the lake, so the answer does not depend on the order chunks are made in.
  */
 public final class LakeHandler {
     /** No instances: only static members. */
@@ -22,12 +24,23 @@ public final class LakeHandler {
     public static boolean reachesLandmark(WorldGenLevel level, BlockPos origin) {
         LakeAreaEntity lake = new LakeAreaEntity(origin.getX(), origin.getY(), origin.getZ());
         StructureManager structures = level.getLevel().structureManager();
+        ChunkPos centre = new ChunkPos(origin);
+        // Outside world generation a further chunk would be loaded just to be asked.
+        int margin = 0;
         if (level instanceof WorldGenRegion region) {
             structures = structures.forWorldGenRegion(region);
+            centre = region.getCenter();
+            margin = MAX_LAKE_MARGIN;
         }
-        // Only the chunks the lake itself covers: further ones may not be ready to be read.
-        for (int x = lake.minX() >> 4; x <= lake.maxX() >> 4; x++) {
-            for (int z = lake.minZ() >> 4; z <= lake.maxZ() >> 4; z++) {
+        // A landmark's margin is not known before it is found, so the widest one is searched.
+        int lastX = LakeAreaEntity.searchedChunk(lake.maxX() + margin, centre.x);
+        int lastZ = LakeAreaEntity.searchedChunk(lake.maxZ() + margin, centre.z);
+        for (int x = LakeAreaEntity.searchedChunk(lake.minX() - margin, centre.x);
+                x <= lastX;
+                x++) {
+            for (int z = LakeAreaEntity.searchedChunk(lake.minZ() - margin, centre.z);
+                    z <= lastZ;
+                    z++) {
                 if (structures
                         .startsForStructure(
                                 new ChunkPos(x, z),

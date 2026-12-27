@@ -48,7 +48,7 @@ No mixin, no change to structure records and no new state.
 
 `landmark/generation` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks build height, biome, water and terrain (FootprintEntity), then spacing against other landmarks and overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`.
 
-`landmark/generation` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks the lake covers, so chunk order does not matter.
+`landmark/generation` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the recorded structure references of the chunks around the lake, never further than one chunk from the one being generated, so chunk order does not matter.
 
 Each landmark's margin is saved with its structure; below zero the lake is not refused.
 

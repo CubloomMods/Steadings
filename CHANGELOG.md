@@ -21,6 +21,7 @@
 
 ### Fixed
 - A `drops` table that lists `steadings:anchor` now drops the anchor item.
+- A lake next to a landmark is refused across a chunk edge too.
 - One unreadable saved landmark no longer loses the state of the others.
 - A landmark or loot table that fails to load no longer crashes the server.
 
