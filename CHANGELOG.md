@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- A landmark can have a `name`, which `{landmark}` puts in messages and commands.
 - Minecraft 1.20.1 with Forge 47.4 is supported.
 - `/steadings locate` saves its result in command storage `steadings:locate`, for datapacks and other mods.
 - `locateRadius` server setting: how far a player's `/steadings locate` searches, 10000 blocks by default.

@@ -300,10 +300,17 @@ public final class Constants {
         /** The fields of "clear". */
         public static final Set<String> CLEAR_FIELDS = Set.of("above", "below", "sides");
 
+        /**
+         * A landmark's name: up to 64 characters that stay what they are in chat and inside a
+         * command's quoted text.
+         */
+        public static final Pattern DISPLAY_NAME = Pattern.compile("[^\\p{Cntrl}\\\\\"§]{1,64}");
+
         /** The fields of a landmark file. */
         public static final Set<String> LANDMARK_FIELDS =
                 Set.of(
                         "enabled",
+                        "name",
                         "template",
                         "variants",
                         "biomes",
@@ -485,6 +492,9 @@ public final class Constants {
         /** Most actions in one rule. */
         public static final int MAX_ACTIONS = 8;
 
+        /** The key a landmark's name is saved under, beside its rules. */
+        public static final String SAVED_NAME = "name";
+
         /** Longest chat line of a reaction. */
         public static final int MAX_TEXT = 256;
 
@@ -569,7 +579,7 @@ public final class Constants {
 
         /** The placeholders a reaction command may hold. */
         public static final Pattern COMMAND_PLACEHOLDER =
-                Pattern.compile("\\{(player|uuid|x|y|z|dimension)}");
+                Pattern.compile("\\{(player|uuid|x|y|z|dimension|landmark)}");
 
         /** A player name that is safe to put into a command. */
         public static final Pattern SAFE_PLAYER_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");

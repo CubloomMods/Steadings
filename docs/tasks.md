@@ -20,3 +20,4 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0019](tasks/0019.md) | Locate over several ticks ([Issue #30](https://github.com/CubloomMods/Steadings/issues/30)) | Done | #31, #33 |
 | [0020](tasks/0020.md) | Where landmarks can generate ([Issue #32](https://github.com/CubloomMods/Steadings/issues/32)) | Done | #34 |
 | [0021](tasks/0021.md) | Forge 1.20.1 beside NeoForge 1.21.1 | In progress | |
+| [0022](tasks/0022.md) | Landmark names and server-wide messages | In progress | |

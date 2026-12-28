@@ -254,6 +254,32 @@ class ReactionParserTest {
                     () -> ReactionParser.stored("{'healed': []}".replace('\'', '"')));
             assertThrows(IllegalArgumentException.class, () -> ReactionParser.stored("{"));
         }
+
+        @Test
+        void storedKeepsTheNameSavedWithTheRules() {
+            ReactionsEntity named =
+                    ReactionParser.named(
+                            parse("{'died': [{'of': 'guard', " + FAVOR + "}]}"), "Old Tower");
+
+            assertEquals(named, ReactionParser.stored(named.source()));
+            assertEquals(Optional.of("Old Tower"), ReactionParser.stored(named.source()).name());
+            assertEquals(Optional.empty(), ReactionParser.stored("{}").name());
+        }
+
+        @Test
+        void storedRefusesASavedNameThatIsNotText() {
+            for (String saved : List.of("{'name': null}", "{'name': {}}", "{'name': 5}")) {
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> ReactionParser.stored(saved.replace('\'', '"')),
+                        saved);
+            }
+        }
+
+        @Test
+        void parseRefusesANameWrittenAmongTheRules() {
+            assertThrows(IllegalArgumentException.class, () -> parse("{'name': 'Tower'}"));
+        }
     }
 
     @Nested

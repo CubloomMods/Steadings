@@ -145,7 +145,9 @@ public final class GameReactionGateway implements ReactionGateway {
         if (player.isEmpty()) return Optional.empty();
         ServerPlayer to = player.get();
         String text =
-                CommandFormatter.fill(say.text(), Map.of("player", to.getGameProfile().getName()));
+                CommandFormatter.fill(
+                        say.text(),
+                        Map.of("player", to.getGameProfile().getName(), "landmark", title()));
         Component message = Component.literal(text);
         if (say.speaker().isPresent()) {
             Optional<Entity> speaker = living(say.speaker().get());
@@ -159,6 +161,11 @@ public final class GameReactionGateway implements ReactionGateway {
         Component said = message;
         return Optional.of(
                 new StepEntity(StepEntity.NOTHING, () -> to.sendSystemMessage(said), false));
+    }
+
+    /** What a message calls the landmark. */
+    private String title() {
+        return record.reactions().title(record.type());
     }
 
     /** The slots close now; whoever is loaded goes now, the others when they are next loaded. */
@@ -281,7 +288,9 @@ public final class GameReactionGateway implements ReactionGateway {
                                 "z",
                                 Integer.toString(at.getZ()),
                                 "dimension",
-                                event.dimension()));
+                                event.dimension(),
+                                "landmark",
+                                title()));
         return new StepEntity(
                 StepEntity.NOTHING,
                 () -> execute(at, text.startsWith("/") ? text.substring(1) : text),

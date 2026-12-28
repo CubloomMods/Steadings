@@ -16,6 +16,7 @@ import static com.steadings.core.constants.Constants.Reaction.MAX_SPAWN_HEIGHT;
 import static com.steadings.core.constants.Constants.Reaction.MAX_SPAWN_REACH;
 import static com.steadings.core.constants.Constants.Reaction.MAX_TEXT;
 import static com.steadings.core.constants.Constants.Reaction.RULE_FIELDS;
+import static com.steadings.core.constants.Constants.Reaction.SAVED_NAME;
 import static com.steadings.core.constants.Constants.Reaction.SPAWN_COOLDOWN;
 import static com.steadings.core.constants.Constants.Reaction.STANDING_BOUND;
 import static com.steadings.core.constants.Constants.Reaction.STANDING_FIELDS;
@@ -97,7 +98,21 @@ public final class ReactionParser {
                 rules(root, LandmarkEventKind.DIED),
                 rules(root, LandmarkEventKind.DESTROYED),
                 root.toString(),
-                limits);
+                limits,
+                Optional.empty());
+    }
+
+    /** The rules of a landmark that has a name, which is saved with them. */
+    public static ReactionsEntity named(ReactionsEntity read, String name) {
+        JsonObject source = JsonParser.parseString(read.source()).getAsJsonObject();
+        source.addProperty(SAVED_NAME, name);
+        return new ReactionsEntity(
+                read.attacked(),
+                read.died(),
+                read.destroyed(),
+                source.toString(),
+                read.limits(),
+                Optional.of(name));
     }
 
     /**
@@ -109,8 +124,17 @@ public final class ReactionParser {
     public static ReactionsEntity stored(String source) {
         if (source.isEmpty()) return ReactionsEntity.NONE;
         try {
-            return new ReactionParser(slot -> true, snbt -> Set.of(), new ArrayList<>())
-                    .parse(JsonParser.parseString(source));
+            JsonElement saved = JsonParser.parseString(source);
+            // The name is the landmark's, not one of the rules, so it is taken off before reading.
+            JsonElement name =
+                    saved.isJsonObject() ? saved.getAsJsonObject().remove(SAVED_NAME) : null;
+            ReactionsEntity read =
+                    new ReactionParser(slot -> true, snbt -> Set.of(), new ArrayList<>())
+                            .parse(saved);
+            if (name == null) return read;
+            if (!name.isJsonPrimitive() || !name.getAsJsonPrimitive().isString())
+                throw FailureException.unreadable("the saved name is not text", null);
+            return named(read, name.getAsString());
         } catch (com.google.gson.JsonParseException unreadable) {
             throw FailureException.unreadable(unreadable.getMessage(), unreadable);
         }

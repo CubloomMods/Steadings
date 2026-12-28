@@ -15,6 +15,13 @@ class CommandFormatterTest {
     @DisplayName("Method fill() behaves correctly")
     class FillMethod {
         @Test
+        void fillPutsTheLandmarksNameIn() {
+            assertEquals(
+                    "say Old Tower fell",
+                    CommandFormatter.fill("say {landmark} fell", Map.of("landmark", "Old Tower")));
+        }
+
+        @Test
         void fillReplacesPlaceholdersOnceAndKeepsOtherBraces() {
             String filled =
                     CommandFormatter.fill(

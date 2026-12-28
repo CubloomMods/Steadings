@@ -22,6 +22,7 @@ import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
 import com.steadings.features.landmark.domain.entities.VariantEntity;
+import com.steadings.features.reaction.domain.entities.ReactionsEntity;
 import com.steadings.features.resident.domain.entities.MannerEntity;
 import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.shared.domain.entities.PointEntity;
@@ -901,6 +902,78 @@ class LandmarkParserTest {
             assertEquals(
                     Optional.empty(),
                     parsed.landmark().orElseThrow().residents().get("guard").nbt());
+        }
+    }
+
+    @Nested
+    @DisplayName("Method parse() behaves correctly for a landmark's name")
+    class ParseName {
+        private static final String RULES =
+                "'template': 'a.nbt', 'biomes': ['minecraft:plains'], 'reactions': "
+                        + "{'destroyed': [{'then': [{'do': 'say', 'text': 'x'}]}]}";
+
+        @Test
+        void parseKeepsTheNameWithTheReactions() {
+            ParsedLandmarkDto parsed = parse("camp", "'name': 'The Old Camp', " + RULES);
+
+            assertEquals(List.of(), parsed.problems());
+            assertEquals(
+                    Optional.of("The Old Camp"),
+                    parsed.landmark().orElseThrow().reactions().name());
+        }
+
+        @Test
+        void parseLeavesALandmarkWithoutANameUnnamed() {
+            assertEquals(
+                    Optional.empty(),
+                    parse("camp", RULES).landmark().orElseThrow().reactions().name());
+        }
+
+        @Test
+        void parseAcceptsANameWithoutReactions() {
+            ParsedLandmarkDto parsed =
+                    parse(
+                            "camp",
+                            "'name': 'Camp', 'template': 'a.nbt', 'biomes': ['minecraft:plains']");
+
+            assertEquals(List.of(), parsed.problems());
+            assertEquals(ReactionsEntity.NONE, parsed.landmark().orElseThrow().reactions());
+        }
+
+        @Test
+        void parseRejectsABadNameWithoutReactions() {
+            assertTrue(
+                    parse("camp", "'name': '', 'template': 'a.nbt', 'biomes': ['minecraft:plains']")
+                            .landmark()
+                            .isEmpty());
+        }
+
+        @Test
+        void parseAcceptsANameOfSixtyFourCharacters() {
+            assertTrue(
+                    parse("camp", "'name': '" + "a".repeat(64) + "', " + RULES)
+                            .landmark()
+                            .isPresent());
+        }
+
+        @Test
+        void parseRejectsANameThatIsNotSafeText() {
+            for (String name :
+                    List.of(
+                            "''",
+                            "'   '",
+                            "'" + "a".repeat(65) + "'",
+                            "5",
+                            "'a\\\\b'",
+                            "'a\\nb'",
+                            "'a\u00a7b'",
+                            "'a\"b'",
+                            "null")) {
+                ParsedLandmarkDto parsed = parse("camp", "'name': " + name + ", " + RULES);
+
+                assertTrue(parsed.landmark().isEmpty(), name);
+                assertTrue(parsed.problems().get(0).contains("\"name\""), name);
+            }
         }
     }
 }

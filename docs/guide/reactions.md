@@ -100,7 +100,7 @@ Without `"cooldownSeconds": 0`, hits within 10 seconds of the last would not cou
 
 | Action | Fields | What it does |
 | --- | --- | --- |
-| `say` | `text` (to 256), `speaker` | A chat line to the responsible player; `{player}` is their name. With `speaker`, a slot name, it is said by that resident, and only while one is alive and loaded |
+| `say` | `text` (to 256), `speaker` | A chat line to the responsible player; `{player}` is their name and `{landmark}` the landmark's `name`. With `speaker`, a slot name, it is said by that resident, and only while one is alive and loaded |
 | `favor` | `amount` (-200 to 200) | Changes the player's standing |
 | `attack` | `who`, `seconds` (60) or `permanent`, `ignoreHome` | Residents go after the player |
 | `flee` | `who`, `seconds` (60) or `permanent` | Residents keep away from the player |
@@ -135,7 +135,7 @@ An unloaded resident goes when next loaded. On a dead resident waiting to respaw
 **Reaction commands are trusted server configuration.** Anyone who can edit the landmark files, or who made the world you load, decides what they run.
 - They run at permission level **2**, like a command block, in the landmark's dimension at its anchor. The player's own permissions are never used.
 - The sender is the server, with no entity, so **`@s` matches nobody** and `@p` means whoever is nearest the landmark. Use `{player}`.
-- Placeholders: `{player}`, `{uuid}`, `{x}`, `{y}`, `{z}`, `{dimension}`. A rule with a command naming the player does not fire at all unless that player is known, and for `{player}`, online with an ordinary Minecraft name.
+- Placeholders: `{player}`, `{uuid}`, `{x}`, `{y}`, `{z}`, `{dimension}`, `{landmark}`. A rule with a command naming the player does not fire at all unless that player is known, and for `{player}`, online with an ordinary Minecraft name.
 - A command that fails is logged and not tried again, and its `once` stays used.
 - On `attacked` and `died`, a rule with a command **must** say `once` or `"repeatable": true`, so that a reward cannot be farmed by accident. Positive `favor` without `once` is warned about for the same reason.
 

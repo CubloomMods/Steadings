@@ -6,6 +6,7 @@ import static com.steadings.core.constants.Constants.Generation.MAX_CLEAR_SIDES;
 import static com.steadings.core.constants.Constants.Landmark.AT_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.CLEAR_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.DEFAULT_SPACING;
+import static com.steadings.core.constants.Constants.Landmark.DISPLAY_NAME;
 import static com.steadings.core.constants.Constants.Landmark.DOT_SEGMENT;
 import static com.steadings.core.constants.Constants.Landmark.FLEE_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_FIELDS;
@@ -460,12 +461,29 @@ public final class LandmarkParser {
         return biomes;
     }
 
+    /** What the landmark is called, when the file says. */
+    private static Optional<String> displayName(JsonObject root) {
+        JsonElement value = root.get("name");
+        if (value == null) return Optional.empty();
+        if (!isString(value)
+                || value.getAsString().isBlank()
+                || !DISPLAY_NAME.matcher(value.getAsString()).matches()) {
+            throw FailureException.invalid(
+                    "\"name\" must be 1 to 64 characters, without quotes, backslashes or "
+                            + "formatting codes");
+        }
+        return Optional.of(value.getAsString());
+    }
+
     /** Reads the reaction rules, which may name only the landmark's own slots. */
     private ReactionsEntity reactions(JsonObject root, Set<String> slots, List<String> problems) {
+        Optional<String> name = displayName(root);
         JsonElement value = root.get("reactions");
-        return value == null
-                ? ReactionsEntity.NONE
-                : new ReactionParser(slots::contains, snbtKeys, problems).parse(value);
+        if (value == null) return ReactionsEntity.NONE;
+        ReactionsEntity read = new ReactionParser(slots::contains, snbtKeys, problems).parse(value);
+        // Kept with the rules, which are the only thing that says it, so that a landmark keeps the
+        // name it generated with.
+        return name.map(given -> ReactionParser.named(read, given)).orElse(read);
     }
 
     /** Reads the anchor settings, or none. */
