@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Minecraft 1.20.1 with Forge 47.4 is supported.
 - `/steadings locate` saves its result in command storage `steadings:locate`, for datapacks and other mods.
 - `locateRadius` server setting: how far a player's `/steadings locate` searches, 10000 blocks by default.
 - `locateTickMillis` server setting: the most time searches take of each tick, 25 ms by default.
@@ -19,6 +20,7 @@
 - Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
 
 ### Changed
+- Jar names say the loader and Minecraft version, such as `steadings-forge-1.20.1`.
 - `spacing` is now the least distance between copies, `16` chunks by default, and the only rarity setting.
 - Different landmarks are only kept from overlapping.
 - `placeOn` and `terrain` replace `heightmap`, `allowWater`, `terrainAdaptation` and `maxHeightDifference`.

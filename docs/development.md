@@ -2,11 +2,12 @@
 
 How to build, run and release Steadings.
 
-Java 21, Minecraft 1.21.1, NeoForge; exact versions in gradle.properties. Use the Gradle wrapper.
+Minecraft 1.21.1 with NeoForge (Java 21) and 1.20.1 with Forge (Java 17); install both JDKs. Exact versions are in `gradle.properties`. Use the Gradle wrapper.
 
 - `./gradlew build`: check formatting, compile with Error Prone, test and build.
 - `./gradlew spotlessApply`: format the Java code.
 - `./gradlew :neoforge-1.21.1:runClient`: development client.
+- `./gradlew :forge-1.20.1:runClient` and `:forge-1.20.1:runServer`: the same for Forge, in `run-forge/`.
 - `./gradlew validateLandmarks`: validate `run/config/steadings`, see [Commands](guide/commands.md#without-joining-a-world).
 - `./gradlew :neoforge-1.21.1:runServer`: development dedicated server in `run/`; put `eula=true` in `run/eula.txt`.
 
@@ -16,6 +17,7 @@ Java 21, Minecraft 1.21.1, NeoForge; exact versions in gradle.properties. Use th
 | --- | --- |
 | `modules/common/` | Code that does not use Minecraft, and every test. Compiles for Java 17 |
 | `modules/neoforge-1.21.1/` | The NeoForge version |
+| `modules/forge-1.20.1/` | The Forge version |
 
 A version's jar is built into `modules/<name>/build/libs/` and holds `common` too.
 

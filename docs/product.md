@@ -6,6 +6,7 @@ Steadings is a data-driven framework for inhabited landmarks, for modpack creato
 
 ## What it does
 
+- Runs on Minecraft 1.21.1 with NeoForge and on 1.20.1 with Forge.
 - Generates the landmarks a creator configures, from their templates and settings, with weighted variants.
 - Lets `spacing` set how rare a landmark is, and keeps two Steadings buildings from overlapping.
 - Places a building on land, on water, on the sea floor or at a fixed height.
