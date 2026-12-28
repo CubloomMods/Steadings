@@ -26,6 +26,13 @@ A file moves to `minecraft` when both versions would hold the same text. It move
 
 Install the commit hook once per clone with `tooling/hooks/install.py --repo PATH`, from a clone of engineering-standards.
 
+## Checking on a server
+
+`python scripts/check/server_check.py <version>`, such as `forge-1.20.1`, starts a throwaway server and checks generation, loot, residents, anchors, announcements, commands and a restart. It needs `run/eula.txt` with `eula=true`, and no other server on its ports.
+
+- `--building <file>` also checks a building saved with a structure block's **Save** button in that version. It must hold a diamond block.
+- It checks nothing that needs a player, such as mining an anchor or hitting a resident.
+
 ## Measuring performance
 
 Only when asked, and with the machine left alone:
