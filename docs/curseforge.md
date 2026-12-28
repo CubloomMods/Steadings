@@ -44,4 +44,13 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 2. Put the file in `config/steadings/templates/` and add a small JSON file in `config/steadings/landmarks/`, with the positions of residents, loot and the anchor.
 3. Restart, and it generates in new chunks.
 
-What differs between the versions is in [Versions](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/versions.md). Full instructions are in the [guide](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/README.md). Clients and servers both need Steadings installed. Save your builds in the Minecraft version you play.
+## Versions
+
+| Minecraft | Loader |
+| --- | --- |
+| 1.21.1 | NeoForge 21.1.268 or newer 21.1 |
+| 1.20.1 | Forge 47.4 or newer |
+
+What differs between the versions is in [Versions](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/versions.md). Full instructions are in the [guide](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/README.md). Clients and servers both need Steadings installed.
+
+Save your builds in the Minecraft version you play.

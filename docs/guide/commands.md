@@ -65,7 +65,9 @@ Its first line counts the landmarks that can load, the files skipped and all the
 A dedicated server started with `-Dsteadings.validate=true` validates the files and exits before loading any world. The exit status is `1` when a landmark is skipped or switched off or a folder cannot be read, and `0` otherwise.
 
 - Add the flag to the server's `user_jvm_args.txt` for one start, then remove it.
-- In this repository, `./gradlew validateLandmarks` does it for `run/config/steadings` with the mods in `run/mods`. `-PlandmarkConfig=<folder>` checks another folder, which must hold a `landmarks/` folder.
+- In this repository, `./gradlew validateLandmarks` does it for `run/config/steadings` on both versions.
+- One version alone is `./gradlew :forge-1.20.1:validateLandmarks`. It uses the mods in `run-forge/mods`, NeoForge those in `run/mods`.
+- `-PlandmarkConfig=<folder>` checks another folder, which must hold a `landmarks/` folder.
 - It takes as long as the server takes to load its mods.
 
 `validate` also names biomes and entities that the world does not have. Loot tables from other mods are only checked when the world opens, so read the log for those.

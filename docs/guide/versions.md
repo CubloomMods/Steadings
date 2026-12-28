@@ -10,6 +10,9 @@ Landmark files, settings, commands and config folders are the same. What Minecra
 | Item data | 1.21.1 writes items differently, so `nbt` and loot tables that describe items differ |
 | Ids | A block, entity, biome or loot table added after 1.20.1 does not exist there |
 
-One behaviour differs:
+These behaviours differ:
 
-- An anchor's `drops` replaces what a player or an explosion gets. On 1.20.1, a block broken by a command or a tool that names no breaker may drop its own items.
+| What | 1.20.1 | 1.21.1 |
+| --- | --- | --- |
+| A decorated pot as a loot container | It holds no items in this version, so it gets none | Gets one stack |
+| An anchor's `drops` when water washes the block away | The block's own items drop | The `drops` table is used |

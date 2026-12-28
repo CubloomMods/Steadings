@@ -43,8 +43,11 @@ The landmark file says **where the containers are** and **which loot table** the
 Before opening it, `/data get block <x> <y> <z>` shows `LootTable`; afterwards it shows the items. `/loot give @s loot steadings:camp/supplies` tries a table without a landmark.
 
 ### How containers behave
-- Chests, trapped chests, barrels, shulker boxes, dispensers, droppers and decorated pots can be given loot. A pot holds one stack.
-- **Hoppers and crafters cannot**: a hopper would fill itself with nobody there and move the loot on, and a crafter broken before use would lose it. Containers from other mods work if they are ordinary Minecraft loot containers; only the iron chest of Iron Chests has been tested.
+- Chests, trapped chests, barrels, shulker boxes, dispensers and droppers can be given loot.
+- On 1.21.1 a decorated pot can too, and holds one stack. See [Versions](versions.md).
+- **Hoppers cannot**: one would fill itself with nobody there and move the loot on.
+- **Crafters, from 1.21.1, cannot**: one broken before use would lose its loot.
+- Containers from other mods work if they are ordinary Minecraft loot containers; only the iron chest of Iron Chests has been tested.
 - Every position rolls on its own. Two chests listed under `supplies` each get the table.
 - A **double chest** is two chests: list one half for one roll, both halves for two. An unlisted half keeps what you put in it.
 - Anything you left in a listed container is replaced by the loot. Other containers are left as built.

@@ -4,12 +4,15 @@ How to build, run and release Steadings.
 
 Minecraft 1.21.1 with NeoForge (Java 21) and 1.20.1 with Forge (Java 17); install both JDKs. Exact versions are in `gradle.properties`. Use the Gradle wrapper.
 
-- `./gradlew build`: check formatting, compile with Error Prone, test and build.
-- `./gradlew spotlessApply`: format the Java code.
-- `./gradlew :neoforge-1.21.1:runClient`: development client.
-- `./gradlew :forge-1.20.1:runClient` and `:forge-1.20.1:runServer`: the same for Forge, in `run-forge/`.
-- `./gradlew validateLandmarks`: validate `run/config/steadings`, see [Commands](guide/commands.md#without-joining-a-world).
-- `./gradlew :neoforge-1.21.1:runServer`: development dedicated server in `run/`; put `eula=true` in `run/eula.txt`.
+| Command | What it does |
+| --- | --- |
+| `./gradlew build` | Checks formatting, compiles with Error Prone, tests and builds both jars |
+| `./gradlew spotlessApply` | Formats the Java code |
+| `./gradlew :neoforge-1.21.1:runClient` or `:runServer` | A development game or server in `run/` |
+| `./gradlew :forge-1.20.1:runClient` or `:runServer` | The same for Forge, in `run-forge/` |
+| `./gradlew validateLandmarks` | Validates `run/config/steadings`, see [Commands](guide/commands.md#without-joining-a-world) |
+
+A development server needs `eula=true` in the `eula.txt` of its folder.
 
 ## Layout
 
@@ -52,5 +55,6 @@ Use disposable worlds for runtime verification. Check dedicated-server compatibi
 3. Merge into `main`. Do not publish intermediate PRs as releases.
 4. Run the [server check](#checking-on-a-server) for both versions on the merged commit.
 5. With the owner's approval, tag the merged commit `vX.Y.Z` and push the tag.
+6. Upload both jars to CurseForge, and update its page from [curseforge.md](curseforge.md).
 
 The workflow runs the checks, builds each version in its own job and checks the tag. It publishes only when all of them pass. It publishes both reproducible jars with a `SHA256SUMS` file, using the changelog section as release notes.
