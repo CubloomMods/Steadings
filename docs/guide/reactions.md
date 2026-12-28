@@ -55,6 +55,24 @@ The values shown are what you get without them.
 
 Reinforcements take the nearest free places first. With the usual `height`, raising `reach` past about `8` changes nothing, as the 1024 nearest places are all closer.
 
+### Announcing to the server
+Tell everyone who destroyed a landmark:
+```json
+{
+  "name": "Old Watchtower",
+  "reactions": {
+    "destroyed": [
+      { "then": [ { "do": "say", "to": "all", "text": "{player} destroyed {landmark}!" } ] }
+    ]
+  }
+}
+```
+
+- A line with `{player}` is not sent when nobody can be named, such as when a command removes the anchor, or when that player is offline.
+- A line without `{player}`, such as `"{landmark} has fallen."`, is sent to `"all"` however the landmark was destroyed.
+- Nothing is announced unless a landmark's file says so.
+- `"to": "all"` on `attacked` or `died` can fill a chat. Give such a rule a long `cooldownSeconds` and `"cooldownPer": "landmark"`.
+
 ### Events and rules
 `reactions` has up to three lists of rules, at most 16 in each.
 
@@ -100,7 +118,7 @@ Without `"cooldownSeconds": 0`, hits within 10 seconds of the last would not cou
 
 | Action | Fields | What it does |
 | --- | --- | --- |
-| `say` | `text` (to 256), `speaker` | A chat line to the responsible player; `{player}` is their name and `{landmark}` the landmark's `name`. With `speaker`, a slot name, it is said by that resident, and only while one is alive and loaded |
+| `say` | `text` (to 256), `speaker`, `to` | A chat line; `{player}` is the responsible player's name and `{landmark}` the landmark's `name`. `to` is `"player"` (the default) or `"all"`, the whole server. With `speaker`, a slot name, it is said by that resident, and only while one is alive and loaded |
 | `favor` | `amount` (-200 to 200) | Changes the player's standing |
 | `attack` | `who`, `seconds` (60) or `permanent`, `ignoreHome` | Residents go after the player |
 | `flee` | `who`, `seconds` (60) or `permanent` | Residents keep away from the player |

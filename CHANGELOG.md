@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- A `say` reaction can tell the whole server, such as who destroyed a landmark.
 - A landmark can have a `name`, which `{landmark}` puts in messages and commands.
 - Minecraft 1.20.1 with Forge 47.4 is supported.
 - `/steadings locate` saves its result in command storage `steadings:locate`, for datapacks and other mods.

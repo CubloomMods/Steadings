@@ -25,6 +25,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.steadings.core.constants.Enums.Audience;
 import com.steadings.core.constants.Enums.LandmarkEventKind;
 import com.steadings.core.constants.Enums.Scope;
 import com.steadings.core.errors.exceptions.FailureException;
@@ -321,12 +322,14 @@ public final class ReactionParser {
         String name = text(where, action, "do", 32);
         switch (name) {
             case "say" -> {
-                known(where, action, Set.of("do", "speaker", "text"));
+                known(where, action, Set.of("do", "speaker", "text", "to"));
                 Optional<String> speaker =
                         action.has("speaker")
                                 ? Optional.of(slot(where, "speaker", action.get("speaker")))
                                 : Optional.empty();
-                return new SayActionEntity(speaker, text(where, action, "text", MAX_TEXT));
+                Audience to =
+                        action.has("to") ? audience(where, action.get("to")) : Audience.PLAYER;
+                return new SayActionEntity(speaker, text(where, action, "text", MAX_TEXT), to);
             }
             case "favor" -> {
                 known(where, action, Set.of("do", "amount"));
@@ -459,6 +462,17 @@ public final class ReactionParser {
                     where + "\"" + field + "\" must name a slot under \"residents\", not " + value);
         }
         return value.getAsString();
+    }
+
+    /** Reads who hears a chat line. */
+    private static Audience audience(String where, JsonElement value) {
+        if (isString(value)) {
+            for (Audience audience : Audience.values()) {
+                if (audience.name().toLowerCase(Locale.ROOT).equals(value.getAsString()))
+                    return audience;
+            }
+        }
+        throw FailureException.invalid(where + "\"to\" must be \"player\" or \"all\"");
     }
 
     /** Reads whether something counts for each player or for the landmark. */

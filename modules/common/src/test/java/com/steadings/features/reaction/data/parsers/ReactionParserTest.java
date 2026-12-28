@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import com.steadings.core.constants.Enums.Audience;
 import com.steadings.core.constants.Enums.Scope;
 import com.steadings.features.reaction.domain.entities.AttackActionEntity;
 import com.steadings.features.reaction.domain.entities.CommandActionEntity;
@@ -149,7 +150,7 @@ class ReactionParserTest {
                     rule.condition());
             assertEquals(
                     List.of(
-                            new SayActionEntity(Optional.of("captive"), "Thanks"),
+                            new SayActionEntity(Optional.of("captive"), "Thanks", Audience.PLAYER),
                             new CommandActionEntity("say hi"),
                             new LeaveActionEntity(new TargetsEntity(Set.of(), false, true)),
                             new AttackActionEntity(
@@ -188,6 +189,32 @@ class ReactionParserTest {
             rule("died", FAVOR);
 
             assertEquals(List.of(), warnings);
+        }
+
+        @Test
+        void parseReadsWhoHearsALine() {
+            assertEquals(
+                    new SayActionEntity(Optional.empty(), "x", Audience.ALL),
+                    rule("destroyed", "'then': [{'do': 'say', 'text': 'x', 'to': 'all'}]")
+                            .then()
+                            .get(0));
+            assertEquals(
+                    new SayActionEntity(Optional.empty(), "x", Audience.PLAYER),
+                    rule("destroyed", "'then': [{'do': 'say', 'text': 'x', 'to': 'player'}]")
+                            .then()
+                            .get(0));
+        }
+
+        @Test
+        void parseRefusesAnUnknownHearer() {
+            for (String to : List.of("'everyone'", "'ALL'", "true", "null")) {
+                assertTrue(
+                        refused(
+                                        "destroyed",
+                                        "'then': [{'do': 'say', 'text': 'x', 'to': " + to + "}]")
+                                .contains("\"to\""),
+                        to);
+            }
         }
 
         @Test
@@ -264,6 +291,14 @@ class ReactionParserTest {
             assertEquals(named, ReactionParser.stored(named.source()));
             assertEquals(Optional.of("Old Tower"), ReactionParser.stored(named.source()).name());
             assertEquals(Optional.empty(), ReactionParser.stored("{}").name());
+        }
+
+        @Test
+        void storedKeepsWhoHearsALine() {
+            ReactionsEntity read =
+                    parse("{'destroyed': [{'then': [{'do': 'say', 'text': 'x', 'to': 'all'}]}]}");
+
+            assertEquals(read, ReactionParser.stored(read.source()));
         }
 
         @Test

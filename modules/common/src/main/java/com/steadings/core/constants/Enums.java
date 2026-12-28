@@ -135,6 +135,15 @@ public final class Enums {
         }
     }
 
+    /** Who hears a reaction's chat line. */
+    public enum Audience {
+        /** The player responsible for what happened. */
+        PLAYER,
+
+        /** Everyone on the server. */
+        ALL
+    }
+
     /** Whether a limit counts for each player on their own or for the landmark as a whole. */
     public enum Scope {
         /** Counted for each player separately. */

@@ -7,6 +7,7 @@ import static com.steadings.core.constants.Constants.Resident.FOREVER;
 
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.steadings.core.constants.Enums.Audience;
 import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.landmark.domain.entities.LandmarkEventEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
@@ -139,16 +140,14 @@ public final class GameReactionGateway implements ReactionGateway {
     }
 
     /**
-     * Said to the responsible player, if they are online and the one named as saying it is around.
+     * Said to the responsible player or to everyone, if the line can be said and the one named as
+     * saying it is around.
      */
     private Optional<StepEntity> say(SayActionEntity say) {
-        if (player.isEmpty()) return Optional.empty();
-        ServerPlayer to = player.get();
-        String text =
-                CommandFormatter.fill(
-                        say.text(),
-                        Map.of("player", to.getGameProfile().getName(), "landmark", title()));
-        Component message = Component.literal(text);
+        Optional<String> line =
+                say.line(player.map(online -> online.getGameProfile().getName()), title());
+        if (line.isEmpty()) return Optional.empty();
+        Component message = Component.literal(line.get());
         if (say.speaker().isPresent()) {
             Optional<Entity> speaker = living(say.speaker().get());
             if (speaker.isEmpty()) return Optional.empty();
@@ -159,8 +158,12 @@ public final class GameReactionGateway implements ReactionGateway {
                             .append(message);
         }
         Component said = message;
-        return Optional.of(
-                new StepEntity(StepEntity.NOTHING, () -> to.sendSystemMessage(said), false));
+        Runnable tell =
+                say.to() == Audience.ALL
+                        ? () -> server.getPlayerList().broadcastSystemMessage(said, false)
+                        // A line for the player alone exists only when the player is online.
+                        : () -> player.orElseThrow().sendSystemMessage(said);
+        return Optional.of(new StepEntity(StepEntity.NOTHING, tell, false));
     }
 
     /** What a message calls the landmark. */

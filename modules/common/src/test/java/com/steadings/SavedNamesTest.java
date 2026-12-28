@@ -165,6 +165,9 @@ class SavedNamesTest {
         @Test
         void writtenEnumValuesKeepTheirNames() {
             assertEquals(
+                    set("ALL PLAYER"),
+                    values(com.steadings.core.constants.Enums.Audience.values()));
+            assertEquals(
                     set("DEFENSIVE NATIVE PASSIVE"),
                     values(com.steadings.core.constants.Enums.CombatMode.values()));
             assertEquals(
