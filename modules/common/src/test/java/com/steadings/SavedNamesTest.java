@@ -22,16 +22,13 @@ import org.junit.jupiter.api.Test;
  * holds wherever a class moves and needs no game classes.
  */
 class SavedNamesTest {
-    /** The production sources that make the NeoForge jar. */
-    private static final List<Path> SOURCES =
-            List.of(
-                    Path.of("modules/common/src/main/java"),
-                    Path.of("modules/neoforge-1.21.1/src/main/java"));
+    /** The version modules, each a jar with `common` in it. */
+    private static final List<String> VERSIONS = List.of("neoforge-1.21.1", "forge-1.20.1");
 
-    /** The text of every production source that holds a marker. */
-    private static List<String> sources(String marker) {
-        return SOURCES.stream()
-                .flatMap(root -> walk(root).stream())
+    /** The text of every source of one version's jar that holds a marker. */
+    private static List<String> sources(String version, String marker) {
+        return Stream.of("common", version)
+                .flatMap(module -> walk(Path.of("modules", module, "src/main/java")).stream())
                 .filter(file -> file.toString().endsWith(".java"))
                 .map(SavedNamesTest::read)
                 .filter(text -> text.contains(marker))
@@ -56,15 +53,24 @@ class SavedNamesTest {
         }
     }
 
-    /** The first group of every match in the sources that hold a marker. */
-    private static Set<String> names(String marker, String expression) {
+    /** The first group of every match in one version's sources that hold a marker. */
+    private static Set<String> names(String version, String marker, String expression) {
         Set<String> found = new TreeSet<>();
         Pattern pattern = Pattern.compile(expression);
-        for (String text : sources(marker)) {
+        for (String text : sources(version, marker)) {
             Matcher matcher = pattern.matcher(text);
             while (matcher.find()) found.add(matcher.group(1));
         }
         return found;
+    }
+
+    /** The names both versions use, which a change to one of them must not tear apart. */
+    private static Set<String> names(String marker, String expression) {
+        Set<String> first = names(VERSIONS.get(0), marker, expression);
+        for (String version : VERSIONS) {
+            assertEquals(first, names(version, marker, expression), version);
+        }
+        return first;
     }
 
     /** The names of enum values. */
@@ -130,7 +136,7 @@ class SavedNamesTest {
         void payloadKeepsItsId() {
             assertEquals(
                     set("real_anchors"),
-                    names("CustomPacketPayload", "fromNamespaceAndPath\\(\\s*\\w+,\\s*\"(\\w+)\""));
+                    names("RealSpotsPayload(", "fromNamespaceAndPath\\(\\s*\\w+,\\s*\"(\\w+)\""));
         }
 
         @Test
