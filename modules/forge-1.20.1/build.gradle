@@ -12,7 +12,12 @@ sourceSets.main {
 }
 
 legacyForge {
-    version = "1.20.1-${forge_version}"
+    enable {
+        forgeVersion = "1.20.1-${forge_version}"
+        // In CI the plugin would patch the game without rebuilding it, which leaves its parameter names
+        // out. Error Prone crashes on that, and the jar would be built differently from a developer's.
+        disableRecompilation = false
+    }
     runs {
         // Its own game folder: a 1.20.1 game cannot share worlds or templates with 1.21.1.
         client {
