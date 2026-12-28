@@ -4,7 +4,7 @@
 
 Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge) and 1.20.1 (Forge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world, puts your residents in it (any entity from any mod) and fills its chests from your loot tables. No Java, no datapack and no rebuilding.
 
-The mod depends only on its loader. Take the jar for your version: `steadings-neoforge-1.21.1` needs NeoForge 21.1, `steadings-forge-1.20.1` needs Forge 47.4 or newer.
+The mod depends only on its loader. Take the jar for your version: `steadings-neoforge-1.21.1` needs NeoForge 21.1.268 or newer 21.1, `steadings-forge-1.20.1` needs Forge 47.4 or newer.
 
 Steadings generates **nothing** until you configure a landmark.
 

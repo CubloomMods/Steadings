@@ -20,6 +20,7 @@
 - Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
 
 ### Changed
+- Requires NeoForge 21.1.268 or newer 21.1 on Minecraft 1.21.1.
 - Jar names say the loader and Minecraft version, such as `steadings-forge-1.20.1`.
 - `spacing` is now the least distance between copies, `16` chunks by default, and the only rarity setting.
 - Different landmarks are only kept from overlapping.
