@@ -15,7 +15,7 @@ How the parts of Steadings fit together.
 
 ## Layout
 
-The code is in `modules/`. `common` holds what does not use Minecraft, and `neoforge-1.21.1` and `forge-1.20.1` hold what does. Each version's jar is built from `common` and its own sources, so the packages below are spread over two of them.
+The code is in `modules/`. `common` holds what does not use Minecraft, `minecraft` what uses it the same way on both versions, and `neoforge-1.21.1` and `forge-1.20.1` what differs. Each version's jar is built from `common`, `minecraft` and its own sources, so the packages below are spread over three folders.
 
 A value that differs between versions is passed in, such as the datapack's folder names. Behaviour that differs is written in each version.
 

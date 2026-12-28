@@ -6,6 +6,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets.main {
     java.srcDir rootProject.file('modules/common/src/main/java')
+    // Minecraft code that is the same on both versions: each compiles it for its own.
+    java.srcDir rootProject.file('modules/minecraft/src/main/java')
     resources.srcDir rootProject.file('modules/common/src/main/resources')
 }
 

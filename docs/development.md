@@ -16,10 +16,13 @@ Minecraft 1.21.1 with NeoForge (Java 21) and 1.20.1 with Forge (Java 17); instal
 | Folder | Holds |
 | --- | --- |
 | `modules/common/` | Code that does not use Minecraft, and every test. Compiles for Java 17 |
+| `modules/minecraft/` | Minecraft code that is the same on both versions. Not a project: each version compiles it |
 | `modules/neoforge-1.21.1/` | The NeoForge version |
 | `modules/forge-1.20.1/` | The Forge version |
 
-A version's jar is built into `modules/<name>/build/libs/` and holds `common` too.
+A version's jar is built into `modules/<name>/build/libs/` and holds `common` and `minecraft` too.
+
+A file moves to `minecraft` when both versions would hold the same text. It moves out, into both, when one version needs it to differ.
 
 Install the commit hook once per clone with `tooling/hooks/install.py --repo PATH`, from a clone of engineering-standards.
 

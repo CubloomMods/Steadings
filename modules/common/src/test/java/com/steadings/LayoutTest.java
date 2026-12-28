@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class LayoutTest {
     /** The production sources of the mod, one root for each module. */
     private static final List<Path> ROOTS =
-            Stream.of("common", "neoforge-1.21.1", "forge-1.20.1")
+            Stream.of("common", "minecraft", "neoforge-1.21.1", "forge-1.20.1")
                     .map(module -> Path.of("modules", module, "src/main/java/com/steadings"))
                     .toList();
 

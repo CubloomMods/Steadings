@@ -30,6 +30,9 @@ class MixinConfigTest {
     /** Forge's sources and resources. */
     private static final Path FORGE = Path.of("modules/forge-1.20.1/src/main");
 
+    /** The sources both versions compile. */
+    private static final Path SHARED = Path.of("modules/minecraft/src/main/java");
+
     /** The resources the game reads the configs from. */
     private static final Path RESOURCES = Path.of("modules/neoforge-1.21.1/src/main/resources");
 
@@ -66,6 +69,30 @@ class MixinConfigTest {
         return sources.resolve(config.get("package").getAsString().replace('.', '/'));
     }
 
+    /** The file of a class, in the version's own sources or in the shared ones. */
+    private static Path source(Path sources, JsonObject config, String name) {
+        String file = name.replace('.', '/') + ".java";
+        Path own = folder(sources, config).resolve(file);
+        return Files.exists(own) ? own : folder(SHARED, config).resolve(file);
+    }
+
+    /** The mixins of one version: its own and the shared ones. */
+    private static List<Path> mixins(Path sources) {
+        return Stream.concat(files(sources).stream(), files(SHARED).stream())
+                .filter(file -> read(file).contains("@Mixin("))
+                .sorted()
+                .toList();
+    }
+
+    /** What the reserved package of a config holds, for one version. */
+    private static List<Path> reserved(Path sources, JsonObject config) {
+        return Stream.of(folder(sources, config), folder(SHARED, config))
+                .filter(Files::isDirectory)
+                .flatMap(found -> files(found).stream())
+                .sorted()
+                .toList();
+    }
+
     /** The configs Forge's build puts in the jar. */
     private static List<String> forgeConfigs() {
         String build = read(FORGE.resolve("../../build.gradle").normalize());
@@ -93,9 +120,7 @@ class MixinConfigTest {
         return Stream.of("mixins", "client", "server")
                 .filter(config::has)
                 .flatMap(side -> config.getAsJsonArray(side).asList().stream())
-                .map(name ->
-                        folder(sources, config)
-                                .resolve(name.getAsString().replace('.', '/') + ".java"));
+                .map(name -> source(sources, config, name.getAsString()));
     }
 
     /** The source files under a folder. */
@@ -112,8 +137,7 @@ class MixinConfigTest {
     class MixinConfig {
         @Test
         void configsListEveryMixinOfTheSources() {
-            List<Path> mixins =
-                    files(SOURCES).stream().filter(file -> read(file).contains("@Mixin(")).toList();
+            List<Path> mixins = mixins(SOURCES);
             assertFalse(mixins.isEmpty());
             assertEquals(mixins, configs().stream().flatMap(c -> listed(c)).sorted().toList());
         }
@@ -121,21 +145,19 @@ class MixinConfigTest {
         @Test
         void configPackagesHoldNothingButTheirListedClasses() {
             for (JsonObject config : configs()) {
-                assertEquals(files(folder(config)), listed(config).sorted().toList());
+                assertEquals(reserved(SOURCES, config), listed(config).sorted().toList());
             }
         }
 
         @Test
         void forgeConfigsListEveryMixinOfItsSources() {
-            List<Path> mixins =
-                    files(FORGE.resolve("java")).stream()
-                            .filter(file -> read(file).contains("@Mixin("))
-                            .toList();
+            Path forge = FORGE.resolve("java");
+            List<Path> mixins = mixins(forge);
             assertFalse(mixins.isEmpty());
             assertEquals(
                     mixins,
                     forgeConfigs().stream()
-                            .flatMap(name -> listed(FORGE.resolve("java"), config(name)))
+                            .flatMap(name -> listed(forge, config(name)))
                             .sorted()
                             .toList());
         }

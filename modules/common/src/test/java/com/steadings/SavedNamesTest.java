@@ -27,7 +27,7 @@ class SavedNamesTest {
 
     /** The text of every source of one version's jar that holds a marker. */
     private static List<String> sources(String version, String marker) {
-        return Stream.of("common", version)
+        return Stream.of("common", "minecraft", version)
                 .flatMap(module -> walk(Path.of("modules", module, "src/main/java")).stream())
                 .filter(file -> file.toString().endsWith(".java"))
                 .map(SavedNamesTest::read)

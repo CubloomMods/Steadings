@@ -43,5 +43,6 @@ Rules that only Steadings has. The shared rules are in `ai/standards/`.
 **STEAD-008 — Two game versions (MUST).**
 - The shared NeoForge rules also apply to the Forge module, with Forge's own classes where they name NeoForge's.
 - Code that does not use Minecraft goes in `common/`, which compiles for Java 17.
+- Minecraft code that is the same on both versions goes in `modules/minecraft/`, which each version compiles.
 - A value that differs between versions is a parameter. Behaviour that differs is an interface in `common/`, or a class in each version.
 - A feature change reaches both versions in the same pull request, or its task says why not.
