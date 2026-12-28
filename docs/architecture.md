@@ -15,6 +15,12 @@ How the parts of Steadings fit together.
 
 ## Layout
 
+The code is in `modules/`. `common` holds what does not use Minecraft, `minecraft` what uses it the same way on both versions, and `neoforge-1.21.1` and `forge-1.20.1` what differs. Each version's jar is built from `common`, `minecraft` and its own sources, so the packages below are spread over three folders.
+
+A landmark's name is saved inside its reaction rules, the only thing that says it, so a landmark keeps the name it generated with.
+
+A value that differs between versions is passed in, such as the datapack's folder names. Behaviour that differs is written in each version.
+
 Code is in `com.steadings.features.<name>`, one folder for each feature above. The entry points `Steadings` and `SteadingsClient` and the public `api` package stay at the root. `shared` holds what would work in another mod, and `core` the constants, enums and failure types.
 
 A feature has `domain`, `data`, `game` and `client` folders as it needs them, and its `Slice`, with no parts inside. Inside a layer folder, each folder is named after the type of its classes, such as `calculators` or `handlers`. `domain` has no Minecraft imports, and `LayoutTest` enforces the layout.

@@ -119,6 +119,12 @@ def configure(scenario, folder):
         shutil.copytree(ROOT / "examples" / "outpost", folder, dirs_exist_ok=True)
 
 
+def run_server(source):
+    """The task that starts a NeoForge server: older commits have no modules."""
+    module = "neoforge-1.21.1"
+    return f":{module}:runServer" if (source / "modules" / module).is_dir() else "runServer"
+
+
 class Server:
     """One dedicated server of one side, driven through its console."""
 
@@ -126,13 +132,13 @@ class Server:
         self.game = game
         script = game.with_suffix(".gradle")
         script.write_text(
-            "allprojects { afterEvaluate { p ->\n"
+            "allprojects { afterEvaluate { p -> if (p.extensions.findByName('neoForge') != null) {\n"
             f"  p.neoForge.runs.server.gameDirectory = p.file('{game.as_posix()}')\n"
             "  p.tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }\n"
-            "} }\n")
+            "} } }\n")
         self.lines, self.arrived = [], queue.Queue()
         self.process = subprocess.Popen(
-            [str(source / ("gradlew.bat" if WINDOWS else "gradlew")), "runServer",
+            [str(source / ("gradlew.bat" if WINDOWS else "gradlew")), run_server(source),
              "--init-script", str(script), "--console=plain"],
             cwd=source, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, errors="replace")
@@ -253,9 +259,7 @@ def main():
         print(f"{name}: {value}", flush=True)
     commits = {name: git("rev-parse", commit) for name, commit in sides.items()}
     # The landmark files written here are in the format that has "placeOn".
-    old = [name for name, commit in commits.items()
-           if '"placeOn"' not in git(
-               "show", f"{commit}:src/main/java/com/steadings/core/constants/Constants.java")]
+    old = [name for name, commit in commits.items() if not git("grep", "-l", '"placeOn"', commit)]
     if old:
         sys.exit(f"Too old to compare: {', '.join(old)} cannot read the landmark files this writes")
     work = Path(tempfile.mkdtemp(prefix="steadings-measure-"))

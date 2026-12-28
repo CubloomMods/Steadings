@@ -2,9 +2,9 @@
 
 ![A stone church with a tall spire in a snowy forest at golden hour](https://raw.githubusercontent.com/CubloomMods/Steadings/main/docs/images/church.jpg)
 
-Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world, puts your residents in it (any entity from any mod) and fills its chests from your loot tables. No Java, no datapack and no rebuilding.
+Inhabited **landmarks** for Minecraft 1.21.1 (NeoForge) and 1.20.1 (Forge), made for modpack creators. You bring a structure template and a small JSON file; Steadings makes it generate in the world, puts your residents in it (any entity from any mod) and fills its chests from your loot tables. No Java, no datapack and no rebuilding.
 
-The mod depends only on NeoForge.
+The mod depends only on its loader.
 
 Steadings generates **nothing** until you configure a landmark.
 
@@ -34,6 +34,7 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 - **Residents:** any mob, including modded ones, with respawning, a home area and protection. Some mods' custom AI may not follow every setting.
 - **Loot:** chests filled from your own loot tables.
 - **Reactions:** speak, attack, flee, call reinforcements or run a command when players act.
+- **Announcements:** name a landmark and tell the whole server who destroyed it.
 - **Standing:** each landmark remembers how each player has treated it.
 - **Anchor:** any block, even one already in the building. Remove it and the landmark is destroyed, so its residents stop respawning.
 
@@ -43,4 +44,4 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 2. Put the file in `config/steadings/templates/` and add a small JSON file in `config/steadings/landmarks/`, with the positions of residents, loot and the anchor.
 3. Restart, and it generates in new chunks.
 
-Full instructions are in the [guide](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/README.md). Clients and servers both need Steadings installed.
+What differs between the versions is in [Versions](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/versions.md). Full instructions are in the [guide](https://github.com/CubloomMods/Steadings/blob/main/docs/guide/README.md). Clients and servers both need Steadings installed. Save your builds in the Minecraft version you play.

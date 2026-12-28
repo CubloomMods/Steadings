@@ -1,6 +1,6 @@
 name: build
 
-# Every push and pull request is built and tested. Pushing a version tag (`vX.Y.Z`, for the first release) also publishes a release with the jar and its checksum.
+# Every push and pull request is checked, and each game version is built on its own. Pushing a version tag (`vX.Y.Z`, for the first release) also publishes a release with both jars and their checksums.
 on:
   push:
     branches: [main]
@@ -10,8 +10,10 @@ on:
 permissions:
   contents: read
 
+# setup-java installs the JDKs where Gradle does not look, so each Gradle command names both.
 jobs:
-  build:
+  # What belongs to no one version: the rules, the format of every file and the tests.
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +21,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: |
+            17
+            21
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -37,10 +41,10 @@ jobs:
           python3 "$RUNNER_TEMP/standards/tooling/check_tasks.py" --repo .
           python3 "$RUNNER_TEMP/standards/tooling/hooks/install.py" --repo . --source "$RUNNER_TEMP/standards" --check
 
-      - name: Build and test
+      - name: Check formatting and test
         run: |
           chmod +x ./gradlew
-          ./gradlew build
+          ./gradlew spotlessCheck :common:test -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
 
       - name: Tag matches the mod version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -51,20 +55,9 @@ jobs:
       - name: Release notes from the changelog
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
+          mkdir -p build
           awk -v version="${GITHUB_REF_NAME#v}" '/^## / { found = ($2 == version); next } found' CHANGELOG.md > build/release-notes.md
           grep -q '[^[:space:]]' build/release-notes.md || { echo "CHANGELOG.md has no section for $GITHUB_REF_NAME"; exit 1; }
-
-      - name: Checksum
-        run: |
-          cd build/libs
-          sha256sum steadings-*.jar | tee SHA256SUMS
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: steadings
-          path: |
-            build/libs/steadings-*.jar
-            build/libs/SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/v')
@@ -72,20 +65,59 @@ jobs:
           name: release-notes
           path: build/release-notes.md
 
-  # Only this job can write, and it runs for version tags alone.
+  build:
+    strategy:
+      # One version failing must not hide how the other does.
+      fail-fast: false
+      matrix:
+        version: [neoforge-1.21.1, forge-1.20.1]
+    name: build ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :${{ matrix.version }}:build -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steadings-${{ matrix.version }}
+          path: modules/${{ matrix.version }}/build/libs/steadings-*.jar
+          if-no-files-found: error
+
+  # Only this job can write, and it runs for version tags alone, once everything else has passed.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [checks, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
 
+      - name: Checksum
+        run: |
+          mkdir release
+          cp steadings-*/steadings-*.jar release/
+          cd release
+          test "$(ls steadings-*.jar | wc -l)" -eq 2 || { echo "expected one jar for each version"; exit 1; }
+          sha256sum steadings-*.jar | tee SHA256SUMS
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" steadings/steadings-*.jar steadings/SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" release/steadings-*.jar release/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --title "Steadings ${GITHUB_REF_NAME#v}" \
             --notes-file release-notes/release-notes.md

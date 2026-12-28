@@ -5,3 +5,9 @@ pluginManagement {
     }
 }
 rootProject.name = 'steadings'
+
+// `common` holds what does not use Minecraft; each other module is that and one game version.
+include 'common', 'neoforge-1.21.1', 'forge-1.20.1'
+project(':common').projectDir = file('modules/common')
+project(':neoforge-1.21.1').projectDir = file('modules/neoforge-1.21.1')
+project(':forge-1.20.1').projectDir = file('modules/forge-1.20.1')

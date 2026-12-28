@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "Steadings contributors"
+description = '''Inhabited landmarks for modpack creators: structure templates, world generation and residents, all from config files.'''
+
+[[mixins]]
+config = "steadings.anchor.mixins.json"
+
+[[mixins]]
+config = "steadings.anchor.accessors.mixins.json"
+
+[[mixins]]
+config = "steadings.landmark.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.268,21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"

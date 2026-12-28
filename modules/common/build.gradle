@@ -1,0 +1,23 @@
+// Everything that does not use Minecraft. Each version module compiles these sources into its own jar.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// The oldest Java a supported game version runs on.
+tasks.named('compileJava') { options.release = 17 }
+
+dependencies {
+    // The versions Minecraft ships.
+    compileOnly 'com.google.code.gson:gson:2.10.1'
+    compileOnly 'org.slf4j:slf4j-api:2.0.7'
+
+    testImplementation platform('org.junit:junit-bom:5.10.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.slf4j:slf4j-api:2.0.7'
+}
+
+// The tests read the sources, the documents and the example by their path in the repository.
+tasks.test {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir
+}

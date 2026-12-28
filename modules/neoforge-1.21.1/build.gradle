@@ -1,0 +1,45 @@
+apply plugin: 'net.neoforged.moddev'
+
+base { archivesName = "${mod_id}-neoforge-1.21.1" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main {
+    java.srcDir rootProject.file('modules/common/src/main/java')
+    // Minecraft code that is the same on both versions: each compiles it for its own.
+    java.srcDir rootProject.file('modules/minecraft/src/main/java')
+    resources.srcDir rootProject.file('modules/common/src/main/resources')
+}
+
+neoForge {
+    version = neo_version
+    runs {
+        // Both runs use the repository's run/ folder.
+        client {
+            client()
+            gameDirectory = rootProject.file('run')
+        }
+        server {
+            server()
+            gameDirectory = rootProject.file('run')
+        }
+        // `gradlew validateLandmarks`: a server that validates the landmark files and exits.
+        validate {
+            server()
+            gameDirectory = project.file('build/validate')
+            systemProperty 'steadings.validate', 'true'
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+ext.gameRunDir = rootProject.file('run')
+apply from: rootProject.file('gradle/validate.gradle')
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}

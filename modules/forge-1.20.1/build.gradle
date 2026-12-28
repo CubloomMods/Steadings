@@ -1,0 +1,75 @@
+apply plugin: 'net.neoforged.moddev.legacyforge'
+
+base { archivesName = "${mod_id}-forge-1.20.1" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets.main {
+    java.srcDir rootProject.file('modules/common/src/main/java')
+    // Minecraft code that is the same on both versions: each compiles it for its own.
+    java.srcDir rootProject.file('modules/minecraft/src/main/java')
+    resources.srcDir rootProject.file('modules/common/src/main/resources')
+}
+
+legacyForge {
+    enable {
+        forgeVersion = "1.20.1-${forge_version}"
+        // In CI the plugin would patch the game without rebuilding it, which leaves its parameter names
+        // out. Error Prone crashes on that, and the jar would be built differently from a developer's.
+        disableRecompilation = false
+    }
+    runs {
+        // Its own game folder: a 1.20.1 game cannot share worlds or templates with 1.21.1.
+        client {
+            client()
+            gameDirectory = rootProject.file('run-forge')
+        }
+        server {
+            server()
+            gameDirectory = rootProject.file('run-forge')
+        }
+        validate {
+            server()
+            gameDirectory = project.file('build/validate')
+            systemProperty 'steadings.validate', 'true'
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+ext.gameRunDir = rootProject.file('run-forge')
+apply from: rootProject.file('gradle/validate.gradle')
+
+def mixinConfigs = ['steadings.anchor.mixins.json', 'steadings.anchor.accessors.mixins.json', 'steadings.landmark.mixins.json']
+
+// 1.20.1 runs on the game's obfuscated names: the refmap says what each mixin target is called there.
+mixin {
+    add sourceSets.main, 'steadings.refmap.json'
+    mixinConfigs.each { config it }
+}
+
+tasks.named('jar') { manifest.attributes('MixinConfigs': mixinConfigs.join(',')) }
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    // NeoForge ships MixinExtras; Forge 1.20.1 does not, so the jar carries it.
+    compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.4.1'))
+    implementation(jarJar('io.github.llamalad7:mixinextras-forge:0.4.1'))
+}
+
+// The mixin processor's jar holds an old Guava, which Error Prone cannot run on: its own goes first.
+def errorProneFirst = configurations.create('errorProneFirst') {
+    canBeConsumed = false
+    extendsFrom configurations.errorprone
+}
+tasks.named('compileJava') {
+    options.annotationProcessorPath = files(errorProneFirst, configurations.annotationProcessor)
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') { expand props }
+}

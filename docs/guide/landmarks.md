@@ -9,6 +9,7 @@ Every setting of a landmark file and where landmarks generate.
 | `template` | one of the two | File in `config/steadings/templates/`, or an [installed template](#templates-from-installed-mods) id |
 | `variants` | one of the two | Several templates with weights, see below |
 | `biomes` | required | Biome ids and `#tags`. Missing ones are skipped and named in the log |
+| `name` | the file's name | What messages call the landmark: 1 to 64 characters, without quotes, backslashes or formatting codes. See [Reactions](reactions.md#actions) |
 | `enabled` | `true` | `false` stops it generating |
 | `spacing` | `16` | How rare it is: the least distance between two copies, in chunks (1 to 2730) |
 | `terrain` | `smooth` | `smooth` blends the ground to the building, `none` leaves it alone, `bury` covers it. `none` is the default on `water` |

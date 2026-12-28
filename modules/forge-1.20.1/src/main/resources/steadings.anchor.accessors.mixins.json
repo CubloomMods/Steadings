@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "refmap": "steadings.refmap.json",
+  "package": "com.steadings.features.anchor.game.accessors",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "PathNavigationRegionAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
