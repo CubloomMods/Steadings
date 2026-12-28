@@ -34,6 +34,7 @@ The buildings in these pictures are **not part of Steadings**. Church from [GYRE
 - **Residents:** any mob, including modded ones, with respawning, a home area and protection. Some mods' custom AI may not follow every setting.
 - **Loot:** chests filled from your own loot tables.
 - **Reactions:** speak, attack, flee, call reinforcements or run a command when players act.
+- **Announcements:** name a landmark and tell the whole server who destroyed it.
 - **Standing:** each landmark remembers how each player has treated it.
 - **Anchor:** any block, even one already in the building. Remove it and the landmark is destroyed, so its residents stop respawning.
 

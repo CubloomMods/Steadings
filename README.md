@@ -20,7 +20,7 @@ Steadings generates **nothing** until you configure a landmark.
 
 ![A priest and an iron golem inside the church](docs/images/inside.jpg)
 
-**It answers back.** Hit the captain and the landmark can speak, call help and remember you.
+**It answers back.** Hit the captain and the landmark can speak, call help and remember you. It can also have a name and [tell the whole server](docs/guide/reactions.md#announcing-to-the-server) who destroyed it.
 
 ![The captain shouting about mutiny while a vindicator arrives](docs/images/reaction.jpg)
 

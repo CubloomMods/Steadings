@@ -18,6 +18,7 @@ Steadings is a data-driven framework for inhabited landmarks, for modpack creato
 - Lets the anchor be any block in one piece, or keeps the building's own, with its own behaviour.
 - Lets residents respawn, and optionally sets their home area, combat mode, protection and loot.
 - Reacts to attacked, died and destroyed events as configured, with standing for each player and landmark.
+- Lets a landmark have a name, and announce what happens to it to the whole server.
 - Offers an optional API that other mods can use to find landmarks.
 
 ## Limits
