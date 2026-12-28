@@ -2,7 +2,6 @@
 
 How another mod asks Steadings about landmarks.
 
-## For mod developers
 `com.steadings.api.Landmarks` answers on the server thread, from saved state, without loading chunks:
 
 ```java

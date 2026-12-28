@@ -1,50 +1,47 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-28
 
 ### Added
+- Steadings now also runs on Minecraft 1.20.1, with Forge 47.4 or newer.
+- Landmarks can have a `name`, and `{landmark}` puts it in reaction messages and commands.
 - A `say` reaction can tell the whole server, such as who destroyed a landmark.
-- A landmark can have a `name`, which `{landmark}` puts in messages and commands.
-- Minecraft 1.20.1 with Forge 47.4 is supported.
-- `/steadings locate` saves its result in command storage `steadings:locate`, for datapacks and other mods.
-- `locateRadius` server setting: how far a player's `/steadings locate` searches, 10000 blocks by default.
-- `locateTickMillis` server setting: the most time searches take of each tick, 25 ms by default.
-- `"block": "keep"` makes a block already in the building the anchor.
-- `template` can name a building shipped by an installed mod or datapack, without copying it.
-- `/steadings info` and `check` name the template a landmark uses.
-- `clear` empties blocks above, below and around a building, so no hill hangs over it.
-- Gaps under a building are filled with the ground below them.
-- `/steadings timing` says how long a landmark's spots take to check and why they are refused.
-- `/steadings position` gives a block's position in a landmark, ready for the landmark file.
-- `rotation` and `step` settings for a landmark's building.
-- Resident settings `facing`, `homeSpeed`, `chaseRange` and `flee`.
-- Reaction limits for where reinforcements appear, how many live and the standing range.
-- Anchor settings for how long a side burns or withers, and how far and often particles and sounds show.
+- `template` can use a building from an installed mod or datapack, without copying the file.
+- `"block": "keep"` turns a block already in your building into the anchor.
+- `clear` empties space above, below and around a building, such as inside a hill.
+- Gaps under a building are now filled with the ground around it.
+- `rotation` and `step` choose which way a building faces and when it generates.
+- `/steadings position` shows a block's position, ready to paste into the landmark file.
+- `/steadings timing` shows how long spots take to check and why they are refused.
+- `/steadings info` and `check` show which template a landmark uses.
+- Datapacks and mods can read `/steadings locate` results from command storage `steadings:locate`.
+- Server settings `locateRadius` and `locateTickMillis` limit how far and hard player searches work.
+- Residents have new settings: `facing`, `homeSpeed`, `chaseRange` and `flee`.
+- Reactions can limit reinforcements and set the range of a landmark's standing.
+- Anchors can set how long sides burn or wither, and how often particles and sounds appear.
 
 ### Changed
-- Requires NeoForge 21.1.268 or newer 21.1 on Minecraft 1.21.1.
-- Jar names say the loader and Minecraft version, such as `steadings-forge-1.20.1`.
-- `spacing` is now the least distance between copies, `16` chunks by default, and the only rarity setting.
-- Different landmarks are only kept from overlapping.
+- Worlds and landmark files from 0.3.0 do not work: rewrite your files and start new worlds.
+- Residents, loot and the anchor are placed by position in the landmark file.
+- Structure block markers, renamed chests and anchor blocks saved in a building no longer count.
+- `spacing` is now the only rarity setting: the least chunks between two copies, `16` by default.
+- Different landmarks may stand side by side; they are only kept from overlapping.
 - `placeOn` and `terrain` replace `heightmap`, `allowWater`, `terrainAdaptation` and `maxHeightDifference`.
-- A building stands at the middle height of its middle and corners, and refuses drops over 24 blocks.
-- Ponds, rivers and one ocean corner no longer refuse a building on the ground.
-- A player's `/steadings locate` searches over several ticks and returns `1`, not the distance.
-- Searching for landmarks limited to few biomes is faster.
-- Residents are placed with `at` positions in the landmark file, not with structure block markers.
-- `loot` entries give a `table` and container positions; renamed chests no longer count.
-- The anchor goes at `anchor.at` in the landmark file; a placed anchor block no longer counts.
-- Worlds and landmark files made with 0.3.0 are not supported: rewrite your files and use new worlds.
-- A resident's death forces a save only when its landmark has reactions, and only Steadings' data.
+- Buildings cope better with land: small water is allowed, and drops up to 24 blocks.
+- `/steadings locate` run by a player searches in the background and answers when done.
+- Searches are faster for landmarks that allow only a few biomes.
+- A resident's death saves the world at once only if its landmark has reactions.
+- NeoForge must be 21.1.268 or a newer 21.1 build, on Minecraft 1.21.1.
+- Jar names now include the loader and Minecraft version.
 
 ### Fixed
-- A `drops` table that lists `steadings:anchor` now drops the anchor item.
-- A lake next to a landmark is refused across a chunk edge too.
-- One unreadable saved landmark no longer loses the state of the others.
-- A landmark or loot table that fails to load no longer crashes the server.
+- A broken landmark or loot table file no longer crashes the server.
+- One unreadable saved landmark no longer loses the others.
+- Lakes are now kept off landmarks across chunk borders too.
+- A `drops` table listing `steadings:anchor` now drops the anchor item.
 
 ### Removed
-- `separation`, `frequency`, `minDistance`, `exclusionZone` and `salt` settings.
+- Settings `separation`, `frequency`, `minDistance`, `exclusionZone` and `salt`.
 
 ## 0.3.0 - 2026-12-25
 

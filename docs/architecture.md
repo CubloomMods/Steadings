@@ -37,17 +37,21 @@ A variant may name an installed template instead of a file. The loader cannot re
 
 `loot` fills containers. LootContainerProcessor, in the piece's processor list, sets `LootTable` on the container at each of the building's loot positions as the template is placed. Seeding, chunk-by-chunk placement, filling and saving are Minecraft's, so Steadings keeps no loot state.
 
-The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`.
+The mapping is saved with the generated structure's processors. The creator's tables go into the in-memory pack as `loot_table/<path>.json`, or `loot_tables/` on 1.20.1.
 
-`tools` owns the creator commands `validate`, `list`, `info`, `check`, `position` and `timing`. `position` turns a block of a generated building back into the position a landmark file writes. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks. `timing` asks it of 64 offered spots, each with no height remembered.
+`tools` owns the creator commands `validate`, `list`, `info`, `check`, `position` and `timing`. `position` turns a block of a generated building back into the position a landmark file writes. They only read: `validate` runs the loader again, and `check` asks LandmarkStructure the same question generation asks.
+
+`timing` asks it of 64 offered spots, each with no height remembered.
 
 `tools` also owns `/steadings locate`. It asks what `/locate` asks, in the same order (LocateSearchState over each `random_spread` placement, at most 100 rings), and passes over start chunks the landmark state has as destroyed, before looking anything up for them. A start not yet on disk is worked out by loading that chunk to structure starts only, as `/locate` does.
 
-A player's search runs on the server thread through NeoForge's WorldWorkerManager, one cell for each player in turn (LocateSearchHandler, LocateQueueState), out to the server config's radius, for at most its milliseconds in each tick (LocateBudgetState). A cell that needs a chunk cannot be split, so one step can overrun a tick.
+A player's search runs on the server thread through the loader's WorldWorkerManager, one cell for each player in turn (LocateSearchHandler, LocateQueueState), out to the server config's radius, for at most its milliseconds in each tick (LocateBudgetState). A cell that needs a chunk cannot be split, so one step can overrun a tick.
 
 No mixin and no change to structure records. The one thing it writes is its result, to the command storage `steadings:locate`, which Minecraft saves with the world.
 
-`landmark` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks biome, ocean corners, the drop between the middle and the corners, build height and water under the middle (FootprintEntity), then overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`. Once a chunk's part is placed, ClearingService empties what the file's `clear` asks and lowers the ground around into a slope (SlopeCalculator), and FoundationService fills the gaps left under the building (FoundationCalculator). Unlike the choice of place, both read the blocks already in the world.
+`landmark` decides what happens in a chunk the structure set offers. LandmarkStructure draws a variant and, unless the file fixes one, a rotation (PlacementCalculator), checks biome, ocean corners, the drop between the middle and the corners, build height and water under the middle (FootprintEntity), then overlapping buildings (SpacingCalculator, CandidateEntity), and emits one rigid PoolElementStructurePiece, so Minecraft places it, adapts terrain to it, saves it and finds it with `/locate`. Once a chunk's part is placed, ClearingService empties what the file's `clear` asks and lowers the ground around into a slope (SlopeCalculator), and FoundationService fills the gaps left under the building (FoundationCalculator).
+
+Unlike the choice of place, both read the blocks already in the world.
 
 `landmark` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the structure starts of every chunk within 8 of the one being generated, which Minecraft has ready by then, so chunk order does not matter.
 
@@ -61,13 +65,13 @@ No mixin and no change to structure records. The one thing it writes is its resu
 - With `keep`, the processor leaves the template's block. Registration names it from the template, so from then on it is an ordinary named block.
 - ResidentElement runs the processor first, so that no other processor drops the spot before it.
 
-A plain anchor, with no settings, reports its own removal from `onRemove`, which covers every block change of a loaded chunk, including ones no NeoForge event announces. An anchor with settings is recorded as a RealAnchorEntity on its landmark, whatever block it is. An ordinary block reports nothing when removed, so RealAnchorHandler looks at each such anchor every tick its chunk is loaded, one block for each landmark, and only for loaded chunks.
+A plain anchor, with no settings, reports its own removal from `onRemove`, which covers every block change of a loaded chunk, including ones no loader event announces. An anchor with settings is recorded as a RealAnchorEntity on its landmark, whatever block it is. An ordinary block reports nothing when removed, so RealAnchorHandler looks at each such anchor every tick its chunk is loaded, one block for each landmark, and only for loaded chunks.
 
 BlockChangeCalculator says what it may turn into. Events name who broke, blew up or undermined it, stop pistons, follow it while it is a falling entity (found wherever it is, and given up only after 20 ticks missing from a loaded place), and add its drops and contact damage. Which faces a thing touches is game-free (TouchCalculator); walls are turned with the building once, as the landmark is registered.
 
 A block is told its landmark's other settings by mixins (owner-approved, `steadings.*.mixins.json`), since nothing else answers for one block's shape, light, fire, mining, blast resistance or sounds. `anchor` also owns where such anchors are: RealSpotState, filled by RealAnchorHandler on the server from the anchors in loaded chunks and sent chunk by chunk to the players who have the chunk, whose clients move their own player and light their own world; a changed spot is relit, and the light engine asks from its own thread. The mixins ask through RealAnchorService and return at once while there is no such anchor anywhere, using ModifyReturnValue or WrapOperation so that other mods' changes still apply.
 
-They change collision shape, suffocation, view blocking, mining speed and `entityInside` by position; NeoForge's by-position answers on IBlockStateExtension (fire, harvest, blast resistance and sounds); the light engine's one question about emission; climbing on LivingEntity; and the path type of mob navigation. QuicksandHandler holds powder snow's rules. Particles and ambient sounds need no mixin: `anchor/client`, the only client code, shows them (RealAmbienceHandler).
+They change collision shape, suffocation, view blocking, mining speed and `entityInside` by position; the loader's by-position answers (fire, harvest, blast resistance and sounds); the light engine's one question about emission; climbing on LivingEntity; and the path type of mob navigation. QuicksandHandler holds powder snow's rules. Particles and ambient sounds need no mixin: `anchor/client`, the only client code, shows them (RealAmbienceHandler).
 
 Resident slots are part of a landmark's record; `resident` owns their rules (ResidentSlotEntity) and ResidentLifecycleHandler. A slot is one position of the landmark file, counted from the template's corner and turned with the building. Residents spawn on the server thread, never during generation, so the first spawn and every respawn share one path.
 
@@ -85,7 +89,7 @@ There is no public event API.
 
 | Event | Source | Once per |
 | --- | --- | --- |
-| `attacked` | `LivingDamageEvent.Post`: a living occupant lost health or absorption to a real player, not by thorns | damaging hit |
+| `attacked` | The damage event: a living occupant lost health or absorption to a real player, not by thorns | damaging hit |
 | `died` | the death listener that also frees the slot | entity that held the slot |
 | `destroyed` | `AnchorBlock.onRemove`, or the anchor check at chunk load | landmark |
 
@@ -119,9 +123,18 @@ Reinforcements carry their landmark in persistent data; a place is saved before 
 - Own (`steadings:`) tables with no readable file skip the landmark at load. Whether Minecraft accepts a table is known only after the world generation files are built, so LootStartupService, before any chunk generates, sets an unsaved flag on that world's LandmarkStructure to keep it from generating or competing for space.
 - Hoppers and crafters are refused as loot containers: a hopper unpacks its table when it ticks, a crafter never does when read.
 - Resident settings are fields of the pool element, so they load with the world generation that uses them and are saved with generated structure starts.
-- The pack declares a known-pack identity, as mod datapacks do, so it does not mark the world's settings experimental. Loose datapacks still do.
-- Clients do not have the pack. Known-pack syncing is per pack on NeoForge and this pack holds no synced registry entries, so joining is unaffected.
+- On 1.21.1 the pack declares a known-pack identity, as mod datapacks do, so it does not mark the world's settings experimental. Loose datapacks still do.
+- Clients do not have the pack. It holds no synced registry entries, so joining is unaffected.
 - Biome entries are optional tag entries, because an unknown biome in a structure would stop the world from loading.
+
+## Where the versions differ
+
+| What | 1.20.1 | 1.21.1 |
+| --- | --- | --- |
+| Fire, harvest, blast resistance and sounds | Overrides on `BlockState` | Injected into NeoForge's `IBlockStateExtension` |
+| An anchor's `drops` | A mixin on `Block.getDrops` | NeoForge's `BlockDropsEvent` |
+| Real anchors sent to clients | A `SimpleChannel` | A `CustomPacketPayload` |
+| MixinExtras | Bundled in the jar | Comes with NeoForge |
 
 ## Design rules
 
