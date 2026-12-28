@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-28
 
 ### Added
 - A `say` reaction can tell the whole server, such as who destroyed a landmark.
