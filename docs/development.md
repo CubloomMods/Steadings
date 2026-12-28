@@ -53,4 +53,4 @@ Use disposable worlds for runtime verification. Check dedicated-server compatibi
 4. Run the [server check](#checking-on-a-server) for both versions on the merged commit.
 5. With the owner's approval, tag the merged commit `vX.Y.Z` and push the tag.
 
-The workflow builds, tests and checks the tag. It publishes both reproducible jars with a `SHA256SUMS` file, using the changelog section as release notes.
+The workflow runs the checks, builds each version in its own job and checks the tag. It publishes only when all of them pass. It publishes both reproducible jars with a `SHA256SUMS` file, using the changelog section as release notes.
