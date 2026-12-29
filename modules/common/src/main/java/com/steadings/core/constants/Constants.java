@@ -466,6 +466,21 @@ public final class Constants {
         private Mod() {}
     }
 
+    /** Named values of block positions. */
+    public static final class Point {
+        /** What each coordinate is multiplied by before the next joins a position's hash. */
+        public static final long HASH_STEP = 0x9E3779B97F4A7C15L;
+
+        /** The first multiplier that spreads a position's hash, from the SplitMix64 generator. */
+        public static final long HASH_FIRST_MIX = 0xBF58476D1CE4E5B9L;
+
+        /** The second multiplier that spreads a position's hash, from the SplitMix64 generator. */
+        public static final long HASH_SECOND_MIX = 0x94D049BB133111EBL;
+
+        /** No instances: only static members. */
+        private Point() {}
+    }
+
     /** Named values of the quicksand code. */
     public static final class Quicksand {
         /** Falls longer than this many blocks are cushioned by quicksand. */

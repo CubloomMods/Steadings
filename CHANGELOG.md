@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Worlds and servers with very large building templates now load much faster.
+
 ## 0.4.0 - 2026-12-28
 
 ### Added
