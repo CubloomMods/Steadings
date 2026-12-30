@@ -7,6 +7,7 @@ import com.steadings.core.constants.Enums.GrudgeStance;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
 import com.steadings.features.anchor.data.parsers.AnchorSettingsParser;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
+import com.steadings.features.landmark.domain.entities.GuardedAreaEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.domain.repositories.LandmarkRepository;
 import com.steadings.features.landmark.domain.states.LandmarkIndexState;
@@ -316,6 +317,11 @@ public final class SavedLandmarkRepository extends SavedData implements Landmark
             entry.putIntArray("pos", array(record.position()));
             record.anchor().ifPresent(anchor -> entry.putIntArray("anchor", array(anchor)));
             entry.putBoolean("destroyed", record.destroyed());
+            record.guarded()
+                    .ifPresent(area -> {
+                        entry.putIntArray("guardedMin", array(area.min()));
+                        entry.putIntArray("guardedMax", array(area.max()));
+                    });
             record.real()
                     .ifPresent(real -> {
                         CompoundTag tag2 = new CompoundTag();
@@ -378,6 +384,11 @@ public final class SavedLandmarkRepository extends SavedData implements Landmark
                                 .toList(),
                         reactions(entry.getString("type"), entry.getString("reactions")));
         load(entry, record.memory());
+        if (entry.contains("guardedMin"))
+            record.guard(
+                    new GuardedAreaEntity(
+                            point(entry.getIntArray("guardedMin")),
+                            point(entry.getIntArray("guardedMax"))));
         if (entry.contains("template")) record.builtFrom(entry.getString("template"));
         if (entry.contains("real", Tag.TAG_COMPOUND)) {
             CompoundTag real = entry.getCompound("real");

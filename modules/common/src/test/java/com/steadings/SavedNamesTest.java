@@ -100,7 +100,8 @@ class SavedNamesTest {
             assertEquals(
                     set(
                             "alive anchor block chunk cooling data departed destroyed dimension due"
-                                    + " falling fallingAt grudges group id ignoreHome landmarks"
+                                    + " falling fallingAt grudges group guardedMax"
+                                    + " guardedMin id ignoreHome landmarks"
                                     + " marker name occupant player pos reactions real"
                                     + " reinforcements resident rotation rule settings slots stance"
                                     + " standings start target template type unplaced until used"
@@ -117,7 +118,7 @@ class SavedNamesTest {
                             "above anchor at below chaseRange clear combat containers dropLoot entity"
                                     + " facing fleeAway fleeNear fleeSpeed height homeRadius"
                                     + " homeSpeed loot"
-                                    + " nbt place_on protectFrom quarter_turns reactions"
+                                    + " nbt no_monster_spawns place_on protectFrom quarter_turns reactions"
                                     + " residents respawnSeconds sides table template variants weight"
                                     + " y_offset"),
                     names("Codec", "[fF]ieldOf\\(\\s*\"(\\w+)\""));

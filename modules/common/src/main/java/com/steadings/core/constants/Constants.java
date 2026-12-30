@@ -273,6 +273,9 @@ public final class Constants {
         /** Largest home radius in blocks. */
         public static final int MAX_HOME_RADIUS = 128;
 
+        /** Widest margin of "noMonsterSpawns", in blocks. */
+        public static final int MAX_SPAWN_MARGIN = 128;
+
         /** Largest weight of a variant. */
         public static final int MAX_WEIGHT = 10_000;
 
@@ -324,7 +327,8 @@ public final class Constants {
                         "anchor",
                         "rotation",
                         "clear",
-                        "step");
+                        "step",
+                        "noMonsterSpawns");
 
         /** The fields of one entry of "variants". */
         public static final Set<String> VARIANT_FIELDS = Set.of("template", "weight", "at");

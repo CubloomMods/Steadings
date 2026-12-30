@@ -208,6 +208,8 @@ public final class LandmarkDatapackMapper {
             structure.addProperty("reactions", landmark.reactions().source());
         if (!landmark.anchor().isEmpty())
             structure.addProperty("anchor", AnchorSettingsFormatter.json(landmark.anchor()));
+        landmark.noMonsterSpawns()
+                .ifPresent(margin -> structure.addProperty("no_monster_spawns", margin));
         structure.addProperty("y_offset", landmark.yOffset());
         return structure;
     }

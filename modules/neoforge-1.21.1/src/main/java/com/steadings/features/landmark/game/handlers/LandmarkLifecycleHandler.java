@@ -8,9 +8,11 @@ import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
 import com.steadings.features.anchor.game.mappers.AnchorSettingsMapper;
 import com.steadings.features.landmark.data.repositories.SavedLandmarkRepository;
+import com.steadings.features.landmark.domain.entities.GuardedAreaEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.resident.game.handlers.ResidentLifecycleHandler;
+import com.steadings.shared.domain.entities.PointEntity;
 import com.steadings.shared.game.mappers.PointMapper;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashMap;
@@ -27,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -164,6 +167,15 @@ public final class LandmarkLifecycleHandler {
         }
     }
 
+    /** The area of a new landmark in which no monster is to spawn. */
+    private static GuardedAreaEntity guarded(PoolElementStructurePiece piece, int margin) {
+        BoundingBox box = piece.getBoundingBox();
+        return GuardedAreaEntity.around(
+                new PointEntity(box.minX(), box.minY(), box.minZ()),
+                new PointEntity(box.maxX(), box.maxY(), box.maxZ()),
+                margin);
+    }
+
     /** Builds the record of a new landmark from its structure piece: anchor, slots and rules. */
     private void register(
             ServerLevel level,
@@ -185,6 +197,7 @@ public final class LandmarkLifecycleHandler {
                         element.slots(piece.getPosition(), piece.getRotation()),
                         SavedLandmarkRepository.reactions(type, element.reactions()));
         element.templateId().ifPresent(id -> record.builtFrom(id.toString()));
+        element.noMonsterSpawns().ifPresent(margin -> record.guard(guarded(piece, margin)));
         // Its walls turn with the building, as its block does.
         AnchorSettingsEntity written = element.anchor();
         // A kept block is named from here on, as if the file had named it.

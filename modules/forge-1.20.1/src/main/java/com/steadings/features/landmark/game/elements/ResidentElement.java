@@ -61,7 +61,11 @@ public class ResidentElement extends SinglePoolElement {
                                                     (ResidentElement element) -> element.reactions),
                                     Codec.unboundedMap(Codec.STRING, BlockPos.CODEC.listOf())
                                             .optionalFieldOf("at", Map.of())
-                                            .forGetter((ResidentElement element) -> element.places))
+                                            .forGetter((ResidentElement element) -> element.places),
+                                    Codec.INT
+                                            .optionalFieldOf("no_monster_spawns")
+                                            .forGetter((ResidentElement element) ->
+                                                    element.noMonsterSpawns))
                             .apply(i, ResidentElement::new));
 
     /** Who lives in this building, by slot name. */
@@ -73,6 +77,9 @@ public class ResidentElement extends SinglePoolElement {
     /** The positions of each resident slot, counted in the template. */
     private final Map<String, List<BlockPos>> places;
 
+    /** The margin in which, as in the building, no monster spawns naturally. */
+    private final Optional<Integer> noMonsterSpawns;
+
     /** A template that carries the residents of its slots and the landmark's rules. */
     protected ResidentElement(
             Either<ResourceLocation, StructureTemplate> template,
@@ -80,11 +87,13 @@ public class ResidentElement extends SinglePoolElement {
             StructureTemplatePool.Projection projection,
             Map<String, ResidentEntity> residents,
             String reactions,
-            Map<String, List<BlockPos>> places) {
+            Map<String, List<BlockPos>> places,
+            Optional<Integer> noMonsterSpawns) {
         super(template, processors, projection);
         this.residents = Map.copyOf(residents);
         this.reactions = reactions;
         this.places = Map.copyOf(places);
+        this.noMonsterSpawns = noMonsterSpawns;
     }
 
     /**
@@ -98,7 +107,8 @@ public class ResidentElement extends SinglePoolElement {
             Map<BlockPos, ResourceLocation> containers,
             String reactions,
             String anchor,
-            Optional<BlockPos> anchorAt) {
+            Optional<BlockPos> anchorAt,
+            Optional<Integer> noMonsterSpawns) {
         List<StructureProcessor> processors = new ArrayList<>();
         processors.add(new AnchorProcessor(anchor, anchorAt));
         if (!containers.isEmpty()) processors.add(new LootContainerProcessor(containers));
@@ -108,12 +118,18 @@ public class ResidentElement extends SinglePoolElement {
                 StructureTemplatePool.Projection.RIGID,
                 residents,
                 reactions,
-                places);
+                places,
+                noMonsterSpawns);
     }
 
     /** The landmark's reactions as saved text, empty without any. */
     public String reactions() {
         return reactions;
+    }
+
+    /** The landmark's margin without monster spawns, empty when it did not ask for one. */
+    public Optional<Integer> noMonsterSpawns() {
+        return noMonsterSpawns;
     }
 
     /** What the landmark asks of its anchor. */
