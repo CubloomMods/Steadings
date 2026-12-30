@@ -23,4 +23,4 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0022](tasks/0022.md) | Landmark names and server-wide messages | Done | #35 |
 | [0023](tasks/0023.md) | Release 0.4.0 | Done | #36 |
 | [0024](tasks/0024.md) | Faster loading of large templates | Done | #37 |
-| [0025](tasks/0025.md) | Release 0.4.1 | In progress | |
+| [0025](tasks/0025.md) | Release 0.4.1 | Done | #38 |
