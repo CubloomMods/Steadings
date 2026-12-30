@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 - 2026-12-30
 
 ### Added
 - `noMonsterSpawns` stops monsters spawning in and around a landmark that asks for it.

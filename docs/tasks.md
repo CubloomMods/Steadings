@@ -24,4 +24,4 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0023](tasks/0023.md) | Release 0.4.0 | Done | #36 |
 | [0024](tasks/0024.md) | Faster loading of large templates | Done | #37 |
 | [0025](tasks/0025.md) | Release 0.4.1 | Done | #38 |
-| [0026](tasks/0026.md) | No monster spawns around a landmark | In progress | |
+| [0026](tasks/0026.md) | No monster spawns around a landmark, and release 0.4.2 | Done | |
