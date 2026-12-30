@@ -15,6 +15,7 @@ import static com.steadings.core.constants.Constants.Landmark.LOOT_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_HOME_RADIUS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_RESPAWN_SECONDS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_SPACING;
+import static com.steadings.core.constants.Constants.Landmark.MAX_SPAWN_MARGIN;
 import static com.steadings.core.constants.Constants.Landmark.MAX_WEIGHT;
 import static com.steadings.core.constants.Constants.Landmark.MAX_Y_OFFSET;
 import static com.steadings.core.constants.Constants.Landmark.MIN_HOME_RADIUS;
@@ -130,7 +131,8 @@ public final class LandmarkParser {
                             new BuildingEntity(
                                     option(root, "rotation", BuildingRotation.RANDOM),
                                     option(root, "step", DecorationStep.SURFACE_STRUCTURES),
-                                    clear(root, problems)));
+                                    clear(root, problems)),
+                            noMonsterSpawns(root));
             return new ParsedLandmarkDto(Optional.of(landmark), problems, Optional.empty());
         } catch (IllegalArgumentException invalid) {
             Failure failure = FailureException.of(invalid);
@@ -406,6 +408,13 @@ public final class LandmarkParser {
                             + "path of lower case letters, digits, '_', '-', '.' and '/'");
         }
         return text.get();
+    }
+
+    /** Reads the optional {@code noMonsterSpawns}: a margin in blocks. */
+    private static Optional<Integer> noMonsterSpawns(JsonObject root) {
+        return root.has("noMonsterSpawns")
+                ? Optional.of(integer(root, "noMonsterSpawns", 0, 0, MAX_SPAWN_MARGIN))
+                : Optional.empty();
     }
 
     /** Reads the optional {@code clear}: how far to empty above, below and around. */

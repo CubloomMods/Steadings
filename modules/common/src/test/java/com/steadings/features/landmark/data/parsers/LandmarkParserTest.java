@@ -137,6 +137,24 @@ class LandmarkParserTest {
         }
 
         @Test
+        void parseReadsTheMonsterSpawnMarginAndLeavesItOffUnlessWritten() {
+            var written = parse("hut", MINIMAL + ", \"noMonsterSpawns\": 48");
+            var plain = parse("hut", MINIMAL);
+
+            assertEquals(Optional.of(48), written.landmark().orElseThrow().noMonsterSpawns());
+            assertEquals(Optional.empty(), plain.landmark().orElseThrow().noMonsterSpawns());
+        }
+
+        @Test
+        void parseRejectsAWrongMonsterSpawnMargin() {
+            for (String value : List.of("-1", "129", "1.5", "true")) {
+                var parsed = parse("hut", MINIMAL + ", \"noMonsterSpawns\": " + value);
+
+                assertTrue(parsed.landmark().isEmpty(), value);
+            }
+        }
+
+        @Test
         void parseRejectsAWrongBuildingSetting() {
             for (String field :
                     List.of(

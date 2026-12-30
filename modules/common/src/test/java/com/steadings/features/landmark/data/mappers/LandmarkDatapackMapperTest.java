@@ -59,7 +59,8 @@ class LandmarkDatapackMapperTest {
                         Map.of(),
                         com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                         AnchorSettingsEntity.NONE,
-                        BuildingEntity.DEFAULT);
+                        BuildingEntity.DEFAULT,
+                        Optional.empty());
         return files(
                 "steadings",
                 new LandmarkSnapshotEntity(
@@ -123,6 +124,14 @@ class LandmarkDatapackMapperTest {
             var structure = structureOf("\"step\": \"top_layer_modification\"");
 
             assertEquals("top_layer_modification", structure.get("step").getAsString());
+        }
+
+        @Test
+        void filesWritesTheMonsterSpawnMarginOnlyWhenAsked() {
+            var asked = structureOf("\"noMonsterSpawns\": 0");
+
+            assertEquals(0, asked.get("no_monster_spawns").getAsInt());
+            assertFalse(structureOf("\"yOffset\": 0").has("no_monster_spawns"));
         }
 
         private JsonObject structureOf(String fields) {
@@ -394,7 +403,8 @@ class LandmarkDatapackMapperTest {
                             Map.of(),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
-                            BuildingEntity.DEFAULT);
+                            BuildingEntity.DEFAULT,
+                            Optional.empty());
             LandmarkEntity second =
                     new LandmarkEntity(
                             "b",
@@ -409,7 +419,8 @@ class LandmarkDatapackMapperTest {
                             Map.of(),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
-                            BuildingEntity.DEFAULT);
+                            BuildingEntity.DEFAULT,
+                            Optional.empty());
 
             var files =
                     files(
@@ -461,7 +472,8 @@ class LandmarkDatapackMapperTest {
                                     "steadings:camp/supplies"),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             AnchorSettingsEntity.NONE,
-                            BuildingEntity.DEFAULT);
+                            BuildingEntity.DEFAULT,
+                            Optional.empty());
 
             var files =
                     files(
@@ -528,7 +540,8 @@ class LandmarkDatapackMapperTest {
                             Map.of(),
                             reactions,
                             AnchorSettingsEntity.NONE,
-                            BuildingEntity.DEFAULT);
+                            BuildingEntity.DEFAULT,
+                            Optional.empty());
             var files =
                     files(
                             "steadings",
@@ -571,7 +584,8 @@ class LandmarkDatapackMapperTest {
                             Map.of(),
                             com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE,
                             anchor,
-                            BuildingEntity.DEFAULT);
+                            BuildingEntity.DEFAULT,
+                            Optional.empty());
             var files =
                     files(
                             "steadings",

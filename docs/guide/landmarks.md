@@ -15,6 +15,7 @@ Every setting of a landmark file and where landmarks generate.
 | `terrain` | `smooth` | `smooth` blends the ground to the building, `none` leaves it alone, `bury` covers it. `none` is the default on `water` |
 | `placeOn` | `ground` | `ground`, `water` (docks and ships), `sea_floor`, or a height as a whole number |
 | `yOffset` | `0` | Moves the landmark up or down. At `0` the template's bottom layer replaces the top block of the ground, see below. With a height in `placeOn` the bottom layer is at that height plus `yOffset`, minus 1 |
+| `noMonsterSpawns` | off | No monster spawns by nature in the building or this many blocks around it, `0` to `128`, see [Keeping monsters away](#keeping-monsters-away) |
 | `clear` | nothing | Blocks emptied around the building once placed: `{"above": 30, "below": 0, "sides": 4}`, see below |
 | `rotation` | `random` | Which way the building's front (its north side as saved) faces: `random`, `north`, `east`, `south` or `west` |
 | `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
@@ -101,6 +102,19 @@ With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `gro
 - Water, lava, the blocks holding them back and what stands under those are left. Another landmark keeps the ground under it and a ledge 3 blocks wide.
 - Over the building only `above` blocks are emptied, while `sides` takes the hill down around it. Set `above` high enough for your hills, or the top can be left floating.
 - With `"terrain": "none"`, `sides` may stop at the edge of the chunks the building stands in.
+
+### Keeping monsters away
+For a landmark that monsters keep overrunning, such as a school in a land full of beasts:
+
+```json
+"noMonsterSpawns": 48
+```
+
+- No monster spawns by nature inside the building, or within that many blocks of its walls, roof and floor. `0` covers the building only.
+- A monster is a mob Minecraft counts as an enemy or spawns as a monster, from Minecraft or any mod. Animals, villagers and other mobs spawn as always, and so does everything farther away.
+- Spawners, spawn eggs, commands, reactions and patrols are not stopped, and a monster can still walk in. To keep residents unharmed by those, add `"protectFrom": ["hostile_mobs"]`, see [Residents](residents.md#resident-settings).
+- A destroyed landmark no longer keeps monsters away.
+- It counts for landmarks generated after you write it. Ones already in the world keep spawning as before.
 
 A file with a mistake is skipped and the log says which field is wrong; the other landmarks and the world still load.
 

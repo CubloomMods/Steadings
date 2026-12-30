@@ -120,7 +120,10 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.anchor),
                                     Codec.intRange(0, 3)
                                             .optionalFieldOf("quarter_turns")
-                                            .forGetter(structure -> structure.quarterTurns))
+                                            .forGetter(structure -> structure.quarterTurns),
+                                    Codec.INT
+                                            .optionalFieldOf("no_monster_spawns")
+                                            .forGetter(structure -> structure.noMonsterSpawns))
                             .apply(i, LandmarkStructure::new));
 
     /** The buildings it can generate as. */
@@ -153,6 +156,9 @@ public final class LandmarkStructure extends Structure {
     /** The one way it is turned, or empty when drawn for each place. */
     private final Optional<Integer> quarterTurns;
 
+    /** The margin in which, as in the building, no monster spawns naturally. */
+    private final Optional<Integer> noMonsterSpawns;
+
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
@@ -168,7 +174,8 @@ public final class LandmarkStructure extends Structure {
             ClearEntity clear,
             String reactions,
             String anchor,
-            Optional<Integer> quarterTurns) {
+            Optional<Integer> quarterTurns,
+            Optional<Integer> noMonsterSpawns) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -180,6 +187,7 @@ public final class LandmarkStructure extends Structure {
         this.reactions = reactions;
         this.anchor = anchor;
         this.quarterTurns = quarterTurns;
+        this.noMonsterSpawns = noMonsterSpawns;
     }
 
     /**
@@ -477,7 +485,8 @@ public final class LandmarkStructure extends Structure {
                         tables(variant),
                         reactions,
                         anchor,
-                        variant.anchor());
+                        variant.anchor(),
+                        noMonsterSpawns);
         Vec3i size = element.size(context.structureTemplateManager());
         return new BuildingDrawDto(element, turns, size, footprint(chunk, size, turns));
     }

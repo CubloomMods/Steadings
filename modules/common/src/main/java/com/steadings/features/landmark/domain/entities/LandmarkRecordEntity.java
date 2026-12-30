@@ -40,6 +40,9 @@ public final class LandmarkRecordEntity {
     /** The template it was built from, if known. */
     private Optional<String> template = Optional.empty();
 
+    /** Where no monster spawns naturally, when its file asked for that. */
+    private Optional<GuardedAreaEntity> guarded = Optional.empty();
+
     /** Its standing, used marks, cooldowns and reinforcements. */
     private final LandmarkMemoryEntity memory = new LandmarkMemoryEntity();
 
@@ -129,6 +132,16 @@ public final class LandmarkRecordEntity {
     /** Records that the anchor is an ordinary block, which has to be watched. */
     public void anchoredBy(RealAnchorEntity anchor) {
         real = Optional.of(anchor);
+    }
+
+    /** Where no monster spawns naturally. Set before the landmark is indexed. */
+    public Optional<GuardedAreaEntity> guarded() {
+        return guarded;
+    }
+
+    /** Records where no monster is to spawn. */
+    public void guard(GuardedAreaEntity area) {
+        guarded = Optional.of(area);
     }
 
     /** The landmark is wherever its anchor is. */

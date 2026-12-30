@@ -55,6 +55,8 @@ Unlike the choice of place, both read the blocks already in the world.
 
 `landmark` also keeps Minecraft's lakes off landmarks (LakeHandler). Lakes are dug after buildings are placed, also from neighbouring chunks, so an owner-approved mixin on LakeFeature refuses one that would reach a landmark's piece. It reads the structure starts of every chunk within 8 of the one being generated, which Minecraft has ready by then, so chunk order does not matter.
 
+A landmark with `noMonsterSpawns` saves the area its building guards, the margin included, in its record. MonsterSpawnHandler refuses a natural spawn of a monster there through the loader's position check, looking only at the landmarks filed under that chunk. The area is filed once the landmark is registered, so before that first chunk load nothing is refused.
+
 `landmark` also owns what has generated: one `SavedData` per dimension (SavedLandmarkRepository over the game-free LandmarkIndexState). A chunk load queues the chunk; the next tick registers the landmarks starting there from Minecraft's structure starts and confirms anchors there. `api` is the public read contract over that state.
 
 `anchor` owns the `steadings:anchor` block and what a landmark asks of its anchor, including how long a side burns and how far and often particles show. The landmark file says where it goes in the building.

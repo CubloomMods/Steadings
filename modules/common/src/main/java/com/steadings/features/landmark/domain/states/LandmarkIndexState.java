@@ -1,6 +1,7 @@
 package com.steadings.features.landmark.domain.states;
 
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
+import com.steadings.features.landmark.domain.entities.GuardedAreaEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
@@ -24,6 +25,9 @@ public final class LandmarkIndexState {
 
     /** Landmarks by each chunk that holds a resident position. */
     private final Map<Long, List<LandmarkRecordEntity>> byResidentChunk = new HashMap<>();
+
+    /** Landmarks by each chunk their guarded area reaches into. */
+    private final Map<Long, List<LandmarkRecordEntity>> byGuardedChunk = new HashMap<>();
 
     /** The chunks whose real anchors can be looked at. */
     private final Set<Long> loaded = new HashSet<>();
@@ -56,7 +60,27 @@ public final class LandmarkIndexState {
                         byResidentChunk
                                 .computeIfAbsent(chunk, key -> new ArrayList<>(1))
                                 .add(record));
+        record.guarded().ifPresent(area -> guard(area, record));
         return true;
+    }
+
+    /** Files a landmark under every chunk its guarded area reaches into. */
+    private void guard(GuardedAreaEntity area, LandmarkRecordEntity record) {
+        for (int x = area.min().x() >> 4; x <= area.max().x() >> 4; x++) {
+            for (int z = area.min().z() >> 4; z <= area.max().z() >> 4; z++) {
+                byGuardedChunk
+                        .computeIfAbsent(PointEntity.chunkKey(x, z), key -> new ArrayList<>(1))
+                        .add(record);
+            }
+        }
+    }
+
+    /** Whether a standing landmark keeps monsters from spawning at a block. */
+    public boolean guardedAt(PointEntity block) {
+        for (LandmarkRecordEntity record : byGuardedChunk.getOrDefault(block.chunk(), List.of())) {
+            if (!record.destroyed() && record.guarded().orElseThrow().contains(block)) return true;
+        }
+        return false;
     }
 
     /** The landmark of a type that starts in a chunk. */

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.steadings.features.anchor.domain.entities.RealAnchorEntity;
+import com.steadings.features.landmark.domain.entities.GuardedAreaEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkRecordEntity;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
 import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
@@ -52,6 +53,53 @@ class LandmarkIndexStateTest {
                         Optional.ofNullable(at)));
         assertTrue(index.register(record));
         return record;
+    }
+
+    private void addGuarding(int margin) {
+        LandmarkRecordEntity record =
+                new LandmarkRecordEntity(
+                        "s:guarded",
+                        0,
+                        new PointEntity(8, 64, 8),
+                        Optional.of(new PointEntity(8, 64, 8)),
+                        false,
+                        List.of(),
+                        com.steadings.features.reaction.domain.entities.ReactionsEntity.NONE);
+        record.guard(
+                GuardedAreaEntity.around(
+                        new PointEntity(0, 60, 0), new PointEntity(20, 70, 20), margin));
+        assertTrue(index.register(record));
+    }
+
+    @Nested
+    @DisplayName("Method guardedAt() behaves correctly")
+    class GuardedAtMethod {
+        @Test
+        void guardedAtCoversTheMarginAcrossChunksAndNoFurther() {
+            addGuarding(32);
+
+            assertTrue(index.guardedAt(new PointEntity(-32, 64, -32)));
+            assertTrue(index.guardedAt(new PointEntity(52, 102, 52)));
+            assertFalse(index.guardedAt(new PointEntity(-33, 64, 0)));
+            assertFalse(index.guardedAt(new PointEntity(53, 64, 0)));
+            assertFalse(index.guardedAt(new PointEntity(0, 103, 0)));
+        }
+
+        @Test
+        void guardedAtGuardsNothingOnceTheLandmarkIsDestroyed() {
+            addGuarding(0);
+
+            index.destroyAt(new PointEntity(8, 64, 8));
+
+            assertFalse(index.guardedAt(new PointEntity(8, 64, 8)));
+        }
+
+        @Test
+        void guardedAtIgnoresALandmarkThatDidNotAsk() {
+            add("s:a", 0, 0);
+
+            assertFalse(index.guardedAt(new PointEntity(0, 64, 0)));
+        }
     }
 
     @Nested

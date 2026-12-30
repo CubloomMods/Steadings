@@ -11,6 +11,7 @@ import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.game.handlers.LandmarkEventHandler;
 import com.steadings.features.landmark.game.handlers.LandmarkLifecycleHandler;
 import com.steadings.features.landmark.game.handlers.LandmarkStartupHandler;
+import com.steadings.features.landmark.game.handlers.MonsterSpawnHandler;
 import com.steadings.features.landmark.game.packsources.LandmarkPackSource;
 import com.steadings.features.landmark.game.parsers.SnbtKeyParser;
 import com.steadings.features.landmark.game.parsers.TemplateParser;
@@ -90,6 +91,7 @@ public final class LandmarkSlice {
         new LandmarkLifecycleHandler(residents.lifecycle(), events).register(gameBus);
         residents.register(gameBus);
         events.register(gameBus);
+        gameBus.addListener(MonsterSpawnHandler::positionCheck);
         modBus.addListener((AddPackFindersEvent event) -> addLandmarkPack(event, version));
         gameBus.addListener(
                 (ServerAboutToStartEvent event) -> LandmarkStartupHandler.check(event.getServer()));
