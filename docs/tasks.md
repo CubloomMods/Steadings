@@ -22,4 +22,5 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0021](tasks/0021.md) | Forge 1.20.1 beside NeoForge 1.21.1 | Done | #35 |
 | [0022](tasks/0022.md) | Landmark names and server-wide messages | Done | #35 |
 | [0023](tasks/0023.md) | Release 0.4.0 | Done | #36 |
-| [0024](tasks/0024.md) | Faster loading of large templates | In review | #37 |
+| [0024](tasks/0024.md) | Faster loading of large templates | Done | #37 |
+| [0025](tasks/0025.md) | Release 0.4.1 | In progress | |
