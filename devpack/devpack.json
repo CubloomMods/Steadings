@@ -1,0 +1,16 @@
+{
+  "minecraft": "1.21.1",
+  "loader": "21.1.268",
+  "projects": {
+    "equivalent-access": {
+      "path": "../../equivalent-access",
+      "task": "jar",
+      "jar": "build/libs/equivalent_access-*.jar"
+    },
+    "steadings": {
+      "path": "..",
+      "task": ":neoforge-1.21.1:jar",
+      "jar": "modules/neoforge-1.21.1/build/libs/steadings-neoforge-1.21.1-*.jar"
+    }
+  }
+}

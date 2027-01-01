@@ -1,0 +1,10 @@
+{
+  "extends": "vanilla",
+  "mods": [
+    "jei",
+    "mezzconfig",
+    "jade",
+    "appleskin",
+    "mouse-tweaks"
+  ]
+}

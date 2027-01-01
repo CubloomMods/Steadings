@@ -58,3 +58,13 @@ Use disposable worlds for runtime verification. Check dedicated-server compatibi
 6. Upload both jars to CurseForge, and update its page from [curseforge.md](curseforge.md).
 
 The workflow runs the checks, builds each version in its own job and checks the tag. It publishes only when all of them pass. It publishes both reproducible jars with a `SHA256SUMS` file, using the changelog section as release notes.
+
+## Try it in the game
+
+Flavours in `devpack/` start a client with a chosen set of mods, through [Packwright](https://github.com/CubloomMods/Packwright).
+
+```
+python -m packwright play plus
+```
+
+They need Python 3.15 with Packwright installed. See Packwright's `docs/devpack.md`.
