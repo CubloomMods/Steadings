@@ -64,7 +64,9 @@ The workflow runs the checks, builds each version in its own job and checks the 
 Flavours in `devpack/` start a client with a chosen set of mods, through [Packwright](https://github.com/CubloomMods/Packwright).
 
 ```
-python -m packwright play plus
+packwright play          # the plus flavour
+packwright play vanilla
+packwright build         # only builds the jar
 ```
 
 They need Python 3.15 with Packwright installed. See Packwright's `docs/devpack.md`.

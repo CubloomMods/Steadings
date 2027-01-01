@@ -1,6 +1,7 @@
 {
   "minecraft": "1.21.1",
   "loader": "21.1.268",
+  "default": "plus",
   "projects": {
     "equivalent-access": {
       "path": "../../equivalent-access",
