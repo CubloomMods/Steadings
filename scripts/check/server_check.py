@@ -9,10 +9,12 @@ a structure block saves to a file only by its button, so pass such a file with -
 """
 
 import argparse
+import gzip
 import json
 import pathlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -25,8 +27,43 @@ import measure_locate as base  # noqa: E402
 VERSIONS = {"neoforge-1.21.1": "neoForge", "forge-1.20.1": "legacyForge"}
 SEED = 8675309
 # Where a search starts for each landmark. On this seed, no village overwrites what it finds there.
-FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000)}
+FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000),
+        "boulder": (6000, -6000), "open_boulder": (-6000, 6000)}
 NAME = "Old Watchtower"
+# A building of solid stone, wide enough to lie across several chunk borders, and the height it is put at.
+BOULDER = (40, 10, 40)
+BOULDER_HEIGHT = 20
+PATCHES = ("coal_ore", "iron_ore", "copper_ore", "gold_ore", "redstone_ore", "lapis_ore", "diamond_ore",
+           "dirt", "gravel", "granite", "diorite", "andesite", "tuff")
+DATA_VERSIONS = {"neoforge-1.21.1": 3955, "forge-1.20.1": 3465}
+
+
+def nbt_tag(kind, name, payload):
+    """One named NBT tag."""
+    return bytes([kind]) + struct.pack(">H", len(name)) + name.encode() + payload
+
+
+def nbt_list(kind, items):
+    """The payload of an NBT list."""
+    return bytes([kind]) + struct.pack(">i", len(items)) + b"".join(items)
+
+
+def stone_template(version):
+    """A structure template of nothing but stone, as gzipped NBT."""
+    sx, sy, sz = BOULDER
+
+    def ints(*values):
+        return nbt_list(3, [struct.pack(">i", value) for value in values])
+
+    blocks = [nbt_tag(9, "pos", ints(x, y, z)) + nbt_tag(3, "state", struct.pack(">i", 0)) + b"\0"
+              for x in range(sx) for y in range(sy) for z in range(sz)]
+    stone = nbt_tag(8, "Name", struct.pack(">H", 15) + b"minecraft:stone") + b"\0"
+    root = (nbt_tag(3, "DataVersion", struct.pack(">i", DATA_VERSIONS[version]))
+            + nbt_tag(9, "size", ints(sx, sy, sz))
+            + nbt_tag(9, "palette", nbt_list(10, [stone]))
+            + nbt_tag(9, "blocks", nbt_list(10, blocks))
+            + nbt_tag(9, "entities", nbt_list(10, [])))
+    return gzip.compress(nbt_tag(10, "", root + b"\0"))
 
 
 class Check:
@@ -82,6 +119,11 @@ class Check:
             "contact": {"top": {"type": "prick", "damage": 1}},
         }
         (landmarks / "shrine.json").write_text(json.dumps(shrine), encoding="utf-8")
+        (self.config / "templates" / "boulder.nbt").write_bytes(stone_template(self.version))
+        boulder = {"template": "boulder.nbt", "biomes": ["#minecraft:is_overworld"], "placeOn": BOULDER_HEIGHT,
+                   "terrain": "none", "rotation": "north", "spacing": 40}
+        (landmarks / "boulder.json").write_text(json.dumps(boulder), encoding="utf-8")
+        (landmarks / "open_boulder.json").write_text(json.dumps(dict(boulder, keepOut=[])), encoding="utf-8")
         shutil.copy(eula, self.server / "eula.txt")
         (self.server / "server.properties").write_text(
             f"level-seed={SEED}\nonline-mode=false\nserver-ip=127.0.0.1\nserver-port={base.PORT}\n"
@@ -154,11 +196,44 @@ class Check:
                         return (x, y, z)
         return None
 
+    def patches_inside(self, landmark):
+        """How many blocks of ores and stone patches are inside a boulder."""
+        x, z = self.locate(landmark)
+        self.run(f"forceload add {x - 48} {z - 48} {x + 48} {z + 48}")
+        inside = f"{x} {BOULDER_HEIGHT + 2} {z}"
+        answer = self.until(f"steadings position {inside}", r"\[\d+, \d+, \d+\]", 120)
+        place = re.search(r"\[(\d+), (\d+), (\d+)\]", answer)
+        self.expect(f"{landmark} generates", bool(place), answer)
+        if not place:
+            return -1
+        low = (x - int(place[1]), BOULDER_HEIGHT + 2 - int(place[2]), z - int(place[3]))
+        high = tuple(low[axis] + BOULDER[axis] - 1 for axis in range(3))
+        corners = " ".join(str(value) for value in low + high)
+        for corner in (low, high):
+            self.until("execute if loaded {} {} {}".format(*corner), "passed", 120)
+        found = 0
+        for patch in PATCHES:
+            answer = self.run(f"fill {corners} minecraft:stone replace minecraft:{patch}")
+            filled = re.search(r"filled (\d+)", answer)
+            if not filled and "No blocks were filled" not in answer:
+                self.expect(f"{landmark} can be counted", False, answer)
+                return -1
+            found += int(filled[1]) if filled else 0
+        return found
+
+    def keeping_out(self):
+        """Ores and stone patches stay out of a landmark unless its file lets them in."""
+        kept = self.patches_inside("boulder")
+        self.expect("no ore or stone patch gets into a landmark", kept == 0, kept)
+        let_in = self.patches_inside("open_boulder")
+        self.expect("a landmark that keeps nothing out gets them", let_in > 0, let_in)
+
     def first_world(self):
         """Everything that needs no restart and no player."""
         answer = self.run("steadings validate")
-        self.expect("validate reads both landmarks cleanly",
-                    "2 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+        self.expect("validate reads every landmark cleanly",
+                    "4 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+        self.keeping_out()
         places = {name: self.locate(name) for name in ("outpost", "shrine")}
         anchor = self.generate("outpost", places["outpost"])
         shrine = self.generate("shrine", places["shrine"])
@@ -226,7 +301,7 @@ class Check:
             return
         answer = self.run("steadings validate")
         self.expect("the saved building's landmark loads",
-                    "3 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+                    "5 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
         px, pz = self.locate("saved")
         self.run(f"forceload add {px - 16} {pz - 16} {px + 16} {pz + 16}")
         answer = self.until("steadings list", r"steadings:saved: [1-9]\d* standing", 90)

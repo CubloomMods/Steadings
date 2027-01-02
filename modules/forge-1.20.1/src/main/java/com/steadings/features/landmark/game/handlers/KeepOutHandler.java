@@ -6,6 +6,10 @@ import com.steadings.core.constants.Enums.KeepOut;
 import com.steadings.features.landmark.domain.entities.BlockAreaEntity;
 import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.game.structures.LandmarkStructure;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
@@ -21,8 +25,21 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * Minecraft has decided structures start, which does not depend on the order chunks are made in.
  */
 public final class KeepOutHandler {
+    /**
+     * The landmarks near each chunk being generated, asked for once: ores ask block by block. An
+     * entry goes when Minecraft drops its region.
+     */
+    private static final Map<WorldGenRegion, List<StructureStart>> NEARBY =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
     /** No instances: only static members. */
     private KeepOutHandler() {}
+
+    /** Whether an ore block placed here would get into a landmark that keeps ores out. */
+    public static boolean oreReachesLandmark(WorldGenLevel level, BlockPos pos) {
+        return reachesLandmark(
+                level, BlockAreaEntity.block(pos.getX(), pos.getY(), pos.getZ()), KeepOut.ORES);
+    }
 
     /** Whether a lake asked for at this place would reach a landmark that keeps lakes out. */
     public static boolean lakeReachesLandmark(WorldGenLevel level, BlockPos origin) {
@@ -35,8 +52,18 @@ public final class KeepOutHandler {
     /** Whether an area would reach a landmark that keeps this kind out. */
     private static boolean reachesLandmark(
             WorldGenLevel level, BlockAreaEntity area, KeepOut kind) {
-        return (level instanceof WorldGenRegion region ? around(region) : covered(level, area))
+        return (level instanceof WorldGenRegion region ? nearby(region) : covered(level, area))
                 .anyMatch(start -> reaches(area, start, kind));
+    }
+
+    /** The landmarks near a region's chunk, remembered for that region. */
+    private static Stream<StructureStart> nearby(WorldGenRegion region) {
+        List<StructureStart> known = NEARBY.get(region);
+        if (known == null) {
+            known = around(region).toList();
+            NEARBY.put(region, known);
+        }
+        return known.stream();
     }
 
     /**

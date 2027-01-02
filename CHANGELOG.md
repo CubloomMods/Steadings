@@ -5,6 +5,9 @@
 ### Added
 - `keepOut` and `keepOutMargin` choose which terrain features a landmark keeps out, and how far.
 
+### Fixed
+- Ores and patches of stone, dirt and gravel no longer replace a landmark's blocks.
+
 ## 0.4.2 - 2026-12-30
 
 ### Added

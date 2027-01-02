@@ -75,6 +75,7 @@ Minecraft places some things after buildings, which could replace their blocks. 
 
 | Name | What it stops | Kept clear around the building |
 | --- | --- | --- |
+| `ores` | Ores, and patches of dirt, gravel and stone such as granite and tuff | none |
 | `lakes` | Water and lava lakes | 2 blocks |
 
 - All are on by default. A name left out lets that thing generate as usual, and `[]` lets everything in.
