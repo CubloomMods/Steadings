@@ -115,9 +115,9 @@ class SavedNamesTest {
         void codecsKeepTheirFieldNames() {
             assertEquals(
                     set(
-                            "above anchor at below chaseRange clear combat containers dropLoot entity"
-                                    + " facing fleeAway fleeNear fleeSpeed height homeRadius"
-                                    + " homeSpeed keep_out kinds loot margin"
+                            "above anchor at below blocks chaseRange clear combat containers depth dropLoot"
+                                    + " entity facing fleeAway fleeNear fleeSpeed foundation height"
+                                    + " homeRadius homeSpeed keep_out kinds loot margin slope style"
                                     + " nbt no_monster_spawns place_on protectFrom quarter_turns reactions"
                                     + " residents respawnSeconds sides table template variants weight"
                                     + " y_offset"),

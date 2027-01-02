@@ -21,6 +21,7 @@ Every setting of a landmark file and where landmarks generate.
 | `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
 | `keepOut` | `["ores", "springs", "lakes"]` | What world generation may not put into the building, see [Keeping terrain features out](#keeping-terrain-features-out) |
 | `keepOutMargin` | by kind | Blocks also kept clear around the building, `0` to `8` |
+| `foundation` | natural | What goes into the gap under the building, see [The ground under a building](#the-ground-under-a-building) |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
 | `loot` | none | Loot table and container positions by name, see [Loot](loot.md#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](reactions.md#reactions) |
@@ -104,7 +105,18 @@ On `ground`, a pond, a river or one corner in the ocean is allowed, and the grou
 | `sea_floor` | The ground below any water | Allowed | Up to 24 blocks |
 | a number | That height | Allowed | Allowed |
 
-With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `ground` and `sea_floor`, gaps of up to 24 blocks left under the building's solid blocks are then filled with the ground below them, dirt under grass. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
+With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `ground` and `sea_floor`, the gap left under the building's solid blocks is then filled, see below. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
+
+### The ground under a building
+`foundation` says what goes into the gap: `{"style": "natural", "depth": 24, "blocks": []}`.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `style` | `natural` | `natural`: three blocks of the ground's soil, dirt under grass, then the rock below it. `column`: one block all the way down. `none`: the gap stays |
+| `depth` | `24` | The deepest gap that is filled, `0` to `64`. A deeper one stays open |
+| `blocks` | none | Blocks to mix instead of the ground's own, such as `["minecraft:cobblestone", "minecraft:mossy_cobblestone"]` |
+
+A block the game does not have is named in the log and left out.
 
 ### Clearing around a building
 `clear` empties more than the template's own space, for a building dug into a hill.

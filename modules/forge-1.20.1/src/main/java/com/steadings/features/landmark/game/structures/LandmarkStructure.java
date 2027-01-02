@@ -11,6 +11,7 @@ import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.features.landmark.LandmarkSlice;
 import com.steadings.features.landmark.data.models.BuildingVariantModel;
 import com.steadings.features.landmark.data.models.ClearModel;
+import com.steadings.features.landmark.data.models.FoundationModel;
 import com.steadings.features.landmark.data.models.KeepOutModel;
 import com.steadings.features.landmark.domain.caches.HeightCache;
 import com.steadings.features.landmark.domain.calculators.PlacementCalculator;
@@ -18,6 +19,7 @@ import com.steadings.features.landmark.domain.calculators.SpacingCalculator;
 import com.steadings.features.landmark.domain.entities.CandidateEntity;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.FootprintEntity;
+import com.steadings.features.landmark.domain.entities.FoundationEntity;
 import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.SpanEntity;
 import com.steadings.features.landmark.game.dtos.BuildingDrawDto;
@@ -37,6 +39,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.WeakHashMap;
+import java.util.function.IntBinaryOperator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -128,7 +131,10 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.noMonsterSpawns),
                                     KeepOutModel.CODEC
                                             .optionalFieldOf("keep_out", KeepOutEntity.DEFAULT)
-                                            .forGetter(structure -> structure.keepOut))
+                                            .forGetter(structure -> structure.keepOut),
+                                    FoundationModel.CODEC
+                                            .optionalFieldOf("foundation", FoundationEntity.DEFAULT)
+                                            .forGetter(structure -> structure.foundation))
                             .apply(i, LandmarkStructure::new));
 
     /** The buildings it can generate as. */
@@ -167,6 +173,9 @@ public final class LandmarkStructure extends Structure {
     /** What of world generation it keeps out. */
     private final KeepOutEntity keepOut;
 
+    /** What goes into the gap under the building. */
+    private final FoundationEntity foundation;
+
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
@@ -184,7 +193,8 @@ public final class LandmarkStructure extends Structure {
             String anchor,
             Optional<Integer> quarterTurns,
             Optional<Integer> noMonsterSpawns,
-            KeepOutEntity keepOut) {
+            KeepOutEntity keepOut,
+            FoundationEntity foundation) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -198,6 +208,7 @@ public final class LandmarkStructure extends Structure {
         this.quarterTurns = quarterTurns;
         this.noMonsterSpawns = noMonsterSpawns;
         this.keepOut = keepOut;
+        this.foundation = foundation;
     }
 
     /** What of world generation it keeps out, and how far. */
@@ -318,7 +329,18 @@ public final class LandmarkStructure extends Structure {
         // A gap asked for under the floor is not filled again.
         if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN || clear.below() > 0) return;
         if (placeOn != PlaceOn.GROUND && placeOn != PlaceOn.SEA_FLOOR) return;
-        own.forEach(box -> FoundationService.fill(level, box, writable));
+        own.forEach(box ->
+                FoundationService.fill(
+                        level, box, writable, foundation, terrain(level, generator)));
+    }
+
+    /**
+     * The height of the top block the world generator gives a column, before anything is shaped.
+     */
+    private static IntBinaryOperator terrain(WorldGenLevel level, ChunkGenerator generator) {
+        RandomState random = level.getLevel().getChunkSource().randomState();
+        return (x, z) ->
+                generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random) - 1;
     }
 
     @Override

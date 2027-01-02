@@ -26,5 +26,6 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0025](tasks/0025.md) | Release 0.4.1 | Done | #38 |
 | [0026](tasks/0026.md) | No monster spawns around a landmark, and release 0.4.2 | Done | #39 |
 | [0027](tasks/0027.md) | Keep ores, springs and lakes out of landmarks ([Issue #40](https://github.com/CubloomMods/Steadings/issues/40)) | Done | [#48](https://github.com/CubloomMods/Steadings/pull/48) |
+| [0028](tasks/0028.md) | Natural ground under a landmark ([Issue #41](https://github.com/CubloomMods/Steadings/issues/41)) | In progress | |
 | [0033](tasks/0033.md) | Start the mod from flavour files | Done | [#46](https://github.com/CubloomMods/Steadings/pull/46) |
 | [0034](tasks/0034.md) | Follow the updated shared standards | Done | [#47](https://github.com/CubloomMods/Steadings/pull/47) |

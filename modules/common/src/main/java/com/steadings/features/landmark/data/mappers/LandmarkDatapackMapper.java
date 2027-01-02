@@ -10,6 +10,7 @@ import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
 import com.steadings.features.landmark.data.dtos.PackFoldersDto;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
+import com.steadings.features.landmark.domain.entities.FoundationEntity;
 import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
@@ -192,6 +193,9 @@ public final class LandmarkDatapackMapper {
         }
         KeepOutEntity keepOut = landmark.building().keepOut();
         if (!keepOut.equals(KeepOutEntity.DEFAULT)) structure.add("keep_out", keepOut(keepOut));
+        FoundationEntity foundation = landmark.building().foundation();
+        if (!foundation.equals(FoundationEntity.DEFAULT))
+            structure.add("foundation", foundation(foundation));
         structure.add("spawn_overrides", new JsonObject());
         structure.addProperty("terrain_adaptation", adaptation(landmark.terrain()));
         structure.add("variants", variants(namespace, landmark));
@@ -224,6 +228,18 @@ public final class LandmarkDatapackMapper {
         keepOut.kinds().stream().sorted().forEach(kind -> kinds.add(name(kind)));
         written.add("kinds", kinds);
         keepOut.margin().ifPresent(margin -> written.addProperty("margin", margin));
+        return written;
+    }
+
+    /** A foundation that differs from the usual, whole. */
+    private static JsonObject foundation(FoundationEntity foundation) {
+        JsonObject written = new JsonObject();
+        written.addProperty("style", name(foundation.style()));
+        written.addProperty("depth", foundation.depth());
+        written.addProperty("slope", foundation.slope());
+        JsonArray blocks = new JsonArray();
+        foundation.blocks().forEach(blocks::add);
+        written.add("blocks", blocks);
         return written;
     }
 

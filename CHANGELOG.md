@@ -3,7 +3,12 @@
 ## Unreleased
 
 ### Added
+- `foundation` chooses what goes into the gap under a building: how deep, which blocks, or nothing.
 - `keepOut` and `keepOutMargin` choose which terrain features a landmark keeps out, and how far.
+
+### Changed
+- The gap under a building is filled with soil and then rock, as the ground has them, instead of one block all the way down.
+- A gap under a thin shelf of terrain is now filled too.
 
 ### Fixed
 - Ores and patches of stone, dirt and gravel no longer replace a landmark's blocks.

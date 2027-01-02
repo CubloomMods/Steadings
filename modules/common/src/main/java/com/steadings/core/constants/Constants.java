@@ -145,6 +145,9 @@ public final class Constants {
         /** The widest ring it may ask to have cleared around the walls. */
         public static final int MAX_CLEAR_SIDES = 12;
 
+        /** Blocks of soil under a building before the rock of a natural foundation begins. */
+        public static final int SOIL_LAYERS = 3;
+
         /** Blocks a cleared slope rises for each block further from the walls. */
         public static final int SLOPE_RISE = 2;
 
@@ -309,6 +312,16 @@ public final class Constants {
         /** The widest margin a landmark file may keep ores, springs and lakes away by. */
         public static final int MAX_KEEP_OUT_MARGIN = 8;
 
+        /** The fields of "foundation". */
+        public static final Set<String> FOUNDATION_FIELDS =
+                Set.of("style", "depth", "slope", "blocks");
+
+        /** The deepest gap a landmark file may ask to have filled. */
+        public static final int MAX_FOUNDATION_DEPTH = 64;
+
+        /** The most blocks a foundation may drop for each block out from the walls. */
+        public static final int MAX_FOUNDATION_SLOPE = 4;
+
         /** The fields of "clear". */
         public static final Set<String> CLEAR_FIELDS = Set.of("above", "below", "sides");
 
@@ -323,6 +336,7 @@ public final class Constants {
                 Set.of(
                         "keepOut",
                         "keepOutMargin",
+                        "foundation",
                         "enabled",
                         "name",
                         "template",

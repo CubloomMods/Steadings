@@ -43,6 +43,30 @@ public record LandmarkEntity(
         loot = Map.copyOf(loot);
     }
 
+    /** This landmark with other foundation blocks. */
+    public LandmarkEntity withFoundationBlocks(List<String> blocks) {
+        return new LandmarkEntity(
+                id,
+                enabled,
+                variants,
+                biomes,
+                spacing,
+                placeOn,
+                terrain,
+                yOffset,
+                residents,
+                loot,
+                reactions,
+                anchor,
+                new BuildingEntity(
+                        building.rotation(),
+                        building.step(),
+                        building.clear(),
+                        building.keepOut(),
+                        building.foundation().withBlocks(blocks)),
+                noMonsterSpawns);
+    }
+
     /** This landmark with other anchor settings. */
     public LandmarkEntity withAnchor(AnchorSettingsEntity changed) {
         return new LandmarkEntity(

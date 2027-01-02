@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -53,16 +54,21 @@ public final class LandmarkConfigDataSource {
     /** Drops the anchor settings this game cannot show, saying which. */
     private final BiFunction<AnchorSettingsEntity, Consumer<String>, AnchorSettingsEntity> anchors;
 
-    /** Reads with game checks: template contents and what an anchor may ask. */
+    /** Whether the game has a block of an id. */
+    private final Predicate<String> blocks;
+
+    /** Reads with game checks: template contents, what an anchor may ask and which blocks exist. */
     public LandmarkConfigDataSource(
             Path directory,
             LandmarkParser parser,
             Function<byte[], TemplateCheckEntity> inspector,
-            BiFunction<AnchorSettingsEntity, Consumer<String>, AnchorSettingsEntity> anchors) {
+            BiFunction<AnchorSettingsEntity, Consumer<String>, AnchorSettingsEntity> anchors,
+            Predicate<String> blocks) {
         this.directory = directory;
         this.parser = parser;
         this.inspector = inspector;
         this.anchors = anchors;
+        this.blocks = blocks;
     }
 
     /**
@@ -120,7 +126,8 @@ public final class LandmarkConfigDataSource {
             problems.add(where + "landmark skipped");
         } else if (parsed.landmark().get().enabled()
                 && ownTablesExist(parsed.landmark().get(), lootTables, where, problems)) {
-            LandmarkEntity usable = anchor(parsed.landmark().get(), where, problems);
+            LandmarkEntity usable =
+                    foundation(anchor(parsed.landmark().get(), where, problems), where, problems);
             templates(usable, where, problems).ifPresent(landmarks::add);
         }
     }
@@ -156,6 +163,19 @@ public final class LandmarkConfigDataSource {
         if (landmark.anchor().isEmpty()) return landmark;
         return landmark.withAnchor(
                 anchors.apply(landmark.anchor(), warning -> problems.add(where + warning)));
+    }
+
+    /** Drops the foundation blocks this game does not have. */
+    private LandmarkEntity foundation(
+            LandmarkEntity landmark, String where, List<String> problems) {
+        List<String> written = landmark.building().foundation().blocks();
+        List<String> known = written.stream().filter(blocks).toList();
+        if (known.size() == written.size()) return landmark;
+        written.stream()
+                .filter(blocks.negate())
+                .forEach(block ->
+                        problems.add(where + "foundation: there is no block '" + block + "'"));
+        return landmark.withFoundationBlocks(known);
     }
 
     /** Every variant must be usable: leaving one out would change which buildings generate. */

@@ -12,12 +12,15 @@ public record BuildingEntity(
         /** What is emptied around it once placed. */
         ClearEntity clear,
         /** What of world generation is kept out of it. */
-        KeepOutEntity keepOut) {
+        KeepOutEntity keepOut,
+        /** What goes into the gap under it. */
+        FoundationEntity foundation) {
     /** What a landmark file that says nothing gets. */
     public static final BuildingEntity DEFAULT =
             new BuildingEntity(
                     BuildingRotation.RANDOM,
                     DecorationStep.SURFACE_STRUCTURES,
                     ClearEntity.NONE,
-                    KeepOutEntity.DEFAULT);
+                    KeepOutEntity.DEFAULT,
+                    FoundationEntity.DEFAULT);
 }
