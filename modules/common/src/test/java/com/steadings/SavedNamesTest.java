@@ -117,7 +117,7 @@ class SavedNamesTest {
                     set(
                             "above anchor at below chaseRange clear combat containers dropLoot entity"
                                     + " facing fleeAway fleeNear fleeSpeed height homeRadius"
-                                    + " homeSpeed loot"
+                                    + " homeSpeed keep_out kinds loot margin"
                                     + " nbt no_monster_spawns place_on protectFrom quarter_turns reactions"
                                     + " residents respawnSeconds sides table template variants weight"
                                     + " y_offset"),

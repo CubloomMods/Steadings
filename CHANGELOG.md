@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `keepOut` and `keepOutMargin` choose which terrain features a landmark keeps out, and how far.
+
 ## 0.4.2 - 2026-12-30
 
 ### Added

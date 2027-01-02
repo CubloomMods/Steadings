@@ -1,0 +1,92 @@
+package com.steadings.features.landmark.game.handlers;
+
+import static com.steadings.core.constants.Constants.Generation.LAKE_SEARCH_CHUNKS;
+
+import com.steadings.core.constants.Enums.KeepOut;
+import com.steadings.features.landmark.domain.entities.BlockAreaEntity;
+import com.steadings.features.landmark.domain.entities.KeepOutEntity;
+import com.steadings.features.landmark.game.structures.LandmarkStructure;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+
+/**
+ * Says whether world generation would get into a landmark that keeps it out. It asks where
+ * Minecraft has decided structures start, which does not depend on the order chunks are made in.
+ */
+public final class KeepOutHandler {
+    /** No instances: only static members. */
+    private KeepOutHandler() {}
+
+    /** Whether a lake asked for at this place would reach a landmark that keeps lakes out. */
+    public static boolean lakeReachesLandmark(WorldGenLevel level, BlockPos origin) {
+        return reachesLandmark(
+                level,
+                BlockAreaEntity.lake(origin.getX(), origin.getY(), origin.getZ()),
+                KeepOut.LAKES);
+    }
+
+    /** Whether an area would reach a landmark that keeps this kind out. */
+    private static boolean reachesLandmark(
+            WorldGenLevel level, BlockAreaEntity area, KeepOut kind) {
+        return (level instanceof WorldGenRegion region ? around(region) : covered(level, area))
+                .anyMatch(start -> reaches(area, start, kind));
+    }
+
+    /**
+     * The landmarks starting within reach of the chunk being generated. Minecraft has the starts of
+     * all those chunks ready, so a landmark is found however far its margin goes.
+     */
+    private static Stream<StructureStart> around(WorldGenRegion region) {
+        ChunkPos centre = region.getCenter();
+        return ChunkPos.rangeClosed(centre, LAKE_SEARCH_CHUNKS)
+                .flatMap(chunk ->
+                        region
+                                .getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_STARTS)
+                                .getAllStarts()
+                                .values()
+                                .stream())
+                .filter(start ->
+                        start.isValid() && start.getStructure() instanceof LandmarkStructure);
+    }
+
+    /**
+     * Outside world generation, the landmarks recorded for the chunks the area covers, so that no
+     * further chunk is loaded just to be asked.
+     */
+    private static Stream<StructureStart> covered(WorldGenLevel level, BlockAreaEntity area) {
+        StructureManager structures = level.getLevel().structureManager();
+        return ChunkPos.rangeClosed(
+                        new ChunkPos(area.minX() >> 4, area.minZ() >> 4),
+                        new ChunkPos(area.maxX() >> 4, area.maxZ() >> 4))
+                .flatMap(chunk ->
+                        structures
+                                .startsForStructure(
+                                        chunk, structure -> structure instanceof LandmarkStructure)
+                                .stream());
+    }
+
+    /** Whether an area would reach a landmark that keeps this kind out, or come too close. */
+    private static boolean reaches(BlockAreaEntity area, StructureStart start, KeepOut kind) {
+        if (!(start.getStructure() instanceof LandmarkStructure landmark)) return false;
+        KeepOutEntity keepOut = landmark.keepOut();
+        return keepOut.keeps(kind)
+                && start.getPieces().stream()
+                        .map(StructurePiece::getBoundingBox)
+                        .anyMatch(box ->
+                                area.reaches(
+                                        box.minX(),
+                                        box.minY(),
+                                        box.minZ(),
+                                        box.maxX(),
+                                        box.maxY(),
+                                        box.maxZ(),
+                                        keepOut.marginOf(kind)));
+    }
+}

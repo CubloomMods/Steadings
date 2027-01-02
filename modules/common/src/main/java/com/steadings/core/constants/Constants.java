@@ -189,6 +189,12 @@ public final class Constants {
         /** How far out, in chunks, Minecraft has structure starts ready while it digs lakes. */
         public static final int LAKE_SEARCH_CHUNKS = 8;
 
+        /** Blocks kept between ores and a landmark when its file gives no margin. */
+        public static final int ORE_MARGIN = 0;
+
+        /** Blocks kept between a spring and a landmark when its file gives no margin. */
+        public static final int SPRING_MARGIN = 1;
+
         /** No instances: only static members. */
         private Generation() {}
     }
@@ -300,6 +306,9 @@ public final class Constants {
         /** The block a position holds when its template lists none there. */
         public static final String AIR = "minecraft:air";
 
+        /** The widest margin a landmark file may keep ores, springs and lakes away by. */
+        public static final int MAX_KEEP_OUT_MARGIN = 8;
+
         /** The fields of "clear". */
         public static final Set<String> CLEAR_FIELDS = Set.of("above", "below", "sides");
 
@@ -312,6 +321,8 @@ public final class Constants {
         /** The fields of a landmark file. */
         public static final Set<String> LANDMARK_FIELDS =
                 Set.of(
+                        "keepOut",
+                        "keepOutMargin",
                         "enabled",
                         "name",
                         "template",

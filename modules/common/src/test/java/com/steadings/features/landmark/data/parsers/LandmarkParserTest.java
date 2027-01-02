@@ -9,6 +9,7 @@ import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
 import com.steadings.core.constants.Enums.Facing;
+import com.steadings.core.constants.Enums.KeepOut;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.TerrainShaping;
@@ -18,6 +19,7 @@ import com.steadings.core.errors.failures.UnreadableFailure;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
+import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
@@ -132,8 +134,51 @@ class LandmarkParserTest {
                     new BuildingEntity(
                             BuildingRotation.EAST,
                             DecorationStep.UNDERGROUND_STRUCTURES,
-                            new ClearEntity(30, 2, 4)),
+                            new ClearEntity(30, 2, 4),
+                            KeepOutEntity.DEFAULT),
                     landmark.building());
+        }
+
+        @Test
+        void parseReadsWhatIsKeptOut() {
+            for (var written :
+                    Map.of(
+                                    "\"keepOut\": []",
+                                    new KeepOutEntity(Set.of(), Optional.empty()),
+                                    "\"keepOut\": [\"lakes\", \"ores\", \"lakes\"]",
+                                    new KeepOutEntity(
+                                            Set.of(KeepOut.ORES, KeepOut.LAKES), Optional.empty()),
+                                    "\"keepOutMargin\": 0",
+                                    new KeepOutEntity(Set.of(KeepOut.values()), Optional.of(0)),
+                                    "\"keepOut\": [\"springs\"], \"keepOutMargin\": 8",
+                                    new KeepOutEntity(Set.of(KeepOut.SPRINGS), Optional.of(8)))
+                            .entrySet()) {
+                var landmark =
+                        parse("hut", MINIMAL + ", " + written.getKey()).landmark().orElseThrow();
+
+                assertEquals(written.getValue(), landmark.building().keepOut(), written.getKey());
+            }
+        }
+
+        @Test
+        void parseRejectsAWrongKeepOut() {
+            for (String field :
+                    List.of(
+                            "\"keepOut\": \"ores\"",
+                            "\"keepOut\": [\"trees\"]",
+                            "\"keepOut\": [\"ORES\"]",
+                            "\"keepOut\": [1]",
+                            "\"keepOutMargin\": -1",
+                            "\"keepOutMargin\": 9",
+                            "\"keepOutMargin\": 1.5",
+                            "\"keepOutMargin\": true",
+                            "\"keepOutMargin\": \"3\"",
+                            "\"keepOutMargin\": null",
+                            "\"keepOut\": null",
+                            "\"keepOut\": 1",
+                            "\"keepOut\": {}")) {
+                assertTrue(parse("hut", MINIMAL + ", " + field).landmark().isEmpty(), field);
+            }
         }
 
         @Test

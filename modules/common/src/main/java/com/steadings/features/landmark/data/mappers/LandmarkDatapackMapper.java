@@ -10,6 +10,7 @@ import com.steadings.core.constants.Enums.TerrainShaping;
 import com.steadings.features.anchor.data.formatters.AnchorSettingsFormatter;
 import com.steadings.features.landmark.data.dtos.PackFoldersDto;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
+import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkSnapshotEntity;
 import com.steadings.features.landmark.domain.entities.LoadedLandmarkEntity;
@@ -189,6 +190,8 @@ public final class LandmarkDatapackMapper {
             distances.addProperty("sides", clear.sides());
             structure.add("clear", distances);
         }
+        KeepOutEntity keepOut = landmark.building().keepOut();
+        if (!keepOut.equals(KeepOutEntity.DEFAULT)) structure.add("keep_out", keepOut(keepOut));
         structure.add("spawn_overrides", new JsonObject());
         structure.addProperty("terrain_adaptation", adaptation(landmark.terrain()));
         structure.add("variants", variants(namespace, landmark));
@@ -212,6 +215,16 @@ public final class LandmarkDatapackMapper {
                 .ifPresent(margin -> structure.addProperty("no_monster_spawns", margin));
         structure.addProperty("y_offset", landmark.yOffset());
         return structure;
+    }
+
+    /** What is kept out, with the kinds in one order whatever order the file had. */
+    private static JsonObject keepOut(KeepOutEntity keepOut) {
+        JsonObject written = new JsonObject();
+        JsonArray kinds = new JsonArray();
+        keepOut.kinds().stream().sorted().forEach(kind -> kinds.add(name(kind)));
+        written.add("kinds", kinds);
+        keepOut.margin().ifPresent(margin -> written.addProperty("margin", margin));
+        return written;
     }
 
     /** Minecraft's name for the way its terrain is shaped. */
