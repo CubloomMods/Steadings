@@ -17,6 +17,7 @@ The full list for this mod is the [NeoForge profile](ai/standards/profiles/java-
 | Review a change | [Review](ai/standards/generic/review.md) |
 | Answer the owner | [Answers](ai/standards/generic/answers.md) |
 | Write docs or the changelog | [Documentation](ai/standards/generic/documentation.md) |
+| Add or change a rule | [Writing rules](ai/standards/generic/writing-rules.md) |
 
 ## This project
 

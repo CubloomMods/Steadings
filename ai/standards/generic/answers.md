@@ -15,5 +15,6 @@ How an AI agent writes its messages to the person it works for.
 | Work is still running | A checklist of the steps |
 | Work is finished | The verdict, then a table |
 | The reader must decide | Options A and B, with the recommended one marked |
+| The reader must test | One line for each check: the action, then the expected result |
 | Explaining a code change or a bug | The code before and after |
 | Explaining a flow or an architecture | A small text diagram |

@@ -1,6 +1,6 @@
 # Writing rules
 
-Applies to every rule file: shared standards under `generic/`, `architectures/`, `languages/`, `frameworks/` and `profiles/`, and project rules that follow these standards.
+Applies to every rule file: shared standards under `generic/`, `architectures/`, `languages/`, `frameworks/`, `domains/` and `profiles/`, and project rules that follow these standards.
 
 <!-- standards-requires: generic/engineering.md -->
 
@@ -27,3 +27,15 @@ A reviewer must be able to say whether code complies.
 **RULE-007 — Examples obey every rule (MUST).** Readers and AI agents copy examples. An example must comply with all applicable rules, or be marked as incorrect or abbreviated.
 
 **RULE-008 — Prefer enforcement to prose (MUST).** When a formatter, linter or test can enforce a rule reliably, add that check and keep the prose to the intent and its exceptions.
+
+**RULE-009 — Place a rule in the highest layer where it is true (MUST).**
+
+Read the first line of a file before adding a rule to it.
+
+| Layer | Holds |
+| --- | --- |
+| `generic/` | How everyone works and programs |
+| `architectures/` | How code is organized, in any language |
+| `languages/` | Only what a language does differently |
+| `frameworks/` | Only what a framework forces |
+| `domains/` | How a kind of content is designed, whatever builds it |
