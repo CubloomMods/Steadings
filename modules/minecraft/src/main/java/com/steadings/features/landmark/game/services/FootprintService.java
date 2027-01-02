@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.game.services;
 
+import static com.steadings.core.constants.Constants.Generation.ISLAND_REACH;
 import static com.steadings.core.constants.Constants.Generation.SLOPE_REACH;
 
 import com.steadings.features.landmark.domain.calculators.FoundationCalculator;
@@ -28,6 +29,10 @@ public final class FootprintService {
     private static final Map<StructureTemplate, Map<Rotation, DistanceFieldEntity>> FIELDS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Each template's distances in from its edge, for each turn. */
+    private static final Map<StructureTemplate, Map<Rotation, DistanceFieldEntity>> INWARD =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
     /** No instances: only static members. */
     private FootprintService() {}
 
@@ -41,16 +46,26 @@ public final class FootprintService {
                         rotation,
                         turn ->
                                 FoundationCalculator.distances(
-                                        bottom(template).stream()
-                                                .map(pos ->
-                                                        StructureTemplate.transform(
-                                                                pos,
-                                                                Mirror.NONE,
-                                                                turn,
-                                                                BlockPos.ZERO))
-                                                .map(pos -> new int[] {pos.getX(), pos.getZ()})
-                                                .toList(),
-                                        SLOPE_REACH));
+                                        columns(template, turn), SLOPE_REACH));
+    }
+
+    /** How far in from the edge of its bottom each column of a turned template lies. */
+    public static DistanceFieldEntity inward(StructureTemplate template, Rotation rotation) {
+        return INWARD.computeIfAbsent(template, key -> new ConcurrentHashMap<>())
+                .computeIfAbsent(
+                        rotation,
+                        turn ->
+                                FoundationCalculator.distances(
+                                        FoundationCalculator.outside(columns(template, turn)),
+                                        ISLAND_REACH));
+    }
+
+    /** The x and z of each solid block of a turned template's bottom. */
+    private static List<int[]> columns(StructureTemplate template, Rotation rotation) {
+        return bottom(template).stream()
+                .map(pos -> StructureTemplate.transform(pos, Mirror.NONE, rotation, BlockPos.ZERO))
+                .map(pos -> new int[] {pos.getX(), pos.getZ()})
+                .toList();
     }
 
     /** Where the template's lowest layer is solid, read from its saved form. */

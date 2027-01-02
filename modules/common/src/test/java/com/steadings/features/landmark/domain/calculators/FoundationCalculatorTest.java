@@ -167,6 +167,60 @@ class FoundationCalculatorTest {
     }
 
     @Nested
+    @DisplayName("Method outside() behaves correctly")
+    class OutsideMethod {
+        @Test
+        void outsideIsTheRingAroundASolidFloor() {
+            var outside = FoundationCalculator.outside(List.of(new int[] {0, 0}));
+
+            assertEquals(8, outside.size());
+            assertTrue(outside.stream().noneMatch(column -> column[0] == 0 && column[1] == 0));
+        }
+
+        @Test
+        void outsideHoldsTheEmptyColumnsInsideTheFloorsRectangle() {
+            // A ring three wide around one empty column.
+            List<int[]> floor = new ArrayList<>();
+            for (int x = 0; x < 3; x++) {
+                for (int z = 0; z < 3; z++) {
+                    if (x != 1 || z != 1) floor.add(new int[] {x, z});
+                }
+            }
+
+            var outside = FoundationCalculator.outside(floor);
+
+            assertTrue(outside.stream().anyMatch(column -> column[0] == 1 && column[1] == 1));
+            assertEquals(25 - 8, outside.size());
+        }
+
+        @Test
+        void outsideIsEmptyForAFloorWithNoColumns() {
+            assertEquals(List.of(), FoundationCalculator.outside(List.of()));
+        }
+    }
+
+    @Nested
+    @DisplayName("Method islandThickness() behaves correctly")
+    class IslandThicknessMethod {
+        @Test
+        void islandThicknessGrowsInwardsFromTheEdge() {
+            assertEquals(3, FoundationCalculator.islandThickness(1, 10, 0));
+            assertEquals(7, FoundationCalculator.islandThickness(3, 10, 0));
+        }
+
+        @Test
+        void islandThicknessStopsAtTheLimit() {
+            assertEquals(10, FoundationCalculator.islandThickness(9, 10, 2));
+            assertEquals(0, FoundationCalculator.islandThickness(3, 0, 0));
+        }
+
+        @Test
+        void islandThicknessIsAtLeastOneBlock() {
+            assertEquals(1, FoundationCalculator.islandThickness(1, 10, -5));
+        }
+    }
+
+    @Nested
     @DisplayName("Method soil() behaves correctly")
     class SoilMethod {
         @Test

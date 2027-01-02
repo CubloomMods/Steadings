@@ -4,6 +4,7 @@
 
 ### Added
 - `foundation` chooses what goes into the gap under a building: how deep, which blocks, or nothing.
+- The `island` foundation style puts a floating island's underside under a raised building.
 - The ground slopes away from a raised building, as steeply as `foundation.slope` says.
 - `keepOut` and `keepOutMargin` choose which terrain features a landmark keeps out, and how far.
 

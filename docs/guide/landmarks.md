@@ -112,7 +112,7 @@ With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `gro
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `style` | `natural` | `natural`: three blocks of the ground's soil, dirt under grass, then the rock below it, sloping outward. `column`: one block all the way down. `none`: the gap stays |
+| `style` | `natural` | `natural`: three blocks of the ground's soil, dirt under grass, then the rock below it, sloping outward. `column`: one block all the way down. `none`: the gap stays. `island`: ground `depth` thick, thin at the edges, with air below it, as under a floating island |
 | `depth` | `24` | The deepest gap that is filled, `0` to `64`. A deeper one stays open |
 | `slope` | `1` | Blocks the ground drops for each block out from the walls, `0` to `4`. `0` adds no slope |
 | `blocks` | none | Blocks to mix instead of the ground's own, such as `["minecraft:cobblestone", "minecraft:mossy_cobblestone"]` |

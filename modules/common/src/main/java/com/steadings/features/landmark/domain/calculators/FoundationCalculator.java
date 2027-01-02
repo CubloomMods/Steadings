@@ -5,11 +5,14 @@ import static com.steadings.core.constants.Constants.Generation.SOIL_LAYERS;
 import com.steadings.features.landmark.domain.entities.DistanceFieldEntity;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.IntBinaryOperator;
 import java.util.function.IntPredicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /** How far a gap under a building goes, and what goes where in it. */
@@ -115,6 +118,37 @@ public final class FoundationCalculator {
                                 square > reach * reach ? -1 : (int) Math.ceil(Math.sqrt(square)))
                         .toArray();
         return new DistanceFieldEntity(minX, minZ, width, distances);
+    }
+
+    /**
+     * The columns around and inside a floor's rectangle, one wider each way, that it does not stand
+     * on.
+     */
+    public static List<int[]> outside(List<int[]> floor) {
+        if (floor.isEmpty()) return List.of();
+        Set<List<Integer>> stands =
+                floor.stream()
+                        .map(column -> List.of(column[0], column[1]))
+                        .collect(Collectors.toSet());
+        IntSummaryStatistics across =
+                floor.stream().mapToInt(column -> column[0]).summaryStatistics();
+        IntSummaryStatistics along =
+                floor.stream().mapToInt(column -> column[1]).summaryStatistics();
+        return IntStream.rangeClosed(across.getMin() - 1, across.getMax() + 1)
+                .boxed()
+                .flatMap(x ->
+                        IntStream.rangeClosed(along.getMin() - 1, along.getMax() + 1)
+                                .filter(z -> !stands.contains(List.of(x, z)))
+                                .mapToObj(z -> new int[] {x, z}))
+                .toList();
+    }
+
+    /**
+     * How thick an island is under a column so many blocks in from its edge: thin at the edge,
+     * thicker inwards up to the limit, and uneven.
+     */
+    public static int islandThickness(int inward, int limit, int wobble) {
+        return Math.min(limit, Math.max(1, inward * 2 + 1 + wobble));
     }
 
     /** Whether a floor goes on to all four sides of a column, in a field with room around it. */

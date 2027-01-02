@@ -80,7 +80,11 @@ def measure(checkout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("checkout", type=pathlib.Path, help="the checkout of the mod to time")
-    took, standing = measure(parser.parse_args().checkout.resolve())
+    parser.add_argument("--style", help="the foundation style to time, in place of the default")
+    arguments = parser.parse_args()
+    if arguments.style:
+        LANDMARK["foundation"] = {"style": arguments.style}
+    took, standing = measure(arguments.checkout.resolve())
     print(f"{took:.1f} s for {AREA * AREA} chunks, {standing} landmarks", flush=True)
 
 

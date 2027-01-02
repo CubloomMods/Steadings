@@ -151,6 +151,9 @@ public final class Constants {
         /** How far from a building a slope reaches: Minecraft lets a structure write no further. */
         public static final int SLOPE_REACH = 12;
 
+        // How far in from its edge an island's thickness is still told apart.
+        public static final int ISLAND_REACH = 32;
+
         // The world generator is asked for a column's height only this many blocks apart.
         public static final int HEIGHT_STEP = 8;
         // How far an estimate that fell inside the ground climbs to find its top.

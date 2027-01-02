@@ -8,6 +8,7 @@ import static com.steadings.core.constants.Constants.Generation.OCEAN_CORNERS_RE
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.steadings.core.constants.Enums.FoundationStyle;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.features.landmark.LandmarkSlice;
@@ -367,6 +368,19 @@ public final class LandmarkStructure extends Structure {
                         foundation,
                         terrain,
                         others);
+                if (foundation.style() == FoundationStyle.ISLAND) {
+                    FoundationService.island(
+                            level,
+                            pooled.getBoundingBox(),
+                            FootprintService.inward(
+                                    element.building(level.getLevel().getStructureManager()),
+                                    pooled.getRotation()),
+                            pooled.getPosition(),
+                            writable,
+                            foundation,
+                            terrain,
+                            others);
+                }
             }
         }
     }

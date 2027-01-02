@@ -30,13 +30,13 @@ SEED = 8675309
 FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000),
         "boulder": (6000, -6000), "open_boulder": (-6000, 6000),
         "raised": (6000, 6000), "raised_glass": (-6000, -6000), "raised_bare": (9000, 0),
-        "raised_slope": (0, 9000),
+        "raised_slope": (0, 9000), "raised_island": (-9000, 0),
         "ell_north": (12000, 0), "ell_east": (-12000, 0), "ell_south": (0, -12000), "ell_west": (12000, 12000)}
 # A small building raised well off the ground, and the foundation each copy asks for.
 SLAB = (9, 2, 9)
 RAISE = 20
 SLABS = {"raised": {}, "raised_glass": {"blocks": ["minecraft:glass"]}, "raised_bare": {"style": "none"},
-         "raised_slope": {"slope": 2}}
+         "raised_slope": {"slope": 2}, "raised_island": {"style": "island", "depth": 10}}
 # An L-shaped building wider than a chunk, raised the same way and turned each of the four ways.
 ELL = (24, 2, 24)
 ARM = 8
@@ -431,6 +431,22 @@ class Check:
         gap = self.count(*self.under(corners["raised"], 8, 4), "minecraft:air")
         self.expect("no gap is left further down either", gap == 0, gap)
         self.slopes(corners)
+        self.island(corners["raised_island"])
+
+    def island(self, corner):
+        """An island is thick in the middle, thin at the edge, and has air under it and beside it."""
+        x, y, z = corner
+        middle = (x + 4, y - 7, z + 4), (x + 4, y - 1, z + 4)
+        empty = self.count(*middle, "minecraft:air")
+        self.expect("the island is thick in the middle", empty == 0, empty)
+        edge = self.count((x, y - 10, z), (x, y - 7, z), "minecraft:air")
+        self.expect("the island is thin at its edge", edge == 4, edge)
+        # A tree may stand under the island, so its wood and leaves count as open too.
+        below = sum(self.count(*self.under(corner, 14, 11), block)
+                    for block in ("minecraft:air", "#minecraft:leaves", "#minecraft:logs"))
+        self.expect("there is air under the island", below == SLAB[0] * SLAB[2] * 4, below)
+        around = self.count(*self.beside(corner, 1, 10, 1), "minecraft:air")
+        self.expect("nothing hangs beside the island", around == SLAB[2] * 10, around)
 
     def beside(self, corner, out, deepest, shallowest):
         """The strip so far west of a building, between two distances below its floor."""
@@ -524,7 +540,7 @@ class Check:
             return
         answer = self.run("steadings validate")
         self.expect("the saved building's landmark loads",
-                    "13 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+                    "14 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
         px, pz = self.locate("saved")
         self.run(f"forceload add {px - 16} {pz - 16} {px + 16} {pz + 16}")
         answer = self.until("steadings list", r"steadings:saved: [1-9]\d* standing", 90)

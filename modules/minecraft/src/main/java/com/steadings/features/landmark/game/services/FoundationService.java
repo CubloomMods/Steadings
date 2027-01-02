@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.game.services;
 
+import static com.steadings.core.constants.Constants.Generation.ISLAND_REACH;
 import static com.steadings.core.constants.Constants.Generation.SLOPE_REACH;
 import static com.steadings.core.constants.Constants.Generation.SURFACE_CLIMB;
 import static com.steadings.core.constants.Constants.Generation.SURFACE_LAYERS;
@@ -39,7 +40,9 @@ public final class FoundationService {
             FoundationEntity foundation,
             IntBinaryOperator terrain,
             List<BoundingBox> others) {
-        if (foundation.style() == FoundationStyle.NONE) return;
+        // An island is not filled down to the ground: island() builds it.
+        if (foundation.style() == FoundationStyle.NONE
+                || foundation.style() == FoundationStyle.ISLAND) return;
         List<BlockState> mix = mix(foundation);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = Math.max(building.minX(), writable.minX());
@@ -68,7 +71,10 @@ public final class FoundationService {
             FoundationEntity foundation,
             IntBinaryOperator terrain,
             List<BoundingBox> others) {
-        if (foundation.style() != FoundationStyle.NATURAL || foundation.slope() == 0) return;
+        // Around an island nothing slopes: only what Minecraft left floating is taken away.
+        boolean island = foundation.style() == FoundationStyle.ISLAND;
+        if (!island && (foundation.style() != FoundationStyle.NATURAL || foundation.slope() == 0))
+            return;
         // With no floor to go by, everything around would count as far from one.
         if (distances.isEmpty()) return;
         List<BlockState> mix = mix(foundation);
@@ -81,7 +87,7 @@ public final class FoundationService {
                     z <= Math.min(building.maxZ() + SLOPE_REACH, writable.maxZ());
                     z++) {
                 OptionalInt distance = distances.at(x - origin.getX(), z - origin.getZ());
-                if (distance.isEmpty()) {
+                if (distance.isEmpty() || island && distance.getAsInt() != 0) {
                     int top = ground(level, x, z, floor, terrain);
                     if (!taken(others, x, z, top, floor)) ledge(level, pos.set(x, top, z), floor);
                     continue;
@@ -136,6 +142,52 @@ public final class FoundationService {
         for (int y = gap.getAsInt() + 1; y < floor; y++) {
             if (ground(level.getBlockState(pos.set(x, y, z))))
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /**
+     * Under a building, in the part that may be written now, natural ground of a set thickness with
+     * a rough underside, and nothing floating below it. Where the ground is nearer, it joins it.
+     */
+    public static void island(
+            WorldGenLevel level,
+            BoundingBox building,
+            DistanceFieldEntity inward,
+            BlockPos origin,
+            BoundingBox writable,
+            FoundationEntity foundation,
+            IntBinaryOperator terrain,
+            List<BoundingBox> others) {
+        List<BlockState> mix = mix(foundation);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int floor = building.minY();
+        for (int x = Math.max(building.minX(), writable.minX());
+                x <= Math.min(building.maxX(), writable.maxX());
+                x++) {
+            for (int z = Math.max(building.minZ(), writable.minZ());
+                    z <= Math.min(building.maxZ(), writable.maxZ());
+                    z++) {
+                if (open(level.getBlockState(pos.set(x, floor, z)))) continue;
+                int thickness =
+                        FoundationCalculator.islandThickness(
+                                inward.at(x - origin.getX(), z - origin.getZ())
+                                        .orElse(ISLAND_REACH),
+                                foundation.depth(),
+                                SlopeCalculator.wobble(level.getSeed(), x, z));
+                if (taken(others, x, z, floor - thickness, floor - 1)) continue;
+                int under = ground(level, x, z, floor, terrain);
+                BlockState surface = level.getBlockState(pos.set(x, under, z));
+                BlockState soil =
+                        open(surface) ? Blocks.DIRT.defaultBlockState() : filling(surface);
+                BlockState rock = rock(level, pos.set(x, under - SURFACE_LAYERS, z), soil);
+                for (int below = 1; below <= thickness; below++) {
+                    BlockState there = level.getBlockState(pos.set(x, floor - below, z));
+                    if (!open(there) && !ground(there)) continue;
+                    BlockState natural = FoundationCalculator.soil(below) ? soil : rock;
+                    level.setBlock(pos, chosen(level, pos, natural, mix), Block.UPDATE_CLIENTS);
+                }
+                ledge(level, pos.set(x, under, z), floor - thickness);
+            }
         }
     }
 

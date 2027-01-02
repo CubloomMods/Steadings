@@ -246,7 +246,9 @@ public final class Enums {
         COLUMN,
 
         /** Not at all. */
-        NONE
+        NONE,
+        // A set thickness of natural ground with a rough underside, as under a floating island.
+        ISLAND
     }
 
     /** A way something in a building can face, as the building was saved. */
