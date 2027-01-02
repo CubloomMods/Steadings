@@ -1,10 +1,10 @@
-"""Times world generation among many raised landmarks, for two checkouts of the mod.
+"""Times world generation among many raised landmarks, for one checkout of the mod.
 
-    python scripts/measure/measure_foundation.py --before <checkout> [--after <checkout>] [--runs 3]
+    python scripts/measure/measure_foundation.py <checkout>
 
-Every run starts a fresh world with one seed under that checkout's build/measure-foundation, so no world
-of yours is touched. It needs run/eula.txt with eula=true here. The sides alternate, and the result is
-the median and the range of each.
+A run starts a fresh world with one seed under that checkout's build/measure-foundation, so no world of
+yours is touched. To compare checkouts, run them in turn, three times each, and take the median and the
+range. The landmark leaves foundation at its default, so a checkout without it can be timed too.
 """
 
 import argparse
@@ -12,7 +12,6 @@ import json
 import pathlib
 import re
 import shutil
-import statistics
 import sys
 import time
 
@@ -24,10 +23,9 @@ import server_check as check  # noqa: E402
 VERSION = "neoforge-1.21.1"
 # A solid building high above the ground, as close together as it can still be told apart.
 BUILDING = (24, 2, 24)
-LANDMARK = {"template": "raised.nbt", "biomes": ["#minecraft:is_overworld"], "yOffset": 20, "spacing": 3,
-            "foundation": {"style": "natural", "depth": 24, "slope": 1}}
+LANDMARK = {"template": "raised.nbt", "biomes": ["#minecraft:is_overworld"], "yOffset": 20, "spacing": 3}
 # The area generated, in chunks, and the side of the squares it is asked for in.
-AREA = 48
+AREA = 24
 TILE = 8
 CORNER = 500
 
@@ -81,19 +79,9 @@ def measure(checkout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--before", type=pathlib.Path, required=True)
-    parser.add_argument("--after", type=pathlib.Path, default=ROOT)
-    parser.add_argument("--runs", type=int, default=3)
-    arguments = parser.parse_args()
-    sides = {"before": arguments.before.resolve(), "after": arguments.after.resolve()}
-    seconds = {side: [] for side in sides}
-    for run in range(arguments.runs):
-        for side, checkout in sides.items():
-            took, standing = measure(checkout)
-            seconds[side].append(took)
-            print(f"run {run + 1} {side}: {took:.1f} s, {standing} landmarks", flush=True)
-    for side, times in seconds.items():
-        print(f"{side}: median {statistics.median(times):.1f} s, range {min(times):.1f} to {max(times):.1f} s")
+    parser.add_argument("checkout", type=pathlib.Path, help="the checkout of the mod to time")
+    took, standing = measure(parser.parse_args().checkout.resolve())
+    print(f"{took:.1f} s for {AREA * AREA} chunks, {standing} landmarks", flush=True)
 
 
 if __name__ == "__main__":
