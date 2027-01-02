@@ -331,28 +331,25 @@ public final class LandmarkStructure extends Structure {
         // A gap asked for under the floor is not filled again.
         if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN || clear.below() > 0) return;
         if (placeOn != PlaceOn.GROUND && placeOn != PlaceOn.SEA_FLOOR) return;
-        slope(level, structures, generator, writable, chunk, pieces);
-        own.forEach(box ->
-                FoundationService.fill(
-                        level, box, writable, foundation, terrain(level, generator)));
-    }
-
-    /** Slopes the ground away from each building, keeping off every other structure here. */
-    private void slope(
-            WorldGenLevel level,
-            StructureManager structures,
-            ChunkGenerator generator,
-            BoundingBox writable,
-            ChunkPos chunk,
-            PiecesContainer pieces) {
-        List<BoundingBox> own =
-                pieces.pieces().stream().map(StructurePiece::getBoundingBox).toList();
         List<BoundingBox> others =
                 structures.startsForStructure(chunk, structure -> true).stream()
                         .flatMap(start -> start.getPieces().stream())
                         .map(StructurePiece::getBoundingBox)
                         .filter(box -> !own.contains(box))
                         .toList();
+        slope(level, generator, writable, pieces, others);
+        own.forEach(box ->
+                FoundationService.fill(
+                        level, box, writable, foundation, terrain(level, generator), others));
+    }
+
+    /** Slopes the ground away from each building, keeping off every other structure here. */
+    private void slope(
+            WorldGenLevel level,
+            ChunkGenerator generator,
+            BoundingBox writable,
+            PiecesContainer pieces,
+            List<BoundingBox> others) {
         for (StructurePiece piece : pieces.pieces()) {
             if (piece instanceof PoolElementStructurePiece pooled
                     && pooled.getElement() instanceof ResidentElement element) {

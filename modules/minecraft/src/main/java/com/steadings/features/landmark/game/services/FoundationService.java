@@ -29,14 +29,16 @@ public final class FoundationService {
 
     /**
      * Under every solid block of the building's bottom layer, in the part of it that may be written
-     * now. A column with no ground near enough is left as it is.
+     * now. A column with no ground near enough is left as it is, and so is one whose gap another
+     * structure stands in.
      */
     public static void fill(
             WorldGenLevel level,
             BoundingBox building,
             BoundingBox writable,
             FoundationEntity foundation,
-            IntBinaryOperator terrain) {
+            IntBinaryOperator terrain,
+            List<BoundingBox> others) {
         if (foundation.style() == FoundationStyle.NONE) return;
         List<BlockState> mix = mix(foundation);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -47,7 +49,7 @@ public final class FoundationService {
                     z <= Math.min(building.maxZ(), writable.maxZ());
                     z++) {
                 if (open(level.getBlockState(pos.set(x, building.minY(), z)))) continue;
-                column(level, pos.set(x, building.minY(), z), foundation, mix, terrain);
+                column(level, pos.set(x, building.minY(), z), foundation, mix, terrain, others);
             }
         }
     }
@@ -179,7 +181,8 @@ public final class FoundationService {
             BlockPos.MutableBlockPos pos,
             FoundationEntity foundation,
             List<BlockState> mix,
-            IntBinaryOperator terrain) {
+            IntBinaryOperator terrain,
+            List<BoundingBox> others) {
         int x = pos.getX();
         int top = pos.getY();
         int z = pos.getZ();
@@ -191,6 +194,7 @@ public final class FoundationService {
                 .ifPresent(depth -> {
                     if (depth == 0) return;
                     int ground = top - depth - 1;
+                    if (taken(others, x, z, ground + 1, top - 1)) return;
                     BlockState soil = filling(level.getBlockState(pos.set(x, ground, z)));
                     BlockState rock = rock(level, pos.set(x, ground - SURFACE_LAYERS, z), soil);
                     for (int below = 1; below <= depth; below++) {
