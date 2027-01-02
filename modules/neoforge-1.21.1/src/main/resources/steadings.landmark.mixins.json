@@ -4,7 +4,9 @@
   "package": "com.steadings.features.landmark.game.mixins",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LakeFeatureMixin"
+    "LakeFeatureMixin",
+    "OreFeatureMixin",
+    "SpringFeatureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

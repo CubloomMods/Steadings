@@ -302,6 +302,33 @@ class LandmarkDatapackMapperTest {
         }
 
         @Test
+        void filesWritesWhatIsKeptOutOnlyWhenItDiffers() {
+            var changed =
+                    filesOf(
+                            "\"keepOut\": [\"lakes\", \"ores\"], \"keepOutMargin\": 3",
+                            "worldgen/structure/hut.json");
+
+            assertEquals(
+                    "{\"kinds\":[\"ores\",\"lakes\"],\"margin\":3}",
+                    changed.get("keep_out").toString());
+            assertEquals(
+                    "{\"kinds\":[]}",
+                    filesOf("\"keepOut\": []", "worldgen/structure/hut.json")
+                            .get("keep_out")
+                            .toString());
+            assertFalse(
+                    filesOf(
+                                    "\"keepOut\": [\"lakes\", \"springs\", \"ores\"]",
+                                    "worldgen/structure/hut.json")
+                            .has("keep_out"));
+            assertEquals(
+                    "{\"kinds\":[\"ores\",\"springs\",\"lakes\"],\"margin\":0}",
+                    filesOf("\"keepOutMargin\": 0", "worldgen/structure/hut.json")
+                            .get("keep_out")
+                            .toString());
+        }
+
+        @Test
         void filesMakesEveryBiomeEntryOptional() {
             var values =
                     json(files(PlaceOn.FIXED, Map.of()), "tags/worldgen/biome/landmark/hut.json")

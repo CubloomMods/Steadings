@@ -10,9 +10,14 @@ public record BuildingEntity(
         /** The point of world generation it is built at. */
         DecorationStep step,
         /** What is emptied around it once placed. */
-        ClearEntity clear) {
+        ClearEntity clear,
+        /** What of world generation is kept out of it. */
+        KeepOutEntity keepOut) {
     /** What a landmark file that says nothing gets. */
     public static final BuildingEntity DEFAULT =
             new BuildingEntity(
-                    BuildingRotation.RANDOM, DecorationStep.SURFACE_STRUCTURES, ClearEntity.NONE);
+                    BuildingRotation.RANDOM,
+                    DecorationStep.SURFACE_STRUCTURES,
+                    ClearEntity.NONE,
+                    KeepOutEntity.DEFAULT);
 }

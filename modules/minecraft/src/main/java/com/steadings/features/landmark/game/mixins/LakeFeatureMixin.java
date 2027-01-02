@@ -1,6 +1,6 @@
 package com.steadings.features.landmark.game.mixins;
 
-import com.steadings.features.landmark.game.handlers.LakeHandler;
+import com.steadings.features.landmark.game.handlers.KeepOutHandler;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.LakeFeature;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +16,7 @@ public abstract class LakeFeatureMixin {
     private void steadings$spareLandmarks(
             FeaturePlaceContext<LakeFeature.Configuration> context,
             CallbackInfoReturnable<Boolean> result) {
-        if (LakeHandler.reachesLandmark(context.level(), context.origin())) {
+        if (KeepOutHandler.lakeReachesLandmark(context.level(), context.origin())) {
             result.setReturnValue(false);
         }
     }

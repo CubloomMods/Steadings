@@ -11,12 +11,14 @@ import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.features.landmark.LandmarkSlice;
 import com.steadings.features.landmark.data.models.BuildingVariantModel;
 import com.steadings.features.landmark.data.models.ClearModel;
+import com.steadings.features.landmark.data.models.KeepOutModel;
 import com.steadings.features.landmark.domain.caches.HeightCache;
 import com.steadings.features.landmark.domain.calculators.PlacementCalculator;
 import com.steadings.features.landmark.domain.calculators.SpacingCalculator;
 import com.steadings.features.landmark.domain.entities.CandidateEntity;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.FootprintEntity;
+import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.SpanEntity;
 import com.steadings.features.landmark.game.dtos.BuildingDrawDto;
 import com.steadings.features.landmark.game.dtos.GenerationAttemptDto;
@@ -123,7 +125,10 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.quarterTurns),
                                     Codec.INT
                                             .optionalFieldOf("no_monster_spawns")
-                                            .forGetter(structure -> structure.noMonsterSpawns))
+                                            .forGetter(structure -> structure.noMonsterSpawns),
+                                    KeepOutModel.CODEC
+                                            .optionalFieldOf("keep_out", KeepOutEntity.DEFAULT)
+                                            .forGetter(structure -> structure.keepOut))
                             .apply(i, LandmarkStructure::new));
 
     /** The buildings it can generate as. */
@@ -159,6 +164,9 @@ public final class LandmarkStructure extends Structure {
     /** The margin in which, as in the building, no monster spawns naturally. */
     private final Optional<Integer> noMonsterSpawns;
 
+    /** What of world generation it keeps out. */
+    private final KeepOutEntity keepOut;
+
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
@@ -175,7 +183,8 @@ public final class LandmarkStructure extends Structure {
             String reactions,
             String anchor,
             Optional<Integer> quarterTurns,
-            Optional<Integer> noMonsterSpawns) {
+            Optional<Integer> noMonsterSpawns,
+            KeepOutEntity keepOut) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -188,6 +197,12 @@ public final class LandmarkStructure extends Structure {
         this.anchor = anchor;
         this.quarterTurns = quarterTurns;
         this.noMonsterSpawns = noMonsterSpawns;
+        this.keepOut = keepOut;
+    }
+
+    /** What of world generation it keeps out, and how far. */
+    public KeepOutEntity keepOut() {
+        return keepOut;
     }
 
     /**

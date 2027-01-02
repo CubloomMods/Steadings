@@ -9,10 +9,12 @@ a structure block saves to a file only by its button, so pass such a file with -
 """
 
 import argparse
+import gzip
 import json
 import pathlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -25,8 +27,75 @@ import measure_locate as base  # noqa: E402
 VERSIONS = {"neoforge-1.21.1": "neoForge", "forge-1.20.1": "legacyForge"}
 SEED = 8675309
 # Where a search starts for each landmark. On this seed, no village overwrites what it finds there.
-FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000)}
+FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000),
+        "boulder": (6000, -6000), "open_boulder": (-6000, 6000)}
 NAME = "Old Watchtower"
+# A stone building, wide enough to lie across several chunk borders, and the height it is put at.
+BOULDER = (40, 10, 40)
+BOULDER_HEIGHT = 20
+PATCHES = ("coal_ore", "iron_ore", "copper_ore", "gold_ore", "redstone_ore", "lapis_ore", "diamond_ore",
+           "dirt", "gravel", "granite", "diorite", "andesite", "tuff")
+FLUIDS = ("water", "lava")
+# A lake leaves cave air above its fluid, which nothing else puts into a boulder: its own pockets are plain air.
+LAKE_AIR = ("cave_air",)
+# Blocks from the boulder's west side that have pockets. The rest is solid, since no lake forms around a hole.
+POCKETED = 16
+# World generation made far busier at the boulders' height, so that springs and lakes are sure to try.
+# Each is a placed feature Minecraft's own biomes name, the feature it places and how often a chunk tries it.
+CROWDED = {"spring_water": ("spring_water", 256), "spring_lava": ("spring_lava_overworld", 256),
+           "lake_lava_underground": ("lake_lava", 200)}
+PACK_FORMATS = {"neoforge-1.21.1": 48, "forge-1.20.1": 15}
+DATA_VERSIONS = {"neoforge-1.21.1": 3955, "forge-1.20.1": 3465}
+
+
+def nbt_tag(kind, name, payload):
+    """One named NBT tag."""
+    return bytes([kind]) + struct.pack(">H", len(name)) + name.encode() + payload
+
+
+def nbt_list(kind, items):
+    """The payload of an NBT list."""
+    return bytes([kind]) + struct.pack(">i", len(items)) + b"".join(items)
+
+
+def crowding_pack(folder, version):
+    """A datapack for the new world that makes it try springs and lakes all through the boulders."""
+    features = folder / "data" / "minecraft" / "worldgen" / "placed_feature"
+    features.mkdir(parents=True)
+    (folder / "pack.mcmeta").write_text(json.dumps(
+        {"pack": {"pack_format": PACK_FORMATS[version], "description": "crowded"}}), encoding="utf-8")
+    for name, (feature, count) in CROWDED.items():
+        # A lake reaches 4 blocks below where it is asked for and 3 above, so this keeps it inside.
+        low, high = (4, 5) if feature == "lake_lava" else (2, BOULDER[1] - 4)
+        heights = {"type": "minecraft:uniform", "min_inclusive": {"absolute": BOULDER_HEIGHT + low},
+                   "max_inclusive": {"absolute": BOULDER_HEIGHT + high}}
+        placement = [{"type": "minecraft:count", "count": count}, {"type": "minecraft:in_square"},
+                     {"type": "minecraft:height_range", "height": heights}, {"type": "minecraft:biome"}]
+        (features / f"{name}.json").write_text(json.dumps(
+            {"feature": f"minecraft:{feature}", "placement": placement}), encoding="utf-8")
+
+
+def stone_template(version):
+    """A structure template of stone with single pockets of air, which springs need, as gzipped NBT."""
+    sx, sy, sz = BOULDER
+
+    def ints(*values):
+        return nbt_list(3, [struct.pack(">i", value) for value in values])
+
+    def pocket(x, y, z):
+        return x < POCKETED and x % 4 == 2 and y % 4 == 2 and z % 4 == 2
+
+    blocks = [nbt_tag(9, "pos", ints(x, y, z)) + nbt_tag(3, "state", struct.pack(">i", int(pocket(x, y, z)))) + b"\0"
+              for x in range(sx) for y in range(sy) for z in range(sz)]
+    def state(name):
+        return nbt_tag(8, "Name", struct.pack(">H", len(name)) + name.encode()) + b"\0"
+
+    root = (nbt_tag(3, "DataVersion", struct.pack(">i", DATA_VERSIONS[version]))
+            + nbt_tag(9, "size", ints(sx, sy, sz))
+            + nbt_tag(9, "palette", nbt_list(10, [state("minecraft:stone"), state("minecraft:air")]))
+            + nbt_tag(9, "blocks", nbt_list(10, blocks))
+            + nbt_tag(9, "entities", nbt_list(10, [])))
+    return gzip.compress(nbt_tag(10, "", root + b"\0"))
 
 
 class Check:
@@ -40,6 +109,7 @@ class Check:
         self.process = None
         self.console = None
         self.failed = []
+        self.boulders = {}
 
     def expect(self, what, passed, seen=""):
         """Records one check and prints it."""
@@ -82,6 +152,12 @@ class Check:
             "contact": {"top": {"type": "prick", "damage": 1}},
         }
         (landmarks / "shrine.json").write_text(json.dumps(shrine), encoding="utf-8")
+        (self.config / "templates" / "boulder.nbt").write_bytes(stone_template(self.version))
+        boulder = {"template": "boulder.nbt", "biomes": ["#minecraft:is_overworld"], "placeOn": BOULDER_HEIGHT,
+                   "terrain": "none", "rotation": "north", "spacing": 40}
+        (landmarks / "boulder.json").write_text(json.dumps(boulder), encoding="utf-8")
+        (landmarks / "open_boulder.json").write_text(json.dumps(dict(boulder, keepOut=[])), encoding="utf-8")
+        crowding_pack(self.server / "world" / "datapacks" / "crowded", self.version)
         shutil.copy(eula, self.server / "eula.txt")
         (self.server / "server.properties").write_text(
             f"level-seed={SEED}\nonline-mode=false\nserver-ip=127.0.0.1\nserver-port={base.PORT}\n"
@@ -154,11 +230,73 @@ class Check:
                         return (x, y, z)
         return None
 
+    def inside(self, landmark):
+        """How many blocks of fluid, of lake air, and of ores and stone patches are inside a boulder."""
+        x, z = self.locate(landmark)
+        self.run(f"forceload add {x - 48} {z - 48} {x + 48} {z + 48}")
+        inside = f"{x} {BOULDER_HEIGHT + 2} {z}"
+        answer = self.until(f"steadings position {inside}", r"\[\d+, \d+, \d+\]", 120)
+        place = re.search(r"\[(\d+), (\d+), (\d+)\]", answer)
+        self.expect(f"{landmark} generates", bool(place), answer)
+        if not place:
+            return -1, -1, -1
+        low = (x - int(place[1]), BOULDER_HEIGHT + 2 - int(place[2]), z - int(place[3]))
+        high = tuple(low[axis] + BOULDER[axis] - 1 for axis in range(3))
+        corners = " ".join(str(value) for value in low + high)
+        for corner in (low, high):
+            self.until("execute if loaded {} {} {}".format(*corner), "passed", 120)
+        self.boulders[landmark] = (low, high)
+        # Fluids first: they are counted before anything has had time to flow.
+        fluids = self.take_out(landmark, corners, FLUIDS)
+        lakes = self.take_out(landmark, corners, LAKE_AIR)
+        return fluids, lakes, self.take_out(landmark, corners, PATCHES)
+
+    def take_out(self, landmark, corners, blocks):
+        """Turns the named blocks of a box into stone and returns how many there were."""
+        found = 0
+        for block in blocks:
+            answer = self.run(f"fill {corners} minecraft:stone replace minecraft:{block}")
+            filled = re.search(r"filled (\d+)", answer)
+            if not filled and "No blocks were filled" not in answer:
+                self.expect(f"{landmark} can be counted", False, answer)
+                return -1
+            found += int(filled[1]) if filled else 0
+        return found
+
+    def keeping_out(self):
+        """What world generation puts into a landmark stays out unless its file lets it in."""
+        fluids, lakes, patches = self.inside("boulder")
+        self.expect("no spring or lake of world generation gets into a landmark", fluids == 0, fluids)
+        self.expect("no lake of world generation leaves its cave in a landmark", lakes == 0, lakes)
+        self.expect("no ore or stone patch gets into a landmark", patches == 0, patches)
+        fluids, lakes, patches = self.inside("open_boulder")
+        print(f"      a landmark that keeps nothing out got {fluids} blocks of fluid, {lakes} of lake air and {patches} of patches")
+        self.expect("a landmark that keeps nothing out gets springs and lakes' fluid", fluids > 0, fluids)
+        self.expect("a landmark that keeps nothing out gets lakes", lakes > 0, lakes)
+        self.expect("a landmark that keeps nothing out gets ores and patches", patches > 0, patches)
+
+    def spring_at(self, x, y, z):
+        """Whether Minecraft places a water spring in a stone pocket made for it."""
+        self.run(f"fill {x - 1} {y - 1} {z - 1} {x + 1} {y + 1} {z + 1} minecraft:stone")
+        self.run(f"setblock {x} {y} {z - 1} minecraft:air")
+        return "Placed" in self.run(f"place feature minecraft:spring_water {x} {y} {z}")
+
+    def keeping_the_margin(self):
+        """A spring placed by command is refused one block beside a landmark, and placed further off."""
+        if "boulder" not in self.boulders:
+            return
+        low, high = self.boulders["boulder"]
+        y, z = (low[1] + high[1]) // 2, (low[2] + high[2]) // 2
+        self.expect("no spring is placed against a landmark", not self.spring_at(high[0] + 1, y, z))
+        self.expect("a spring further off is placed", self.spring_at(high[0] + 3, y, z))
+
     def first_world(self):
         """Everything that needs no restart and no player."""
         answer = self.run("steadings validate")
-        self.expect("validate reads both landmarks cleanly",
-                    "2 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+        self.expect("validate reads every landmark cleanly",
+                    "4 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+        self.keeping_out()
+        self.keeping_the_margin()
         places = {name: self.locate(name) for name in ("outpost", "shrine")}
         anchor = self.generate("outpost", places["outpost"])
         shrine = self.generate("shrine", places["shrine"])
@@ -226,7 +364,7 @@ class Check:
             return
         answer = self.run("steadings validate")
         self.expect("the saved building's landmark loads",
-                    "3 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+                    "5 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
         px, pz = self.locate("saved")
         self.run(f"forceload add {px - 16} {pz - 16} {px + 16} {pz + 16}")
         answer = self.until("steadings list", r"steadings:saved: [1-9]\d* standing", 90)

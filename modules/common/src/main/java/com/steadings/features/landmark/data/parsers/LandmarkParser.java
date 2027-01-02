@@ -13,6 +13,7 @@ import static com.steadings.core.constants.Constants.Landmark.LANDMARK_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_ID;
 import static com.steadings.core.constants.Constants.Landmark.LOOT_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_HOME_RADIUS;
+import static com.steadings.core.constants.Constants.Landmark.MAX_KEEP_OUT_MARGIN;
 import static com.steadings.core.constants.Constants.Landmark.MAX_RESPAWN_SECONDS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_SPACING;
 import static com.steadings.core.constants.Constants.Landmark.MAX_SPAWN_MARGIN;
@@ -36,6 +37,7 @@ import com.google.gson.JsonPrimitive;
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
+import com.steadings.core.constants.Enums.KeepOut;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
 import com.steadings.core.constants.Enums.TerrainShaping;
@@ -47,6 +49,7 @@ import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
+import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
 import com.steadings.features.landmark.domain.entities.PositionsEntity;
@@ -60,6 +63,7 @@ import com.steadings.features.resident.domain.entities.ResidentEntity;
 import com.steadings.features.resident.domain.entities.ResidentPolicyEntity;
 import com.steadings.shared.domain.entities.PointEntity;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -131,7 +135,8 @@ public final class LandmarkParser {
                             new BuildingEntity(
                                     option(root, "rotation", BuildingRotation.RANDOM),
                                     option(root, "step", DecorationStep.SURFACE_STRUCTURES),
-                                    clear(root, problems)),
+                                    clear(root, problems),
+                                    keepOut(root)),
                             noMonsterSpawns(root));
             return new ParsedLandmarkDto(Optional.of(landmark), problems, Optional.empty());
         } catch (IllegalArgumentException invalid) {
@@ -430,6 +435,29 @@ public final class LandmarkParser {
                 integer(clear, "above", 0, 0, MAX_CLEAR_ABOVE),
                 integer(clear, "below", 0, 0, MAX_CLEAR_BELOW),
                 integer(clear, "sides", 0, 0, MAX_CLEAR_SIDES));
+    }
+
+    /** Reads {@code keepOut} and {@code keepOutMargin}. */
+    private static KeepOutEntity keepOut(JsonObject root) {
+        Optional<Integer> margin =
+                root.has("keepOutMargin")
+                        ? Optional.of(integer(root, "keepOutMargin", 0, 0, MAX_KEEP_OUT_MARGIN))
+                        : Optional.empty();
+        JsonElement value = root.get("keepOut");
+        if (value == null) return new KeepOutEntity(KeepOutEntity.DEFAULT.kinds(), margin);
+        Map<String, KeepOut> named = new LinkedHashMap<>();
+        for (KeepOut kind : KeepOut.values()) {
+            named.put(kind.name().toLowerCase(Locale.ROOT), kind);
+        }
+        String message = "\"keepOut\" must be a list of " + String.join(", ", named.keySet());
+        if (!value.isJsonArray()) throw FailureException.invalid(message);
+        Set<KeepOut> kinds = EnumSet.noneOf(KeepOut.class);
+        for (JsonElement entry : value.getAsJsonArray()) {
+            if (!isString(entry) || !named.containsKey(entry.getAsString()))
+                throw FailureException.invalid(message);
+            kinds.add(named.get(entry.getAsString()));
+        }
+        return new KeepOutEntity(kinds, margin);
     }
 
     /** Reads {@code placeOn}: a surface by name, or a height. */

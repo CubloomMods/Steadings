@@ -223,6 +223,20 @@ public final class Enums {
         WEST
     }
 
+    /**
+     * What of world generation a landmark can keep out; a landmark file writes it in lower case.
+     */
+    public enum KeepOut {
+        /** Ores and the patches of dirt, gravel and stone Minecraft places like them. */
+        ORES,
+
+        /** Water and lava springs. */
+        SPRINGS,
+
+        /** Lakes. */
+        LAKES
+    }
+
     /** A way something in a building can face, as the building was saved. */
     public enum Facing {
         /** The building's front. */

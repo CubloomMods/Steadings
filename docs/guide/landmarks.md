@@ -19,6 +19,8 @@ Every setting of a landmark file and where landmarks generate.
 | `clear` | nothing | Blocks emptied around the building once placed: `{"above": 30, "below": 0, "sides": 4}`, see below |
 | `rotation` | `random` | Which way the building's front (its north side as saved) faces: `random`, `north`, `east`, `south` or `west` |
 | `step` | `surface_structures` | The world generation step it is built at, by Minecraft's name, such as `underground_structures` |
+| `keepOut` | `["ores", "springs", "lakes"]` | What world generation may not put into the building, see [Keeping terrain features out](#keeping-terrain-features-out) |
+| `keepOutMargin` | by kind | Blocks also kept clear around the building, `0` to `8` |
 | `residents` | none | Slot name to `entity` and the optional resident settings, see [Residents](residents.md) |
 | `loot` | none | Loot table and container positions by name, see [Loot](loot.md#loot) |
 | `reactions` | none | What the landmark does about players, see [Reactions](reactions.md#reactions) |
@@ -68,6 +70,20 @@ One landmark can look different from place to place:
 - Loot tables already in its containers stay, unless you give that position another one.
 - Entities saved in the template appear with the building, as Minecraft places them. They are not residents: no settings, respawning or reactions.
 
+### Keeping terrain features out
+Minecraft places some things after buildings, which could replace their blocks. A landmark refuses the ones listed in `keepOut`:
+
+| Name | What it stops | Kept clear around the building |
+| --- | --- | --- |
+| `ores` | Ores, and patches of dirt, gravel and stone such as granite and tuff | none |
+| `springs` | Water and lava springs | 1 block |
+| `lakes` | Water and lava lakes | 2 blocks |
+
+- All are on by default. A name left out lets that thing generate as usual, and `[]` lets everything in.
+- `keepOutMargin` replaces the distance above, for every name.
+- It works when the world is generated. Places already generated are not repaired.
+- What another mod places with its own code can still get in.
+
 ### Where it generates
 A landmark is centred on its chunk. The ground is looked at in five places: under the middle and the four corners of the building, after rotation. It stands at the middle value of those five heights.
 
@@ -79,7 +95,7 @@ A spot Minecraft offers is left empty when:
 - the building would not fit between the bottom and the top of the world;
 - another Steadings building would overlap it and has the better claim, see [Other structures and density](#other-structures-and-density).
 
-On `ground`, a pond, a river or one corner in the ocean is allowed, and the ground is raised and filled under it. A bay or ravine between those five places goes unnoticed. Minecraft's lava lakes are kept 2 blocks off the building; lava that other mods add in their own way is not.
+On `ground`, a pond, a river or one corner in the ocean is allowed, and the ground is raised and filled under it. A bay or ravine between those five places goes unnoticed. Lakes are kept off the building, see [Keeping terrain features out](#keeping-terrain-features-out).
 
 | `placeOn` | Stands on | Water under it | Uneven ground |
 | --- | --- | --- | --- |
