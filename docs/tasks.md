@@ -25,6 +25,6 @@ Every task of Steadings, its status and its pull requests. An ID is never reused
 | [0024](tasks/0024.md) | Faster loading of large templates | Done | #37 |
 | [0025](tasks/0025.md) | Release 0.4.1 | Done | #38 |
 | [0026](tasks/0026.md) | No monster spawns around a landmark, and release 0.4.2 | Done | #39 |
-| [0027](tasks/0027.md) | Keep ores, springs and lakes out of landmarks ([Issue #40](https://github.com/CubloomMods/Steadings/issues/40)) | Done | |
+| [0027](tasks/0027.md) | Keep ores, springs and lakes out of landmarks ([Issue #40](https://github.com/CubloomMods/Steadings/issues/40)) | Done | [#48](https://github.com/CubloomMods/Steadings/pull/48) |
 | [0033](tasks/0033.md) | Start the mod from flavour files | Done | [#46](https://github.com/CubloomMods/Steadings/pull/46) |
 | [0034](tasks/0034.md) | Follow the updated shared standards | Done | [#47](https://github.com/CubloomMods/Steadings/pull/47) |
