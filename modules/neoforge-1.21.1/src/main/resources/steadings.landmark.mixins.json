@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "LakeFeatureMixin",
-    "OreFeatureMixin"
+    "OreFeatureMixin",
+    "SpringFeatureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

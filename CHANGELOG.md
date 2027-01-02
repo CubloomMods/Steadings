@@ -7,6 +7,7 @@
 
 ### Fixed
 - Ores and patches of stone, dirt and gravel no longer replace a landmark's blocks.
+- Water and lava springs no longer open in or against a landmark.
 
 ## 0.4.2 - 2026-12-30
 

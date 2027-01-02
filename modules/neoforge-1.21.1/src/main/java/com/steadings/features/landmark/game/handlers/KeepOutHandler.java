@@ -1,6 +1,7 @@
 package com.steadings.features.landmark.game.handlers;
 
 import static com.steadings.core.constants.Constants.Generation.LAKE_SEARCH_CHUNKS;
+import static com.steadings.core.constants.Constants.Landmark.MAX_KEEP_OUT_MARGIN;
 
 import com.steadings.core.constants.Enums.KeepOut;
 import com.steadings.features.landmark.domain.entities.BlockAreaEntity;
@@ -49,6 +50,12 @@ public final class KeepOutHandler {
                 KeepOut.LAKES);
     }
 
+    /** Whether a spring placed here would get into a landmark that keeps springs out. */
+    public static boolean springReachesLandmark(WorldGenLevel level, BlockPos pos) {
+        return reachesLandmark(
+                level, BlockAreaEntity.block(pos.getX(), pos.getY(), pos.getZ()), KeepOut.SPRINGS);
+    }
+
     /** Whether an area would reach a landmark that keeps this kind out. */
     private static boolean reachesLandmark(
             WorldGenLevel level, BlockAreaEntity area, KeepOut kind) {
@@ -90,8 +97,12 @@ public final class KeepOutHandler {
     private static Stream<StructureStart> covered(WorldGenLevel level, BlockAreaEntity area) {
         StructureManager structures = level.getLevel().structureManager();
         return ChunkPos.rangeClosed(
-                        new ChunkPos(area.minX() >> 4, area.minZ() >> 4),
-                        new ChunkPos(area.maxX() >> 4, area.maxZ() >> 4))
+                        new ChunkPos(
+                                (area.minX() - MAX_KEEP_OUT_MARGIN) >> 4,
+                                (area.minZ() - MAX_KEEP_OUT_MARGIN) >> 4),
+                        new ChunkPos(
+                                (area.maxX() + MAX_KEEP_OUT_MARGIN) >> 4,
+                                (area.maxZ() + MAX_KEEP_OUT_MARGIN) >> 4))
                 .flatMap(chunk ->
                         structures
                                 .startsForStructure(

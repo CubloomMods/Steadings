@@ -77,6 +77,7 @@ class Check:
         self.process = None
         self.console = None
         self.failed = []
+        self.boulders = {}
 
     def expect(self, what, passed, seen=""):
         """Records one check and prints it."""
@@ -211,6 +212,7 @@ class Check:
         corners = " ".join(str(value) for value in low + high)
         for corner in (low, high):
             self.until("execute if loaded {} {} {}".format(*corner), "passed", 120)
+        self.boulders[landmark] = (low, high)
         found = 0
         for patch in PATCHES:
             answer = self.run(f"fill {corners} minecraft:stone replace minecraft:{patch}")
@@ -228,12 +230,43 @@ class Check:
         let_in = self.patches_inside("open_boulder")
         self.expect("a landmark that keeps nothing out gets them", let_in > 0, let_in)
 
+    def spring_at(self, x, y, z):
+        """Whether Minecraft places a water spring in a stone pocket made for it."""
+        self.run(f"fill {x - 1} {y - 1} {z - 1} {x + 1} {y + 1} {z + 1} minecraft:stone")
+        self.run(f"setblock {x} {y} {z - 1} minecraft:air")
+        return "Placed" in self.run(f"place feature minecraft:spring_water {x} {y} {z}")
+
+    def keeping_springs_out(self):
+        """A spring is refused in a landmark and one block beside it, and placed elsewhere."""
+        if len(self.boulders) != 2:
+            return
+        low, high = self.boulders["boulder"]
+        middle = tuple((low[axis] + high[axis]) // 2 for axis in range(3))
+        self.expect("no spring gets into a landmark", not self.spring_at(*middle))
+        self.expect("no spring is placed against a landmark", not self.spring_at(high[0] + 1, middle[1], middle[2]))
+        self.expect("a spring further off is placed", self.spring_at(high[0] + 3, middle[1], middle[2]))
+        low, high = self.boulders["open_boulder"]
+        middle = tuple((low[axis] + high[axis]) // 2 for axis in range(3))
+        self.expect("a landmark that keeps nothing out gets springs", self.spring_at(*middle))
+
+    def keeping_lakes_out(self):
+        """A lake is refused where it would reach a landmark."""
+        if len(self.boulders) != 2:
+            return
+        for landmark, expected in (("boulder", False), ("open_boulder", True)):
+            low, _ = self.boulders[landmark]
+            answer = self.run(f"place feature minecraft:lake_lava {low[0] + 22} {low[1] + 5} {low[2] + 22}")
+            self.expect(f"a lake in {landmark} is {'placed' if expected else 'refused'}",
+                        ("Placed" in answer) == expected, answer)
+
     def first_world(self):
         """Everything that needs no restart and no player."""
         answer = self.run("steadings validate")
         self.expect("validate reads every landmark cleanly",
                     "4 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
         self.keeping_out()
+        self.keeping_springs_out()
+        self.keeping_lakes_out()
         places = {name: self.locate(name) for name in ("outpost", "shrine")}
         anchor = self.generate("outpost", places["outpost"])
         shrine = self.generate("shrine", places["shrine"])
