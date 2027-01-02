@@ -30,12 +30,17 @@ SEED = 8675309
 FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000),
         "boulder": (6000, -6000), "open_boulder": (-6000, 6000),
         "raised": (6000, 6000), "raised_glass": (-6000, -6000), "raised_bare": (9000, 0),
-        "raised_slope": (0, 9000)}
+        "raised_slope": (0, 9000),
+        "ell_north": (12000, 0), "ell_east": (-12000, 0), "ell_south": (0, -12000), "ell_west": (12000, 12000)}
 # A small building raised well off the ground, and the foundation each copy asks for.
 SLAB = (9, 2, 9)
 RAISE = 20
 SLABS = {"raised": {}, "raised_glass": {"blocks": ["minecraft:glass"]}, "raised_bare": {"style": "none"},
          "raised_slope": {"slope": 2}}
+# An L-shaped building wider than a chunk, raised the same way and turned each of the four ways.
+ELL = (24, 2, 24)
+ARM = 8
+TURNS = ("north", "east", "south", "west")
 NAME = "Old Watchtower"
 # A stone building, wide enough to lie across several chunk borders, and the height it is put at.
 BOULDER = (40, 10, 40)
@@ -82,7 +87,7 @@ def crowding_pack(folder, version):
             {"feature": f"minecraft:{feature}", "placement": placement}), encoding="utf-8")
 
 
-def stone_template(version, size=None, pockets=True):
+def stone_template(version, size=None, pockets=True, cut=None):
     """A structure template of stone with single pockets of air, which springs need, as gzipped NBT."""
     sx, sy, sz = size or BOULDER
 
@@ -92,7 +97,7 @@ def stone_template(version, size=None, pockets=True):
     def pocket(x, y, z):
         return pockets and x < POCKETED and x % 4 == 2 and y % 4 == 2 and z % 4 == 2
 
-    blocks = [nbt_tag(9, "pos", ints(x, y, z)) + nbt_tag(3, "state", struct.pack(">i", int(pocket(x, y, z)))) + b"\0"
+    blocks = [nbt_tag(9, "pos", ints(x, y, z)) + nbt_tag(3, "state", struct.pack(">i", int(pocket(x, y, z) or bool(cut and cut(x, z))))) + b"\0"
               for x in range(sx) for y in range(sy) for z in range(sz)]
     def state(name):
         return nbt_tag(8, "Name", struct.pack(">H", len(name)) + name.encode()) + b"\0"
@@ -304,6 +309,12 @@ class Check:
             slab = {"template": "slab.nbt", "biomes": ["#minecraft:is_overworld"], "yOffset": RAISE,
                     "rotation": "north", "spacing": 40, "foundation": dict({"depth": 64, "slope": 0}, **foundation)}
             (self.config / "landmarks" / f"{name}.json").write_text(json.dumps(slab), encoding="utf-8")
+        (self.config / "templates" / "ell.nbt").write_bytes(
+            stone_template(self.version, ELL, False, lambda x, z: x >= ARM and z >= ARM))
+        for turn in TURNS:
+            ell = {"template": "ell.nbt", "biomes": ["#minecraft:is_overworld"], "yOffset": RAISE,
+                   "rotation": turn, "spacing": 40, "foundation": {"depth": 64, "slope": 1}}
+            (self.config / "landmarks" / f"ell_{turn}.json").write_text(json.dumps(ell), encoding="utf-8")
 
     def slab(self, landmark):
         """Loads a raised building and returns its lowest corner, or None."""
@@ -335,6 +346,74 @@ class Check:
         """The box under a building, between two distances below its floor."""
         x, y, z = corner
         return (x, y - deepest, z), (x + SLAB[0] - 1, y - shallowest, z + SLAB[2] - 1)
+
+    def turned_box(self, landmark):
+        """Loads a turned square building and returns its lowest corner, or None."""
+        x, z = self.locate(landmark)
+        self.run(f"forceload add {x - 48} {z - 48} {x + 48} {z + 48}")
+
+        def local(px, py, pz):
+            answer = self.run(f"steadings position {px} {py} {pz}")
+            place = re.search(r"\[(\d+), (\d+), (\d+)\]", answer)
+            return tuple(int(v) for v in place.groups()) if place else None
+
+        end = time.monotonic() + 120
+        while time.monotonic() < end:
+            for y in range(60, 200):
+                here = local(x + 8, y, z + 8)
+                if not here:
+                    continue
+                east, south = local(x + 9, y, z + 8), local(x + 8, y, z + 9)
+                if not east or not south:
+                    break
+                # How the file's x and z change one block east and one block south, which undoes the turn.
+                turns = [(step[0] - here[0], step[2] - here[2]) for step in (east, south)]
+                corners = [(cx - here[0], cz - here[2]) for cx in (0, ELL[0] - 1) for cz in (0, ELL[2] - 1)]
+                low = [min(way[0] * cx + way[1] * cz for cx, cz in corners) for way in turns]
+                self.expect(f"{landmark} generates", True)
+                return x + 8 + low[0], y - here[1], z + 8 + low[1]
+            time.sleep(2)
+        self.expect(f"{landmark} generates", False)
+        return None
+
+    def turned(self):
+        """The ground under and beside an L-shaped building follows its shape however it is turned."""
+        notches = set()
+        for turn in TURNS:
+            name = f"ell_{turn}"
+            corner = self.turned_box(name)
+            if not corner:
+                continue
+            x, y, z = corner
+
+            def column(at, near, far):
+                return (x + at[0][0], y - far, z + at[1][0]), (x + at[0][1], y - near, z + at[1][1])
+
+            ends = ((0, ARM - 1), (ELL[0] - ARM, ELL[0] - 1))
+            floor = {(i, j): self.count(*column((ends[i], ends[j]), 0, 0), "minecraft:stone")
+                     for i in (0, 1) for j in (0, 1)}
+            empty = [key for key, found in floor.items() if not found]
+            self.expect(f"{name} is L-shaped", len(empty) == 1, floor)
+            if len(empty) != 1:
+                continue
+            notches.add(empty[0])
+            nx, nz = empty[0]
+            gaps = sum(self.count(*column((ends[i], ends[j]), 1, 3), "minecraft:air")
+                       for i, j in floor if (i, j) != empty[0])
+            self.expect(f"{name} has no gap under its arms", gaps == 0, gaps)
+
+            def inward(side, first, last):
+                """A run of blocks counted from the notch's outer edge towards the arms."""
+                if side:
+                    return ELL[0] - 1 - last, ELL[0] - 1 - first
+                return first, last
+
+            # Deep enough to be under the ledge Minecraft can leave below an empty part of the box.
+            bare = self.count(*column((inward(nx, 0, 2), inward(nz, 0, 2)), 9, 12), "minecraft:air")
+            self.expect(f"{name} has no slope far inside the L's corner", bare == 36, bare)
+            beside = self.count(*column((inward(nx, 14, 14), inward(nz, 0, 12)), 8, 10), "minecraft:air")
+            self.expect(f"{name} has a slope along an inner wall", beside == 0, beside)
+        self.expect("the four turns face the L four ways", len(notches) == 4, sorted(notches))
 
     def foundations(self):
         """The gap under a raised building is filled as its file asks."""
@@ -441,11 +520,12 @@ class Check:
         self.expect("the destroyed landmark stays destroyed after a restart",
                     "steadings:outpost: 0 standing, 1 destroyed" in answer, answer)
         self.foundations()
+        self.turned()
         if not building:
             return
         answer = self.run("steadings validate")
         self.expect("the saved building's landmark loads",
-                    "9 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+                    "13 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
         px, pz = self.locate("saved")
         self.run(f"forceload add {px - 16} {pz - 16} {px + 16} {pz + 16}")
         answer = self.until("steadings list", r"steadings:saved: [1-9]\d* standing", 90)
