@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.game.services;
 
+import static com.steadings.core.constants.Constants.Generation.HEIGHT_STEP;
 import static com.steadings.core.constants.Constants.Generation.SLOPE_REACH;
 import static com.steadings.core.constants.Constants.Generation.SURFACE_LAYERS;
 
@@ -81,12 +82,12 @@ public final class FoundationService {
                     z++) {
                 OptionalInt distance = distances.at(x - origin.getX(), z - origin.getZ());
                 if (distance.isEmpty()) {
-                    int top = terrain.applyAsInt(x, z);
+                    int top = ground(level, x, z, floor, terrain);
                     if (!taken(others, x, z, top, floor)) ledge(level, pos.set(x, top, z), floor);
                     continue;
                 }
                 if (distance.getAsInt() == 0) continue;
-                int surface = floor - terrain.applyAsInt(x, z);
+                int surface = floor - ground(level, x, z, floor, terrain);
                 int columnX = x;
                 int columnZ = z;
                 OptionalInt depth =
@@ -109,6 +110,17 @@ public final class FoundationService {
                 slopeColumn(level, pos.set(x, ground, z), top, floor, mix);
             }
         }
+    }
+
+    /** The y of the natural ground's top block in a column, from an estimate of it. */
+    private static int ground(
+            WorldGenLevel level, int x, int z, int floor, IntBinaryOperator terrain) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        return FoundationCalculator.surface(
+                terrain.applyAsInt(x, z),
+                floor,
+                HEIGHT_STEP,
+                y -> open(level.getBlockState(pos.set(x, y, z))));
     }
 
     /**
@@ -203,7 +215,7 @@ public final class FoundationService {
         int x = pos.getX();
         int top = pos.getY();
         int z = pos.getZ();
-        int surface = top - terrain.applyAsInt(x, z);
+        int surface = top - ground(level, x, z, top, terrain);
         FoundationCalculator.depth(
                         foundation.depth(),
                         surface,

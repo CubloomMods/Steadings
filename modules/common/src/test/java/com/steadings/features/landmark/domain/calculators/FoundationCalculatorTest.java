@@ -103,6 +103,70 @@ class FoundationCalculatorTest {
     }
 
     @Nested
+    @DisplayName("Method sampled() behaves correctly")
+    class SampledMethod {
+        @Test
+        void sampledIsExactOnTheColumnsAskedFor() {
+            var heights = FoundationCalculator.sampled((x, z) -> x * 10 + z, 4);
+
+            assertEquals(84, heights.applyAsInt(8, 4));
+            assertEquals(-48, heights.applyAsInt(-4, -8));
+        }
+
+        @Test
+        void sampledLiesEvenlyBetweenTheColumnsAskedFor() {
+            var heights = FoundationCalculator.sampled((x, z) -> x * 2 + z, 4);
+
+            assertEquals(5, heights.applyAsInt(2, 1));
+            assertEquals(-7, heights.applyAsInt(-3, -1));
+        }
+
+        @Test
+        void sampledAsksForEachColumnOnceWithTheCorrectParameters() {
+            List<String> asked = new ArrayList<>();
+            var heights =
+                    FoundationCalculator.sampled(
+                            (x, z) -> {
+                                asked.add(x + "," + z);
+                                return 0;
+                            },
+                            4);
+
+            for (int x = 0; x < 4; x++) {
+                for (int z = 0; z < 4; z++) assertEquals(0, heights.applyAsInt(x, z));
+            }
+
+            assertEquals(Set.of("0,0", "4,0", "0,4", "4,4"), Set.copyOf(asked));
+            assertEquals(4, asked.size());
+        }
+    }
+
+    @Nested
+    @DisplayName("Method surface() behaves correctly")
+    class SurfaceMethod {
+        @Test
+        void surfaceClimbsFromInsideTheGroundToItsTop() {
+            assertEquals(63, FoundationCalculator.surface(61, 80, 4, y -> y > 63));
+        }
+
+        @Test
+        void surfaceKeepsAnEstimateInTheOpen() {
+            assertEquals(70, FoundationCalculator.surface(70, 80, 4, y -> y > 63));
+        }
+
+        @Test
+        void surfaceClimbsNoMoreThanAsked() {
+            assertEquals(64, FoundationCalculator.surface(60, 80, 4, y -> false));
+        }
+
+        @Test
+        void surfaceStaysUnderTheFloor() {
+            assertEquals(62, FoundationCalculator.surface(61, 63, 4, y -> false));
+            assertEquals(70, FoundationCalculator.surface(70, 63, 4, y -> false));
+        }
+    }
+
+    @Nested
     @DisplayName("Method soil() behaves correctly")
     class SoilMethod {
         @Test

@@ -151,6 +151,9 @@ public final class Constants {
         /** How far from a building a slope reaches: Minecraft lets a structure write no further. */
         public static final int SLOPE_REACH = 12;
 
+        // The world generator is asked for a column's height only this many blocks apart.
+        public static final int HEIGHT_STEP = 4;
+
         /** Blocks a cleared slope rises for each block further from the walls. */
         public static final int SLOPE_RISE = 2;
 

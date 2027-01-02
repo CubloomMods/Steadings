@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.game.structures;
 
+import static com.steadings.core.constants.Constants.Generation.HEIGHT_STEP;
 import static com.steadings.core.constants.Constants.Generation.MAX_DROP;
 import static com.steadings.core.constants.Constants.Generation.MAX_KNOWN_HEIGHTS;
 import static com.steadings.core.constants.Constants.Generation.OCEAN_CORNERS_REFUSED;
@@ -14,6 +15,7 @@ import com.steadings.features.landmark.data.models.ClearModel;
 import com.steadings.features.landmark.data.models.FoundationModel;
 import com.steadings.features.landmark.data.models.KeepOutModel;
 import com.steadings.features.landmark.domain.caches.HeightCache;
+import com.steadings.features.landmark.domain.calculators.FoundationCalculator;
 import com.steadings.features.landmark.domain.calculators.PlacementCalculator;
 import com.steadings.features.landmark.domain.calculators.SpacingCalculator;
 import com.steadings.features.landmark.domain.entities.CandidateEntity;
@@ -336,19 +338,20 @@ public final class LandmarkStructure extends Structure {
                         .map(StructurePiece::getBoundingBox)
                         .filter(box -> !own.contains(box))
                         .toList();
-        slope(level, generator, writable, pieces, others);
-        own.forEach(box ->
-                FoundationService.fill(
-                        level, box, writable, foundation, terrain(level, generator), others));
+        // One set of heights for the chunk, so that each is asked for once.
+        IntBinaryOperator terrain = terrain(level, generator);
+        slope(level, writable, pieces, others, terrain);
+        own.forEach(
+                box -> FoundationService.fill(level, box, writable, foundation, terrain, others));
     }
 
     /** Slopes the ground away from each building, keeping off every other structure here. */
     private void slope(
             WorldGenLevel level,
-            ChunkGenerator generator,
             BoundingBox writable,
             PiecesContainer pieces,
-            List<BoundingBox> others) {
+            List<BoundingBox> others,
+            IntBinaryOperator terrain) {
         for (StructurePiece piece : pieces.pieces()) {
             if (piece instanceof PoolElementStructurePiece pooled
                     && pooled.getElement() instanceof ResidentElement element) {
@@ -361,19 +364,23 @@ public final class LandmarkStructure extends Structure {
                         pooled.getPosition(),
                         writable,
                         foundation,
-                        terrain(level, generator),
+                        terrain,
                         others);
             }
         }
     }
 
     /**
-     * The height of the top block the world generator gives a column, before anything is shaped.
+     * The height of the top block the world generator gives a column, before anything is shaped,
+     * estimated from columns a few blocks apart, as asking for one is slow.
      */
     private static IntBinaryOperator terrain(WorldGenLevel level, ChunkGenerator generator) {
         RandomState random = level.getLevel().getChunkSource().randomState();
-        return (x, z) ->
-                generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random) - 1;
+        return FoundationCalculator.sampled(
+                (x, z) ->
+                        generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random)
+                                - 1,
+                HEIGHT_STEP);
     }
 
     @Override

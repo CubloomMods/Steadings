@@ -4,8 +4,11 @@ import static com.steadings.core.constants.Constants.Generation.SOIL_LAYERS;
 
 import com.steadings.features.landmark.domain.entities.DistanceFieldEntity;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
+import java.util.function.IntBinaryOperator;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
@@ -33,6 +36,43 @@ public final class FoundationCalculator {
      */
     public static OptionalInt gap(int ground, int floor, IntPredicate open) {
         return IntStream.range(ground + 1, floor).filter(open).findFirst();
+    }
+
+    /**
+     * Heights estimated from the columns a step apart, each asked for once, with the ones between
+     * taken as lying evenly between them. For one thread.
+     */
+    public static IntBinaryOperator sampled(IntBinaryOperator exact, int step) {
+        Map<List<Integer>, Integer> asked = new HashMap<>();
+        IntBinaryOperator at =
+                (x, z) -> asked.computeIfAbsent(List.of(x, z), key -> exact.applyAsInt(x, z));
+        return (x, z) -> {
+            int west = Math.floorDiv(x, step) * step;
+            int north = Math.floorDiv(z, step) * step;
+            double acrossX = (double) (x - west) / step;
+            double acrossZ = (double) (z - north) / step;
+            double near = between(at, west, north, step, acrossX);
+            double far = acrossZ == 0 ? near : between(at, west, north + step, step, acrossX);
+            return (int) Math.round(near + (far - near) * acrossZ);
+        };
+    }
+
+    /** The height along a row, between its column and the next one a step further. */
+    private static double between(IntBinaryOperator at, int west, int z, int step, double across) {
+        int start = at.applyAsInt(west, z);
+        if (across == 0) return start;
+        return start + (at.applyAsInt(west + step, z) - start) * across;
+    }
+
+    /**
+     * The ground's top block near an estimate of it: an estimate inside the ground climbs the solid
+     * blocks above it, at most so many and staying under the floor.
+     */
+    public static int surface(int estimate, int floor, int most, IntPredicate open) {
+        int y = estimate;
+        if (y >= floor || open.test(y)) return y;
+        while (y < estimate + most && y + 1 < floor && !open.test(y + 1)) y++;
+        return y;
     }
 
     /** Whether this far below a floor is still soil, with rock under it. */
