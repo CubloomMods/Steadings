@@ -152,7 +152,9 @@ public final class Constants {
         public static final int SLOPE_REACH = 12;
 
         // The world generator is asked for a column's height only this many blocks apart.
-        public static final int HEIGHT_STEP = 4;
+        public static final int HEIGHT_STEP = 8;
+        // How far an estimate that fell inside the ground climbs to find its top.
+        public static final int SURFACE_CLIMB = 4;
 
         /** Blocks a cleared slope rises for each block further from the walls. */
         public static final int SLOPE_RISE = 2;

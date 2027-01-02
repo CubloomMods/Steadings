@@ -5,7 +5,7 @@ import static com.steadings.core.constants.Constants.Landmark.MAX_KEEP_OUT_MARGI
 
 import com.steadings.core.constants.Enums.KeepOut;
 import com.steadings.features.landmark.domain.entities.BlockAreaEntity;
-import com.steadings.features.landmark.domain.entities.KeepOutEntity;
+import com.steadings.features.landmark.domain.entities.KeptBoxEntity;
 import com.steadings.features.landmark.game.structures.LandmarkStructure;
 import java.util.Collections;
 import java.util.List;
@@ -27,10 +27,10 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  */
 public final class KeepOutHandler {
     /**
-     * The landmarks near each chunk being generated, asked for once: ores ask block by block. An
-     * entry goes when Minecraft drops its region.
+     * The landmark boxes that can reach what each chunk being generated writes, found once: ores
+     * ask block by block. An entry goes when Minecraft drops its region.
      */
-    private static final Map<WorldGenRegion, List<StructureStart>> NEARBY =
+    private static final Map<WorldGenRegion, List<KeptBoxEntity>> NEARBY =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     /** No instances: only static members. */
@@ -59,18 +59,65 @@ public final class KeepOutHandler {
     /** Whether an area would reach a landmark that keeps this kind out. */
     private static boolean reachesLandmark(
             WorldGenLevel level, BlockAreaEntity area, KeepOut kind) {
-        return (level instanceof WorldGenRegion region ? nearby(region) : covered(level, area))
-                .anyMatch(start -> reaches(area, start, kind));
+        List<KeptBoxEntity> boxes =
+                level instanceof WorldGenRegion region
+                        ? nearby(region)
+                        : boxes(covered(level, area)).toList();
+        // A plain loop: this runs for every block of every ore, and there is mostly nothing near.
+        for (KeptBoxEntity box : boxes) {
+            if (box.refuses(area, kind)) return true;
+        }
+        return false;
     }
 
-    /** The landmarks near a region's chunk, remembered for that region. */
-    private static Stream<StructureStart> nearby(WorldGenRegion region) {
-        List<StructureStart> known = NEARBY.get(region);
+    /** The boxes near a region's chunk, remembered for that region. */
+    private static List<KeptBoxEntity> nearby(WorldGenRegion region) {
+        List<KeptBoxEntity> known = NEARBY.get(region);
         if (known == null) {
-            known = around(region).toList();
+            ChunkPos centre = region.getCenter();
+            // Two chunks each way is more than anything generated from this chunk writes to.
+            BlockAreaEntity written =
+                    new BlockAreaEntity(
+                            centre.getMinBlockX() - 32,
+                            region.getMinBuildHeight(),
+                            centre.getMinBlockZ() - 32,
+                            centre.getMaxBlockX() + 32,
+                            region.getMaxBuildHeight(),
+                            centre.getMaxBlockZ() + 32);
+            known =
+                    boxes(around(region))
+                            .filter(kept ->
+                                    written.reaches(
+                                            kept.box().minX(),
+                                            kept.box().minY(),
+                                            kept.box().minZ(),
+                                            kept.box().maxX(),
+                                            kept.box().maxY(),
+                                            kept.box().maxZ(),
+                                            MAX_KEEP_OUT_MARGIN))
+                            .toList();
             NEARBY.put(region, known);
         }
-        return known.stream();
+        return known;
+    }
+
+    /** Every box of some landmarks. */
+    private static Stream<KeptBoxEntity> boxes(Stream<StructureStart> starts) {
+        return starts.flatMap(start ->
+                start.getStructure() instanceof LandmarkStructure landmark
+                        ? start.getPieces().stream()
+                                .map(StructurePiece::getBoundingBox)
+                                .map(box ->
+                                        new KeptBoxEntity(
+                                                new BlockAreaEntity(
+                                                        box.minX(),
+                                                        box.minY(),
+                                                        box.minZ(),
+                                                        box.maxX(),
+                                                        box.maxY(),
+                                                        box.maxZ()),
+                                                landmark.keepOut()))
+                        : Stream.empty());
     }
 
     /**
@@ -108,23 +155,5 @@ public final class KeepOutHandler {
                                 .startsForStructure(
                                         chunk, structure -> structure instanceof LandmarkStructure)
                                 .stream());
-    }
-
-    /** Whether an area would reach a landmark that keeps this kind out, or come too close. */
-    private static boolean reaches(BlockAreaEntity area, StructureStart start, KeepOut kind) {
-        if (!(start.getStructure() instanceof LandmarkStructure landmark)) return false;
-        KeepOutEntity keepOut = landmark.keepOut();
-        return keepOut.keeps(kind)
-                && start.getPieces().stream()
-                        .map(StructurePiece::getBoundingBox)
-                        .anyMatch(box ->
-                                area.reaches(
-                                        box.minX(),
-                                        box.minY(),
-                                        box.minZ(),
-                                        box.maxX(),
-                                        box.maxY(),
-                                        box.maxZ(),
-                                        keepOut.marginOf(kind)));
     }
 }

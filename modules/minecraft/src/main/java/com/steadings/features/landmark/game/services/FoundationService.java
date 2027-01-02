@@ -1,7 +1,7 @@
 package com.steadings.features.landmark.game.services;
 
-import static com.steadings.core.constants.Constants.Generation.HEIGHT_STEP;
 import static com.steadings.core.constants.Constants.Generation.SLOPE_REACH;
+import static com.steadings.core.constants.Constants.Generation.SURFACE_CLIMB;
 import static com.steadings.core.constants.Constants.Generation.SURFACE_LAYERS;
 
 import com.steadings.core.constants.Enums.FoundationStyle;
@@ -119,7 +119,7 @@ public final class FoundationService {
         return FoundationCalculator.surface(
                 terrain.applyAsInt(x, z),
                 floor,
-                HEIGHT_STEP,
+                SURFACE_CLIMB,
                 y -> open(level.getBlockState(pos.set(x, y, z))));
     }
 
