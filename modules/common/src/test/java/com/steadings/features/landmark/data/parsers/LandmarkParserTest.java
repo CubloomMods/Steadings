@@ -9,6 +9,7 @@ import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
 import com.steadings.core.constants.Enums.Facing;
+import com.steadings.core.constants.Enums.FoundationStyle;
 import com.steadings.core.constants.Enums.KeepOut;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
@@ -19,6 +20,7 @@ import com.steadings.core.errors.failures.UnreadableFailure;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
+import com.steadings.features.landmark.domain.entities.FoundationEntity;
 import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
@@ -135,8 +137,55 @@ class LandmarkParserTest {
                             BuildingRotation.EAST,
                             DecorationStep.UNDERGROUND_STRUCTURES,
                             new ClearEntity(30, 2, 4),
-                            KeepOutEntity.DEFAULT),
+                            KeepOutEntity.DEFAULT,
+                            FoundationEntity.DEFAULT),
                     landmark.building());
+        }
+
+        @Test
+        void parseReadsAFoundationAndFillsInWhatIsNotWritten() {
+            for (var written :
+                    Map.of(
+                                    "{}",
+                                    FoundationEntity.DEFAULT,
+                                    "{\"style\": \"none\"}",
+                                    new FoundationEntity(FoundationStyle.NONE, 24, 1, List.of()),
+                                    "{\"style\": \"column\", \"depth\": 0, \"slope\": 4,"
+                                            + " \"blocks\": [\"minecraft:cobblestone\", \"a:b/c\"]}",
+                                    new FoundationEntity(
+                                            FoundationStyle.COLUMN,
+                                            0,
+                                            4,
+                                            List.of("minecraft:cobblestone", "a:b/c")))
+                            .entrySet()) {
+                var landmark =
+                        parse("hut", MINIMAL + ", \"foundation\": " + written.getKey())
+                                .landmark()
+                                .orElseThrow();
+
+                assertEquals(
+                        written.getValue(), landmark.building().foundation(), written.getKey());
+            }
+        }
+
+        @Test
+        void parseRejectsAWrongFoundation() {
+            for (String value :
+                    List.of(
+                            "\"natural\"",
+                            "null",
+                            "{\"style\": \"rock\"}",
+                            "{\"depth\": -1}",
+                            "{\"depth\": 65}",
+                            "{\"slope\": 5}",
+                            "{\"slope\": 1.5}",
+                            "{\"blocks\": \"minecraft:stone\"}",
+                            "{\"blocks\": [\"stone\"]}",
+                            "{\"blocks\": [1]}")) {
+                assertTrue(
+                        parse("hut", MINIMAL + ", \"foundation\": " + value).landmark().isEmpty(),
+                        value);
+            }
         }
 
         @Test

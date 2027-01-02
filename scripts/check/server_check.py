@@ -28,7 +28,19 @@ VERSIONS = {"neoforge-1.21.1": "neoForge", "forge-1.20.1": "legacyForge"}
 SEED = 8675309
 # Where a search starts for each landmark. On this seed, no village overwrites what it finds there.
 FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000),
-        "boulder": (6000, -6000), "open_boulder": (-6000, 6000)}
+        "boulder": (6000, -6000), "open_boulder": (-6000, 6000),
+        "raised": (6000, 6000), "raised_glass": (-6000, -6000), "raised_bare": (9000, 0),
+        "raised_slope": (0, 9000), "raised_island": (-9000, 0),
+        "ell_north": (12000, 0), "ell_east": (-12000, 0), "ell_south": (0, -12000), "ell_west": (12000, 12000)}
+# A small building raised well off the ground, and the foundation each copy asks for.
+SLAB = (9, 2, 9)
+RAISE = 20
+SLABS = {"raised": {}, "raised_glass": {"blocks": ["minecraft:glass"]}, "raised_bare": {"style": "none"},
+         "raised_slope": {"slope": 2}, "raised_island": {"style": "island", "depth": 10}}
+# An L-shaped building wider than a chunk, raised the same way and turned each of the four ways.
+ELL = (24, 2, 24)
+ARM = 8
+TURNS = ("north", "east", "south", "west")
 NAME = "Old Watchtower"
 # A stone building, wide enough to lie across several chunk borders, and the height it is put at.
 BOULDER = (40, 10, 40)
@@ -43,7 +55,7 @@ POCKETED = 16
 # World generation made far busier at the boulders' height, so that springs and lakes are sure to try.
 # Each is a placed feature Minecraft's own biomes name, the feature it places and how often a chunk tries it.
 CROWDED = {"spring_water": ("spring_water", 256), "spring_lava": ("spring_lava_overworld", 256),
-           "lake_lava_underground": ("lake_lava", 200)}
+           "lake_lava_underground": ("lake_lava", 256)}
 PACK_FORMATS = {"neoforge-1.21.1": 48, "forge-1.20.1": 15}
 DATA_VERSIONS = {"neoforge-1.21.1": 3955, "forge-1.20.1": 3465}
 
@@ -75,17 +87,17 @@ def crowding_pack(folder, version):
             {"feature": f"minecraft:{feature}", "placement": placement}), encoding="utf-8")
 
 
-def stone_template(version):
+def stone_template(version, size=None, pockets=True, cut=None):
     """A structure template of stone with single pockets of air, which springs need, as gzipped NBT."""
-    sx, sy, sz = BOULDER
+    sx, sy, sz = size or BOULDER
 
     def ints(*values):
         return nbt_list(3, [struct.pack(">i", value) for value in values])
 
     def pocket(x, y, z):
-        return x < POCKETED and x % 4 == 2 and y % 4 == 2 and z % 4 == 2
+        return pockets and x < POCKETED and x % 4 == 2 and y % 4 == 2 and z % 4 == 2
 
-    blocks = [nbt_tag(9, "pos", ints(x, y, z)) + nbt_tag(3, "state", struct.pack(">i", int(pocket(x, y, z)))) + b"\0"
+    blocks = [nbt_tag(9, "pos", ints(x, y, z)) + nbt_tag(3, "state", struct.pack(">i", int(pocket(x, y, z) or bool(cut and cut(x, z))))) + b"\0"
               for x in range(sx) for y in range(sy) for z in range(sz)]
     def state(name):
         return nbt_tag(8, "Name", struct.pack(">H", len(name)) + name.encode()) + b"\0"
@@ -290,6 +302,168 @@ class Check:
         self.expect("no spring is placed against a landmark", not self.spring_at(high[0] + 1, y, z))
         self.expect("a spring further off is placed", self.spring_at(high[0] + 3, y, z))
 
+    def add_slabs(self):
+        """Raised buildings, added for the second start so that they crowd nothing checked before it."""
+        (self.config / "templates" / "slab.nbt").write_bytes(stone_template(self.version, SLAB, False))
+        for name, foundation in SLABS.items():
+            slab = {"template": "slab.nbt", "biomes": ["#minecraft:is_overworld"], "yOffset": RAISE,
+                    "rotation": "north", "spacing": 40, "foundation": dict({"depth": 64, "slope": 0}, **foundation)}
+            (self.config / "landmarks" / f"{name}.json").write_text(json.dumps(slab), encoding="utf-8")
+        (self.config / "templates" / "ell.nbt").write_bytes(
+            stone_template(self.version, ELL, False, lambda x, z: x >= ARM and z >= ARM))
+        for turn in TURNS:
+            ell = {"template": "ell.nbt", "biomes": ["#minecraft:is_overworld"], "yOffset": RAISE,
+                   "rotation": turn, "spacing": 40, "foundation": {"depth": 64, "slope": 1}}
+            (self.config / "landmarks" / f"ell_{turn}.json").write_text(json.dumps(ell), encoding="utf-8")
+
+    def slab(self, landmark):
+        """Loads a raised building and returns its lowest corner, or None."""
+        x, z = self.locate(landmark)
+        self.run(f"forceload add {x - 32} {z - 32} {x + 32} {z + 32}")
+        end = time.monotonic() + 120
+        answer = ""
+        while time.monotonic() < end:
+            for y in range(60, 200):
+                answer = self.run(f"steadings position {x + 8} {y} {z + 8}")
+                corner = re.search(r"\[(\d+), (\d+), (\d+)\]", answer)
+                if corner:
+                    self.expect(f"{landmark} generates", True)
+                    return x + 8 - int(corner[1]), y - int(corner[2]), z + 8 - int(corner[3])
+            time.sleep(2)
+        self.expect(f"{landmark} generates", False, answer)
+        return None
+
+    def count(self, low, high, block):
+        """How many blocks of a kind are in a box, turning them into bedrock."""
+        corners = " ".join(str(value) for value in low + high)
+        answer = self.run(f"fill {corners} minecraft:bedrock replace {block}")
+        filled = re.search(r"filled (\d+)", answer)
+        if not filled and "No blocks were filled" not in answer:
+            self.expect("a box can be counted", False, answer)
+        return int(filled[1]) if filled else 0
+
+    def under(self, corner, deepest, shallowest=1):
+        """The box under a building, between two distances below its floor."""
+        x, y, z = corner
+        return (x, y - deepest, z), (x + SLAB[0] - 1, y - shallowest, z + SLAB[2] - 1)
+
+    def turned_box(self, landmark):
+        """Loads a turned square building and returns its lowest corner, or None."""
+        x, z = self.locate(landmark)
+        self.run(f"forceload add {x - 48} {z - 48} {x + 48} {z + 48}")
+
+        def local(px, py, pz):
+            answer = self.run(f"steadings position {px} {py} {pz}")
+            place = re.search(r"\[(\d+), (\d+), (\d+)\]", answer)
+            return tuple(int(v) for v in place.groups()) if place else None
+
+        end = time.monotonic() + 120
+        while time.monotonic() < end:
+            for y in range(60, 200):
+                here = local(x + 8, y, z + 8)
+                if not here:
+                    continue
+                east, south = local(x + 9, y, z + 8), local(x + 8, y, z + 9)
+                if not east or not south:
+                    break
+                # How the file's x and z change one block east and one block south, which undoes the turn.
+                turns = [(step[0] - here[0], step[2] - here[2]) for step in (east, south)]
+                corners = [(cx - here[0], cz - here[2]) for cx in (0, ELL[0] - 1) for cz in (0, ELL[2] - 1)]
+                low = [min(way[0] * cx + way[1] * cz for cx, cz in corners) for way in turns]
+                self.expect(f"{landmark} generates", True)
+                return x + 8 + low[0], y - here[1], z + 8 + low[1]
+            time.sleep(2)
+        self.expect(f"{landmark} generates", False)
+        return None
+
+    def turned(self):
+        """The ground under and beside an L-shaped building follows its shape however it is turned."""
+        notches = set()
+        for turn in TURNS:
+            name = f"ell_{turn}"
+            corner = self.turned_box(name)
+            if not corner:
+                continue
+            x, y, z = corner
+
+            def column(at, near, far):
+                return (x + at[0][0], y - far, z + at[1][0]), (x + at[0][1], y - near, z + at[1][1])
+
+            ends = ((0, ARM - 1), (ELL[0] - ARM, ELL[0] - 1))
+            floor = {(i, j): self.count(*column((ends[i], ends[j]), 0, 0), "minecraft:stone")
+                     for i in (0, 1) for j in (0, 1)}
+            empty = [key for key, found in floor.items() if not found]
+            self.expect(f"{name} is L-shaped", len(empty) == 1, floor)
+            if len(empty) != 1:
+                continue
+            notches.add(empty[0])
+            nx, nz = empty[0]
+            gaps = sum(self.count(*column((ends[i], ends[j]), 1, 3), "minecraft:air")
+                       for i, j in floor if (i, j) != empty[0])
+            self.expect(f"{name} has no gap under its arms", gaps == 0, gaps)
+
+            def inward(side, first, last):
+                """A run of blocks counted from the notch's outer edge towards the arms."""
+                if side:
+                    return ELL[0] - 1 - last, ELL[0] - 1 - first
+                return first, last
+
+            bare = self.count(*column((inward(nx, 0, 2), inward(nz, 0, 2)), 1, 12), "minecraft:air")
+            self.expect(f"{name} has no slope and no floating ledge far inside the L's corner", bare == 108, bare)
+            beside = self.count(*column((inward(nx, 14, 14), inward(nz, 0, 12)), 8, 10), "minecraft:air")
+            self.expect(f"{name} has a slope along an inner wall", beside == 0, beside)
+        self.expect("the four turns face the L four ways", len(notches) == 4, sorted(notches))
+
+    def foundations(self):
+        """The gap under a raised building is filled as its file asks."""
+        corners = {name: self.slab(name) for name in SLABS}
+        if not all(corners.values()):
+            return
+        columns = SLAB[0] * SLAB[2]
+        glass = self.count(*self.under(corners["raised_glass"], 64), "minecraft:glass")
+        self.expect("a foundation of the file's own blocks is built", glass >= columns, glass)
+        gap = self.count(*self.under(corners["raised_bare"], 8, 4), "minecraft:air")
+        self.expect("a landmark that asks for none keeps its gap", gap > 0, gap)
+        soil = self.count(*self.under(corners["raised"], 3), "minecraft:air")
+        self.expect("no gap is left right under a natural foundation", soil == 0, soil)
+        grass = self.count(*self.under(corners["raised"], 3), "minecraft:grass_block")
+        self.expect("no grass grows in the dark under it", grass == 0, grass)
+        gap = self.count(*self.under(corners["raised"], 8, 4), "minecraft:air")
+        self.expect("no gap is left further down either", gap == 0, gap)
+        self.slopes(corners)
+        self.island(corners["raised_island"])
+
+    def island(self, corner):
+        """An island is thick in the middle, thin at the edge, and has air under it and beside it."""
+        x, y, z = corner
+        middle = (x + 4, y - 7, z + 4), (x + 4, y - 1, z + 4)
+        empty = self.count(*middle, "minecraft:air")
+        self.expect("the island is thick in the middle", empty == 0, empty)
+        edge = self.count((x, y - 10, z), (x, y - 7, z), "minecraft:air")
+        self.expect("the island is thin at its edge", edge == 4, edge)
+        # A tree may stand under the island, so its wood and leaves count as open too.
+        below = sum(self.count(*self.under(corner, 14, 11), block)
+                    for block in ("minecraft:air", "#minecraft:leaves", "#minecraft:logs"))
+        self.expect("there is air under the island", below == SLAB[0] * SLAB[2] * 4, below)
+        around = self.count(*self.beside(corner, 1, 10, 1), "minecraft:air")
+        self.expect("nothing hangs beside the island", around == SLAB[2] * 10, around)
+
+    def beside(self, corner, out, deepest, shallowest):
+        """The strip so far west of a building, between two distances below its floor."""
+        x, y, z = corner
+        return (x - out, y - deepest, z), (x - out, y - shallowest, z + SLAB[2] - 1)
+
+    def slopes(self, corners):
+        """The ground beside a raised building falls away from it, unless its file asks for no slope."""
+        low = self.count(*self.beside(corners["raised_slope"], 6, 17, 15), "minecraft:air")
+        self.expect("the slope holds ground six blocks out", low == 0, low)
+        high = self.count(*self.beside(corners["raised_slope"], 6, 6, 3), "minecraft:air")
+        self.expect("the slope has fallen away by there", high == SLAB[2] * 4, high)
+        near = self.count(*self.beside(corners["raised_slope"], 1, 8, 5), "minecraft:air")
+        self.expect("the slope starts at the wall", near == 0, near)
+        flat = self.count(*self.beside(corners["raised"], 6, 17, 15), "minecraft:air")
+        self.expect("a landmark with no slope has nothing there", flat > 0, flat)
+
     def first_world(self):
         """Everything that needs no restart and no player."""
         answer = self.run("steadings validate")
@@ -360,11 +534,13 @@ class Check:
         answer = self.run("steadings list")
         self.expect("the destroyed landmark stays destroyed after a restart",
                     "steadings:outpost: 0 standing, 1 destroyed" in answer, answer)
+        self.foundations()
+        self.turned()
         if not building:
             return
         answer = self.run("steadings validate")
         self.expect("the saved building's landmark loads",
-                    "5 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+                    "14 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
         px, pz = self.locate("saved")
         self.run(f"forceload add {px - 16} {pz - 16} {px + 16} {pz + 16}")
         answer = self.until("steadings list", r"steadings:saved: [1-9]\d* standing", 90)
@@ -398,6 +574,7 @@ def main():
         anchor = check.first_world()
         if arguments.building:
             check.add_building(arguments.building)
+        check.add_slabs()
         check.clean_log()
         check.stop()
         check.start()

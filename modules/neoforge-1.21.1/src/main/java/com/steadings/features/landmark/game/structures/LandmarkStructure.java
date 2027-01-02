@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.game.structures;
 
+import static com.steadings.core.constants.Constants.Generation.HEIGHT_STEP;
 import static com.steadings.core.constants.Constants.Generation.MAX_DROP;
 import static com.steadings.core.constants.Constants.Generation.MAX_KNOWN_HEIGHTS;
 import static com.steadings.core.constants.Constants.Generation.OCEAN_CORNERS_REFUSED;
@@ -7,18 +8,22 @@ import static com.steadings.core.constants.Constants.Generation.OCEAN_CORNERS_RE
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.steadings.core.constants.Enums.FoundationStyle;
 import com.steadings.core.constants.Enums.GenerationRefusal;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.features.landmark.LandmarkSlice;
 import com.steadings.features.landmark.data.models.BuildingVariantModel;
 import com.steadings.features.landmark.data.models.ClearModel;
+import com.steadings.features.landmark.data.models.FoundationModel;
 import com.steadings.features.landmark.data.models.KeepOutModel;
 import com.steadings.features.landmark.domain.caches.HeightCache;
+import com.steadings.features.landmark.domain.calculators.FoundationCalculator;
 import com.steadings.features.landmark.domain.calculators.PlacementCalculator;
 import com.steadings.features.landmark.domain.calculators.SpacingCalculator;
 import com.steadings.features.landmark.domain.entities.CandidateEntity;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
 import com.steadings.features.landmark.domain.entities.FootprintEntity;
+import com.steadings.features.landmark.domain.entities.FoundationEntity;
 import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.SpanEntity;
 import com.steadings.features.landmark.game.dtos.BuildingDrawDto;
@@ -27,6 +32,7 @@ import com.steadings.features.landmark.game.dtos.RefusedGenerationDto;
 import com.steadings.features.landmark.game.dtos.SiteGenerationDto;
 import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.game.services.ClearingService;
+import com.steadings.features.landmark.game.services.FootprintService;
 import com.steadings.features.landmark.game.services.FoundationService;
 import com.steadings.features.resident.data.mappers.ResidentMapper;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -38,6 +44,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.WeakHashMap;
+import java.util.function.IntBinaryOperator;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -129,7 +136,10 @@ public final class LandmarkStructure extends Structure {
                                             .forGetter(structure -> structure.noMonsterSpawns),
                                     KeepOutModel.CODEC
                                             .optionalFieldOf("keep_out", KeepOutEntity.DEFAULT)
-                                            .forGetter(structure -> structure.keepOut))
+                                            .forGetter(structure -> structure.keepOut),
+                                    FoundationModel.CODEC
+                                            .optionalFieldOf("foundation", FoundationEntity.DEFAULT)
+                                            .forGetter(structure -> structure.foundation))
                             .apply(i, LandmarkStructure::new));
 
     /** The buildings it can generate as. */
@@ -168,6 +178,9 @@ public final class LandmarkStructure extends Structure {
     /** What of world generation it keeps out. */
     private final KeepOutEntity keepOut;
 
+    /** What goes into the gap under the building. */
+    private final FoundationEntity foundation;
+
     /** Set once, before any chunk generates, and not saved: see suspend. */
     private volatile boolean suspended;
 
@@ -185,7 +198,8 @@ public final class LandmarkStructure extends Structure {
             String anchor,
             Optional<Integer> quarterTurns,
             Optional<Integer> noMonsterSpawns,
-            KeepOutEntity keepOut) {
+            KeepOutEntity keepOut,
+            FoundationEntity foundation) {
         super(settings);
         this.variants = List.copyOf(variants);
         this.residents = Map.copyOf(residents);
@@ -199,6 +213,7 @@ public final class LandmarkStructure extends Structure {
         this.quarterTurns = quarterTurns;
         this.noMonsterSpawns = noMonsterSpawns;
         this.keepOut = keepOut;
+        this.foundation = foundation;
     }
 
     /** What of world generation it keeps out, and how far. */
@@ -319,7 +334,68 @@ public final class LandmarkStructure extends Structure {
         // A gap asked for under the floor is not filled again.
         if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN || clear.below() > 0) return;
         if (placeOn != PlaceOn.GROUND && placeOn != PlaceOn.SEA_FLOOR) return;
-        own.forEach(box -> FoundationService.fill(level, box, writable));
+        List<BoundingBox> others =
+                structures.startsForStructure(chunk, structure -> true).stream()
+                        .flatMap(start -> start.getPieces().stream())
+                        .map(StructurePiece::getBoundingBox)
+                        .filter(box -> !own.contains(box))
+                        .toList();
+        // One set of heights for the chunk, so that each is asked for once.
+        IntBinaryOperator terrain = terrain(level, generator);
+        slope(level, writable, pieces, others, terrain);
+        own.forEach(
+                box -> FoundationService.fill(level, box, writable, foundation, terrain, others));
+    }
+
+    /** Slopes the ground away from each building, keeping off every other structure here. */
+    private void slope(
+            WorldGenLevel level,
+            BoundingBox writable,
+            PiecesContainer pieces,
+            List<BoundingBox> others,
+            IntBinaryOperator terrain) {
+        for (StructurePiece piece : pieces.pieces()) {
+            if (piece instanceof PoolElementStructurePiece pooled
+                    && pooled.getElement() instanceof ResidentElement element) {
+                FoundationService.slope(
+                        level,
+                        pooled.getBoundingBox(),
+                        FootprintService.distances(
+                                element.building(level.getLevel().getStructureManager()),
+                                pooled.getRotation()),
+                        pooled.getPosition(),
+                        writable,
+                        foundation,
+                        terrain,
+                        others);
+                if (foundation.style() == FoundationStyle.ISLAND) {
+                    FoundationService.island(
+                            level,
+                            pooled.getBoundingBox(),
+                            FootprintService.inward(
+                                    element.building(level.getLevel().getStructureManager()),
+                                    pooled.getRotation()),
+                            pooled.getPosition(),
+                            writable,
+                            foundation,
+                            terrain,
+                            others);
+                }
+            }
+        }
+    }
+
+    /**
+     * The height of the top block the world generator gives a column, before anything is shaped,
+     * estimated from columns a few blocks apart, as asking for one is slow.
+     */
+    private static IntBinaryOperator terrain(WorldGenLevel level, ChunkGenerator generator) {
+        RandomState random = level.getLevel().getChunkSource().randomState();
+        return FoundationCalculator.sampled(
+                (x, z) ->
+                        generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random)
+                                - 1,
+                HEIGHT_STEP);
     }
 
     @Override

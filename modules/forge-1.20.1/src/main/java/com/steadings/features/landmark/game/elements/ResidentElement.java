@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -120,6 +121,11 @@ public class ResidentElement extends SinglePoolElement {
                 reactions,
                 places,
                 noMonsterSpawns);
+    }
+
+    /** The building this element places. */
+    public StructureTemplate building(StructureTemplateManager templates) {
+        return template.map(templates::getOrCreate, Function.identity());
     }
 
     /** The landmark's reactions as saved text, empty without any. */

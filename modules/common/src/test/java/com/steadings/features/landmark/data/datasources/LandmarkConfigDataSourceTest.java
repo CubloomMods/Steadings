@@ -41,7 +41,8 @@ class LandmarkConfigDataSourceTest {
                             if (anchor.block().filter("mod:gone"::equals).isEmpty()) return anchor;
                             warnings.accept("no such block");
                             return anchor.withoutBlock();
-                        })
+                        },
+                        id -> !id.startsWith("mod:"))
                 .load();
     }
 
@@ -88,7 +89,8 @@ class LandmarkConfigDataSourceTest {
                                                                 "minecraft:barrel",
                                                         new PointEntity(2, 0, 0),
                                                                 "minecraft:decorated_pot")),
-                        (anchor, warnings) -> anchor)
+                        (anchor, warnings) -> anchor,
+                        id -> true)
                 .load();
     }
 
@@ -130,7 +132,8 @@ class LandmarkConfigDataSourceTest {
                                                             Map.of(
                                                                     new PointEntity(0, 0, 0),
                                                                     "steadings:anchor")),
-                                    (anchor, warnings) -> anchor)
+                                    (anchor, warnings) -> anchor,
+                                    id -> true)
                             .load();
 
             assertEquals(List.of("c", "d"), ids(snapshot));
@@ -251,7 +254,8 @@ class LandmarkConfigDataSourceTest {
                                         bytes ->
                                                 TemplateCheckEntity.usable()
                                                         .sized(new PointEntity(3, 4, 5)),
-                                        (anchor, warnings) -> anchor)
+                                        (anchor, warnings) -> anchor,
+                                        id -> true)
                                 .load();
 
                 assertEquals(positioned.getValue(), ids(snapshot).size(), positioned.getKey());
@@ -526,6 +530,26 @@ class LandmarkConfigDataSourceTest {
                     "{\"light\":3}",
                     AnchorSettingsFormatter.json(snapshot.landmarks().get(0).landmark().anchor()));
             assertEquals(List.of("landmarks/a.json: no such block"), snapshot.problems());
+        }
+    }
+
+    @Nested
+    @DisplayName("Method load() checks foundations")
+    class LoadFoundations {
+        @Test
+        void loadDropsAFoundationBlockTheGameDoesNotHave() throws IOException {
+            write("templates/a.nbt", "a");
+            write(
+                    "landmarks/a.json",
+                    "{\"template\": \"a.nbt\", \"biomes\": [\"minecraft:plains\"],"
+                            + " \"foundation\": {\"blocks\": [\"mod:gone\", \"a:stone\"]}}");
+
+            LandmarkSnapshotEntity snapshot = load();
+
+            assertEquals(
+                    List.of("a:stone"),
+                    snapshot.landmarks().get(0).landmark().building().foundation().blocks());
+            assertTrue(snapshot.problems().toString().contains("mod:gone"));
         }
     }
 }

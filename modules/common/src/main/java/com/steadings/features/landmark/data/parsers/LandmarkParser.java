@@ -9,9 +9,12 @@ import static com.steadings.core.constants.Constants.Landmark.DEFAULT_SPACING;
 import static com.steadings.core.constants.Constants.Landmark.DISPLAY_NAME;
 import static com.steadings.core.constants.Constants.Landmark.DOT_SEGMENT;
 import static com.steadings.core.constants.Constants.Landmark.FLEE_FIELDS;
+import static com.steadings.core.constants.Constants.Landmark.FOUNDATION_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_FIELDS;
 import static com.steadings.core.constants.Constants.Landmark.LANDMARK_ID;
 import static com.steadings.core.constants.Constants.Landmark.LOOT_FIELDS;
+import static com.steadings.core.constants.Constants.Landmark.MAX_FOUNDATION_DEPTH;
+import static com.steadings.core.constants.Constants.Landmark.MAX_FOUNDATION_SLOPE;
 import static com.steadings.core.constants.Constants.Landmark.MAX_HOME_RADIUS;
 import static com.steadings.core.constants.Constants.Landmark.MAX_KEEP_OUT_MARGIN;
 import static com.steadings.core.constants.Constants.Landmark.MAX_RESPAWN_SECONDS;
@@ -37,6 +40,7 @@ import com.google.gson.JsonPrimitive;
 import com.steadings.core.constants.Enums.BuildingRotation;
 import com.steadings.core.constants.Enums.CombatMode;
 import com.steadings.core.constants.Enums.DecorationStep;
+import com.steadings.core.constants.Enums.FoundationStyle;
 import com.steadings.core.constants.Enums.KeepOut;
 import com.steadings.core.constants.Enums.PlaceOn;
 import com.steadings.core.constants.Enums.Protection;
@@ -49,6 +53,7 @@ import com.steadings.features.anchor.domain.entities.AnchorSettingsEntity;
 import com.steadings.features.landmark.data.dtos.ParsedLandmarkDto;
 import com.steadings.features.landmark.domain.entities.BuildingEntity;
 import com.steadings.features.landmark.domain.entities.ClearEntity;
+import com.steadings.features.landmark.domain.entities.FoundationEntity;
 import com.steadings.features.landmark.domain.entities.KeepOutEntity;
 import com.steadings.features.landmark.domain.entities.LandmarkEntity;
 import com.steadings.features.landmark.domain.entities.PlaceOnEntity;
@@ -72,6 +77,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * Reads one landmark definition. A wrong value rejects the landmark, because Minecraft refuses to
@@ -95,6 +101,9 @@ public final class LandmarkParser {
     public static boolean isTemplateFile(String name) {
         return TEMPLATE_PATH.matcher(name).matches();
     }
+
+    /** A block id with its namespace. */
+    private static final Pattern BLOCK_ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/_.-]+");
 
     /** Reads one landmark file. A wrong value rejects the landmark, and every problem is listed. */
     public ParsedLandmarkDto parse(String id, JsonObject root) {
@@ -136,7 +145,8 @@ public final class LandmarkParser {
                                     option(root, "rotation", BuildingRotation.RANDOM),
                                     option(root, "step", DecorationStep.SURFACE_STRUCTURES),
                                     clear(root, problems),
-                                    keepOut(root)),
+                                    keepOut(root),
+                                    foundation(root, problems)),
                             noMonsterSpawns(root));
             return new ParsedLandmarkDto(Optional.of(landmark), problems, Optional.empty());
         } catch (IllegalArgumentException invalid) {
@@ -458,6 +468,52 @@ public final class LandmarkParser {
             kinds.add(named.get(entry.getAsString()));
         }
         return new KeepOutEntity(kinds, margin);
+    }
+
+    /** Reads {@code foundation}; whether its blocks exist is for the game to say. */
+    private static FoundationEntity foundation(JsonObject root, List<String> problems) {
+        JsonElement value = root.get("foundation");
+        if (value == null) return FoundationEntity.DEFAULT;
+        if (!value.isJsonObject())
+            throw FailureException.invalid(
+                    "\"foundation\" must be {\"style\": name, \"depth\": blocks, \"slope\": blocks,"
+                            + " \"blocks\": [ids]}");
+        JsonObject foundation = value.getAsJsonObject();
+        unknownFields("foundation: ", foundation, FOUNDATION_FIELDS, problems);
+        try {
+            return new FoundationEntity(
+                    option(foundation, "style", FoundationStyle.NATURAL),
+                    integer(
+                            foundation,
+                            "depth",
+                            FoundationEntity.DEFAULT.depth(),
+                            0,
+                            MAX_FOUNDATION_DEPTH),
+                    integer(
+                            foundation,
+                            "slope",
+                            FoundationEntity.DEFAULT.slope(),
+                            0,
+                            MAX_FOUNDATION_SLOPE),
+                    foundationBlocks(foundation));
+        } catch (IllegalArgumentException invalid) {
+            throw FailureException.within("foundation: ", invalid);
+        }
+    }
+
+    /** The block ids of a foundation's own mix. */
+    private static List<String> foundationBlocks(JsonObject foundation) {
+        JsonElement value = foundation.get("blocks");
+        if (value == null) return List.of();
+        String message = "\"blocks\" must be a list of block ids such as \"minecraft:cobblestone\"";
+        if (!value.isJsonArray()) throw FailureException.invalid(message);
+        List<String> blocks = new ArrayList<>();
+        for (JsonElement entry : value.getAsJsonArray()) {
+            if (!isString(entry) || !BLOCK_ID.matcher(entry.getAsString()).matches())
+                throw FailureException.invalid(message);
+            blocks.add(entry.getAsString());
+        }
+        return blocks;
     }
 
     /** Reads {@code placeOn}: a surface by name, or a height. */

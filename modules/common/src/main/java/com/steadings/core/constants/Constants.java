@@ -145,6 +145,20 @@ public final class Constants {
         /** The widest ring it may ask to have cleared around the walls. */
         public static final int MAX_CLEAR_SIDES = 12;
 
+        /** Blocks of soil under a building before the rock of a natural foundation begins. */
+        public static final int SOIL_LAYERS = 3;
+
+        /** How far from a building a slope reaches: Minecraft lets a structure write no further. */
+        public static final int SLOPE_REACH = 12;
+
+        // How far in from its edge an island's thickness is still told apart.
+        public static final int ISLAND_REACH = 32;
+
+        // The world generator is asked for a column's height only this many blocks apart.
+        public static final int HEIGHT_STEP = 8;
+        // How far an estimate that fell inside the ground climbs to find its top.
+        public static final int SURFACE_CLIMB = 4;
+
         /** Blocks a cleared slope rises for each block further from the walls. */
         public static final int SLOPE_RISE = 2;
 
@@ -309,6 +323,16 @@ public final class Constants {
         /** The widest margin a landmark file may keep ores, springs and lakes away by. */
         public static final int MAX_KEEP_OUT_MARGIN = 8;
 
+        /** The fields of "foundation". */
+        public static final Set<String> FOUNDATION_FIELDS =
+                Set.of("style", "depth", "slope", "blocks");
+
+        /** The deepest gap a landmark file may ask to have filled. */
+        public static final int MAX_FOUNDATION_DEPTH = 64;
+
+        /** The most blocks a foundation may drop for each block out from the walls. */
+        public static final int MAX_FOUNDATION_SLOPE = 4;
+
         /** The fields of "clear". */
         public static final Set<String> CLEAR_FIELDS = Set.of("above", "below", "sides");
 
@@ -323,6 +347,7 @@ public final class Constants {
                 Set.of(
                         "keepOut",
                         "keepOutMargin",
+                        "foundation",
                         "enabled",
                         "name",
                         "template",

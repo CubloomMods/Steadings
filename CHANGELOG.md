@@ -3,7 +3,14 @@
 ## Unreleased
 
 ### Added
+- `foundation` chooses what goes into the gap under a building: how deep, which blocks, or nothing.
+- The `island` foundation style puts a floating island's underside under a raised building.
+- The ground slopes away from a raised building, as steeply as `foundation.slope` says.
 - `keepOut` and `keepOutMargin` choose which terrain features a landmark keeps out, and how far.
+
+### Changed
+- The gap under a building gets the ground's soil and rock, not one block all the way down.
+- A gap under a thin shelf of terrain is now filled too.
 
 ### Fixed
 - Ores and patches of stone, dirt and gravel no longer replace a landmark's blocks.

@@ -237,6 +237,20 @@ public final class Enums {
         LAKES
     }
 
+    /** How the gap under a landmark is filled; a landmark file writes it in lower case. */
+    public enum FoundationStyle {
+        /** In layers as the ground has them, sloping outward. */
+        NATURAL,
+
+        /** Each column with one block of the ground found below it. */
+        COLUMN,
+
+        /** Not at all. */
+        NONE,
+        // A set thickness of natural ground with a rough underside, as under a floating island.
+        ISLAND
+    }
+
     /** A way something in a building can face, as the building was saved. */
     public enum Facing {
         /** The building's front. */

@@ -329,6 +329,20 @@ class LandmarkDatapackMapperTest {
         }
 
         @Test
+        void filesWritesTheFoundationWholeAndOnlyWhenItDiffers() {
+            var changed =
+                    filesOf(
+                            "\"foundation\": {\"blocks\": [\"a:b\"]}",
+                            "worldgen/structure/hut.json");
+
+            assertEquals(
+                    "{\"style\":\"natural\",\"depth\":24,\"slope\":1,\"blocks\":[\"a:b\"]}",
+                    changed.get("foundation").toString());
+            assertFalse(
+                    filesOf("\"foundation\": {}", "worldgen/structure/hut.json").has("foundation"));
+        }
+
+        @Test
         void filesMakesEveryBiomeEntryOptional() {
             var values =
                     json(files(PlaceOn.FIXED, Map.of()), "tags/worldgen/biome/landmark/hut.json")

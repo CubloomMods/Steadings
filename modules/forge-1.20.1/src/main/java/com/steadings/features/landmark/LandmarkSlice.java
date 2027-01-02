@@ -18,7 +18,9 @@ import com.steadings.features.landmark.game.parsers.TemplateParser;
 import com.steadings.features.landmark.game.structures.LandmarkStructure;
 import com.steadings.features.resident.ResidentSlice;
 import java.util.function.BiConsumer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -74,7 +76,8 @@ public final class LandmarkSlice {
                 FMLPaths.CONFIGDIR.get().resolve(MOD_ID),
                 new LandmarkParser(SnbtKeyParser::of),
                 TemplateParser::inspect,
-                AnchorSettingsMapper::usable);
+                AnchorSettingsMapper::usable,
+                id -> BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(id)));
     }
 
     /**
