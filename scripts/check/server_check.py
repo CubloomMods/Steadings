@@ -408,9 +408,8 @@ class Check:
                     return ELL[0] - 1 - last, ELL[0] - 1 - first
                 return first, last
 
-            # Deep enough to be under the ledge Minecraft can leave below an empty part of the box.
-            bare = self.count(*column((inward(nx, 0, 2), inward(nz, 0, 2)), 9, 12), "minecraft:air")
-            self.expect(f"{name} has no slope far inside the L's corner", bare == 36, bare)
+            bare = self.count(*column((inward(nx, 0, 2), inward(nz, 0, 2)), 1, 12), "minecraft:air")
+            self.expect(f"{name} has no slope and no floating ledge far inside the L's corner", bare == 108, bare)
             beside = self.count(*column((inward(nx, 14, 14), inward(nz, 0, 12)), 8, 10), "minecraft:air")
             self.expect(f"{name} has a slope along an inner wall", beside == 0, beside)
         self.expect("the four turns face the L four ways", len(notches) == 4, sorted(notches))

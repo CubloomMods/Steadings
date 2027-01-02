@@ -27,6 +27,14 @@ public final class FoundationCalculator {
                 .findFirst();
     }
 
+    /**
+     * The lowest open block above the ground and under a floor: whatever lies over it floats. Empty
+     * when the ground goes all the way up.
+     */
+    public static OptionalInt gap(int ground, int floor, IntPredicate open) {
+        return IntStream.range(ground + 1, floor).filter(open).findFirst();
+    }
+
     /** Whether this far below a floor is still soil, with rock under it. */
     public static boolean soil(int below) {
         return below <= SOIL_LAYERS;

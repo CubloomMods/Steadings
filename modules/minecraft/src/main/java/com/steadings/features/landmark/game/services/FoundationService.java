@@ -55,8 +55,8 @@ public final class FoundationService {
 
     /**
      * Around the building, a slope from under its floor down to the ground, in the part that may be
-     * written now. Terrain Minecraft shaped above the slope is taken away, and other structures are
-     * left alone.
+     * written now. Terrain Minecraft shaped above the slope is taken away, and so is any it left
+     * floating further off than the slope reaches. Other structures are left alone.
      */
     public static void slope(
             WorldGenLevel level,
@@ -68,6 +68,8 @@ public final class FoundationService {
             IntBinaryOperator terrain,
             List<BoundingBox> others) {
         if (foundation.style() != FoundationStyle.NATURAL || foundation.slope() == 0) return;
+        // With no floor to go by, everything around would count as far from one.
+        if (distances.isEmpty()) return;
         List<BlockState> mix = mix(foundation);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int floor = building.minY();
@@ -78,7 +80,12 @@ public final class FoundationService {
                     z <= Math.min(building.maxZ() + SLOPE_REACH, writable.maxZ());
                     z++) {
                 OptionalInt distance = distances.at(x - origin.getX(), z - origin.getZ());
-                if (distance.isEmpty() || distance.getAsInt() == 0) continue;
+                if (distance.isEmpty()) {
+                    int top = terrain.applyAsInt(x, z);
+                    if (!taken(others, x, z, top, floor)) ledge(level, pos.set(x, top, z), floor);
+                    continue;
+                }
+                if (distance.getAsInt() == 0) continue;
                 int surface = floor - terrain.applyAsInt(x, z);
                 int columnX = x;
                 int columnZ = z;
@@ -101,6 +108,22 @@ public final class FoundationService {
                 if (top <= ground || taken(others, x, z, ground, floor)) continue;
                 slopeColumn(level, pos.set(x, ground, z), top, floor, mix);
             }
+        }
+    }
+
+    /**
+     * Takes away the ground hanging over a gap, between the ground under a position and a floor.
+     */
+    private static void ledge(WorldGenLevel level, BlockPos.MutableBlockPos pos, int floor) {
+        int x = pos.getX();
+        int z = pos.getZ();
+        OptionalInt gap =
+                FoundationCalculator.gap(
+                        pos.getY(), floor, y -> open(level.getBlockState(pos.set(x, y, z))));
+        if (gap.isEmpty()) return;
+        for (int y = gap.getAsInt() + 1; y < floor; y++) {
+            if (ground(level.getBlockState(pos.set(x, y, z))))
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 

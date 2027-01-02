@@ -1,5 +1,6 @@
 package com.steadings.features.landmark.domain.entities;
 
+import java.util.Arrays;
 import java.util.OptionalInt;
 
 /**
@@ -21,6 +22,11 @@ public final class DistanceFieldEntity {
         this.minZ = minZ;
         this.width = width;
         this.distances = distances.clone();
+    }
+
+    /** Whether no column is near a floor, as for a building with nothing solid at its bottom. */
+    public boolean isEmpty() {
+        return Arrays.stream(distances).allMatch(distance -> distance < 0);
     }
 
     /** Blocks to the floor: 0 under it, and empty where none is near enough. */

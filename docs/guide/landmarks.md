@@ -120,6 +120,7 @@ With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `gro
 A block the game does not have is named in the log and left out.
 
 - The slope starts at the blocks the building really stands on, and keeps off other structures.
+- Further than 12 blocks from the walls, ground left floating under the floor is removed, as in the empty corner of a large L.
 - It reaches 12 blocks out at most, as far as Minecraft lets a structure write. A drop deeper than 12 times `slope` still ends in a step.
 
 ### Clearing around a building

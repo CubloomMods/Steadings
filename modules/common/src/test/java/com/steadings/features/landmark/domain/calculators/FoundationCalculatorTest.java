@@ -75,6 +75,34 @@ class FoundationCalculatorTest {
     }
 
     @Nested
+    @DisplayName("Method gap() behaves correctly")
+    class GapMethod {
+        @Test
+        void gapIsTheLowestOpenBlockUnderALedge() {
+            // Ground up to 60, air from 61 to 65, a ledge at 66 and 67 under a floor at 70.
+            var gap = FoundationCalculator.gap(60, 70, y -> y != 66 && y != 67);
+
+            assertEquals(OptionalInt.of(61), gap);
+        }
+
+        @Test
+        void gapIsEmptyWhenTheGroundGoesUpToTheFloor() {
+            assertEquals(OptionalInt.empty(), FoundationCalculator.gap(60, 70, y -> false));
+        }
+
+        @Test
+        void gapLeavesOutTheGroundAndTheFloor() {
+            assertEquals(OptionalInt.empty(), FoundationCalculator.gap(60, 70, y -> y <= 60));
+            assertEquals(OptionalInt.empty(), FoundationCalculator.gap(60, 70, y -> y >= 70));
+        }
+
+        @Test
+        void gapIsEmptyWhenTheGroundStandsAboveTheFloor() {
+            assertEquals(OptionalInt.empty(), FoundationCalculator.gap(75, 70, y -> true));
+        }
+    }
+
+    @Nested
     @DisplayName("Method soil() behaves correctly")
     class SoilMethod {
         @Test
@@ -131,8 +159,15 @@ class FoundationCalculatorTest {
 
         @Test
         void distancesAreEmptyForAFloorWithNoColumns() {
-            assertEquals(
-                    OptionalInt.empty(), FoundationCalculator.distances(List.of(), 12).at(0, 0));
+            var field = FoundationCalculator.distances(List.of(), 12);
+
+            assertTrue(field.isEmpty());
+            assertEquals(OptionalInt.empty(), field.at(0, 0));
+        }
+
+        @Test
+        void distancesAreNotEmptyForAFloorWithAColumn() {
+            assertFalse(FoundationCalculator.distances(List.of(new int[] {0, 0}), 12).isEmpty());
         }
 
         @Test
