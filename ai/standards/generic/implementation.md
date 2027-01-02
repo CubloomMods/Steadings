@@ -29,3 +29,16 @@ The steps of a change.
 - Maintain the task's list of PRs, fixes and associated GitHub issues separately from GitHub's numeric issue IDs.
 
 **IMP-007 — Independent review (MUST).** For complex or risky work, get fresh-eyes review; it complements rather than replaces executed checks.
+
+**IMP-008 — Study before designing (MUST).**
+- Before designing behaviour that a user will see, check how the platform and established products behave, and report what you found.
+- The study informs behaviour only. Code structure and style follow these standards.
+
+**IMP-009 — A question changes nothing (MUST).**
+- A request to analyze, show or plan changes no file, world or running service.
+- Change them after the developer says so.
+- An approval to run several steps covers those steps only.
+
+**IMP-010 — Show before building (MUST).**
+- For a new or redesigned screen, piece of art or building, show a picture or options and wait for the developer's pick.
+- A small fix to an approved design needs none.

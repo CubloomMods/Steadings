@@ -46,3 +46,7 @@ Rules that only Steadings has. The shared rules are in `ai/standards/`.
 - Minecraft code that is the same on both versions goes in `modules/minecraft/`, which each version compiles.
 - A value that differs between versions is a parameter. Behaviour that differs is an interface in `common/`, or a class in each version.
 - A feature change reaches both versions in the same pull request, or its task says why not.
+
+**STEAD-009 — Modpacks can change it (MUST).**
+- What a modpack would change is configurable by config, datapack or resource pack.
+- Its default looks and works well without any pack.
