@@ -1,16 +1,21 @@
 package com.steadings.features.landmark.game.services;
 
+import static com.steadings.core.constants.Constants.Generation.SLOPE_REACH;
 import static com.steadings.core.constants.Constants.Generation.SURFACE_LAYERS;
 
 import com.steadings.core.constants.Enums.FoundationStyle;
 import com.steadings.features.landmark.domain.calculators.FoundationCalculator;
+import com.steadings.features.landmark.domain.calculators.SlopeCalculator;
 import com.steadings.features.landmark.domain.entities.FoundationEntity;
 import java.util.List;
+import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,11 +38,7 @@ public final class FoundationService {
             FoundationEntity foundation,
             IntBinaryOperator terrain) {
         if (foundation.style() == FoundationStyle.NONE) return;
-        List<BlockState> mix =
-                foundation.blocks().stream()
-                        .map(id -> BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)))
-                        .map(Block::defaultBlockState)
-                        .toList();
+        List<BlockState> mix = mix(foundation);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = Math.max(building.minX(), writable.minX());
                 x <= Math.min(building.maxX(), writable.maxX());
@@ -49,6 +50,127 @@ public final class FoundationService {
                 column(level, pos.set(x, building.minY(), z), foundation, mix, terrain);
             }
         }
+    }
+
+    /**
+     * Around the building, a slope from under its floor down to the ground, in the part that may be
+     * written now. Terrain Minecraft shaped above the slope is taken away, and other structures are
+     * left alone.
+     */
+    public static void slope(
+            WorldGenLevel level,
+            BoundingBox building,
+            Set<Long> footprint,
+            BoundingBox writable,
+            FoundationEntity foundation,
+            IntBinaryOperator terrain,
+            List<BoundingBox> others) {
+        if (foundation.style() != FoundationStyle.NATURAL || foundation.slope() == 0) return;
+        List<BlockState> mix = mix(foundation);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int floor = building.minY();
+        for (int x = Math.max(building.minX() - SLOPE_REACH, writable.minX());
+                x <= Math.min(building.maxX() + SLOPE_REACH, writable.maxX());
+                x++) {
+            for (int z = Math.max(building.minZ() - SLOPE_REACH, writable.minZ());
+                    z <= Math.min(building.maxZ() + SLOPE_REACH, writable.maxZ());
+                    z++) {
+                OptionalInt distance =
+                        FoundationCalculator.distance(
+                                x,
+                                z,
+                                SLOPE_REACH,
+                                (atX, atZ) -> footprint.contains(ChunkPos.asLong(atX, atZ)));
+                if (distance.isEmpty() || distance.getAsInt() == 0) continue;
+                int surface = floor - terrain.applyAsInt(x, z);
+                int columnX = x;
+                int columnZ = z;
+                OptionalInt depth =
+                        FoundationCalculator.depth(
+                                foundation.depth(),
+                                surface,
+                                below ->
+                                        open(
+                                                level.getBlockState(
+                                                        pos.set(columnX, floor - below, columnZ))));
+                if (depth.isEmpty()) continue;
+                int ground = floor - depth.getAsInt() - 1;
+                int top =
+                        FoundationCalculator.slopeTop(
+                                floor,
+                                distance.getAsInt(),
+                                foundation.slope(),
+                                SlopeCalculator.wobble(level.getSeed(), x, z));
+                if (top <= ground || taken(others, x, z, ground, floor)) continue;
+                slopeColumn(level, pos.set(x, ground, z), top, floor, foundation, mix);
+            }
+        }
+    }
+
+    /** One column of a slope, from the ground under a position up to its top. */
+    private static void slopeColumn(
+            WorldGenLevel level,
+            BlockPos.MutableBlockPos pos,
+            int top,
+            int floor,
+            FoundationEntity foundation,
+            List<BlockState> mix) {
+        int x = pos.getX();
+        int ground = pos.getY();
+        int z = pos.getZ();
+        BlockState surface = level.getBlockState(pos);
+        BlockState soil = filling(surface);
+        BlockState rock = rock(level, pos.set(x, ground - SURFACE_LAYERS, z), soil);
+        for (int y = floor - 1; y > ground; y--) {
+            BlockState there = level.getBlockState(pos.set(x, y, z));
+            if (!open(there) && !ground(there)) continue;
+            if (y > top) {
+                if (!open(there))
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                continue;
+            }
+            // Only the top of the slope sees the sky, so only it keeps its grass.
+            BlockState natural =
+                    y == top ? surface : FoundationCalculator.soil(top - y) ? soil : rock;
+            level.setBlock(pos, chosen(level, pos, natural, mix), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The blocks of a foundation's own mix. */
+    private static List<BlockState> mix(FoundationEntity foundation) {
+        return foundation.blocks().stream()
+                .map(id -> BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)))
+                .map(Block::defaultBlockState)
+                .toList();
+    }
+
+    /** The mix's block for a position, or the natural one when there is no mix. */
+    private static BlockState chosen(
+            WorldGenLevel level, BlockPos pos, BlockState natural, List<BlockState> mix) {
+        if (mix.isEmpty()) return natural;
+        return mix.get(
+                FoundationCalculator.pick(
+                        level.getSeed(), pos.getX(), pos.getY(), pos.getZ(), mix.size()));
+    }
+
+    /**
+     * What the rock under some soil is, or the soil where a cave or water gives nothing to copy.
+     */
+    private static BlockState rock(WorldGenLevel level, BlockPos pos, BlockState soil) {
+        BlockState under = level.getBlockState(pos);
+        return open(under) || !under.getFluidState().isEmpty() ? soil : filling(under);
+    }
+
+    /** Whether another structure stands in a column between two heights. */
+    private static boolean taken(List<BoundingBox> others, int x, int z, int from, int to) {
+        return others.stream()
+                .anyMatch(box ->
+                        x >= box.minX()
+                                && x <= box.maxX()
+                                && z >= box.minZ()
+                                && z <= box.maxZ()
+                                && from <= box.maxY()
+                                && to >= box.minY());
     }
 
     /** Fills the gap under one position. */
@@ -70,10 +192,7 @@ public final class FoundationService {
                     if (depth == 0) return;
                     int ground = top - depth - 1;
                     BlockState soil = filling(level.getBlockState(pos.set(x, ground, z)));
-                    BlockState under = level.getBlockState(pos.set(x, ground - SURFACE_LAYERS, z));
-                    // A cave or water under the ground gives nothing to copy.
-                    BlockState rock =
-                            open(under) || !under.getFluidState().isEmpty() ? soil : filling(under);
+                    BlockState rock = rock(level, pos.set(x, ground - SURFACE_LAYERS, z), soil);
                     for (int below = 1; below <= depth; below++) {
                         BlockState natural =
                                 foundation.style() == FoundationStyle.COLUMN
@@ -84,18 +203,7 @@ public final class FoundationService {
                         // The shelf is laid over too, so the layers run through it.
                         if (!open(level.getBlockState(pos)) && !ground(level.getBlockState(pos)))
                             continue;
-                        level.setBlock(
-                                pos,
-                                mix.isEmpty()
-                                        ? natural
-                                        : mix.get(
-                                                FoundationCalculator.pick(
-                                                        level.getSeed(),
-                                                        x,
-                                                        top - below,
-                                                        z,
-                                                        mix.size())),
-                                Block.UPDATE_CLIENTS);
+                        level.setBlock(pos, chosen(level, pos, natural, mix), Block.UPDATE_CLIENTS);
                     }
                 });
     }

@@ -100,4 +100,58 @@ class FoundationCalculatorTest {
             assertEquals(Set.of(0, 1, 2), seen);
         }
     }
+
+    @Nested
+    @DisplayName("Method distance() behaves correctly")
+    class DistanceMethod {
+        // A floor of one column at 0, 0.
+        private OptionalInt distance(int x, int z) {
+            return FoundationCalculator.distance(x, z, 12, (atX, atZ) -> atX == 0 && atZ == 0);
+        }
+
+        @Test
+        void distanceIsZeroUnderTheFloor() {
+            assertEquals(OptionalInt.of(0), distance(0, 0));
+        }
+
+        @Test
+        void distanceRoundsUpToTheNearestColumnOfTheFloor() {
+            assertEquals(OptionalInt.of(3), distance(-3, 0));
+            assertEquals(OptionalInt.of(5), distance(3, 4));
+            assertEquals(OptionalInt.of(2), distance(1, 1));
+        }
+
+        @Test
+        void distanceIsEmptyPastTheReach() {
+            assertEquals(OptionalInt.of(12), distance(0, 12));
+            assertEquals(OptionalInt.empty(), distance(0, 13));
+            assertEquals(OptionalInt.empty(), distance(9, 9));
+        }
+
+        @Test
+        void distanceFollowsTheFloorsShapeAndNotItsBox() {
+            // An L: nothing at 5, 5, though it lies inside the box around both arms.
+            var distance =
+                    FoundationCalculator.distance(
+                            5, 5, 12, (x, z) -> (x == 0 && z <= 8) || (z == 0 && x <= 8));
+
+            assertEquals(OptionalInt.of(5), distance);
+        }
+    }
+
+    @Nested
+    @DisplayName("Method slopeTop() behaves correctly")
+    class SlopeTopMethod {
+        @Test
+        void slopeTopDropsByTheSlopeForEachBlockOut() {
+            assertEquals(67, FoundationCalculator.slopeTop(70, 3, 1, 0));
+            assertEquals(60, FoundationCalculator.slopeTop(70, 5, 2, 0));
+            assertEquals(68, FoundationCalculator.slopeTop(70, 3, 1, 1));
+        }
+
+        @Test
+        void slopeTopStaysUnderTheFloor() {
+            assertEquals(69, FoundationCalculator.slopeTop(70, 1, 1, 2));
+        }
+    }
 }

@@ -29,6 +29,7 @@ import com.steadings.features.landmark.game.dtos.RefusedGenerationDto;
 import com.steadings.features.landmark.game.dtos.SiteGenerationDto;
 import com.steadings.features.landmark.game.elements.ResidentElement;
 import com.steadings.features.landmark.game.services.ClearingService;
+import com.steadings.features.landmark.game.services.FootprintService;
 import com.steadings.features.landmark.game.services.FoundationService;
 import com.steadings.features.resident.data.mappers.ResidentMapper;
 import com.steadings.features.resident.domain.entities.ResidentEntity;
@@ -330,9 +331,44 @@ public final class LandmarkStructure extends Structure {
         // A gap asked for under the floor is not filled again.
         if (terrainAdaptation() != TerrainAdjustment.BEARD_THIN || clear.below() > 0) return;
         if (placeOn != PlaceOn.GROUND && placeOn != PlaceOn.SEA_FLOOR) return;
+        slope(level, structures, generator, writable, chunk, pieces);
         own.forEach(box ->
                 FoundationService.fill(
                         level, box, writable, foundation, terrain(level, generator)));
+    }
+
+    /** Slopes the ground away from each building, keeping off every other structure here. */
+    private void slope(
+            WorldGenLevel level,
+            StructureManager structures,
+            ChunkGenerator generator,
+            BoundingBox writable,
+            ChunkPos chunk,
+            PiecesContainer pieces) {
+        List<BoundingBox> own =
+                pieces.pieces().stream().map(StructurePiece::getBoundingBox).toList();
+        List<BoundingBox> others =
+                structures.startsForStructure(chunk, structure -> true).stream()
+                        .flatMap(start -> start.getPieces().stream())
+                        .map(StructurePiece::getBoundingBox)
+                        .filter(box -> !own.contains(box))
+                        .toList();
+        for (StructurePiece piece : pieces.pieces()) {
+            if (piece instanceof PoolElementStructurePiece pooled
+                    && pooled.getElement() instanceof ResidentElement element) {
+                FoundationService.slope(
+                        level,
+                        pooled.getBoundingBox(),
+                        FootprintService.columns(
+                                element.building(level.getLevel().getStructureManager()),
+                                pooled.getPosition(),
+                                pooled.getRotation()),
+                        writable,
+                        foundation,
+                        terrain(level, generator),
+                        others);
+            }
+        }
     }
 
     /**

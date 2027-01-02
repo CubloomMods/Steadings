@@ -148,6 +148,9 @@ public final class Constants {
         /** Blocks of soil under a building before the rock of a natural foundation begins. */
         public static final int SOIL_LAYERS = 3;
 
+        /** How far from a building a slope reaches: Minecraft lets a structure write no further. */
+        public static final int SLOPE_REACH = 12;
+
         /** Blocks a cleared slope rises for each block further from the walls. */
         public static final int SLOPE_RISE = 2;
 

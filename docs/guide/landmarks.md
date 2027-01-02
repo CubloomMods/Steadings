@@ -108,15 +108,19 @@ On `ground`, a pond, a river or one corner in the ocean is allowed, and the grou
 With `smooth`, the edges are shaped as Minecraft's `beard_thin` does it. On `ground` and `sea_floor`, the gap left under the building's solid blocks is then filled, see below. In the Nether the surfaces measure the roof, so give `placeOn` a height there.
 
 ### The ground under a building
-`foundation` says what goes into the gap: `{"style": "natural", "depth": 24, "blocks": []}`.
+`foundation` says what goes into the gap: `{"style": "natural", "depth": 24, "slope": 1, "blocks": []}`.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `style` | `natural` | `natural`: three blocks of the ground's soil, dirt under grass, then the rock below it. `column`: one block all the way down. `none`: the gap stays |
+| `style` | `natural` | `natural`: three blocks of the ground's soil, dirt under grass, then the rock below it, sloping outward. `column`: one block all the way down. `none`: the gap stays |
 | `depth` | `24` | The deepest gap that is filled, `0` to `64`. A deeper one stays open |
+| `slope` | `1` | Blocks the ground drops for each block out from the walls, `0` to `4`. `0` adds no slope |
 | `blocks` | none | Blocks to mix instead of the ground's own, such as `["minecraft:cobblestone", "minecraft:mossy_cobblestone"]` |
 
 A block the game does not have is named in the log and left out.
+
+- The slope starts at the blocks the building really stands on, and keeps off other structures.
+- It reaches 12 blocks out at most, as far as Minecraft lets a structure write. A drop deeper than 12 times `slope` still ends in a step.
 
 ### Clearing around a building
 `clear` empties more than the template's own space, for a building dug into a hill.

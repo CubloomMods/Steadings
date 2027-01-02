@@ -3,6 +3,7 @@ package com.steadings.features.landmark.domain.calculators;
 import static com.steadings.core.constants.Constants.Generation.SOIL_LAYERS;
 
 import java.util.OptionalInt;
+import java.util.function.BiPredicate;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
@@ -27,6 +28,28 @@ public final class FoundationCalculator {
     /** Whether this far below a floor is still soil, with rock under it. */
     public static boolean soil(int below) {
         return below <= SOIL_LAYERS;
+    }
+
+    /**
+     * Blocks from a column to the nearest one a floor stands on, rounded up: 0 under the floor, and
+     * empty further off than the reach.
+     */
+    public static OptionalInt distance(
+            int x, int z, int reach, BiPredicate<Integer, Integer> floor) {
+        int nearest = Integer.MAX_VALUE;
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
+                int square = dx * dx + dz * dz;
+                if (square < nearest && floor.test(x + dx, z + dz)) nearest = square;
+            }
+        }
+        if (nearest > reach * reach) return OptionalInt.empty();
+        return OptionalInt.of((int) Math.ceil(Math.sqrt(nearest)));
+    }
+
+    /** The top block of the slope that far out, always under the floor. */
+    public static int slopeTop(int floor, int distance, int slope, int wobble) {
+        return Math.min(floor - 1, floor - distance * slope + wobble);
     }
 
     /** Which of some blocks a position gets; the same for a seed every time. */

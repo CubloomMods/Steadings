@@ -29,11 +29,13 @@ SEED = 8675309
 # Where a search starts for each landmark. On this seed, no village overwrites what it finds there.
 FROM = {"outpost": (3000, 3000), "shrine": (0, 0), "saved": (-3000, -3000),
         "boulder": (6000, -6000), "open_boulder": (-6000, 6000),
-        "raised": (6000, 6000), "raised_glass": (-6000, -6000), "raised_bare": (9000, 0)}
+        "raised": (6000, 6000), "raised_glass": (-6000, -6000), "raised_bare": (9000, 0),
+        "raised_slope": (0, 9000)}
 # A small building raised well off the ground, and the foundation each copy asks for.
 SLAB = (9, 2, 9)
 RAISE = 20
-SLABS = {"raised": {}, "raised_glass": {"blocks": ["minecraft:glass"]}, "raised_bare": {"style": "none"}}
+SLABS = {"raised": {}, "raised_glass": {"blocks": ["minecraft:glass"]}, "raised_bare": {"style": "none"},
+         "raised_slope": {"slope": 2}}
 NAME = "Old Watchtower"
 # A stone building, wide enough to lie across several chunk borders, and the height it is put at.
 BOULDER = (40, 10, 40)
@@ -300,7 +302,7 @@ class Check:
         (self.config / "templates" / "slab.nbt").write_bytes(stone_template(self.version, SLAB, False))
         for name, foundation in SLABS.items():
             slab = {"template": "slab.nbt", "biomes": ["#minecraft:is_overworld"], "yOffset": RAISE,
-                    "rotation": "north", "spacing": 40, "foundation": dict(foundation, depth=64, slope=0)}
+                    "rotation": "north", "spacing": 40, "foundation": dict({"depth": 64, "slope": 0}, **foundation)}
             (self.config / "landmarks" / f"{name}.json").write_text(json.dumps(slab), encoding="utf-8")
 
     def slab(self, landmark):
@@ -350,6 +352,23 @@ class Check:
         self.expect("no grass grows in the dark under it", grass == 0, grass)
         gap = self.count(*self.under(corners["raised"], 8, 4), "minecraft:air")
         self.expect("no gap is left further down either", gap == 0, gap)
+        self.slopes(corners)
+
+    def beside(self, corner, out, deepest, shallowest):
+        """The strip so far west of a building, between two distances below its floor."""
+        x, y, z = corner
+        return (x - out, y - deepest, z), (x - out, y - shallowest, z + SLAB[2] - 1)
+
+    def slopes(self, corners):
+        """The ground beside a raised building falls away from it, unless its file asks for no slope."""
+        low = self.count(*self.beside(corners["raised_slope"], 6, 17, 15), "minecraft:air")
+        self.expect("the slope holds ground six blocks out", low == 0, low)
+        high = self.count(*self.beside(corners["raised_slope"], 6, 6, 3), "minecraft:air")
+        self.expect("the slope has fallen away by there", high == SLAB[2] * 4, high)
+        near = self.count(*self.beside(corners["raised_slope"], 1, 8, 5), "minecraft:air")
+        self.expect("the slope starts at the wall", near == 0, near)
+        flat = self.count(*self.beside(corners["raised"], 6, 17, 15), "minecraft:air")
+        self.expect("a landmark with no slope has nothing there", flat > 0, flat)
 
     def first_world(self):
         """Everything that needs no restart and no player."""
@@ -426,7 +445,7 @@ class Check:
             return
         answer = self.run("steadings validate")
         self.expect("the saved building's landmark loads",
-                    "8 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
+                    "9 landmark(s) can load, 0 skipped, 0 message(s)" in answer, answer)
         px, pz = self.locate("saved")
         self.run(f"forceload add {px - 16} {pz - 16} {px + 16} {pz + 16}")
         answer = self.until("steadings list", r"steadings:saved: [1-9]\d* standing", 90)
