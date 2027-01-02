@@ -6,16 +6,15 @@ import static com.steadings.core.constants.Constants.Generation.SURFACE_LAYERS;
 import com.steadings.core.constants.Enums.FoundationStyle;
 import com.steadings.features.landmark.domain.calculators.FoundationCalculator;
 import com.steadings.features.landmark.domain.calculators.SlopeCalculator;
+import com.steadings.features.landmark.domain.entities.DistanceFieldEntity;
 import com.steadings.features.landmark.domain.entities.FoundationEntity;
 import java.util.List;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -62,7 +61,8 @@ public final class FoundationService {
     public static void slope(
             WorldGenLevel level,
             BoundingBox building,
-            Set<Long> footprint,
+            DistanceFieldEntity distances,
+            BlockPos origin,
             BoundingBox writable,
             FoundationEntity foundation,
             IntBinaryOperator terrain,
@@ -77,12 +77,7 @@ public final class FoundationService {
             for (int z = Math.max(building.minZ() - SLOPE_REACH, writable.minZ());
                     z <= Math.min(building.maxZ() + SLOPE_REACH, writable.maxZ());
                     z++) {
-                OptionalInt distance =
-                        FoundationCalculator.distance(
-                                x,
-                                z,
-                                SLOPE_REACH,
-                                (atX, atZ) -> footprint.contains(ChunkPos.asLong(atX, atZ)));
+                OptionalInt distance = distances.at(x - origin.getX(), z - origin.getZ());
                 if (distance.isEmpty() || distance.getAsInt() == 0) continue;
                 int surface = floor - terrain.applyAsInt(x, z);
                 int columnX = x;
@@ -104,7 +99,7 @@ public final class FoundationService {
                                 foundation.slope(),
                                 SlopeCalculator.wobble(level.getSeed(), x, z));
                 if (top <= ground || taken(others, x, z, ground, floor)) continue;
-                slopeColumn(level, pos.set(x, ground, z), top, floor, foundation, mix);
+                slopeColumn(level, pos.set(x, ground, z), top, floor, mix);
             }
         }
     }
@@ -115,7 +110,6 @@ public final class FoundationService {
             BlockPos.MutableBlockPos pos,
             int top,
             int floor,
-            FoundationEntity foundation,
             List<BlockState> mix) {
         int x = pos.getX();
         int ground = pos.getY();

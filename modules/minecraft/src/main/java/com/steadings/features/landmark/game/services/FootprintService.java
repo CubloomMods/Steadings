@@ -1,18 +1,20 @@
 package com.steadings.features.landmark.game.services;
 
+import static com.steadings.core.constants.Constants.Generation.SLOPE_REACH;
+
+import com.steadings.features.landmark.domain.calculators.FoundationCalculator;
+import com.steadings.features.landmark.domain.entities.DistanceFieldEntity;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -22,29 +24,33 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * holding them are made.
  */
 public final class FootprintService {
-    /** The bottom layer's blocks of each template read so far, counted in the template. */
-    private static final Map<StructureTemplate, List<BlockPos>> BOTTOMS =
+    /** Each template's distance field for each turn, worked out the first time it is asked for. */
+    private static final Map<StructureTemplate, Map<Rotation, DistanceFieldEntity>> FIELDS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     /** No instances: only static members. */
     private FootprintService() {}
 
-    /** The columns, as packed x and z, under the solid blocks of a placed template's bottom. */
-    public static Set<Long> columns(
-            StructureTemplate template, BlockPos origin, Rotation rotation) {
-        List<BlockPos> bottom = BOTTOMS.get(template);
-        if (bottom == null) {
-            bottom = bottom(template);
-            BOTTOMS.put(template, bottom);
-        }
-        Set<Long> columns = new HashSet<>();
-        for (BlockPos pos : bottom) {
-            BlockPos placed =
-                    StructureTemplate.transform(pos, Mirror.NONE, rotation, BlockPos.ZERO)
-                            .offset(origin);
-            columns.add(ChunkPos.asLong(placed.getX(), placed.getZ()));
-        }
-        return columns;
+    /**
+     * How far the columns around a turned template lie from the solid blocks of its bottom, counted
+     * from where the template is placed.
+     */
+    public static DistanceFieldEntity distances(StructureTemplate template, Rotation rotation) {
+        return FIELDS.computeIfAbsent(template, key -> new ConcurrentHashMap<>())
+                .computeIfAbsent(
+                        rotation,
+                        turn ->
+                                FoundationCalculator.distances(
+                                        bottom(template).stream()
+                                                .map(pos ->
+                                                        StructureTemplate.transform(
+                                                                pos,
+                                                                Mirror.NONE,
+                                                                turn,
+                                                                BlockPos.ZERO))
+                                                .map(pos -> new int[] {pos.getX(), pos.getZ()})
+                                                .toList(),
+                                        SLOPE_REACH));
     }
 
     /** Where the template's lowest layer is solid, read from its saved form. */

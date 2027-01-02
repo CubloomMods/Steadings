@@ -102,40 +102,69 @@ class FoundationCalculatorTest {
     }
 
     @Nested
-    @DisplayName("Method distance() behaves correctly")
-    class DistanceMethod {
+    @DisplayName("Method distances() behaves correctly")
+    class DistancesMethod {
         // A floor of one column at 0, 0.
         private OptionalInt distance(int x, int z) {
-            return FoundationCalculator.distance(x, z, 12, (atX, atZ) -> atX == 0 && atZ == 0);
+            return FoundationCalculator.distances(List.of(new int[] {0, 0}), 12).at(x, z);
         }
 
         @Test
-        void distanceIsZeroUnderTheFloor() {
+        void distancesAreZeroUnderTheFloor() {
             assertEquals(OptionalInt.of(0), distance(0, 0));
         }
 
         @Test
-        void distanceRoundsUpToTheNearestColumnOfTheFloor() {
+        void distancesRoundUpToTheNearestColumnOfTheFloor() {
             assertEquals(OptionalInt.of(3), distance(-3, 0));
             assertEquals(OptionalInt.of(5), distance(3, 4));
             assertEquals(OptionalInt.of(2), distance(1, 1));
         }
 
         @Test
-        void distanceIsEmptyPastTheReach() {
+        void distancesAreEmptyPastTheReach() {
             assertEquals(OptionalInt.of(12), distance(0, 12));
             assertEquals(OptionalInt.empty(), distance(0, 13));
             assertEquals(OptionalInt.empty(), distance(9, 9));
+            assertEquals(OptionalInt.empty(), distance(40, -40));
         }
 
         @Test
-        void distanceFollowsTheFloorsShapeAndNotItsBox() {
-            // An L: nothing at 5, 5, though it lies inside the box around both arms.
-            var distance =
-                    FoundationCalculator.distance(
-                            5, 5, 12, (x, z) -> (x == 0 && z <= 8) || (z == 0 && x <= 8));
+        void distancesAreEmptyForAFloorWithNoColumns() {
+            assertEquals(
+                    OptionalInt.empty(), FoundationCalculator.distances(List.of(), 12).at(0, 0));
+        }
 
-            assertEquals(OptionalInt.of(5), distance);
+        @Test
+        void distancesOfAnLShapedFloorAreThoseToItsNearestColumn() {
+            // Arms three wide, away from the origin, so that the floor has columns inside it.
+            List<int[]> floor = new ArrayList<>();
+            for (int x = -4; x < 16; x++) {
+                for (int z = 7; z < 27; z++) {
+                    if (x < -1 || z < 10) floor.add(new int[] {x, z});
+                }
+            }
+
+            var field = FoundationCalculator.distances(floor, 12);
+
+            for (int x = -20; x < 32; x++) {
+                for (int z = -10; z < 42; z++) {
+                    int atX = x;
+                    int atZ = z;
+                    double nearest =
+                            floor.stream()
+                                    .mapToDouble(
+                                            column -> Math.hypot(column[0] - atX, column[1] - atZ))
+                                    .min()
+                                    .getAsDouble();
+                    assertEquals(
+                            nearest > 12
+                                    ? OptionalInt.empty()
+                                    : OptionalInt.of((int) Math.ceil(nearest)),
+                            field.at(x, z),
+                            x + ", " + z);
+                }
+            }
         }
     }
 

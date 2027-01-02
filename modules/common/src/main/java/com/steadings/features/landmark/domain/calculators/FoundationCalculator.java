@@ -2,8 +2,10 @@ package com.steadings.features.landmark.domain.calculators;
 
 import static com.steadings.core.constants.Constants.Generation.SOIL_LAYERS;
 
+import com.steadings.features.landmark.domain.entities.DistanceFieldEntity;
+import java.util.Arrays;
+import java.util.List;
 import java.util.OptionalInt;
-import java.util.function.BiPredicate;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
@@ -31,20 +33,46 @@ public final class FoundationCalculator {
     }
 
     /**
-     * Blocks from a column to the nearest one a floor stands on, rounded up: 0 under the floor, and
-     * empty further off than the reach.
+     * For every column within the reach of a floor, the blocks to the nearest column of it, rounded
+     * up. Each column of the floor is its x and its z.
      */
-    public static OptionalInt distance(
-            int x, int z, int reach, BiPredicate<Integer, Integer> floor) {
-        int nearest = Integer.MAX_VALUE;
-        for (int dx = -reach; dx <= reach; dx++) {
-            for (int dz = -reach; dz <= reach; dz++) {
-                int square = dx * dx + dz * dz;
-                if (square < nearest && floor.test(x + dx, z + dz)) nearest = square;
+    public static DistanceFieldEntity distances(List<int[]> floor, int reach) {
+        if (floor.isEmpty()) return new DistanceFieldEntity(0, 0, 1, new int[] {-1});
+        int minX = floor.stream().mapToInt(column -> column[0]).min().getAsInt() - reach;
+        int minZ = floor.stream().mapToInt(column -> column[1]).min().getAsInt() - reach;
+        int width =
+                floor.stream().mapToInt(column -> column[0]).max().getAsInt() + reach - minX + 1;
+        int depth =
+                floor.stream().mapToInt(column -> column[1]).max().getAsInt() + reach - minZ + 1;
+        boolean[] stands = new boolean[width * depth];
+        floor.forEach(column -> stands[(column[1] - minZ) * width + column[0] - minX] = true);
+        int[] squares = new int[width * depth];
+        Arrays.fill(squares, Integer.MAX_VALUE);
+        for (int[] column : floor) {
+            int x = column[0] - minX;
+            int z = column[1] - minZ;
+            squares[z * width + x] = 0;
+            // The floor's nearest column to anywhere off it is on its edge, so only those spread.
+            if (inside(stands, width, x, z)) continue;
+            for (int dx = -reach; dx <= reach; dx++) {
+                for (int dz = -reach; dz <= reach; dz++) {
+                    int at = (z + dz) * width + x + dx;
+                    squares[at] = Math.min(squares[at], dx * dx + dz * dz);
+                }
             }
         }
-        if (nearest > reach * reach) return OptionalInt.empty();
-        return OptionalInt.of((int) Math.ceil(Math.sqrt(nearest)));
+        int[] distances =
+                Arrays.stream(squares)
+                        .map(square ->
+                                square > reach * reach ? -1 : (int) Math.ceil(Math.sqrt(square)))
+                        .toArray();
+        return new DistanceFieldEntity(minX, minZ, width, distances);
+    }
+
+    /** Whether a floor goes on to all four sides of a column, in a field with room around it. */
+    private static boolean inside(boolean[] stands, int width, int x, int z) {
+        int at = z * width + x;
+        return stands[at - 1] && stands[at + 1] && stands[at - width] && stands[at + width];
     }
 
     /** The top block of the slope that far out, always under the floor. */

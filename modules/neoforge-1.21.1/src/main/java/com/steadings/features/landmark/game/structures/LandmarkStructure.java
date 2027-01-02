@@ -356,10 +356,10 @@ public final class LandmarkStructure extends Structure {
                 FoundationService.slope(
                         level,
                         pooled.getBoundingBox(),
-                        FootprintService.columns(
+                        FootprintService.distances(
                                 element.building(level.getLevel().getStructureManager()),
-                                pooled.getPosition(),
                                 pooled.getRotation()),
+                        pooled.getPosition(),
                         writable,
                         foundation,
                         terrain(level, generator),
